@@ -16,6 +16,7 @@ const PRIMARY_KEYS = [
   'scene',
   'major',
   'trait',
+  'gender',
   'path',
   'romance',
   'chance',
@@ -72,6 +73,8 @@ function checkKey(key: PrimaryKey, cond: Record<string, any>, state: GameState, 
       return state.major === cond.major;
     case 'trait':
       return state.trait === cond.trait;
+    case 'gender':
+      return matchesValue(state.gender, cond.gender);
     case 'path':
       return state.path === cond.path;
     case 'romance':

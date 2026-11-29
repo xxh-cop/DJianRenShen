@@ -2,10 +2,12 @@
  * 把 JSON 剧情数据转成 core 期望的类型。
  * JSON 导入的字段会被推断为 string，这里集中做一次断言，避免散落在场景代码里。
  */
+import type { AppearanceData } from '../core/appearance';
 import type { EndingDef } from '../core/endings';
 import type { MajorDef, TraitDef } from '../core/setup';
 import type { TimelineData } from '../core/timeline';
 import type { GameEvent } from '../core/types';
+import appearanceRaw from '../data/appearance.json';
 import endingsRaw from '../data/endings.json';
 import eventsRaw from '../data/events/test.json';
 import majorsRaw from '../data/majors.json';
@@ -27,3 +29,4 @@ export const sceneDefs = (scenesRaw as unknown as { scenes: SceneDef[] }).scenes
 export const majorDefs = (majorsRaw as unknown as { majors: MajorDef[] }).majors;
 export const traitDefs = (traitsRaw as unknown as { traits: TraitDef[] }).traits;
 export const endingDefs = (endingsRaw as unknown as { endings: EndingDef[] }).endings;
+export const appearanceData = appearanceRaw as unknown as AppearanceData;

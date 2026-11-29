@@ -132,6 +132,11 @@ export interface TraitCondition {
   trait: string;
 }
 
+/** 性别匹配：male / female */
+export interface GenderCondition {
+  gender: string | string[];
+}
+
 export interface PathCondition {
   path: Path;
 }
@@ -156,6 +161,7 @@ export type SingleCondition =
   | SceneCondition
   | MajorCondition
   | TraitCondition
+  | GenderCondition
   | PathCondition
   | RomanceCondition
   | ChanceCondition;

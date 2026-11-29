@@ -10,6 +10,8 @@ import {
   WALK_DECELERATION,
   WALK_SPEED,
 } from '../config';
+import { computeAppearance } from '../core/appearance';
+import type { Appearance } from '../core/appearance';
 import { apply } from '../core/effects';
 import { resolveEnding } from '../core/endings';
 import { RNG } from '../core/rng';
@@ -21,6 +23,7 @@ import { nextSceneRef, sceneStart } from '../core/timeline';
 import type { TimelineData } from '../core/timeline';
 import type { Change, GameEvent, GameState } from '../core/types';
 import {
+  appearanceData,
   endingDefs,
   eventPool,
   majorDefs,
@@ -28,6 +31,8 @@ import {
   timelineData,
   traitDefs,
 } from '../game/loadStory';
+import { Player } from '../game/Player';
+import { preloadPlayer } from '../game/playerAssets';
 import { clearSave, saveGame } from '../game/save';
 import type { SaveData } from '../game/save';
 
@@ -49,7 +54,6 @@ interface Marker {
 export class RoadScene extends Phaser.Scene {
   private distance = 0;
   private speed = 0;
-  private walkPhase = 0;
   private aPressCount = 0;
 
   private state!: GameState;
@@ -75,7 +79,9 @@ export class RoadScene extends Phaser.Scene {
   private sky!: Phaser.GameObjects.TileSprite;
   private distant!: Phaser.GameObjects.TileSprite;
   private ground!: Phaser.GameObjects.TileSprite;
-  private player!: Phaser.GameObjects.Container;
+  private player!: Player;
+  private appearance!: Appearance;
+  private debugKeys: Phaser.Input.Keyboard.Key[] = [];
   private debugText!: Phaser.GameObjects.Text;
   private rewindText!: Phaser.GameObjects.Text;
   private rewindTween?: Phaser.Tweens.Tween;
@@ -88,6 +94,10 @@ export class RoadScene extends Phaser.Scene {
 
   init(data: { setup?: SetupConfirmPayload; save?: SaveData }): void {
     this.bootData = data ?? {};
+  }
+
+  preload(): void {
+    preloadPlayer(this);
   }
 
   create(): void {
@@ -103,10 +113,7 @@ export class RoadScene extends Phaser.Scene {
       .tileSprite(0, 270, GAME_WIDTH, 90, GROUND_TEXTURE)
       .setOrigin(0);
 
-    this.player = this.add.container(PLAYER_SCREEN_X, PLAYER_FEET_Y).setDepth(5);
-    const body = this.add.rectangle(0, -24, 32, 48, 0xffd166);
-    const face = this.add.rectangle(9, -34, 6, 6, 0x252533);
-    this.player.add([body, face]);
+    this.player = new Player(this, PLAYER_SCREEN_X, PLAYER_FEET_Y);
 
     this.rewindText = this.add
       .text(GAME_WIDTH / 2, GAME_HEIGHT / 2, '时间不能倒流', {
@@ -121,7 +128,7 @@ export class RoadScene extends Phaser.Scene {
       .setDepth(10);
 
     this.debugText = this.add
-      .text(8, 8, '', {
+      .text(8, 58, '', {
         fontFamily: 'monospace',
         fontSize: '12px',
         color: '#ffffff',
@@ -138,6 +145,17 @@ export class RoadScene extends Phaser.Scene {
     this.rightKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
     this.aKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A);
     this.leftKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
+
+    if (import.meta.env.DEV) {
+      const codes = [
+        Phaser.Input.Keyboard.KeyCodes.Z,
+        Phaser.Input.Keyboard.KeyCodes.X,
+        Phaser.Input.Keyboard.KeyCodes.C,
+        Phaser.Input.Keyboard.KeyCodes.V,
+        Phaser.Input.Keyboard.KeyCodes.B,
+      ];
+      this.debugKeys = codes.map((code) => keyboard.addKey(code));
+    }
 
     this.bindTouchInput();
     bus.on(BUS.EVENT_END, this.handleEventEnd);
@@ -173,9 +191,16 @@ export class RoadScene extends Phaser.Scene {
       this.enterScene(0, 0);
     }
 
+    this.refreshAppearance();
     this.emitStateChanged([]);
     this.updateDebugText();
     bus.emit(BUS.UI_SCREEN, { screen: 'game' });
+  }
+
+  /** 根据状态重算外观；变化时 Player 会闪一下 */
+  private refreshAppearance(): void {
+    this.appearance = computeAppearance(this.state, appearanceData);
+    this.player.apply(this.appearance);
   }
 
   update(_time: number, delta: number): void {
@@ -185,12 +210,15 @@ export class RoadScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(this.aKey) || Phaser.Input.Keyboard.JustDown(this.leftKey)) {
       this.playRewindEasterEgg();
     }
+    this.handleDebugKeys();
 
     const upcoming = this.scheduled[this.nextIndex];
     const isForwardHeld =
       this.forwardKey.isDown || this.rightKey.isDown || this.rightHalfTouches.size > 0;
 
-    let targetSpeed = isForwardHeld && !this.waiting && !this.finished ? WALK_SPEED : 0;
+    // 心态低时走路变慢（外观规则里的 speedMul）
+    const baseSpeed = WALK_SPEED * (this.appearance?.speedMul ?? 1);
+    let targetSpeed = isForwardHeld && !this.waiting && !this.finished ? baseSpeed : 0;
 
     // 接近事件点时提前刹停，避免冲过头。
     // 注意不要留额外余量：否则速度归零后可能停在事件点前一小段，永远走不到。
@@ -241,9 +269,7 @@ export class RoadScene extends Phaser.Scene {
     this.distant.tilePositionX = Math.round(this.distance * PARALLAX.distant);
     this.ground.tilePositionX = Math.round(this.distance * PARALLAX.ground);
 
-    this.walkPhase += dt * 10 * (this.speed / WALK_SPEED);
-    const bob = this.speed > 0 ? Math.round(Math.abs(Math.sin(this.walkPhase)) * 2) : 0;
-    this.player.y = PLAYER_FEET_Y - bob;
+    this.player.setMoving(this.speed > 1);
 
     this.updateMarkers();
     this.updateDebugText();
@@ -367,6 +393,7 @@ export class RoadScene extends Phaser.Scene {
     console.log(`[event:choice] ${event.id} → ${option.id}`);
 
     const changes = option.effect ? apply(option.effect, this.state) : [];
+    this.refreshAppearance();
     this.emitStateChanged(changes);
 
     bus.emit(BUS.EVENT_FEEDBACK, {
@@ -421,9 +448,9 @@ export class RoadScene extends Phaser.Scene {
     this.state.counters.pressA += 1;
 
     this.turnTimer?.remove(false);
-    this.player.setScale(-1, 1);
+    this.player.setFacing(-1);
     this.turnTimer = this.time.delayedCall(500, () => {
-      this.player.setScale(1, 1);
+      this.player.setFacing(1);
     });
 
     this.rewindTween?.stop();
@@ -446,8 +473,43 @@ export class RoadScene extends Phaser.Scene {
         `distance ${Math.floor(this.distance)} / ${this.sceneEnd}\n` +
         `speed ${this.speed.toFixed(1)}  event ${this.nextIndex}/${this.scheduled.length}` +
         (this.waiting ? '  [waiting]' : '') +
-        (this.finished ? '  [end]' : ''),
+        (this.finished ? '  [end]' : '') +
+        (import.meta.env.DEV ? '\n[debug] Z 心态  X 能力  C 学业  V 金钱  B 学年' : ''),
     );
+  }
+
+  /** 开发环境调试：循环修改属性，验证外观变化 */
+  private handleDebugKeys(): void {
+    if (!import.meta.env.DEV || this.debugKeys.length === 0) return;
+
+    let changed = false;
+    const [moodKey, skillKey, studyKey, moneyKey, yearKey] = this.debugKeys;
+
+    if (Phaser.Input.Keyboard.JustDown(moodKey)) {
+      this.state.attrs.mood = this.state.attrs.mood - 15 < 0 ? 90 : this.state.attrs.mood - 15;
+      changed = true;
+    }
+    if (Phaser.Input.Keyboard.JustDown(skillKey)) {
+      this.state.attrs.skill = this.state.attrs.skill >= 75 ? 30 : this.state.attrs.skill + 15;
+      changed = true;
+    }
+    if (Phaser.Input.Keyboard.JustDown(studyKey)) {
+      this.state.attrs.study = this.state.attrs.study >= 75 ? 30 : this.state.attrs.study + 15;
+      changed = true;
+    }
+    if (Phaser.Input.Keyboard.JustDown(moneyKey)) {
+      this.state.money = this.state.money >= 80 ? 0 : 90;
+      changed = true;
+    }
+    if (Phaser.Input.Keyboard.JustDown(yearKey)) {
+      this.state.year = this.state.year === 4 ? 1 : this.state.year + 1;
+      changed = true;
+    }
+
+    if (changed) {
+      this.refreshAppearance();
+      this.emitStateChanged([]);
+    }
   }
 
   private readonly handleTouch = (event: TouchEvent): void => {

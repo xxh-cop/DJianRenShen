@@ -1,0 +1,46 @@
+{
+  "rules": [
+    { "layer": "body", "variant": "base", "priority": 0, "always": true },
+
+    { "layer": "clothes", "variant": "shirt", "priority": 50, "when": { "year": 4 } },
+    { "layer": "clothes", "variant": "sport", "priority": 40, "when": { "attr": "exp", "gte": 60 } },
+    { "layer": "clothes", "variant": "hoodie", "priority": 10, "always": true },
+
+    {
+      "layer": "hair",
+      "variant": "recede2",
+      "priority": 100,
+      "when": { "all": [{ "major": "computer" }, { "attr": "study", "gte": 70 }] }
+    },
+    {
+      "layer": "hair",
+      "variant": "recede1",
+      "priority": 90,
+      "when": { "all": [{ "major": "computer" }, { "attr": "study", "gte": 50 }] }
+    },
+    { "layer": "hair", "variant": "messy", "priority": 80, "when": { "counter": "stayUp", "gte": 5 } },
+    { "layer": "hair", "variant": "short", "priority": 10, "when": { "gender": "male" } },
+    { "layer": "hair", "variant": "bob", "priority": 10, "when": { "gender": "female" } },
+    { "layer": "hair", "variant": "short", "priority": 0, "always": true },
+
+    { "layer": "face", "variant": "dark_circles", "priority": 10, "when": { "attr": "mood", "lt": 30 } },
+    { "layer": "face", "variant": "normal", "priority": 0, "always": true },
+
+    { "layer": "fx", "variant": "rain", "priority": 100, "when": { "attr": "mood", "lt": 10 } },
+    { "layer": "fx", "variant": "cloud", "priority": 90, "when": { "attr": "mood", "lt": 20 } },
+    {
+      "layer": "fx",
+      "variant": "laptop_headphones",
+      "priority": 80,
+      "when": { "all": [{ "attr": "skill", "gte": 60 }, { "money": true, "gte": 80 }] }
+    },
+    { "layer": "fx", "variant": "laptop", "priority": 70, "when": { "attr": "skill", "gte": 60 } },
+    { "layer": "fx", "variant": "headphones", "priority": 60, "when": { "money": true, "gte": 80 } },
+    { "layer": "fx", "variant": "none", "priority": 0, "always": true }
+  ],
+  "speed": [
+    { "when": { "attr": "mood", "lt": 30 }, "mul": 0.75 },
+    { "always": true, "mul": 1 }
+  ],
+  "gray": [{ "when": { "attr": "mood", "lt": 10 } }]
+}

@@ -64,3 +64,15 @@
 - `scripts/validate.ts`：检查事件 id 重复、固定事件 / 场景引用、选项数量、结局兜底、专业与签 id；`npm run validate`。
 - 浏览器实测：标题 → 设置（佛系青年，经历 −5 / 心态 +15）→ 进入游戏，HUD 属性 30/40/25/30/45 正确并有存档；刷新后可「继续上次」并恢复同一状态。
 - 访谈：`docs/interviews/README.md` 提供 5 问与匿名模板，`story-seeds.md` 整理 22 条候选题材（标注为假设，需真实访谈核实）。
+
+## 2026-11-29 阶段 07：主角像素美术与分层外观
+
+- `scripts/generate-art.ts`（`npm run art`）程序化绘制 32×48 主角，8 帧布局（走路 6 + 待机 2），输出 17 张图层精灵图到 `public/assets/player/`。
+- 过程记录写入 `docs/art/`：逐层叠加 01～05、走路序列 06、四种外观组合 07。
+- `core/appearance.ts` + `data/appearance.json`：纯函数按 priority 计算 5 个图层款式、速度倍率与灰化；条件系统新增 `gender`。
+- `game/Player.ts`：Container 叠 5 层精灵，同步动画；`setLayer` 由 `apply(appearance)` 统一处理，款式变化时闪一下。
+- 外观规则：心态 <30 黑眼圈且移速 ×0.75、<20 乌云、<10 下雨并整体变灰；能力 ≥60 电脑包；金钱 ≥80 耳机；计算机学业 ≥50 / ≥70 发际线两级；熬夜 ≥5 头发凌乱；大四衬衫；经历 ≥60 运动服；女生波波头。
+- 开发环境调试键：Z 心态、X 能力、C 学业、V 金钱、B 学年（`import.meta.env.DEV` 生效），改完即时重算外观。
+- `docs/design.md`：调色板 D-24、缝合像素字体（OFL）接入计划、UI 双层描边与九宫格规范。
+- `docs/credits.md`：登记原创脚本素材、Endesga 32 参考、Fusion Pixel Font 授权。
+- 验证：`npm run test` 四组全通过（新增外观 20 项断言）；`npm run build` 通过；浏览器实测主角分层立绘正常渲染、HUD 与调试文字不再重叠。自动化浏览器无法把键盘事件送进 Phaser，按键调试需本地手动验证。
