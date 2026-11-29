@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test:core": "tsx scripts/test-core.ts"
+    "test": "npm run test:core && npm run test:timeline",
+    "test:core": "tsx scripts/test-core.ts",
+    "test:timeline": "tsx scripts/test-timeline.ts"
   },
   "dependencies": {
     "phaser": "3.90.0"

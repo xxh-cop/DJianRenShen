@@ -1,5 +1,32 @@
-import type { Condition, GameState, NumericOps } from './types';
+import type { AttrKey, Condition, GameState, NumericOps } from './types';
 import type { RNG } from './rng';
+
+/** 条件对象中可识别的键。同一对象里出现多个键时，按「且」计算。 */
+const PRIMARY_KEYS = [
+  'all',
+  'any',
+  'not',
+  'attr',
+  'money',
+  'rel',
+  'counter',
+  'flag',
+  'year',
+  'term',
+  'scene',
+  'major',
+  'trait',
+  'path',
+  'romance',
+  'chance',
+] as const;
+
+type PrimaryKey = (typeof PRIMARY_KEYS)[number];
+
+/** 支持 值 或 值数组 的匹配 */
+function matchesValue<T>(actual: T, expected: T | readonly T[]): boolean {
+  return Array.isArray(expected) ? (expected as readonly T[]).includes(actual) : actual === expected;
+}
 
 function compareOps(value: number, ops: NumericOps): boolean {
   if (ops.gte !== undefined && value < ops.gte) return false;
@@ -10,63 +37,63 @@ function compareOps(value: number, ops: NumericOps): boolean {
   return true;
 }
 
-function checkSingle(cond: Condition, state: GameState, rng?: RNG): boolean {
-  if ('all' in cond) {
-    return cond.all.every((c) => checkSingle(c, state, rng));
-  }
-  if ('any' in cond) {
-    return cond.any.some((c) => checkSingle(c, state, rng));
-  }
-  if ('not' in cond) {
-    return !checkSingle(cond.not, state, rng);
-  }
-
-  if ('attr' in cond) {
-    return compareOps(state.attrs[cond.attr], cond);
-  }
-  if ('money' in cond) {
-    return compareOps(state.money, cond);
-  }
-  if ('rel' in cond) {
-    return compareOps(state.rel[cond.rel] ?? 0, cond);
-  }
-  if ('counter' in cond) {
-    return compareOps(state.counters[cond.counter] ?? 0, cond);
-  }
-  if ('flag' in cond) {
-    const present = cond.present ?? true;
-    return state.flags.includes(cond.flag) === present;
-  }
-  if ('year' in cond) {
-    return state.year === cond.year;
-  }
-  if ('term' in cond) {
-    return state.term === cond.term;
-  }
-  if ('scene' in cond) {
-    return state.sceneIndex === cond.scene;
-  }
-  if ('major' in cond) {
-    return state.major === cond.major;
-  }
-  if ('trait' in cond) {
-    return state.trait === cond.trait;
-  }
-  if ('path' in cond) {
-    return state.path === cond.path;
-  }
-  if ('romance' in cond) {
-    return state.romance === cond.romance;
-  }
-  if ('chance' in cond) {
-    const roll = rng ? rng.next() : Math.random();
-    return roll < cond.chance;
-  }
-
-  return false;
+function checkScene(state: GameState, expected: string | number | Array<string | number>): boolean {
+  const list = Array.isArray(expected) ? expected : [expected];
+  return list.some((value) =>
+    typeof value === 'number' ? state.sceneIndex === value : state.sceneId === value,
+  );
 }
 
-/** 判断条件是否满足。chance 类条件需要传入 rng。 */
+function checkKey(key: PrimaryKey, cond: Record<string, any>, state: GameState, rng?: RNG): boolean {
+  switch (key) {
+    case 'all':
+      return (cond.all as Condition[]).every((c) => check(c, state, rng));
+    case 'any':
+      return (cond.any as Condition[]).some((c) => check(c, state, rng));
+    case 'not':
+      return !check(cond.not as Condition, state, rng);
+    case 'attr':
+      return compareOps(state.attrs[cond.attr as AttrKey], cond);
+    case 'money':
+      return compareOps(state.money, cond);
+    case 'rel':
+      return compareOps(state.rel[cond.rel as string] ?? 0, cond);
+    case 'counter':
+      return compareOps(state.counters[cond.counter as string] ?? 0, cond);
+    case 'flag':
+      return state.flags.includes(cond.flag as string) === (cond.present ?? true);
+    case 'year':
+      return matchesValue(state.year, cond.year);
+    case 'term':
+      return matchesValue(state.term, cond.term);
+    case 'scene':
+      return checkScene(state, cond.scene);
+    case 'major':
+      return state.major === cond.major;
+    case 'trait':
+      return state.trait === cond.trait;
+    case 'path':
+      return state.path === cond.path;
+    case 'romance':
+      return state.romance === cond.romance;
+    case 'chance': {
+      const roll = rng ? rng.next() : Math.random();
+      return roll < (cond.chance as number);
+    }
+    default:
+      return false;
+  }
+}
+
+/**
+ * 判断条件是否满足。
+ * 同一个对象里写多个条件键（如 { year: [1], term: "autumn", scene: ["dorm"] }）时按「且」处理。
+ * chance 类条件需要传入 rng 才能复现。
+ */
 export function check(cond: Condition, state: GameState, rng?: RNG): boolean {
-  return checkSingle(cond, state, rng);
+  if (!cond || typeof cond !== 'object') return false;
+  const record = cond as Record<string, any>;
+  const keys = PRIMARY_KEYS.filter((key) => key in record);
+  if (keys.length === 0) return false;
+  return keys.every((key) => checkKey(key, record, state, rng));
 }

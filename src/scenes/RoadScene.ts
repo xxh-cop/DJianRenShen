@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { bus } from '../bus';
+import type { EventEndPayload } from '../bus';
 import {
   GAME_HEIGHT,
   GAME_WIDTH,
@@ -8,11 +10,26 @@ import {
   WALK_DECELERATION,
   WALK_SPEED,
 } from '../config';
+import { RNG } from '../core/rng';
+import { scheduleScene } from '../core/scheduler';
+import type { ScheduledEvent } from '../core/scheduler';
+import { createState } from '../core/state';
+import { nextSceneRef, sceneStart } from '../core/timeline';
+import type { TimelineData } from '../core/timeline';
+import type { GameEvent, GameState } from '../core/types';
+import { eventPool, sceneDefs, timelineData } from '../game/loadStory';
 
 const PLAYER_FEET_Y = 330;
 const SKY_TEXTURE = 'road-sky';
 const DISTANT_TEXTURE = 'road-distant';
 const GROUND_TEXTURE = 'road-ground';
+const MARKER_FIXED_COLOR = 0xff7a59;
+const MARKER_RANDOM_COLOR = 0x59c3ff;
+
+interface Marker {
+  at: number;
+  view: Phaser.GameObjects.Container;
+}
 
 /** 核心行走场景：角色固定在屏幕上，distance 驱动整个世界向前。 */
 export class RoadScene extends Phaser.Scene {
@@ -20,6 +37,20 @@ export class RoadScene extends Phaser.Scene {
   private speed = 0;
   private walkPhase = 0;
   private aPressCount = 0;
+
+  private state!: GameState;
+  private rng!: RNG;
+  private timeline: TimelineData = timelineData;
+  private eventsById = new Map<string, GameEvent>();
+
+  private segmentIndex = 0;
+  private sceneIndex = 0;
+  private sceneEnd = 0;
+  private scheduled: ScheduledEvent[] = [];
+  private nextIndex = 0;
+  private waiting = false;
+  private finished = false;
+  private currentEventId = '';
 
   private forwardKey!: Phaser.Input.Keyboard.Key;
   private rightKey!: Phaser.Input.Keyboard.Key;
@@ -35,6 +66,7 @@ export class RoadScene extends Phaser.Scene {
   private rewindText!: Phaser.GameObjects.Text;
   private rewindTween?: Phaser.Tweens.Tween;
   private turnTimer?: Phaser.Time.TimerEvent;
+  private markers: Marker[] = [];
 
   constructor() {
     super('RoadScene');
@@ -53,7 +85,7 @@ export class RoadScene extends Phaser.Scene {
       .tileSprite(0, 270, GAME_WIDTH, 90, GROUND_TEXTURE)
       .setOrigin(0);
 
-    this.player = this.add.container(PLAYER_SCREEN_X, PLAYER_FEET_Y);
+    this.player = this.add.container(PLAYER_SCREEN_X, PLAYER_FEET_Y).setDepth(5);
     const body = this.add.rectangle(0, -24, 32, 48, 0xffd166);
     const face = this.add.rectangle(9, -34, 6, 6, 0x252533);
     this.player.add([body, face]);
@@ -90,7 +122,17 @@ export class RoadScene extends Phaser.Scene {
     this.leftKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
 
     this.bindTouchInput();
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeTouchInput, this);
+    bus.on('event:end', this.handleEventEnd);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
+
+    for (const event of eventPool) {
+      this.eventsById.set(event.id, event);
+    }
+
+    const seed = Date.now() >>> 0;
+    this.state = createState('computer', '', '', '', seed);
+    this.rng = new RNG(seed);
+    this.enterScene(0, 0);
     this.updateDebugText();
   }
 
@@ -102,11 +144,22 @@ export class RoadScene extends Phaser.Scene {
       this.playRewindEasterEgg();
     }
 
+    const upcoming = this.scheduled[this.nextIndex];
     const isForwardHeld =
       this.forwardKey.isDown || this.rightKey.isDown || this.rightHalfTouches.size > 0;
-    const targetSpeed = isForwardHeld ? WALK_SPEED : 0;
-    const rate = isForwardHeld ? WALK_ACCELERATION : WALK_DECELERATION;
 
+    let targetSpeed = isForwardHeld && !this.waiting && !this.finished ? WALK_SPEED : 0;
+
+    // 接近事件点时提前刹停，避免冲过头。
+    if (targetSpeed > 0 && upcoming) {
+      const remaining = upcoming.at - this.distance;
+      const brakeDistance = (this.speed * this.speed) / (2 * WALK_DECELERATION);
+      if (remaining <= brakeDistance + 2) {
+        targetSpeed = 0;
+      }
+    }
+
+    const rate = targetSpeed > this.speed ? WALK_ACCELERATION : WALK_DECELERATION;
     if (this.speed < targetSpeed) {
       this.speed = Math.min(targetSpeed, this.speed + rate * dt);
     } else if (this.speed > targetSpeed) {
@@ -114,6 +167,26 @@ export class RoadScene extends Phaser.Scene {
     }
 
     this.distance += this.speed * dt;
+
+    if (upcoming && !this.waiting && !this.finished && this.distance >= upcoming.at) {
+      this.distance = upcoming.at;
+      this.speed = 0;
+      this.triggerEvent(this.nextIndex);
+    }
+
+    if (!this.waiting && !this.finished && this.distance >= this.sceneEnd) {
+      const next = nextSceneRef(this.timeline, this.segmentIndex, this.sceneIndex);
+      if (next) {
+        this.distance = this.sceneEnd;
+        this.enterScene(next.segmentIndex, next.sceneIndex);
+      } else {
+        this.distance = this.sceneEnd;
+        this.speed = 0;
+        this.finished = true;
+        bus.emit('timeline:end', { distance: this.distance });
+        console.log('[timeline:end] 已走完当前时间轴');
+      }
+    }
 
     this.sky.tilePositionX = Math.round(this.distance * PARALLAX.sky);
     this.distant.tilePositionX = Math.round(this.distance * PARALLAX.distant);
@@ -123,11 +196,124 @@ export class RoadScene extends Phaser.Scene {
     const bob = this.speed > 0 ? Math.round(Math.abs(Math.sin(this.walkPhase)) * 2) : 0;
     this.player.y = PLAYER_FEET_Y - bob;
 
+    this.updateMarkers();
     this.updateDebugText();
   }
 
+  /** 进入某个场景：重新调度事件、摆放方块、切换背景色 */
+  private enterScene(segmentIndex: number, sceneIndex: number): void {
+    const segment = this.timeline.segments[segmentIndex];
+    if (!segment) return;
+    const scene = segment.scenes[sceneIndex];
+    if (!scene) return;
+
+    this.segmentIndex = segmentIndex;
+    this.sceneIndex = sceneIndex;
+    this.sceneEnd = sceneStart(this.timeline, segmentIndex, sceneIndex) + scene.length;
+    this.nextIndex = 0;
+    this.waiting = false;
+    this.currentEventId = '';
+
+    this.state.year = segment.year;
+    this.state.term = segment.term;
+    this.state.sceneIndex = sceneIndex;
+    this.state.sceneId = scene.scene;
+
+    this.scheduled = scheduleScene({
+      scene,
+      sceneStart: sceneStart(this.timeline, segmentIndex, sceneIndex),
+      state: this.state,
+      rng: this.rng,
+      events: eventPool,
+    });
+
+    this.applySceneTint(scene.scene);
+    this.createMarkers();
+
+    const def = sceneDefs.find((item) => item.id === scene.scene);
+    const name = def ? def.name : scene.scene;
+    console.log(
+      `[scene:start] ${name} 事件数 ${this.scheduled.length}：` +
+        this.scheduled.map((item) => `${item.eventId}@${item.at}`).join(', '),
+    );
+    bus.emit('scene:start', {
+      sceneId: scene.scene,
+      name,
+      year: segment.year,
+      term: segment.term,
+      segmentIndex,
+      sceneIndex,
+    });
+  }
+
+  private applySceneTint(sceneId: string): void {
+    const def = sceneDefs.find((item) => item.id === sceneId);
+    if (!def) return;
+    const tint = Phaser.Display.Color.HexStringToColor(def.color).color;
+    this.sky.setTint(tint);
+    this.distant.setTint(tint);
+  }
+
+  private createMarkers(): void {
+    for (const marker of this.markers) {
+      marker.view.destroy();
+    }
+    this.markers = [];
+
+    for (const item of this.scheduled) {
+      const event = this.eventsById.get(item.eventId);
+      const color = event?.type === 'fixed' ? MARKER_FIXED_COLOR : MARKER_RANDOM_COLOR;
+      const view = this.add.container(0, PLAYER_FEET_Y).setDepth(4);
+      const body = this.add.rectangle(0, -28, 22, 40, color).setStrokeStyle(1, 0x1b1b24);
+      view.add(body);
+      this.markers.push({ at: item.at, view });
+    }
+  }
+
+  private updateMarkers(): void {
+    for (const marker of this.markers) {
+      const x = marker.at - this.distance + PLAYER_SCREEN_X;
+      marker.view.x = Math.round(x);
+      marker.view.setVisible(marker.at > this.distance && x > -40 && x < GAME_WIDTH + 40);
+    }
+  }
+
+  private triggerEvent(index: number): void {
+    const item = this.scheduled[index];
+    const event = this.eventsById.get(item.eventId);
+    if (!item || !event) return;
+
+    this.waiting = true;
+    this.nextIndex = index + 1;
+    this.currentEventId = event.id;
+
+    console.log(`[event:start] ${event.title}（${event.category}）`);
+    console.log(`  ${event.text}`);
+    event.options.forEach((option) => console.log(`  - ${option.id}: ${option.text}`));
+
+    bus.emit('event:start', {
+      eventId: event.id,
+      at: item.at,
+      sceneId: this.state.sceneId,
+      event,
+    });
+
+    // 还没有对话框界面，先自动结束，让演示能继续走。
+    this.time.delayedCall(1400, () => {
+      bus.emit('event:end', { eventId: event.id });
+    });
+  }
+
+  private readonly handleEventEnd = (payload: EventEndPayload): void => {
+    if (payload.eventId !== this.currentEventId) return;
+    this.waiting = false;
+    this.currentEventId = '';
+    console.log(`[event:end] ${payload.eventId}`);
+  };
+
   private playRewindEasterEgg(): void {
     this.aPressCount += 1;
+    this.state.counters.pressA += 1;
 
     this.turnTimer?.remove(false);
     this.player.setScale(-1, 1);
@@ -148,8 +334,14 @@ export class RoadScene extends Phaser.Scene {
   }
 
   private updateDebugText(): void {
+    const def = sceneDefs.find((item) => item.id === this.state.sceneId);
+    const sceneName = def ? def.name : this.state.sceneId || '-';
     this.debugText.setText(
-      `distance ${Math.floor(this.distance)} px\nspeed ${this.speed.toFixed(1)} px/s\nA ${this.aPressCount}`,
+      `seed ${this.state.seed}  ${sceneName} ${this.state.year}-${this.state.term}\n` +
+        `distance ${Math.floor(this.distance)} / ${this.sceneEnd}\n` +
+        `speed ${this.speed.toFixed(1)}  event ${this.nextIndex}/${this.scheduled.length}` +
+        (this.waiting ? '  [waiting]' : '') +
+        (this.finished ? '  [end]' : ''),
     );
   }
 
@@ -187,6 +379,11 @@ export class RoadScene extends Phaser.Scene {
     window.removeEventListener('touchcancel', this.handleTouch);
     window.removeEventListener('blur', this.clearTouches);
     this.clearTouches();
+  }
+
+  private cleanup(): void {
+    this.removeTouchInput();
+    bus.off('event:end', this.handleEventEnd);
   }
 
   private createPlaceholderTextures(): void {

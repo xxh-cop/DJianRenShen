@@ -24,3 +24,14 @@
 - 新建 `src/core/effects.ts`：`apply(effect, state)` 修改状态并返回变化列表，attrs 按截断后实际值计算 delta，schedule 写入 pending。
 - 新增 `scripts/test-core.ts`，用 tsx 在 Node 中直接运行（不经过 Phaser / 浏览器），覆盖随机数复现、条件组合、效果执行、属性截断、序列化往返。
 - `npm run test:core` 全部通过，`npm run build` 通过；`src/core` 无任何 Phaser / DOM 引用。
+
+## 2026-11-29 阶段 04：时间轴与事件调度
+
+- 新建 `src/data/scenes.json`（宿舍 / 食堂，含占位背景色）、`src/data/timeline.json`（大一上学期，宿舍 1600px + 食堂 1200px）、`src/data/events/test.json`（10 条事件：2 固定 + 8 随机）。
+- 新建 `src/core/timeline.ts`：`locate` 把 distance 映射到学年 / 学期 / 场景，`sceneStart`、`totalDistance`、`nextSceneRef` 负责场景与学期推进。
+- 新建 `src/core/scheduler.ts`：每个场景先摆固定事件，再按「到期伏笔 → 状态事件 → 连锁事件 → 随机池」补满 slots，过滤 once 与连续同分类，事件间隔不小于 360px（约 3 秒）。
+- 重写 `src/core/conditions.ts`：同一条件对象里的多个键按「且」计算，year / term / scene 支持数组，scene 支持场景 id。
+- `src/bus.ts` 补齐事件表：`event:start`、`event:end`、`scene:start`、`timeline:end`。
+- `RoadScene` 接入调度：事件点显示占位方块（固定橙色 / 随机蓝色），接近时自动减速停在事件点并发出 `event:start`，收到 `event:end` 后恢复；事件内容暂用控制台打印，1.4 秒后自动结束。
+- 新增 `scripts/test-timeline.ts`，`npm run test` 同时跑 core 与时间轴测试：同种子顺序一致、slots 数量、once 去重、分类不连续、事件间隔、伏笔 / 状态 / 连锁优先级、场景推进。
+- 浏览器实测：页面启动无报错，控制台输出 `[scene:start] 宿舍 事件数 4：...`，画布 640×360 像素化正常。

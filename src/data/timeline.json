@@ -1,0 +1,27 @@
+{
+  "segments": [
+    {
+      "year": 1,
+      "term": "autumn",
+      "speed": 1.0,
+      "season": "autumn",
+      "scenes": [
+        {
+          "scene": "dorm",
+          "length": 1600,
+          "fixed": [
+            { "at": 200, "event": "meet_roommates" },
+            { "at": 1000, "event": "dorm_night_chat" }
+          ],
+          "slots": 2
+        },
+        {
+          "scene": "canteen",
+          "length": 1200,
+          "fixed": [],
+          "slots": 2
+        }
+      ]
+    }
+  ]
+}

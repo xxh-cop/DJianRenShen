@@ -1,0 +1,167 @@
+/**
+ * 事件调度：每进入一个场景，生成该场景的事件摆位列表。
+ * 随机数全部来自传入的 RNG，同一颗种子得到同样的顺序。
+ */
+import { check } from './conditions';
+import type { RNG } from './rng';
+import type { GameEvent, GameState } from './types';
+import type { TimelineSceneData } from './timeline';
+
+/** 两个事件之间至少间隔的行走距离：约 3 秒 × 基础速度 120 px/s */
+export const MIN_EVENT_GAP = 360;
+
+/** 调度结果：at 为该事件在全局距离上的坐标 */
+export interface ScheduledEvent {
+  at: number;
+  eventId: string;
+}
+
+interface Entry {
+  eventId: string;
+  localAt: number;
+}
+
+function weightedPick(candidates: GameEvent[], rng: RNG): GameEvent | undefined {
+  const usable = candidates.filter((event) => (event.weight ?? 1) > 0);
+  if (usable.length === 0) return undefined;
+  return rng.weighted(usable.map((event) => ({ value: event, weight: event.weight ?? 1 })));
+}
+
+/**
+ * 为场景生成事件列表。
+ * 会修改 state：消费到期伏笔、记录 once 与最近事件分类。
+ */
+export function scheduleScene(params: {
+  scene: TimelineSceneData;
+  /** 场景起始的全局距离 */
+  sceneStart: number;
+  state: GameState;
+  rng: RNG;
+  events: GameEvent[];
+}): ScheduledEvent[] {
+  const { scene, sceneStart, state, rng, events } = params;
+  const byId = new Map(events.map((event) => [event.id, event]));
+  const used = new Set<string>();
+  const fixedEntries: Entry[] = [];
+
+  for (const fixed of scene.fixed) {
+    const event = byId.get(fixed.event);
+    if (!event) continue;
+    fixedEntries.push({ eventId: event.id, localAt: fixed.at });
+    used.add(event.id);
+    if (event.once && !state.seenEvents.includes(event.id)) {
+      state.seenEvents.push(event.id);
+    }
+  }
+
+  const isEligible = (event: GameEvent, respectCategory: boolean): boolean => {
+    if (used.has(event.id)) return false;
+    if (event.once && state.seenEvents.includes(event.id)) return false;
+    if (event.when && !check(event.when, state, rng)) return false;
+    if (event.require && !check(event.require, state, rng)) return false;
+    if (respectCategory && event.category === state.lastEventCategory) return false;
+    return true;
+  };
+
+  const chosen: GameEvent[] = [];
+  const slots = Math.max(0, scene.slots);
+
+  while (chosen.length < slots) {
+    let picked: GameEvent | undefined;
+
+    // 1. 到期的伏笔
+    const dueIndex = state.pending.findIndex(
+      (pending) =>
+        pending.year === state.year &&
+        pending.term === state.term &&
+        pending.scene === scene.scene,
+    );
+    if (dueIndex >= 0) {
+      const [due] = state.pending.splice(dueIndex, 1);
+      const event = byId.get(due.event);
+      if (event && isEligible(event, false)) {
+        picked = event;
+      }
+    }
+
+    // 2. 状态事件（例如心态过低）：trigger 条件必须真的满足
+    if (!picked) {
+      picked = weightedPick(
+        events.filter(
+          (event) => event.trigger && check(event.trigger, state, rng) && isEligible(event, true),
+        ),
+        rng,
+      );
+    }
+
+    // 3. 可推进的连锁事件
+    if (!picked && state.lastEventId) {
+      // 连锁事件允许与上一个事件同类，否则「日常 → 夜宵」这类连招会被过滤掉。
+      picked = weightedPick(
+        events.filter(
+          (event) => event.chainFrom && event.chainFrom === state.lastEventId && isEligible(event, false),
+        ),
+        rng,
+      );
+    }
+
+    // 4. 普通随机池
+    if (!picked) {
+      picked = weightedPick(
+        events.filter(
+          (event) =>
+            event.type === 'random' &&
+            !event.trigger &&
+            !event.chainFrom &&
+            isEligible(event, true),
+        ),
+        rng,
+      );
+    }
+
+    if (!picked) break;
+
+    chosen.push(picked);
+    used.add(picked.id);
+    state.lastEventId = picked.id;
+    state.lastEventCategory = picked.category;
+    if (picked.once && !state.seenEvents.includes(picked.id)) {
+      state.seenEvents.push(picked.id);
+    }
+  }
+
+  // 随机事件先按均分摆放，再做最小间隔修正。
+  const randomEntries: Entry[] = chosen.map((event, index) => ({
+    eventId: event.id,
+    localAt: Math.round((scene.length * (index + 1)) / (chosen.length + 1)),
+  }));
+
+  const entries = [...fixedEntries, ...randomEntries].sort(
+    (a, b) => a.localAt - b.localAt || a.eventId.localeCompare(b.eventId),
+  );
+
+  const maxAt = Math.max(0, scene.length - 1);
+
+  // 从前往后拉开间隔
+  for (let i = 1; i < entries.length; i++) {
+    const minAt = entries[i - 1].localAt + MIN_EVENT_GAP;
+    if (entries[i].localAt < minAt) {
+      entries[i].localAt = minAt;
+    }
+  }
+
+  // 超出场景末尾时，从后往前回收
+  for (let i = entries.length - 1; i >= 0; i--) {
+    if (entries[i].localAt > maxAt) {
+      entries[i].localAt = maxAt;
+    }
+    if (i > 0 && entries[i].localAt - entries[i - 1].localAt < MIN_EVENT_GAP) {
+      entries[i - 1].localAt = Math.max(0, entries[i].localAt - MIN_EVENT_GAP);
+    }
+  }
+
+  return entries.map((entry) => ({
+    at: sceneStart + entry.localAt,
+    eventId: entry.eventId,
+  }));
+}

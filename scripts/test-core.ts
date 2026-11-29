@@ -60,7 +60,7 @@ section('createState 初始化');
 {
   const state = createState('computer', 'diligent', 'male', '小明', 42);
   assert(state.major === 'computer', 'major 正确');
-  assert(state.year === 1 && state.term === 'fall', '初始学年学期正确');
+  assert(state.year === 1 && state.term === 'autumn', '初始学年学期正确');
   assert(state.path === '' && state.romance === '', 'path / romance 初始为空');
   assert(state.flags.length > 0, '开局签已写入 flag');
   let allInRange = true;
@@ -108,9 +108,14 @@ section('conditions');
   const majorCond: Condition = { major: 'computer' };
   assert(check(majorCond, state) === true, 'major 条件');
 
-  const yearCond: Condition = { year: 1, term: 'fall' };
-  // year + term 放在同一对象不是 all 组合，这里单独测 term
-  assert(check({ term: 'fall' }, state) === true, 'term 条件');
+  state.sceneId = 'dorm';
+  // 同一个对象里写多个条件键时按「且」处理
+  assert(check({ year: 1, term: 'autumn' }, state) === true, '多键条件同时满足');
+  assert(check({ year: [1, 2], term: 'autumn' }, state) === true, '数组年份条件');
+  assert(check({ year: [3] }, state) === false, '数组年份不含当前年则 false');
+  assert(check({ scene: ['dorm', 'canteen'] }, state) === true, '数组场景 id 匹配');
+  assert(check({ scene: 'canteen' }, state) === false, '场景 id 不匹配返回 false');
+  assert(check({ year: 1, scene: 'canteen' }, state) === false, '多键中一个不满足则 false');
 
   const rng = new RNG(1);
   const chanceOne: Condition = { chance: 1 };

@@ -1,0 +1,216 @@
+{
+  "events": [
+    {
+      "id": "meet_roommates",
+      "type": "fixed",
+      "category": "日常",
+      "title": "初次见面",
+      "text": "推开门，三张陌生脸同时抬头看向你。",
+      "options": [
+        {
+          "id": "greet",
+          "text": "主动打招呼，挨个记名字",
+          "effect": { "attrs": { "social": 5, "mood": 2 }, "flag": ["met_roommates"] }
+        },
+        {
+          "id": "quiet",
+          "text": "低头收拾行李，先不熟",
+          "effect": { "attrs": { "study": 3, "social": -2 } }
+        }
+      ]
+    },
+    {
+      "id": "dorm_night_chat",
+      "type": "fixed",
+      "category": "日常",
+      "title": "熄灯以后",
+      "text": "熄灯了，室友们聊起各自对大学的打算。",
+      "options": [
+        {
+          "id": "join",
+          "text": "加入夜聊，说说自己的目标",
+          "effect": { "attrs": { "social": 4, "mood": 3 } }
+        },
+        {
+          "id": "earphone",
+          "text": "戴上耳机，自己听歌",
+          "effect": { "attrs": { "mood": -2, "exp": 2 } }
+        }
+      ]
+    },
+    {
+      "id": "canteen_auntie",
+      "type": "random",
+      "category": "搞笑",
+      "title": "食堂阿姨",
+      "text": "打菜阿姨手一顿，抬头问你要不要多来一勺。",
+      "when": { "year": [1], "term": "autumn", "scene": ["canteen"] },
+      "require": { "attr": "social", "gte": 20 },
+      "weight": 5,
+      "once": true,
+      "options": [
+        {
+          "id": "smile",
+          "text": "笑着说谢谢阿姨",
+          "effect": { "attrs": { "social": 3, "mood": 2 } }
+        },
+        {
+          "id": "leave",
+          "text": "摆摆手，默默端走",
+          "effect": { "attrs": { "mood": -1 } }
+        }
+      ]
+    },
+    {
+      "id": "dorm_lights_out",
+      "type": "random",
+      "category": "日常",
+      "title": "断电时刻",
+      "text": "十一点断电，桌上的作业还剩一半。",
+      "when": { "scene": ["dorm"] },
+      "weight": 4,
+      "once": true,
+      "options": [
+        {
+          "id": "stay_up",
+          "text": "开台灯继续赶",
+          "effect": { "attrs": { "study": 4, "mood": -3 }, "counter": { "stayUp": 1 } }
+        },
+        {
+          "id": "sleep",
+          "text": "算了，明天早上再说",
+          "effect": { "attrs": { "mood": 3 } }
+        }
+      ]
+    },
+    {
+      "id": "library_seat",
+      "type": "random",
+      "category": "学习",
+      "title": "图书馆抢座",
+      "text": "你刚坐下，一个抱着书的同学在你旁边站了很久。",
+      "when": { "year": [1] },
+      "weight": 4,
+      "options": [
+        {
+          "id": "offer",
+          "text": "把座让给他，自己去找别的",
+          "effect": { "attrs": { "social": 4, "study": -2 } }
+        },
+        {
+          "id": "ignore",
+          "text": "假装没看见，继续看书",
+          "effect": { "attrs": { "study": 2, "social": -2 } }
+        }
+      ]
+    },
+    {
+      "id": "club_fair",
+      "type": "random",
+      "category": "社交",
+      "title": "百团大战",
+      "text": "操场上摆满社团摊位，学长学姐热情地往你手里塞传单。",
+      "when": { "year": [1], "term": "autumn" },
+      "weight": 3,
+      "once": true,
+      "options": [
+        {
+          "id": "join",
+          "text": "挑一个感兴趣的直接报名",
+          "effect": { "attrs": { "exp": 5, "social": 4, "mood": 2 } }
+        },
+        {
+          "id": "look",
+          "text": "拿一圈传单，回去再想",
+          "effect": { "attrs": { "exp": 1 } }
+        }
+      ]
+    },
+    {
+      "id": "mood_dip",
+      "type": "random",
+      "category": "状态",
+      "title": "情绪低潮",
+      "text": "连着几天提不起劲，你开始怀疑自己是不是选错了。",
+      "trigger": { "attr": "mood", "lt": 20 },
+      "weight": 6,
+      "once": true,
+      "options": [
+        {
+          "id": "talk",
+          "text": "找朋友聊一聊",
+          "effect": { "attrs": { "mood": 6, "social": 3 } }
+        },
+        {
+          "id": "alone",
+          "text": "自己扛过去",
+          "effect": { "attrs": { "mood": -2, "skill": 2 } }
+        }
+      ]
+    },
+    {
+      "id": "senior_referral",
+      "type": "random",
+      "category": "人际",
+      "title": "学长内推",
+      "text": "社团认识的学长说，他那边有个项目缺人，问你有没有兴趣。",
+      "when": { "year": [1] },
+      "require": { "attr": "social", "gte": 40 },
+      "weight": 3,
+      "once": true,
+      "options": [
+        {
+          "id": "listen",
+          "text": "认真问清楚，接下这个机会",
+          "effect": { "attrs": { "exp": 4, "social": 3 }, "flag": ["met_senior"] }
+        },
+        {
+          "id": "brush",
+          "text": "敷衍两句，回头再说",
+          "effect": { "attrs": { "social": -3 } }
+        }
+      ]
+    },
+    {
+      "id": "night_snack",
+      "type": "random",
+      "category": "日常",
+      "title": "夜宵",
+      "text": "断电后的走廊里，室友小声问要不要一起点份烧烤。",
+      "chainFrom": "dorm_lights_out",
+      "weight": 4,
+      "options": [
+        {
+          "id": "order",
+          "text": "一起点，边吃边聊",
+          "effect": { "money": -20, "attrs": { "mood": 5, "social": 3 } }
+        },
+        {
+          "id": "hold",
+          "text": "忍住，说自己要睡了",
+          "effect": { "attrs": { "mood": -1 } }
+        }
+      ]
+    },
+    {
+      "id": "rain_walk",
+      "type": "random",
+      "category": "搞笑",
+      "title": "没带伞",
+      "text": "走出教学楼才发现下起了雨，而你没带伞。",
+      "weight": 2,
+      "options": [
+        {
+          "id": "run",
+          "text": "把书包顶在头上跑回去",
+          "effect": { "attrs": { "exp": 3, "mood": -2 } }
+        },
+        {
+          "id": "wait",
+          "text": "在门口等雨小一点",
+          "effect": { "attrs": { "study": 2 } }
+        }
+      ]
+    }
+  ]
+}

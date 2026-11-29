@@ -16,8 +16,8 @@ export type Path = 'job' | 'study' | 'civil' | 'free' | '';
 /** 感情态度：主动 / 开放 / 自我，未选时为空字符串 */
 export type Romance = 'active' | 'open' | 'self' | '';
 
-/** 学期 */
-export type Term = 'fall' | 'spring';
+/** 学期：秋 / 春 */
+export type Term = 'autumn' | 'spring';
 
 /** 选择历史 */
 export interface HistoryEntry {
@@ -45,7 +45,10 @@ export interface GameState {
 
   year: number;
   term: Term;
+  /** 当前场景在时间轴中的序号 */
   sceneIndex: number;
+  /** 当前场景 id（对应 data/scenes.json） */
+  sceneId: string;
   distance: number;
 
   attrs: Record<AttrKey, number>;
@@ -57,6 +60,12 @@ export interface GameState {
   flags: string[];
   /** 计数器（如 stayUp、feedCat） */
   counters: Record<string, number>;
+
+  /** 已经出现过的事件 id，用于 once 去重 */
+  seenEvents: string[];
+  /** 最近触发的事件 id 与分类，用于连锁和同类不连续出现 */
+  lastEventId: string;
+  lastEventCategory: string;
 
   path: Path;
   romance: Romance;
@@ -100,16 +109,19 @@ export interface FlagCondition {
   present?: boolean;
 }
 
+/** 年份匹配：数字或数字数组（数组表示属于其中任意一年） */
 export interface YearCondition {
-  year: number;
+  year: number | number[];
 }
 
+/** 学期匹配：字符串或数组 */
 export interface TermCondition {
-  term: Term;
+  term: Term | Term[];
 }
 
+/** 场景匹配：场景 id、场景序号或它们的数组 */
 export interface SceneCondition {
-  scene: number;
+  scene: string | number | Array<string | number>;
 }
 
 export interface MajorCondition {
@@ -185,4 +197,39 @@ export interface Effect {
   fx?: string;
   /** 小游戏名，交给画面 / UI 层处理 */
   minigame?: string;
+}
+
+/* ------------------------------ 事件 ------------------------------ */
+
+/** 事件选项 */
+export interface EventOption {
+  id: string;
+  /** 显示给玩家的选项文字 */
+  text: string;
+  /** 选择后执行的效果 */
+  effect?: Effect;
+}
+
+/** 一条剧情事件（来自 data/events/*.json） */
+export interface GameEvent {
+  id: string;
+  /** fixed 由时间轴固定摆位，random 由调度器补位 */
+  type: 'fixed' | 'random';
+  /** 分类，用于避免同类事件连续出现 */
+  category: string;
+  title: string;
+  text: string;
+  /** 出现条件（年份 / 学期 / 场景等） */
+  when?: Condition;
+  /** 前置条件（属性 / 关系 / 标记等） */
+  require?: Condition;
+  /** 状态触发条件，优先级高于普通随机事件 */
+  trigger?: Condition;
+  /** 连锁：上一个触发的事件 id 等于此值时可优先出现 */
+  chainFrom?: string;
+  /** 随机权重，默认 1 */
+  weight?: number;
+  /** 是否只出现一次 */
+  once?: boolean;
+  options: EventOption[];
 }

@@ -1,0 +1,6 @@
+{
+  "scenes": [
+    { "id": "dorm", "name": "宿舍", "bgKey": "bg-dorm", "color": "#c9d6e6" },
+    { "id": "canteen", "name": "食堂", "bgKey": "bg-canteen", "color": "#ffe0b8" }
+  ]
+}
