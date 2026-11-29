@@ -50,3 +50,17 @@
 - 新增 `src/vite-env.d.ts` 声明 Vite 客户端类型（CSS 导入）。
 - 浏览器实测：HUD 5 条属性条、`大一 · 上`、`¥ 5` 正常渲染，对话框 / 选项默认隐藏，控制台无报错。
 - 测试补充：10 条事件所有选项执行后属性均在 0～100，且都有反馈文案。
+
+## 2026-11-29 阶段 06：灰盒闭环 M1
+
+- 新增 `data/majors.json`（4 个专业修正）、`data/traits.json`（6 支开局签）、`data/endings.json`（理想 Offer / 稳稳起步 / 慢就业 · 找到方向 + 兜底）。
+- `core/setup.ts`：`drawTrait` 用种子抽签，`createSetupState` 叠加专业与签的修正；`state.ts` 拆出 `createBaseState` 供复用。
+- `core/endings.ts`：`resolveEnding` 按 priority 从小到大检查，第一个命中生效。
+- `scenes/TitleScene.ts`：标题画面；开始 / 继续按钮在 HTML 层。
+- `scenes/SetupScene.ts` + `ui/Screens.ts`：选专业、男 / 女、名字（随机默认）、开局签（种子抽取）。
+- 结局页：显示结局名、文字、最终属性与金钱，「再走一次」回到标题。
+- `game/save.ts`：localStorage 存档，`version: 1`，全部读写 try/catch，版本不符自动作废；进入场景与事件结束时保存。
+- `RoadScene`：支持 `setup` / `save` 两种启动参数；每场景用派生种子调度，继续游戏时跳过已走过的事件点；走完时间轴判定结局并清理存档。
+- `scripts/validate.ts`：检查事件 id 重复、固定事件 / 场景引用、选项数量、结局兜底、专业与签 id；`npm run validate`。
+- 浏览器实测：标题 → 设置（佛系青年，经历 −5 / 心态 +15）→ 进入游戏，HUD 属性 30/40/25/30/45 正确并有存档；刷新后可「继续上次」并恢复同一状态。
+- 访谈：`docs/interviews/README.md` 提供 5 问与匿名模板，`story-seeds.md` 整理 22 条候选题材（标注为假设，需真实访谈核实）。

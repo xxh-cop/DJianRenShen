@@ -13,6 +13,7 @@ const TERM_LABEL: Record<Term, string> = { autumn: '上', spring: '下' };
 
 /** 顶部 HUD：学期、金钱、五条属性条 */
 export class Hud {
+  private readonly root: HTMLDivElement;
   private readonly termEl: HTMLDivElement;
   private readonly moneyEl: HTMLDivElement;
   private readonly bars = new Map<AttrKey, { fill: HTMLDivElement; value: HTMLSpanElement; box: HTMLDivElement }>();
@@ -20,6 +21,7 @@ export class Hud {
   constructor(parent: HTMLElement) {
     const root = document.createElement('div');
     root.className = 'hud';
+    this.root = root;
 
     const top = document.createElement('div');
     top.className = 'hud-top';
@@ -78,6 +80,10 @@ export class Hud {
       item.value.textContent = String(value);
     }
     this.moneyEl.textContent = `¥ ${state.money}`;
+  }
+
+  setVisible(visible: boolean): void {
+    this.root.classList.toggle('hidden', !visible);
   }
 
   /** 供 Toast 定位飘字：返回属性条或金钱元素 */

@@ -231,3 +231,198 @@
     opacity: 0;
   }
 }
+
+/* ------------------------------ 标题 / 设置 / 结局 ------------------------------ */
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+.screen-buttons {
+  position: absolute;
+  bottom: 38px;
+  display: flex;
+  gap: 10px;
+}
+
+.screen-btn {
+  min-width: 120px;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-family: inherit;
+  font-size: 14px;
+  color: #e8ecf8;
+  cursor: pointer;
+  background: rgba(18, 22, 34, 0.92);
+  border: 2px solid #8a93a8;
+}
+
+.screen-btn.primary {
+  color: #ffd76a;
+  border-color: #ffd76a;
+}
+
+.screen-btn:hover {
+  background: rgba(40, 36, 20, 0.95);
+}
+
+.screen-btn.wide {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.setup-card,
+.ending-card {
+  box-sizing: border-box;
+  width: 560px;
+  padding: 14px 18px;
+  background: rgba(10, 12, 20, 0.96);
+  border: 2px solid #e8e8f0;
+  box-shadow: inset 0 0 0 2px #1b1b24;
+}
+
+.setup-title {
+  margin-bottom: 8px;
+  font-size: 16px;
+  color: #ffd76a;
+  letter-spacing: 0.15em;
+}
+
+.setup-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.setup-label {
+  flex: none;
+  width: 40px;
+  font-size: 12px;
+  color: #9fb0cc;
+}
+
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  color: #cfd6e6;
+  cursor: pointer;
+  background: #161b28;
+  border: 1px solid #4a5268;
+}
+
+.chip.active {
+  color: #ffd76a;
+  background: #241f12;
+  border-color: #ffd76a;
+}
+
+.chip.small {
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.name-input {
+  width: 140px;
+  height: 28px;
+  padding: 2px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  color: #ffffff;
+  background: #0c1018;
+  border: 1px solid #4a5268;
+}
+
+.setup-trait {
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  background: rgba(255, 215, 106, 0.06);
+  border: 1px dashed #6b6236;
+}
+
+.trait-name {
+  margin-bottom: 3px;
+  font-size: 12px;
+  color: #ffd76a;
+}
+
+.trait-desc {
+  font-size: 11px;
+  color: #cfd6e6;
+}
+
+.trait-effect {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #8fd6a0;
+}
+
+.ending-screen {
+  background: rgba(6, 8, 14, 0.86);
+}
+
+.ending-card {
+  text-align: center;
+}
+
+.ending-kicker {
+  font-size: 11px;
+  color: #8a93a8;
+  letter-spacing: 0.3em;
+}
+
+.ending-name {
+  margin: 4px 0 8px;
+  font-size: 24px;
+  color: #ffd76a;
+}
+
+.ending-text {
+  margin-bottom: 10px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #cfd6e6;
+}
+
+.ending-attrs {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.ending-attr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: #9fb0cc;
+}
+
+.ending-attr-value {
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.ending-money {
+  margin-bottom: 10px;
+  font-size: 11px;
+  color: #ffd76a;
+}

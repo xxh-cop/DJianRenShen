@@ -3,6 +3,7 @@ import type { Change, GameState } from '../core/types';
 import { Choices } from './Choices';
 import { Dialog } from './Dialog';
 import { Hud } from './Hud';
+import { Screens } from './Screens';
 import { Toast } from './Toast';
 
 const LABELS: Record<string, string> = {
@@ -33,6 +34,25 @@ export function mountUi(root: HTMLElement): void {
   const toast = new Toast(root, hud);
   const dialog = new Dialog(root);
   const choices = new Choices(root);
+  const screens = new Screens(root);
+
+  bus.on(BUS.UI_SCREEN, ({ screen, hasSave }) => {
+    hud.setVisible(screen === 'game');
+    if (screen !== 'game') {
+      dialog.hide();
+      choices.hide();
+    }
+    if (screen === 'title') screens.showTitle(Boolean(hasSave));
+    else if (screen === 'setup') screens.showSetup();
+    else if (screen === 'game') screens.hideAll();
+  });
+
+  bus.on(BUS.GAME_ENDED, ({ ending, state }) => {
+    hud.setVisible(false);
+    dialog.hide();
+    choices.hide();
+    screens.showEnding(ending, state);
+  });
 
   let state: GameState | null = null;
   let lastChanges: Change[] = [];

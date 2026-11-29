@@ -1,0 +1,43 @@
+{
+  "traits": [
+    {
+      "id": "scholar",
+      "name": "学霸体质",
+      "desc": "坐下来就能学进去，只是不太会来事。",
+      "attrs": { "study": 15, "social": -5 }
+    },
+    {
+      "id": "social",
+      "name": "社牛本牛",
+      "desc": "见谁都能聊两句，作业常常靠补。",
+      "attrs": { "social": 15, "study": -5 }
+    },
+    {
+      "id": "firstgen",
+      "name": "第一代大学生",
+      "desc": "家里没人上过大学，很多事只能自己摸索。",
+      "attrs": { "study": -5, "skill": -5, "exp": -5, "social": -5, "mood": -5 },
+      "money": -30,
+      "flags": ["first_gen"]
+    },
+    {
+      "id": "rich",
+      "name": "家境优渥",
+      "desc": "生活费不愁，但也没吃过什么苦。",
+      "attrs": { "mood": 5, "exp": -5 },
+      "money": 50
+    },
+    {
+      "id": "restless",
+      "name": "爱折腾",
+      "desc": "什么都想试一遍，情绪也跟着起落。",
+      "attrs": { "skill": 10, "mood": -5 }
+    },
+    {
+      "id": "zen",
+      "name": "佛系青年",
+      "desc": "不太争，也不太焦虑。",
+      "attrs": { "mood": 15, "exp": -5 }
+    }
+  ]
+}

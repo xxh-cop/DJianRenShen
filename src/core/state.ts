@@ -36,7 +36,7 @@ const DEFAULT_COUNTER_KEYS = [
   'simp',
 ];
 
-type Modifier = {
+export type Modifier = {
   attrs?: Partial<Record<AttrKey, number>>;
   money?: number;
 };
@@ -75,7 +75,7 @@ function emptyAttrs(): Record<AttrKey, number> {
   return { study: INITIAL_ATTR, skill: INITIAL_ATTR, exp: INITIAL_ATTR, social: INITIAL_ATTR, mood: INITIAL_ATTR };
 }
 
-function applyModifier(state: GameState, mod: Modifier): void {
+export function applyModifier(state: GameState, mod: Modifier): void {
   if (mod.attrs) {
     for (const key of ATTR_KEYS) {
       const delta = mod.attrs[key];
@@ -90,14 +90,15 @@ function applyModifier(state: GameState, mod: Modifier): void {
 }
 
 /** 创建一局新游戏的初始状态 */
-export function createState(
+/** 只生成基础状态，不叠加专业 / 性格 / 开局签修正 */
+export function createBaseState(
   major: MajorKey,
   trait: string,
   gender: string,
   name: string,
   seed: number,
 ): GameState {
-  const state: GameState = {
+  return {
     major,
     trait,
     gender,
@@ -123,6 +124,17 @@ export function createState(
     pending: [],
     titles: [],
   };
+}
+
+/** 创建一局新游戏的初始状态（含旧版专业 / 性格 / 开局签修正，兼容测试） */
+export function createState(
+  major: MajorKey,
+  trait: string,
+  gender: string,
+  name: string,
+  seed: number,
+): GameState {
+  const state = createBaseState(major, trait, gender, name, seed);
 
   applyModifier(state, MAJOR_MODIFIERS[major] ?? {});
   applyModifier(state, TRAIT_MODIFIERS[trait] ?? {});

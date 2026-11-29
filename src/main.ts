@@ -1,7 +1,11 @@
 import Phaser from 'phaser';
+import { bus, BUS } from './bus';
 import { BACKGROUND_COLOR, GAME_HEIGHT, GAME_WIDTH } from './config';
 import { installIntegerScaling } from './game/integerScaling';
+import { clearSave, loadGame } from './game/save';
 import { RoadScene } from './scenes/RoadScene';
+import { SetupScene } from './scenes/SetupScene';
+import { TitleScene } from './scenes/TitleScene';
 import { mountUi } from './ui';
 import './ui/ui.css';
 
@@ -23,7 +27,41 @@ export const game = new Phaser.Game({
     mode: Phaser.Scale.NONE,
     autoCenter: Phaser.Scale.NO_CENTER,
   },
-  scene: [RoadScene],
+  scene: [TitleScene, SetupScene, RoadScene],
+});
+
+const SCENE_KEYS = ['TitleScene', 'SetupScene', 'RoadScene'];
+
+/** 切换场景时先停掉其它场景，避免画面叠在一起 */
+function switchScene(key: string, data?: object): void {
+  for (const other of SCENE_KEYS) {
+    if (other !== key) {
+      game.scene.stop(other);
+    }
+  }
+  game.scene.start(key, data);
+}
+
+bus.on(BUS.GAME_START, ({ mode }) => {
+  if (mode === 'continue') {
+    const save = loadGame();
+    if (save) {
+      switchScene('RoadScene', { save });
+      return;
+    }
+  }
+  clearSave();
+  switchScene('SetupScene');
+});
+
+bus.on(BUS.SETUP_CONFIRM, (payload) => {
+  clearSave();
+  switchScene('RoadScene', { setup: payload });
+});
+
+bus.on(BUS.GAME_RESTART, () => {
+  clearSave();
+  switchScene('TitleScene');
 });
 
 game.events.once(Phaser.Core.Events.READY, () => {

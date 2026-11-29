@@ -1,4 +1,5 @@
-import type { Change, GameEvent, GameState, Term } from './core/types';
+import type { EndingDef } from './core/endings';
+import type { Change, GameEvent, GameState, MajorKey, Term } from './core/types';
 
 type Handler<P> = (payload: P) => void;
 
@@ -11,7 +12,38 @@ export const BUS = {
   SCENE_START: 'scene:start',
   STATE_CHANGED: 'state:changed',
   TIMELINE_END: 'timeline:end',
+  UI_SCREEN: 'ui:screen',
+  GAME_START: 'game:start',
+  SETUP_CONFIRM: 'setup:confirm',
+  GAME_ENDED: 'game:ended',
+  GAME_RESTART: 'game:restart',
 } as const;
+
+/** 当前该显示哪个界面层页面 */
+export type ScreenName = 'title' | 'setup' | 'game' | 'ending';
+
+export interface UiScreenPayload {
+  screen: ScreenName;
+  hasSave?: boolean;
+}
+
+export interface GameStartPayload {
+  mode: 'new' | 'continue';
+}
+
+/** 设置页确认：场景据此生成初始状态 */
+export interface SetupConfirmPayload {
+  majorId: MajorKey;
+  traitId: string;
+  gender: string;
+  name: string;
+  seed: number;
+}
+
+export interface GameEndedPayload {
+  ending: EndingDef;
+  state: GameState;
+}
 
 /** 事件开始：画面层停下，UI 层据此打开对话框 */
 export interface EventStartPayload {
@@ -65,6 +97,11 @@ export interface GameEvents {
   'scene:start': SceneStartPayload;
   'state:changed': StateChangedPayload;
   'timeline:end': { distance: number };
+  'ui:screen': UiScreenPayload;
+  'game:start': GameStartPayload;
+  'setup:confirm': SetupConfirmPayload;
+  'game:ended': GameEndedPayload;
+  'game:restart': Record<string, never>;
 }
 
 /** 极简类型化事件总线，无第三方依赖 */

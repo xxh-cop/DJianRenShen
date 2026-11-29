@@ -1,0 +1,37 @@
+{
+  "endings": [
+    {
+      "id": "ideal_offer",
+      "name": "理想 Offer",
+      "priority": 10,
+      "text": "简历上的项目经历一栏终于不用硬凑。你拿到了想要的那个 offer，也知道它是一步一步走出来的。",
+      "condition": {
+        "all": [
+          { "attr": "skill", "gte": 50 },
+          { "attr": "exp", "gte": 40 }
+        ]
+      }
+    },
+    {
+      "id": "steady_start",
+      "name": "稳稳起步",
+      "priority": 20,
+      "text": "没有惊天动地的故事，但每一步都算数。你按自己的节奏，走到了一个踏实的位置。",
+      "condition": { "attr": "study", "gte": 50 }
+    },
+    {
+      "id": "slow_start",
+      "name": "慢就业 · 找到方向",
+      "priority": 30,
+      "text": "你没有立刻找到答案，但学会了怎么和自己相处。慢一点，也算在往前走。",
+      "condition": { "attr": "mood", "gte": 50 }
+    },
+    {
+      "id": "fallback",
+      "name": "路还长",
+      "priority": 99,
+      "text": "四年像一阵风刮过去。你还没想清楚要去哪，但已经知道哪些路不想再走。",
+      "always": true
+    }
+  ]
+}

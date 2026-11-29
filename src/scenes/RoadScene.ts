@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { bus, BUS } from '../bus';
-import type { EventChoicePayload, EventEndPayload } from '../bus';
+import type { EventChoicePayload, EventEndPayload, SetupConfirmPayload } from '../bus';
 import {
   GAME_HEIGHT,
   GAME_WIDTH,
@@ -11,14 +11,25 @@ import {
   WALK_SPEED,
 } from '../config';
 import { apply } from '../core/effects';
+import { resolveEnding } from '../core/endings';
 import { RNG } from '../core/rng';
 import { scheduleScene } from '../core/scheduler';
 import type { ScheduledEvent } from '../core/scheduler';
+import { createSetupState } from '../core/setup';
 import { cloneState, createState } from '../core/state';
 import { nextSceneRef, sceneStart } from '../core/timeline';
 import type { TimelineData } from '../core/timeline';
 import type { Change, GameEvent, GameState } from '../core/types';
-import { eventPool, sceneDefs, timelineData } from '../game/loadStory';
+import {
+  endingDefs,
+  eventPool,
+  majorDefs,
+  sceneDefs,
+  timelineData,
+  traitDefs,
+} from '../game/loadStory';
+import { clearSave, saveGame } from '../game/save';
+import type { SaveData } from '../game/save';
 
 const PLAYER_FEET_Y = 330;
 const SKY_TEXTURE = 'road-sky';
@@ -42,8 +53,8 @@ export class RoadScene extends Phaser.Scene {
   private aPressCount = 0;
 
   private state!: GameState;
-  private rng!: RNG;
   private timeline: TimelineData = timelineData;
+  private bootData: { setup?: SetupConfirmPayload; save?: SaveData } = {};
   private eventsById = new Map<string, GameEvent>();
 
   private segmentIndex = 0;
@@ -73,6 +84,10 @@ export class RoadScene extends Phaser.Scene {
 
   constructor() {
     super('RoadScene');
+  }
+
+  init(data: { setup?: SetupConfirmPayload; save?: SaveData }): void {
+    this.bootData = data ?? {};
   }
 
   create(): void {
@@ -133,12 +148,34 @@ export class RoadScene extends Phaser.Scene {
       this.eventsById.set(event.id, event);
     }
 
-    const seed = Date.now() >>> 0;
-    this.state = createState('computer', '', '', '', seed);
-    this.rng = new RNG(seed);
-    this.enterScene(0, 0);
+    const save = this.bootData.save;
+    if (save) {
+      // 继续游戏：恢复状态与进度，当前场景之后的事件重新排布
+      this.state = save.state;
+      this.distance = save.state.distance;
+      this.enterScene(save.segmentIndex, save.sceneIndex);
+      this.applyRestoreFilter();
+    } else if (this.bootData.setup) {
+      const setup = this.bootData.setup;
+      const major = majorDefs.find((item) => item.id === setup.majorId) ?? majorDefs[0];
+      const trait = traitDefs.find((item) => item.id === setup.traitId) ?? traitDefs[0];
+      this.state = createSetupState({
+        major,
+        trait,
+        gender: setup.gender,
+        name: setup.name,
+        seed: setup.seed,
+      });
+      this.enterScene(0, 0);
+    } else {
+      // 直接进入场景时的兜底
+      this.state = createState('computer', '', '', '', Date.now() >>> 0);
+      this.enterScene(0, 0);
+    }
+
     this.emitStateChanged([]);
     this.updateDebugText();
+    bus.emit(BUS.UI_SCREEN, { screen: 'game' });
   }
 
   update(_time: number, delta: number): void {
@@ -194,8 +231,9 @@ export class RoadScene extends Phaser.Scene {
         this.distance = this.sceneEnd;
         this.speed = 0;
         this.finished = true;
-        bus.emit('timeline:end', { distance: this.distance });
+        bus.emit(BUS.TIMELINE_END, { distance: this.distance });
         console.log('[timeline:end] 已走完当前时间轴');
+        this.finishGame();
       }
     }
 
@@ -230,16 +268,24 @@ export class RoadScene extends Phaser.Scene {
     this.state.sceneIndex = sceneIndex;
     this.state.sceneId = scene.scene;
 
+    // 每个场景用固定派生的随机数，保证刷新继续时事件摆位一致
+    const sceneSeed =
+      (this.state.seed ^
+        Math.imul(segmentIndex + 1, 0x9e3779b1) ^
+        Math.imul(sceneIndex + 1, 0x85ebca6b)) >>>
+      0;
+
     this.scheduled = scheduleScene({
       scene,
       sceneStart: sceneStart(this.timeline, segmentIndex, sceneIndex),
       state: this.state,
-      rng: this.rng,
+      rng: new RNG(sceneSeed),
       events: eventPool,
     });
 
     this.applySceneTint(scene.scene);
     this.createMarkers();
+    this.saveProgress();
 
     const def = sceneDefs.find((item) => item.id === scene.scene);
     const name = def ? def.name : scene.scene;
@@ -329,6 +375,32 @@ export class RoadScene extends Phaser.Scene {
     });
   };
 
+  /** 继续游戏时，跳过已经走过的事件点 */
+  private applyRestoreFilter(): void {
+    this.scheduled = this.scheduled.filter((item) => item.at > this.distance);
+    this.nextIndex = 0;
+    this.createMarkers();
+  }
+
+  /** 把当前进度写进 localStorage（事件结束 / 进入新学期时） */
+  private saveProgress(): void {
+    this.state.distance = this.distance;
+    saveGame({
+      state: cloneState(this.state),
+      segmentIndex: this.segmentIndex,
+      sceneIndex: this.sceneIndex,
+    });
+  }
+
+  /** 走完时间轴：判定结局并通知界面层 */
+  private finishGame(): void {
+    this.state.distance = this.distance;
+    const ending = resolveEnding(this.state, endingDefs);
+    console.log(`[ending] ${ending.id} ${ending.name}`);
+    clearSave();
+    bus.emit(BUS.GAME_ENDED, { ending, state: cloneState(this.state) });
+  }
+
   private emitStateChanged(changes: Change[]): void {
     bus.emit(BUS.STATE_CHANGED, {
       changes,
@@ -341,6 +413,7 @@ export class RoadScene extends Phaser.Scene {
     this.waiting = false;
     this.currentEventId = '';
     console.log(`[event:end] ${payload.eventId}`);
+    this.saveProgress();
   };
 
   private playRewindEasterEgg(): void {

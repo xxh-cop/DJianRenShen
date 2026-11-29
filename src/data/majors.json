@@ -1,0 +1,28 @@
+{
+  "majors": [
+    {
+      "id": "computer",
+      "name": "计算机",
+      "desc": "代码和项目是你的主战场。",
+      "attrs": { "skill": 10 }
+    },
+    {
+      "id": "finance",
+      "name": "经管 / 金融",
+      "desc": "人脉和信息往往比公式更重要。",
+      "attrs": { "social": 10 }
+    },
+    {
+      "id": "medicine",
+      "name": "医学",
+      "desc": "课本厚得能当枕头，熬夜是常态。",
+      "attrs": { "study": 10 }
+    },
+    {
+      "id": "art",
+      "name": "艺术 / 设计",
+      "desc": "灵感和心态都要慢慢养。",
+      "attrs": { "mood": 10 }
+    }
+  ]
+}
