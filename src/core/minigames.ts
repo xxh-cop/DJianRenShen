@@ -3,10 +3,12 @@
  * 画面层只负责表现，模拟脚本用同一套规则的概率版本。
  */
 import type { RNG } from './rng';
+import { isResumePassed, resumeScore } from './resume';
+import type { ResumeData } from './resume';
 import type { Effect, GameState } from './types';
 
-export type MinigameId = 'course_grab' | 'headwind' | 'headwind_exam';
-export type MinigameVariant = 'final' | 'exam';
+export type MinigameId = 'course_grab' | 'headwind' | 'headwind_exam' | 'hr_six';
+export type MinigameVariant = 'final' | 'exam' | 'hr';
 export type CourseGrabOutcome = 'good' | 'easy' | 'none';
 export type HeadwindOutcome = 'pass' | 'fail';
 
@@ -30,6 +32,8 @@ export interface MinigameResult {
 /** 说明与结算面板停留时间 */
 export const MINIGAME_INSTRUCTION_MS = 2000;
 export const MINIGAME_RESULT_MS = 700;
+/** HR 结果页需要展示 5 份简历的结论与解析，按固定 8 秒估算阅读时间 */
+export const HR_RESULT_READ_SECONDS = 8;
 
 export const MINIGAME_DEFS: Record<MinigameId, MinigameDef> = {
   course_grab: {
@@ -53,6 +57,13 @@ export const MINIGAME_DEFS: Record<MinigameId, MinigameDef> = {
     durationMs: 7000,
     variant: 'exam',
   },
+  hr_six: {
+    id: 'hr_six',
+    title: 'HR 的 6 秒',
+    instruction: '按 D 通过，不按就淘汰',
+    durationMs: 30000,
+    variant: 'hr',
+  },
 };
 
 export const COURSE_GRAB = {
@@ -75,7 +86,12 @@ export const HEADWIND = {
 } as const;
 
 export function isMinigameId(value: string): value is MinigameId {
-  return value === 'course_grab' || value === 'headwind' || value === 'headwind_exam';
+  return (
+    value === 'course_grab' ||
+    value === 'headwind' ||
+    value === 'headwind_exam' ||
+    value === 'hr_six'
+  );
 }
 
 export function minigameDef(id: string): MinigameDef {
@@ -186,10 +202,37 @@ export function headwindResult(
 }
 
 /**
- * 模拟用简化规则：
- * 抢课按学业 / 能力计算好课概率；逆风按风力计算通过概率。
+ * HR 的 6 秒：玩家筛完虚构简历后，系统用自己的简历按数据规则过筛。
+ * 判定只看经历与属性，与玩家前面按了几次 D 无关。
  */
-export function simulateMinigame(id: string, state: GameState, rng: RNG): MinigameResult {
+export function hrSixResult(state: GameState, data: ResumeData): MinigameResult {
+  const passed = isResumePassed(state, data.own.rule);
+  const outcome = passed ? data.own.pass : data.own.fail;
+  return {
+    id: 'hr_six',
+    outcome: passed ? 'pass' : 'fail',
+    score: resumeScore(state, data.own.rule),
+    feedback: outcome.feedback,
+    effect: outcome.effect,
+  };
+}
+
+/**
+ * 模拟用简化规则：
+ * 抢课按学业 / 能力计算好课概率；逆风按风力计算通过概率；
+ * HR 直接用简历规则判定（需要传入简历数据）。
+ */
+export function simulateMinigame(
+  id: string,
+  state: GameState,
+  rng: RNG,
+  resumes?: ResumeData,
+): MinigameResult {
+  if (id === 'hr_six') {
+    if (!resumes) throw new Error('simulateMinigame: hr_six 需要简历数据');
+    return hrSixResult(state, resumes);
+  }
+
   if (id === 'course_grab') {
     const study = state.attrs.study;
     const skill = state.attrs.skill;

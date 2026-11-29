@@ -76,8 +76,8 @@
       "once": true,
       "source": "原创（小组作业常见情境）",
       "options": [
-        { "id": "alone", "text": "自己做完", "tags": ["学习"], "feedback": "你做到凌晨三点，PPT 终于能看了。", "effect": { "attrs": { "study": 5, "mood": -3 } } },
-        { "id": "meeting", "text": "拉大家开个短会", "tags": ["社交"], "feedback": "十分钟的会分掉了大部分活，你早该这么做。", "effect": { "attrs": { "social": 4, "study": 2 } } },
+        { "id": "alone", "text": "自己做完", "tags": ["学习"], "feedback": "你做到凌晨三点，PPT 终于能看了。", "effect": { "attrs": { "study": 5, "mood": -3 }, "flag": ["project_done"] } },
+        { "id": "meeting", "text": "拉大家开个短会", "tags": ["社交"], "feedback": "十分钟的会分掉了大部分活，你早该这么做。", "effect": { "attrs": { "social": 4, "study": 2 }, "flag": ["project_done"] } },
         { "id": "own", "text": "只改自己那页", "tags": ["学习"], "feedback": "你把自己那页做得很好，其余部分听天由命。", "effect": { "attrs": { "study": 1, "mood": 1 } } }
       ]
     },
@@ -287,7 +287,7 @@
       "once": true,
       "source": "原创（社团活动）",
       "options": [
-        { "id": "sponsor", "text": "拉赞助", "tags": ["社交"], "feedback": "你跑了三家店，最后一家答应给点物料。", "effect": { "attrs": { "social": 4, "exp": 3 } } },
+        { "id": "sponsor", "text": "拉赞助", "tags": ["社交"], "feedback": "你跑了三家店，最后一家答应给点物料。", "effect": { "attrs": { "social": 4, "exp": 3 }, "flag": ["joined_club", "club_leader"] } },
         { "id": "pay", "text": "自己垫一点", "tags": ["社交"], "feedback": "活动办成了，报销单在抽屉里躺了半年。", "effect": { "money": -8, "attrs": { "social": 2 } } },
         { "id": "shrink", "text": "缩小活动", "tags": ["生活"], "feedback": "人少了，但流程反而更顺。", "effect": { "attrs": { "skill": 2, "mood": 1 } } }
       ]

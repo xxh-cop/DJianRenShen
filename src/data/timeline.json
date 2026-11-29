@@ -127,7 +127,15 @@
       "season": "spring",
       "scenes": [
         { "scene": "competition_arena", "length": 700, "fixed": [], "slots": 0 },
-        { "scene": "job_fair", "length": 700, "fixed": [{ "at": 350, "event": "autumn_recruit" }], "slots": 0 },
+        {
+          "scene": "job_fair",
+          "length": 900,
+          "fixed": [
+            { "at": 350, "event": "autumn_recruit" },
+            { "at": 800, "event": "hr_six_seconds" }
+          ],
+          "slots": 0
+        },
         { "scene": "major_building", "length": 700, "fixed": [], "slots": 0 }
       ]
     },

@@ -27,6 +27,8 @@ export interface HistoryEntry {
   year: number;
   term: Term;
   scene: string;
+  /** 事件 id，用于简历等需要回看经历的模块 */
+  event?: string;
   choice?: string;
 }
 
@@ -112,6 +114,11 @@ export interface FlagCondition {
   present?: boolean;
 }
 
+/** 事件是否已经出现过（用于简历回看经历） */
+export interface EventCondition {
+  event: string;
+}
+
 /** 年份匹配：数字或数字数组（数组表示属于其中任意一年） */
 export interface YearCondition {
   year: number | number[];
@@ -163,6 +170,7 @@ export type SingleCondition =
   | RelCondition
   | CounterCondition
   | FlagCondition
+  | EventCondition
   | YearCondition
   | TermCondition
   | SceneCondition

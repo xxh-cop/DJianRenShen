@@ -4,8 +4,8 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 export type TransitionKind = 'semester' | 'scene' | 'train';
 
 const KIND_DURATION: Record<TransitionKind, number> = {
-  semester: 1400,
-  scene: 350,
+  semester: 1200,
+  scene: 250,
   train: 2400,
 };
 

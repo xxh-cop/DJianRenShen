@@ -69,6 +69,16 @@
       ]
     },
     {
+      "id": "hr_six_seconds",
+      "type": "fixed",
+      "category": "求职",
+      "title": "招聘会",
+      "text": "招聘会上，你坐在 HR 的桌子后面，面前是一摞简历，每份只有 6 秒。",
+      "options": [
+        { "id": "start", "text": "开始筛简历", "effect": { "minigame": "hr_six" } }
+      ]
+    },
+    {
       "id": "graduate_exam",
       "type": "fixed",
       "category": "学习",
@@ -141,9 +151,9 @@
       "title": "第一份实习或备考",
       "text": "第一份实习或备考，作息第一次被彻底改写。",
       "options": [
-        { "id": "plan", "text": "按计划推进", "feedback": "每天都很累，但进度条确实在动。", "effect": { "attrs": { "exp": 4, "skill": 3, "mood": -3 } } },
-        { "id": "adjust", "text": "边做边调整", "feedback": "计划改了三版，你学会了给自己留余地。", "effect": { "attrs": { "exp": 3, "mood": 1 } } },
-        { "id": "rest", "text": "先躺两天", "feedback": "休息够了再上路，节奏慢但没崩。", "effect": { "attrs": { "mood": 4, "exp": -1 } } }
+        { "id": "plan", "text": "按计划推进", "feedback": "每天都很累，但进度条确实在动。", "effect": { "attrs": { "exp": 4, "skill": 3, "mood": -3 }, "flag": ["internship_done"] } },
+        { "id": "adjust", "text": "边做边调整", "feedback": "计划改了三版，你学会了给自己留余地。", "effect": { "attrs": { "exp": 3, "mood": 1 }, "flag": ["internship_done"] } },
+        { "id": "rest", "text": "先躺两天", "feedback": "休息够了再上路，节奏慢但没崩。", "effect": { "attrs": { "mood": 4, "exp": -1 }, "flag": ["internship_done"] } }
       ]
     },
     {

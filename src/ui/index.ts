@@ -3,6 +3,7 @@ import { resolveLocalized } from '../core/text';
 import type { Change, GameState, LocalizedText } from '../core/types';
 import { Choices } from './Choices';
 import { Dialog } from './Dialog';
+import { HrSix } from './HrSix';
 import { Hud } from './Hud';
 import { Screens } from './Screens';
 import { Toast } from './Toast';
@@ -36,12 +37,14 @@ export function mountUi(root: HTMLElement): void {
   const dialog = new Dialog(root);
   const choices = new Choices(root);
   const screens = new Screens(root);
+  const hr = new HrSix(root);
 
   bus.on(BUS.UI_SCREEN, ({ screen, hasSave }) => {
     hud.setVisible(screen === 'game');
     if (screen !== 'game') {
       dialog.hide();
       choices.hide();
+      hr.hide();
     }
     if (screen === 'title') screens.showTitle(Boolean(hasSave));
     else if (screen === 'setup') screens.showSetup();
@@ -52,6 +55,7 @@ export function mountUi(root: HTMLElement): void {
     hud.setVisible(false);
     dialog.hide();
     choices.hide();
+    hr.hide();
     screens.showEnding(ending, state);
   });
 
@@ -90,6 +94,20 @@ export function mountUi(root: HTMLElement): void {
   bus.on(BUS.MINIGAME_START, () => {
     dialog.hide();
     choices.hide();
+  });
+
+  bus.on(BUS.HR_START, (payload) => {
+    dialog.hide();
+    choices.hide();
+    hud.setVisible(false);
+    hr.show(payload, (decisions) => {
+      bus.emit(BUS.HR_DONE, { eventId: payload.eventId, decisions });
+    });
+  });
+
+  bus.on(BUS.HR_HIDE, () => {
+    hr.hide();
+    hud.setVisible(true);
   });
 
   bus.on(BUS.EVENT_START, (payload) => {

@@ -1,0 +1,187 @@
+{
+  "fictional": [
+    {
+      "id": "resume_messy_strong",
+      "name": "周子昂",
+      "headline": "江州大学 · 市场营销 · 2026 届",
+      "tag": "排版混乱，但经历很硬",
+      "sections": [
+        {
+          "title": "实习",
+          "lines": [
+            "2025.7-2025.9 星野互动 市场实习生",
+            "运营校园账号 3 个月涨粉 24000，带来 1800 条有效线索"
+          ]
+        },
+        {
+          "title": "项目",
+          "lines": ["迎新晚会招商：跑了 11 家店，签下 6 家赞助", "自己剪视频、写文案，能熬夜"]
+        }
+      ],
+      "verdict": "pass",
+      "verdictText": "我会约他来聊聊——数字摆在那里。",
+      "analysis": "排版乱、行距挤、没有重点，是明显的减分项；但「3 个月涨粉 24000」「1800 条线索」是能验证的结果，6 秒内足够让 HR 停下来。先把结果前置，再修排版。"
+    },
+    {
+      "id": "resume_pretty_empty",
+      "name": "林一诺",
+      "headline": "江州大学 · 汉语言文学 · 2026 届",
+      "tag": "很漂亮，但全是形容词",
+      "sections": [
+        {
+          "title": "自我评价",
+          "lines": ["性格开朗，学习能力强，抗压能力好", "热爱生活，善于沟通，富有团队精神"]
+        },
+        {
+          "title": "经历",
+          "lines": ["参加过一些社团活动", "负责过一些文案工作"]
+        }
+      ],
+      "verdict": "reject",
+      "verdictText": "看完不知道她到底做过什么。",
+      "analysis": "「学习能力强」「善于沟通」无法被验证，HR 没法据此判断你能做什么；「一些活动」「一些文案」也没有信息量。换成具体的事和结果，哪怕很小。"
+    },
+    {
+      "id": "resume_quantified",
+      "name": "陈默",
+      "headline": "江州大学 · 计算机 · 2026 届",
+      "tag": "有量化成果，方向略偏",
+      "sections": [
+        {
+          "title": "项目",
+          "lines": [
+            "校园二手交易小程序：上线 4 个月，注册 2300 人，日活 180",
+            "负责后端与数据库，接口平均响应 120ms"
+          ]
+        },
+        {
+          "title": "实习",
+          "lines": ["2025.7-2025.9 云杉网络 后端实习生", "把订单查询从 2.1s 优化到 400ms"]
+        }
+      ],
+      "verdict": "pass",
+      "verdictText": "技术细节够具体，值得一面。",
+      "analysis": "每个项目都写了规模、你的角色和结果，面试官能顺着追问。缺点是投的岗位偏算法，项目偏业务后端；投递前按岗位调整项目顺序。"
+    },
+    {
+      "id": "resume_average",
+      "name": "赵小满",
+      "headline": "江州大学 · 会计学 · 2026 届",
+      "tag": "中规中矩，没有记忆点",
+      "sections": [
+        {
+          "title": "教育背景",
+          "lines": ["江州大学 会计学 本科 · GPA 3.4/4.0"]
+        },
+        {
+          "title": "校园经历",
+          "lines": ["院学生会干事，负责活动签到", "通过初级会计职称考试"]
+        },
+        {
+          "title": "技能",
+          "lines": ["Excel、PPT、英语六级"]
+        }
+      ],
+      "verdict": "reject",
+      "verdictText": "没有硬伤，但也没有理由选她。",
+      "analysis": "格式清楚、信息完整，是合格线附近的简历。问题是没有一个能让人记住的点：把「活动签到」写成「统筹 12 场活动、累计 3000 人次签到」，或者补一段对口实习。"
+    }
+  ],
+  "own": {
+    "headline": "{name} · {major} · 2026 届",
+    "education": "江州大学 · {major} · 本科",
+    "emptyHint": "除了教育背景，简历上几乎是一片空白。",
+    "majorNames": {
+      "computer": "计算机科学与技术",
+      "finance": "金融学",
+      "medicine": "临床医学",
+      "art": "视觉传达设计"
+    },
+    "rule": {
+      "threshold": 92,
+      "minExp": 35,
+      "weights": { "exp": 1.0, "skill": 0.55, "study": 0.3, "social": 0.15 },
+      "flagBonus": {
+        "internship_done": 6,
+        "project_done": 4,
+        "club_leader": 3,
+        "joined_club": 2
+      },
+      "maxFlagBonus": 16
+    },
+    "pass": {
+      "effect": { "attrs": { "exp": 8, "skill": 2 }, "flag": ["hr_interview"] },
+      "feedback": "HR 把简历放进了「约面」那一摞，你拿到了面试机会。"
+    },
+    "fail": {
+      "effect": { "attrs": { "mood": -3 }, "flag": ["resume_rejected"] },
+      "feedback": "HR 扫了 6 秒，把简历放进了「再看看」那一摞。"
+    },
+    "advice": {
+      "pass": "HR 停下来了：有经历、有结果，面试机会到手。面试时把项目讲成「问题—动作—结果」就行。",
+      "noInternship": "简历上没有对口实习。先补一段真实实习（小公司、远程都行），把做过的事写成结果。",
+      "lowExp": "经历分不够，HR 看不到你能上手。把课程项目、社团活动写成「做了什么、带来什么结果」。",
+      "noProject": "缺少能讲清楚的项目。挑一个你做过的作品，写清背景、你的角色和最终结果。",
+      "default": "有经历但不够聚焦。删掉形容词，把最重要的结果放到每条经历的第一行。"
+    },
+    "entries": [
+      {
+        "id": "entry_internship",
+        "section": "实习经历",
+        "time": "大三暑假",
+        "title": "星辰科技 · 产品实习生",
+        "bullets": [
+          "跟完一次版本迭代，独立写了 3 份需求文档",
+          "整理 120 条用户反馈，推动 2 个功能上线"
+        ],
+        "require": {
+          "all": [{ "flag": "internship_done" }, { "path": ["job", "free"] }]
+        }
+      },
+      {
+        "id": "entry_competition",
+        "section": "项目经历",
+        "time": "大三上",
+        "title": "校级学科竞赛 · 二等奖",
+        "bullets": ["负责方案设计与答辩，从 60 支队伍里进了决赛"],
+        "require": { "attr": "study", "gte": 70 }
+      },
+      {
+        "id": "entry_project",
+        "section": "项目经历",
+        "time": "大二下",
+        "title": "校园二手交易工具 · 独立开发",
+        "bullets": ["从 0 写到能用，校内 300 多人试过", "自己画原型、写代码、做客服"],
+        "require": {
+          "any": [{ "flag": "project_done" }, { "attr": "skill", "gte": 65 }]
+        }
+      },
+      {
+        "id": "entry_club_leader",
+        "section": "校园经历",
+        "time": "大二",
+        "title": "摄影社 · 副社长",
+        "bullets": ["带 8 个人办了两场外拍，活动报名翻了一倍"],
+        "require": { "flag": "club_leader" }
+      },
+      {
+        "id": "entry_club_member",
+        "section": "校园经历",
+        "time": "大一",
+        "title": "摄影社 · 社员",
+        "bullets": ["参与社团活动，负责现场记录"],
+        "require": {
+          "all": [{ "flag": "joined_club" }, { "flag": "club_leader", "present": false }]
+        }
+      },
+      {
+        "id": "entry_certificate",
+        "section": "技能证书",
+        "time": "大二上",
+        "title": "英语六级（CET-6）",
+        "bullets": ["能读英文文档，写邮件不费劲"],
+        "require": { "all": [{ "event": "cet_exam" }, { "attr": "study", "gte": 55 }] }
+      }
+    ]
+  }
+}

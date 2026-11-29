@@ -8,6 +8,7 @@ import { apply } from './effects';
 import { resolveEnding } from './endings';
 import type { EndingDef } from './endings';
 import {
+  HR_RESULT_READ_SECONDS,
   MINIGAME_INSTRUCTION_MS,
   MINIGAME_RESULT_MS,
   isMinigameId,
@@ -15,6 +16,7 @@ import {
   simulateMinigame,
 } from './minigames';
 import { RNG } from './rng';
+import type { ResumeData } from './resume';
 import { scheduleScene } from './scheduler';
 import { createSetupState } from './setup';
 import type { MajorDef, TraitDef } from './setup';
@@ -40,7 +42,7 @@ export const BOT_NAMES: Record<BotKind, string> = {
 export const READING_CHARS_PER_SECOND = 6;
 export const CHOICE_SECONDS = 3;
 /** 转场时长（秒），与 game/Transition.ts 保持一致 */
-export const TRANSITION_SECONDS = { scene: 0.35, semester: 1.4, train: 2.4 } as const;
+export const TRANSITION_SECONDS = { scene: 0.25, semester: 1.2, train: 2.4 } as const;
 
 /** 好结局：理想 Offer 与稳稳起步 */
 export const GOOD_ENDINGS = ['ideal_offer', 'steady_start'];
@@ -157,6 +159,8 @@ export interface SimulationInput {
   majors: MajorDef[];
   traits: TraitDef[];
   appearance: AppearanceData;
+  /** 简历数据：HR 小游戏需要 */
+  resumes: ResumeData;
   bot: BotKind;
   seed: number;
   /** 收集事件与选项序列，用于固定种子回放比对 */
@@ -179,6 +183,10 @@ export interface SimulationResult {
   yearEndAttrs: Record<number, GameState['attrs']>;
   eventCount: number;
   minigameCount: number;
+  /** HR 的 6 秒是否过筛 */
+  hrPassed: boolean;
+  /** HR 过筛分数，用于平衡分析 */
+  hrScore: number;
   distance: number;
   duration: {
     walkSeconds: number;
@@ -239,6 +247,8 @@ export function simulateRun(input: SimulationInput): SimulationResult {
   let minigameSeconds = 0;
   let eventCount = 0;
   let minigameCount = 0;
+  let hrPassed = false;
+  let hrScore = 0;
   let distance = 0;
   let heartbroken = false;
   const sequence: string[] = [];
@@ -303,16 +313,29 @@ export function simulateRun(input: SimulationInput): SimulationResult {
 
       if (input.collectSequence) sequence.push(`${event.id}:${option.id}`);
 
+      state.history.push({
+        year: state.year,
+        term: state.term,
+        scene: state.sceneId,
+        event: event.id,
+        choice: option.id,
+      });
+
       const changes = apply(option.effect ?? {}, state);
       const minigameChange = changes.find((change) => change.key === 'minigame');
       if (minigameChange && isMinigameId(String(minigameChange.value))) {
         const id = String(minigameChange.value);
-        const minigame = simulateMinigame(id, state, choiceRng);
+        const minigame = simulateMinigame(id, state, choiceRng, input.resumes);
         apply(minigame.effect, state);
         minigameCount += 1;
+        if (id === 'hr_six') {
+          hrPassed = minigame.outcome === 'pass';
+          hrScore = minigame.score;
+        }
         readSeconds += readingChars(minigame.feedback) / READING_CHARS_PER_SECOND;
         minigameSeconds +=
           (MINIGAME_INSTRUCTION_MS + minigameDef(id).durationMs + MINIGAME_RESULT_MS) / 1000;
+        if (id === 'hr_six') minigameSeconds += HR_RESULT_READ_SECONDS;
       }
       if (state.flags.includes('heartbroken')) heartbroken = true;
 
@@ -362,6 +385,8 @@ export function simulateRun(input: SimulationInput): SimulationResult {
     yearEndAttrs,
     eventCount,
     minigameCount,
+    hrPassed,
+    hrScore,
     distance,
     duration: {
       walkSeconds,

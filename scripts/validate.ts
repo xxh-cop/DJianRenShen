@@ -52,6 +52,39 @@ interface RawSegment {
   scenes: RawTimelineScene[];
 }
 
+interface RawResumeData {
+  fictional: {
+    id: string;
+    name: string;
+    headline: string;
+    tag: string;
+    sections: { title: string; lines: string[] }[];
+    verdict: string;
+    verdictText: string;
+    analysis: string;
+  }[];
+  own: {
+    headline: string;
+    education: string;
+    emptyHint: string;
+    majorNames: Record<string, string>;
+    rule: {
+      threshold: number;
+      minExp?: number;
+      weights: Record<string, number>;
+      flagBonus: Record<string, number>;
+    };
+    entries: {
+      id: string;
+      section: string;
+      title: string;
+      bullets: string[];
+      require?: Condition;
+    }[];
+    advice: Record<string, string>;
+  };
+}
+
 function load<T>(path: string): T {
   return JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
 }
@@ -67,6 +100,7 @@ const crushEvents = load<{ events: RawEvent[] }>('../src/data/chains/crush.json'
 const endings = load<{ endings: { id: string; priority: number; always?: boolean }[] }>(
   '../src/data/endings.json',
 ).endings;
+const resumes = load<RawResumeData>('../src/data/resumes.json');
 const majors = load<{ majors: { id: string }[] }>('../src/data/majors.json').majors;
 const traits = load<{ traits: { id: string }[] }>('../src/data/traits.json').traits;
 
@@ -137,8 +171,8 @@ function textLength(value: LocalizedText | undefined): { max: number; text: stri
   return { max: Math.max(0, ...lengths), text: value.default ?? value[keys[0]] ?? '' };
 }
 
-if (requiredEvents.length !== 15) {
-  errors.push(`必经事件应为 15 个，当前 ${requiredEvents.length} 个`);
+if (requiredEvents.length !== 16) {
+  errors.push(`必经事件应为 16 个，当前 ${requiredEvents.length} 个`);
 }
 if (campusEvents.length !== 20) {
   errors.push(`校内共享事件应为 20 个，当前 ${campusEvents.length} 个`);
@@ -328,6 +362,41 @@ for (const segment of timeline.segments) {
   }
 }
 
+const resumeIds = new Set<string>();
+if (resumes.fictional.length !== 4) {
+  errors.push(`虚构简历应为 4 份，当前 ${resumes.fictional.length} 份`);
+}
+for (const resume of resumes.fictional) {
+  if (resumeIds.has(resume.id)) errors.push(`简历 id 重复：${resume.id}`);
+  resumeIds.add(resume.id);
+  if (!['pass', 'reject'].includes(resume.verdict)) {
+    errors.push(`简历 ${resume.id} 的 verdict 不合法：${resume.verdict}`);
+  }
+  if ([...resume.analysis].length < 20) {
+    errors.push(`简历 ${resume.id} 的解析太短，需要真实可用的建议`);
+  }
+  if (resume.sections.length === 0) {
+    errors.push(`简历 ${resume.id} 没有任何经历段落`);
+  }
+}
+const entryIds = new Set<string>();
+for (const entry of resumes.own.entries) {
+  if (entryIds.has(entry.id)) errors.push(`自己的简历条目 id 重复：${entry.id}`);
+  entryIds.add(entry.id);
+  if (!entry.section || !entry.title) errors.push(`简历条目 ${entry.id} 缺少 section / title`);
+  if (entry.bullets.length === 0) errors.push(`简历条目 ${entry.id} 没有 bullet`);
+  if (entry.require) checkCondition(entry.require, entry.id);
+}
+if (resumes.own.rule.threshold <= 0) {
+  errors.push('自己的简历过筛 threshold 必须大于 0');
+}
+if (Object.keys(resumes.own.rule.weights).length === 0) {
+  errors.push('自己的简历过筛规则缺少权重');
+}
+if (resumes.own.entries.length < 4) {
+  errors.push('自己的简历条目至少 4 个，才能拉开不同玩法的差异');
+}
+
 const endingIds = new Set<string>();
 for (const ending of endings) {
   if (endingIds.has(ending.id)) {
@@ -357,7 +426,8 @@ if (errors.length === 0) {
     `✅ 数据校验通过：${requiredEvents.length} 个必经事件、${randomEvents.length} 个旧随机事件、` +
       `${campusEvents.length} 个校内事件、${cityEvents.length} 个校外事件、` +
       `${payoffEvents.length} 个伏笔兑现、${crushEvents.length} 个心动 / 单身事件、` +
-      `${scenes.length} 个场景、${timeline.segments.length} 个学期、${endings.length} 个结局`,
+      `${scenes.length} 个场景、${timeline.segments.length} 个学期、${endings.length} 个结局、` +
+      `${resumes.fictional.length} 份虚构简历`,
   );
   process.exit(0);
 }

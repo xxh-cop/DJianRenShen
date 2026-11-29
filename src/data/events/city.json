@@ -77,9 +77,9 @@
       "once": true,
       "source": "原创（实习第一天情境）",
       "options": [
-        { "id": "ask", "text": "先问清楚再动手", "tags": ["求职"], "feedback": "你多花了十分钟问需求，少改了三版。", "effect": { "attrs": { "skill": 3, "exp": 3 } } },
-        { "id": "rush", "text": "硬着头皮做", "tags": ["求职"], "feedback": "你交得很早，返工也来得很准时。", "effect": { "attrs": { "exp": 4, "mood": -3 } } },
-        { "id": "colleague", "text": "找同事帮忙", "tags": ["社交"], "feedback": "同事顺手教了你一招，你记了很久。", "effect": { "attrs": { "social": 4, "skill": 1 } } }
+        { "id": "ask", "text": "先问清楚再动手", "tags": ["求职"], "feedback": "你多花了十分钟问需求，少改了三版。", "effect": { "attrs": { "skill": 3, "exp": 3 }, "flag": ["internship_done"] } },
+        { "id": "rush", "text": "硬着头皮做", "tags": ["求职"], "feedback": "你交得很早，返工也来得很准时。", "effect": { "attrs": { "exp": 4, "mood": -3 }, "flag": ["internship_done"] } },
+        { "id": "colleague", "text": "找同事帮忙", "tags": ["社交"], "feedback": "同事顺手教了你一招，你记了很久。", "effect": { "attrs": { "social": 4, "skill": 1 }, "flag": ["internship_done"] } }
       ]
     },
     {

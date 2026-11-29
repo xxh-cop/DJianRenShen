@@ -11,6 +11,7 @@ const PRIMARY_KEYS = [
   'rel',
   'counter',
   'flag',
+  'event',
   'year',
   'term',
   'scene',
@@ -64,6 +65,8 @@ function checkKey(key: PrimaryKey, cond: Record<string, any>, state: GameState, 
       return compareOps(state.counters[cond.counter as string] ?? 0, cond);
     case 'flag':
       return state.flags.includes(cond.flag as string) === (cond.present ?? true);
+    case 'event':
+      return state.seenEvents.includes(cond.event as string);
     case 'year':
       return matchesValue(state.year, cond.year);
     case 'term':

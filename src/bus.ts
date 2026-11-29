@@ -1,5 +1,6 @@
 import type { EndingDef } from './core/endings';
 import type { MinigameResult } from './core/minigames';
+import type { FictionalResume, OwnResume } from './core/resume';
 import type { Change, GameEvent, GameState, MajorKey, Term } from './core/types';
 
 type Handler<P> = (payload: P) => void;
@@ -12,6 +13,9 @@ export const BUS = {
   EVENT_END: 'event:end',
   MINIGAME_START: 'minigame:start',
   MINIGAME_END: 'minigame:end',
+  HR_START: 'hr:start',
+  HR_DONE: 'hr:done',
+  HR_HIDE: 'hr:hide',
   SCENE_START: 'scene:start',
   STATE_CHANGED: 'state:changed',
   TIMELINE_END: 'timeline:end',
@@ -91,6 +95,25 @@ export interface MinigameEndPayload {
   debug: boolean;
 }
 
+/** HR 的 6 秒开始：界面层接管简历滑动、计时与结果页 */
+export interface HrStartPayload {
+  eventId: string;
+  debug: boolean;
+  fictional: FictionalResume[];
+  own: OwnResume;
+}
+
+export interface HrDecision {
+  id: string;
+  passed: boolean;
+}
+
+/** HR 的 6 秒结束：界面层交回玩家的判断（自己的简历由 core 判定） */
+export interface HrDonePayload {
+  eventId: string;
+  decisions: HrDecision[];
+}
+
 /** 进入新场景 */
 export interface SceneStartPayload {
   sceneId: string;
@@ -115,6 +138,9 @@ export interface GameEvents {
   'event:end': EventEndPayload;
   'minigame:start': MinigameStartPayload;
   'minigame:end': MinigameEndPayload;
+  'hr:start': HrStartPayload;
+  'hr:done': HrDonePayload;
+  'hr:hide': Record<string, never>;
   'scene:start': SceneStartPayload;
   'state:changed': StateChangedPayload;
   'timeline:end': { distance: number };

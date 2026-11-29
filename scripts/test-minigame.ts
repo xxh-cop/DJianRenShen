@@ -18,6 +18,7 @@ import { simulateRun } from '../src/core/simulation';
 import type { AppearanceData } from '../src/core/appearance';
 import type { EndingDef } from '../src/core/endings';
 import type { MajorDef, TraitDef } from '../src/core/setup';
+import type { ResumeData } from '../src/core/resume';
 import type { TimelineData } from '../src/core/timeline';
 import type { GameEvent } from '../src/core/types';
 
@@ -99,6 +100,7 @@ const base = {
   majors: load<{ majors: MajorDef[] }>('../src/data/majors.json').majors,
   traits: load<{ traits: TraitDef[] }>('../src/data/traits.json').traits,
   appearance: load<AppearanceData>('../src/data/appearance.json'),
+  resumes: load<ResumeData>('../src/data/resumes.json'),
   bot: 'random' as const,
   seed: 9001,
 };

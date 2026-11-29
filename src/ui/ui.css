@@ -436,3 +436,338 @@
   font-size: 11px;
   color: #ffd76a;
 }
+
+/* ------------------------------ HR 的 6 秒 ------------------------------ */
+
+.hr-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 8, 14, 0.94);
+  pointer-events: auto;
+}
+
+.hr-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 600px;
+  height: 340px;
+}
+
+.hr-intro {
+  text-align: center;
+}
+
+.hr-intro-kicker {
+  margin-bottom: 10px;
+  font-size: 11px;
+  color: #8a93a8;
+  letter-spacing: 0.35em;
+}
+
+.hr-intro-title {
+  margin-bottom: 12px;
+  font-size: 30px;
+  color: #ffd76a;
+  letter-spacing: 0.1em;
+}
+
+.hr-intro-text {
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: #dfe5f2;
+}
+
+.hr-intro-text b {
+  color: #ffd76a;
+}
+
+.hr-intro-foot {
+  margin-top: 14px;
+  font-size: 12px;
+  color: #ff9f7a;
+}
+
+.hr-paper {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 486px;
+  max-height: 316px;
+  padding: 12px 16px;
+  color: #26262e;
+  background: #f4efe4;
+  border: 2px solid #2b2b3a;
+  box-shadow:
+    0 0 0 2px #f4efe4,
+    0 0 0 4px #2b2b3a,
+    0 8px 0 rgba(0, 0, 0, 0.35);
+}
+
+.hr-paper.hr-slide {
+  animation: hr-slide-in 0.32s ease-out;
+}
+
+@keyframes hr-slide-in {
+  from {
+    transform: translateX(140%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.hr-paper-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hr-name {
+  font-size: 17px;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+}
+
+.hr-tag {
+  padding: 2px 6px;
+  font-size: 9px;
+  color: #7a3a12;
+  background: #ffe2b8;
+  border: 1px solid #c98a3c;
+}
+
+.hr-sub {
+  margin: 3px 0 8px;
+  font-size: 10px;
+  color: #6b6470;
+}
+
+.hr-body {
+  flex: 1;
+  overflow-y: auto;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.hr-section {
+  margin-bottom: 7px;
+}
+
+.hr-section-title {
+  margin-bottom: 2px;
+  font-size: 10px;
+  font-weight: bold;
+  color: #b23a2e;
+  border-bottom: 1px solid #d9cfbb;
+}
+
+.hr-line {
+  font-size: 10px;
+  color: #2e2e38;
+}
+
+.hr-entry {
+  margin-bottom: 4px;
+}
+
+.hr-entry-title {
+  font-size: 10px;
+  font-weight: bold;
+}
+
+.hr-time {
+  margin-right: 6px;
+  font-weight: normal;
+  color: #7a6a55;
+}
+
+.hr-empty {
+  margin-top: 12px;
+  padding: 10px;
+  font-size: 10px;
+  color: #8a8378;
+  text-align: center;
+  border: 1px dashed #b9ad99;
+}
+
+.hr-timer {
+  height: 6px;
+  margin-top: 8px;
+  background: #d8cdb8;
+  border: 1px solid #b9ad99;
+}
+
+.hr-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #b23a2e;
+}
+
+.hr-hint {
+  margin-top: 6px;
+  font-size: 9px;
+  color: #6b6470;
+  text-align: center;
+}
+
+.hr-hint b {
+  color: #b23a2e;
+}
+
+.hr-verdict-pass {
+  box-shadow:
+    0 0 0 2px #8fd6a0,
+    0 0 0 4px #2b2b3a,
+    0 8px 0 rgba(0, 0, 0, 0.35);
+}
+
+.hr-verdict-reject {
+  box-shadow:
+    0 0 0 2px #e07a6a,
+    0 0 0 4px #2b2b3a,
+    0 8px 0 rgba(0, 0, 0, 0.35);
+}
+
+.hr-own-paper .hr-tag {
+  color: #144a2a;
+  background: #c8f0d4;
+  border-color: #5aa87a;
+}
+
+.hr-result {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 590px;
+  height: 332px;
+  padding: 10px 12px;
+  background: rgba(12, 14, 22, 0.98);
+  border: 2px solid #e8e8f0;
+  box-shadow: inset 0 0 0 2px #1b1b24;
+}
+
+.hr-result-title {
+  flex: none;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: #ffd76a;
+}
+
+.hr-result-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.hr-review {
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  background: #141824;
+  border-left: 3px solid #4a5268;
+}
+
+.hr-review-right {
+  border-left-color: #5aa87a;
+}
+
+.hr-review-wrong {
+  border-left-color: #c05a4a;
+}
+
+.hr-review-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hr-review-name {
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.hr-review-call {
+  font-size: 9px;
+  color: #9fb0cc;
+}
+
+.hr-review-verdict {
+  margin-top: 2px;
+  font-size: 10px;
+  color: #ffd76a;
+}
+
+.hr-review-analysis {
+  margin-top: 2px;
+  font-size: 9px;
+  line-height: 1.5;
+  color: #c3cbdc;
+}
+
+.hr-own-result {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  background: #1a1d2a;
+  border: 2px solid #8a93a8;
+}
+
+.hr-own-pass {
+  border-color: #8fd6a0;
+}
+
+.hr-own-fail {
+  border-color: #e07a6a;
+}
+
+.hr-own-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.hr-own-badge {
+  padding: 1px 8px;
+  font-size: 11px;
+  color: #10131c;
+  background: #8fd6a0;
+}
+
+.hr-own-fail .hr-own-badge {
+  background: #e07a6a;
+}
+
+.hr-own-score {
+  margin-top: 3px;
+  font-size: 9px;
+  color: #9fb0cc;
+}
+
+.hr-continue {
+  flex: none;
+  align-self: center;
+  min-width: 132px;
+  min-height: 32px;
+  margin-top: 6px;
+  font-family: inherit;
+  font-size: 12px;
+  color: #ffd76a;
+  cursor: pointer;
+  background: #1a1d2a;
+  border: 2px solid #ffd76a;
+}
+
+.hr-continue:hover {
+  background: #2a2413;
+}

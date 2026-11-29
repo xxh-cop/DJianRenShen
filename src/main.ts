@@ -4,6 +4,7 @@ import { BACKGROUND_COLOR, GAME_HEIGHT, GAME_WIDTH } from './config';
 import { installIntegerScaling } from './game/integerScaling';
 import { CourseGrab } from './game/minigames/CourseGrab';
 import { Headwind } from './game/minigames/Headwind';
+import { HrSixSeconds } from './game/minigames/HrSixSeconds';
 import { clearSave, loadGame } from './game/save';
 import { RoadScene } from './scenes/RoadScene';
 import { SetupScene } from './scenes/SetupScene';
@@ -29,10 +30,17 @@ export const game = new Phaser.Game({
     mode: Phaser.Scale.NONE,
     autoCenter: Phaser.Scale.NO_CENTER,
   },
-  scene: [TitleScene, SetupScene, RoadScene, CourseGrab, Headwind],
+  scene: [TitleScene, SetupScene, RoadScene, CourseGrab, Headwind, HrSixSeconds],
 });
 
-const SCENE_KEYS = ['TitleScene', 'SetupScene', 'RoadScene', 'CourseGrab', 'Headwind'];
+const SCENE_KEYS = [
+  'TitleScene',
+  'SetupScene',
+  'RoadScene',
+  'CourseGrab',
+  'Headwind',
+  'HrSixSeconds',
+];
 
 /** 切换场景时先停掉其它场景，避免画面叠在一起 */
 function switchScene(key: string, data?: object): void {

@@ -64,6 +64,7 @@ const MINIGAME_SCENES: Record<string, string> = {
   course_grab: 'CourseGrab',
   headwind: 'Headwind',
   headwind_exam: 'Headwind',
+  hr_six: 'HrSixSeconds',
 };
 
 interface Marker {
@@ -183,6 +184,7 @@ export class RoadScene extends Phaser.Scene {
         Phaser.Input.Keyboard.KeyCodes.ONE,
         Phaser.Input.Keyboard.KeyCodes.TWO,
         Phaser.Input.Keyboard.KeyCodes.THREE,
+        Phaser.Input.Keyboard.KeyCodes.FOUR,
       ];
       this.debugKeys = codes.map((code) => keyboard.addKey(code));
     }
@@ -461,6 +463,14 @@ export class RoadScene extends Phaser.Scene {
 
     console.log(`[event:choice] ${event.id} → ${option.id}`);
 
+    this.state.history.push({
+      year: this.state.year,
+      term: this.state.term,
+      scene: this.state.sceneId,
+      event: event.id,
+      choice: option.id,
+    });
+
     const changes = option.effect ? apply(option.effect, this.state) : [];
     if (option.effect?.path) {
       // 选完方向后，重新解析带 path 条件的分支场景
@@ -596,7 +606,7 @@ export class RoadScene extends Phaser.Scene {
         (this.waiting ? '  [waiting]' : '') +
         (this.finished ? '  [end]' : '') +
         (import.meta.env.DEV
-          ? '\n[debug] Z 心态 X 能力 C 学业 V 金钱 B 学年 N 下一场景 1 抢课 2 期末 3 考前'
+          ? '\n[debug] Z 心态 X 能力 C 学业 V 金钱 B 学年 N 下一场景 1 抢课 2 期末 3 考前 4 HR'
           : ''),
     );
   }
@@ -606,8 +616,18 @@ export class RoadScene extends Phaser.Scene {
     if (!import.meta.env.DEV || this.debugKeys.length === 0) return;
 
     let changed = false;
-    const [moodKey, skillKey, studyKey, moneyKey, yearKey, nextSceneKey, courseKey, windKey, examKey] =
-      this.debugKeys;
+    const [
+      moodKey,
+      skillKey,
+      studyKey,
+      moneyKey,
+      yearKey,
+      nextSceneKey,
+      courseKey,
+      windKey,
+      examKey,
+      hrKey,
+    ] = this.debugKeys;
     const canLaunchMinigame = !this.waiting && !this.finished && !this.transition.isActive;
     if (courseKey && Phaser.Input.Keyboard.JustDown(courseKey) && canLaunchMinigame) {
       this.launchMinigame('course_grab', true);
@@ -619,6 +639,10 @@ export class RoadScene extends Phaser.Scene {
     }
     if (examKey && Phaser.Input.Keyboard.JustDown(examKey) && canLaunchMinigame) {
       this.launchMinigame('headwind_exam', true);
+      return;
+    }
+    if (hrKey && Phaser.Input.Keyboard.JustDown(hrKey) && canLaunchMinigame) {
+      this.launchMinigame('hr_six', true);
       return;
     }
 

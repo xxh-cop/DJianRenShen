@@ -7,7 +7,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import type { AppearanceData } from '../src/core/appearance';
 import type { EndingDef } from '../src/core/endings';
+import type { ResumeData } from '../src/core/resume';
 import type { MajorDef, TraitDef } from '../src/core/setup';
+import { WALK_SPEED } from '../src/config';
 import {
   BOTS,
   BOT_NAMES,
@@ -40,6 +42,7 @@ const endings = load<{ endings: EndingDef[] }>('../src/data/endings.json').endin
 const majors = load<{ majors: MajorDef[] }>('../src/data/majors.json').majors;
 const traits = load<{ traits: TraitDef[] }>('../src/data/traits.json').traits;
 const appearance = load<AppearanceData>('../src/data/appearance.json');
+const resumes = load<ResumeData>('../src/data/resumes.json');
 
 interface Args {
   runs: number;
@@ -99,6 +102,8 @@ interface BotSummary {
     minutes: number;
   };
   avgMinigames: number;
+  hrPassRate: number;
+  avgHrScore: number;
 }
 
 function round(value: number, digits = 3): number {
@@ -126,6 +131,8 @@ function summarize(bot: BotKind, results: SimulationResult[]): BotSummary {
     totalSeconds: 0,
   };
   let minigameCount = 0;
+  let hrPassCount = 0;
+  let hrScoreTotal = 0;
 
   for (const result of results) {
     endingCounts[result.endingId] = (endingCounts[result.endingId] ?? 0) + 1;
@@ -134,6 +141,8 @@ function summarize(bot: BotKind, results: SimulationResult[]): BotSummary {
     if (result.unrecovered) unrecovered += 1;
     events += result.eventCount;
     minigameCount += result.minigameCount;
+    if (result.hrPassed) hrPassCount += 1;
+    hrScoreTotal += result.hrScore;
     distance += result.distance;
     duration.walkSeconds += result.duration.walkSeconds;
     duration.readSeconds += result.duration.readSeconds;
@@ -195,6 +204,8 @@ function summarize(bot: BotKind, results: SimulationResult[]): BotSummary {
     unrecoveredRate: round(unrecovered / runs),
     avgEventCount: round(events / runs, 1),
     avgMinigames: round(minigameCount / runs, 2),
+    hrPassRate: round(hrPassCount / runs),
+    avgHrScore: round(hrScoreTotal / runs, 1),
     avgDistance: Math.round(distance / runs),
     duration: {
       walkSeconds: round(duration.walkSeconds / runs, 1),
@@ -248,6 +259,7 @@ for (const bot of args.bots) {
         majors,
         traits,
         appearance,
+        resumes,
         bot,
         seed: args.seed + index,
       }),
@@ -262,6 +274,8 @@ for (const bot of args.bots) {
       `[${summary.name}] ${summary.runs} 局 | 结局 ${summary.topEnding} ` +
         `| 好结局 ${(summary.goodEndingRate * 100).toFixed(1)}% ` +
         `| 心碎 ${(summary.heartbreakRate * 100).toFixed(1)}% ` +
+        `| HR 过筛 ${(summary.hrPassRate * 100).toFixed(1)}% ` +
+        `| HR 分 ${summary.avgHrScore} ` +
         `| 时长 ${summary.duration.minutes.toFixed(2)} 分钟 ` +
         `| 事件 ${summary.avgEventCount}`,
     );
@@ -276,9 +290,9 @@ const output = {
   durationModel: {
     readingCharsPerSecond: 6,
     choiceSeconds: 3,
-    walkSpeed: 120,
-    transitions: { scene: 0.35, semester: 1.4, train: 2.4 },
-    minigame: { instructionSeconds: 2, resultSeconds: 0.7 },
+    walkSpeed: WALK_SPEED,
+    transitions: { scene: 0.25, semester: 1.2, train: 2.4 },
+    minigame: { instructionSeconds: 2, resultSeconds: 0.7, hrResultSeconds: 8 },
   },
   targets,
   bots: summaries,
@@ -301,6 +315,7 @@ const header = [
   'unrecoveredRate',
   'avgEvents',
   'avgMinigames',
+  'hrPassRate',
   'avgDistance',
   'walkSeconds',
   'readSeconds',
@@ -322,6 +337,7 @@ const rows = args.bots.map((bot) => {
     summary.unrecoveredRate,
     summary.avgEventCount,
     summary.avgMinigames,
+    summary.hrPassRate,
     summary.avgDistance,
     summary.duration.walkSeconds,
     summary.duration.readSeconds,

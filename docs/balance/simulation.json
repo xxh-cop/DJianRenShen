@@ -1,36 +1,37 @@
 {
-  "generatedAt": "2026-11-29T12:55:43.011Z",
+  "generatedAt": "2026-11-29T13:41:29.626Z",
   "runsPerBot": 1000,
   "baseSeed": 20261129,
   "durationModel": {
     "readingCharsPerSecond": 6,
     "choiceSeconds": 3,
-    "walkSpeed": 120,
+    "walkSpeed": 160,
     "transitions": {
-      "scene": 0.35,
-      "semester": 1.4,
+      "scene": 0.25,
+      "semester": 1.2,
       "train": 2.4
     },
     "minigame": {
       "instructionSeconds": 2,
-      "resultSeconds": 0.7
+      "resultSeconds": 0.7,
+      "hrResultSeconds": 8
     }
   },
   "targets": {
     "randomAllEndingsAppear": true,
-    "randomMaxEndingShare": 0.349,
+    "randomMaxEndingShare": 0.325,
     "randomMaxEndingShareUnder35": true,
     "juanTopEnding": "steady_start",
     "juanMainEndingIntuitive": true,
     "lieTopEnding": "slow_start",
     "lieMainEndingIntuitive": true,
-    "romanceGoodRate": 0.909,
-    "singleGoodRate": 0.972,
-    "goodEndingGap": 0.063,
+    "romanceGoodRate": 0.921,
+    "singleGoodRate": 0.976,
+    "goodEndingGap": 0.055,
     "goodEndingGapUnder10": true,
     "durationRangeSeconds": [
-      564.1,
-      599.5
+      563.7,
+      597.2
     ],
     "durationInRange": true
   },
@@ -41,16 +42,16 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 147,
-          "rate": 0.147
+          "count": 208,
+          "rate": 0.208
         },
         "steady_start": {
-          "count": 331,
-          "rate": 0.331
+          "count": 294,
+          "rate": 0.294
         },
         "slow_start": {
-          "count": 349,
-          "rate": 0.349
+          "count": 325,
+          "rate": 0.325
         },
         "fallback": {
           "count": 173,
@@ -58,7 +59,7 @@
         }
       },
       "topEnding": "slow_start",
-      "goodEndingRate": 0.478,
+      "goodEndingRate": 0.502,
       "titles": {
         "自由的灵魂": {
           "count": 337,
@@ -94,32 +95,34 @@
         },
         "3": {
           "study": 47.8,
-          "skill": 42.3,
-          "exp": 44.2,
-          "social": 46.2,
-          "mood": 45
+          "skill": 43.6,
+          "exp": 49.3,
+          "social": 46.3,
+          "mood": 44
         },
         "4": {
-          "study": 50,
-          "skill": 43.3,
-          "exp": 46.5,
-          "social": 51.3,
-          "mood": 55.3
+          "study": 49.9,
+          "skill": 44.7,
+          "exp": 51.8,
+          "social": 51.5,
+          "mood": 54.2
         }
       },
       "heartbreakRate": 0.006,
       "unrecoveredRate": 0.001,
-      "avgEventCount": 35.4,
-      "avgMinigames": 2.51,
-      "avgDistance": 27450,
+      "avgEventCount": 36.4,
+      "avgMinigames": 3.51,
+      "hrPassRate": 0.647,
+      "avgHrScore": 95.4,
+      "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 203,
-        "readSeconds": 208.9,
-        "choiceSeconds": 106.3,
-        "transitionSeconds": 40.8,
-        "minigameSeconds": 22.3,
-        "totalSeconds": 581.4,
-        "minutes": 9.69
+        "walkSeconds": 153.3,
+        "readSeconds": 217.3,
+        "choiceSeconds": 109.3,
+        "transitionSeconds": 37.4,
+        "minigameSeconds": 63,
+        "totalSeconds": 580.3,
+        "minutes": 9.67
       }
     },
     "juan": {
@@ -128,24 +131,24 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 289,
-          "rate": 0.289
+          "count": 390,
+          "rate": 0.39
         },
         "steady_start": {
-          "count": 675,
-          "rate": 0.675
+          "count": 578,
+          "rate": 0.578
         },
         "slow_start": {
-          "count": 3,
-          "rate": 0.003
+          "count": 2,
+          "rate": 0.002
         },
         "fallback": {
-          "count": 33,
-          "rate": 0.033
+          "count": 30,
+          "rate": 0.03
         }
       },
       "topEnding": "steady_start",
-      "goodEndingRate": 0.964,
+      "goodEndingRate": 0.968,
       "titles": {},
       "yearEndAttrs": {
         "1": {
@@ -164,32 +167,34 @@
         },
         "3": {
           "study": 63.3,
-          "skill": 44.6,
-          "exp": 47.8,
+          "skill": 46.6,
+          "exp": 55.7,
           "social": 50.7,
           "mood": 37.3
         },
         "4": {
           "study": 67.7,
-          "skill": 45.7,
-          "exp": 52.6,
+          "skill": 47.7,
+          "exp": 60.5,
           "social": 57.7,
-          "mood": 46.3
+          "mood": 46.2
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 35.3,
-      "avgMinigames": 3,
-      "avgDistance": 27450,
+      "avgEventCount": 36.3,
+      "avgMinigames": 4,
+      "hrPassRate": 0.986,
+      "avgHrScore": 107.1,
+      "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 210.5,
-        "readSeconds": 209.1,
-        "choiceSeconds": 105.9,
-        "transitionSeconds": 40.8,
-        "minigameSeconds": 27.1,
-        "totalSeconds": 593.5,
-        "minutes": 9.89
+        "walkSeconds": 158.9,
+        "readSeconds": 217.6,
+        "choiceSeconds": 108.9,
+        "transitionSeconds": 37.4,
+        "minigameSeconds": 67.8,
+        "totalSeconds": 590.6,
+        "minutes": 9.84
       }
     },
     "lie": {
@@ -198,24 +203,24 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 14,
-          "rate": 0.014
+          "count": 25,
+          "rate": 0.025
         },
         "steady_start": {
-          "count": 35,
-          "rate": 0.035
+          "count": 32,
+          "rate": 0.032
         },
         "slow_start": {
-          "count": 814,
-          "rate": 0.814
+          "count": 753,
+          "rate": 0.753
         },
         "fallback": {
-          "count": 137,
-          "rate": 0.137
+          "count": 190,
+          "rate": 0.19
         }
       },
       "topEnding": "slow_start",
-      "goodEndingRate": 0.049,
+      "goodEndingRate": 0.057,
       "titles": {
         "自由的灵魂": {
           "count": 1000,
@@ -239,31 +244,33 @@
         },
         "3": {
           "study": 31.6,
-          "skill": 42.2,
-          "exp": 36.3,
+          "skill": 42.4,
+          "exp": 36.9,
           "social": 39.9,
-          "mood": 53.6
+          "mood": 50.8
         },
         "4": {
           "study": 31.6,
-          "skill": 44.2,
-          "exp": 36.3,
+          "skill": 44.3,
+          "exp": 36.9,
           "social": 39.8,
-          "mood": 62
+          "mood": 59.2
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 35.1,
-      "avgMinigames": 2,
-      "avgDistance": 27450,
+      "avgEventCount": 36.1,
+      "avgMinigames": 3,
+      "hrPassRate": 0.072,
+      "avgHrScore": 81.1,
+      "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 199.5,
-        "readSeconds": 208,
-        "choiceSeconds": 105.2,
-        "transitionSeconds": 40.8,
-        "minigameSeconds": 17.4,
-        "totalSeconds": 570.9,
+        "walkSeconds": 150.7,
+        "readSeconds": 216,
+        "choiceSeconds": 108.2,
+        "transitionSeconds": 37.4,
+        "minigameSeconds": 58.1,
+        "totalSeconds": 570.4,
         "minutes": 9.51
       }
     },
@@ -273,24 +280,24 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 194,
-          "rate": 0.194
+          "count": 268,
+          "rate": 0.268
         },
         "steady_start": {
-          "count": 214,
-          "rate": 0.214
+          "count": 187,
+          "rate": 0.187
         },
         "slow_start": {
-          "count": 493,
-          "rate": 0.493
+          "count": 454,
+          "rate": 0.454
         },
         "fallback": {
-          "count": 99,
-          "rate": 0.099
+          "count": 91,
+          "rate": 0.091
         }
       },
       "topEnding": "slow_start",
-      "goodEndingRate": 0.408,
+      "goodEndingRate": 0.455,
       "titles": {},
       "yearEndAttrs": {
         "1": {
@@ -309,32 +316,34 @@
         },
         "3": {
           "study": 46,
-          "skill": 44.6,
-          "exp": 49.9,
+          "skill": 46.6,
+          "exp": 57.7,
           "social": 65.5,
-          "mood": 48.6
+          "mood": 48.5
         },
         "4": {
           "study": 46.8,
-          "skill": 44.6,
-          "exp": 50.7,
+          "skill": 46.6,
+          "exp": 58.6,
           "social": 75.3,
           "mood": 60.2
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 34.3,
-      "avgMinigames": 2,
-      "avgDistance": 27450,
+      "avgEventCount": 35.3,
+      "avgMinigames": 3,
+      "hrPassRate": 0.984,
+      "avgHrScore": 106.7,
+      "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 200.7,
-        "readSeconds": 202.5,
-        "choiceSeconds": 102.8,
-        "transitionSeconds": 40.8,
-        "minigameSeconds": 17.4,
-        "totalSeconds": 564.1,
-        "minutes": 9.4
+        "walkSeconds": 151.5,
+        "readSeconds": 211,
+        "choiceSeconds": 105.8,
+        "transitionSeconds": 37.4,
+        "minigameSeconds": 58.1,
+        "totalSeconds": 563.7,
+        "minutes": 9.39
       }
     },
     "romance": {
@@ -343,24 +352,24 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 256,
-          "rate": 0.256
+          "count": 358,
+          "rate": 0.358
         },
         "steady_start": {
-          "count": 653,
-          "rate": 0.653
+          "count": 563,
+          "rate": 0.563
         },
         "slow_start": {
-          "count": 48,
-          "rate": 0.048
+          "count": 40,
+          "rate": 0.04
         },
         "fallback": {
-          "count": 43,
-          "rate": 0.043
+          "count": 39,
+          "rate": 0.039
         }
       },
       "topEnding": "steady_start",
-      "goodEndingRate": 0.909,
+      "goodEndingRate": 0.921,
       "titles": {
         "破而后立": {
           "count": 238,
@@ -384,32 +393,34 @@
         },
         "3": {
           "study": 61.8,
-          "skill": 45.1,
-          "exp": 43.1,
+          "skill": 46.6,
+          "exp": 49.1,
           "social": 36.4,
-          "mood": 42.1
+          "mood": 41.4
         },
         "4": {
           "study": 64.9,
-          "skill": 45.8,
-          "exp": 44.4,
+          "skill": 47.3,
+          "exp": 50.4,
           "social": 42.5,
-          "mood": 56.3
+          "mood": 55.6
         }
       },
       "heartbreakRate": 0.238,
       "unrecoveredRate": 0,
-      "avgEventCount": 36.1,
-      "avgMinigames": 2.49,
-      "avgDistance": 27450,
+      "avgEventCount": 37.1,
+      "avgMinigames": 3.49,
+      "hrPassRate": 0.751,
+      "avgHrScore": 96.5,
+      "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 206.4,
-        "readSeconds": 206.9,
-        "choiceSeconds": 108.4,
-        "transitionSeconds": 40.8,
-        "minigameSeconds": 22.2,
-        "totalSeconds": 584.7,
-        "minutes": 9.74
+        "walkSeconds": 156,
+        "readSeconds": 215.2,
+        "choiceSeconds": 111.4,
+        "transitionSeconds": 37.4,
+        "minigameSeconds": 62.9,
+        "totalSeconds": 582.9,
+        "minutes": 9.71
       }
     },
     "single": {
@@ -418,24 +429,24 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 245,
-          "rate": 0.245
+          "count": 411,
+          "rate": 0.411
         },
         "steady_start": {
-          "count": 727,
-          "rate": 0.727
+          "count": 565,
+          "rate": 0.565
         },
         "slow_start": {
-          "count": 3,
-          "rate": 0.003
+          "count": 1,
+          "rate": 0.001
         },
         "fallback": {
-          "count": 25,
-          "rate": 0.025
+          "count": 23,
+          "rate": 0.023
         }
       },
       "topEnding": "steady_start",
-      "goodEndingRate": 0.972,
+      "goodEndingRate": 0.976,
       "titles": {
         "自由的灵魂": {
           "count": 1000,
@@ -459,32 +470,34 @@
         },
         "3": {
           "study": 65.1,
-          "skill": 46,
-          "exp": 40.3,
+          "skill": 47.5,
+          "exp": 46,
           "social": 32.6,
-          "mood": 36.2
+          "mood": 35.3
         },
         "4": {
           "study": 68.8,
-          "skill": 48.1,
-          "exp": 41.3,
+          "skill": 49.5,
+          "exp": 47,
           "social": 32.6,
-          "mood": 46.2
+          "mood": 45.4
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 36,
-      "avgMinigames": 3,
-      "avgDistance": 27450,
+      "avgEventCount": 37,
+      "avgMinigames": 4,
+      "hrPassRate": 0.719,
+      "avgHrScore": 96.2,
+      "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 208.6,
-        "readSeconds": 215,
-        "choiceSeconds": 108.1,
-        "transitionSeconds": 40.8,
-        "minigameSeconds": 27.1,
-        "totalSeconds": 599.5,
-        "minutes": 9.99
+        "walkSeconds": 157.6,
+        "readSeconds": 223.3,
+        "choiceSeconds": 111.1,
+        "transitionSeconds": 37.4,
+        "minigameSeconds": 67.8,
+        "totalSeconds": 597.2,
+        "minutes": 9.95
       }
     }
   }
