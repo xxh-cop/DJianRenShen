@@ -25,6 +25,8 @@ const DISTANT_TEXTURE = 'road-distant';
 const GROUND_TEXTURE = 'road-ground';
 const MARKER_FIXED_COLOR = 0xff7a59;
 const MARKER_RANDOM_COLOR = 0x59c3ff;
+/** 距离事件点这么近时直接吸附并触发，避免停在事件点前一小段 */
+const EVENT_SNAP_DISTANCE = 1.5;
 
 interface Marker {
   at: number;
@@ -151,10 +153,11 @@ export class RoadScene extends Phaser.Scene {
     let targetSpeed = isForwardHeld && !this.waiting && !this.finished ? WALK_SPEED : 0;
 
     // 接近事件点时提前刹停，避免冲过头。
+    // 注意不要留额外余量：否则速度归零后可能停在事件点前一小段，永远走不到。
     if (targetSpeed > 0 && upcoming) {
       const remaining = upcoming.at - this.distance;
       const brakeDistance = (this.speed * this.speed) / (2 * WALK_DECELERATION);
-      if (remaining <= brakeDistance + 2) {
+      if (remaining <= brakeDistance) {
         targetSpeed = 0;
       }
     }
@@ -168,7 +171,12 @@ export class RoadScene extends Phaser.Scene {
 
     this.distance += this.speed * dt;
 
-    if (upcoming && !this.waiting && !this.finished && this.distance >= upcoming.at) {
+    if (
+      upcoming &&
+      !this.waiting &&
+      !this.finished &&
+      this.distance >= upcoming.at - EVENT_SNAP_DISTANCE
+    ) {
       this.distance = upcoming.at;
       this.speed = 0;
       this.triggerEvent(this.nextIndex);
