@@ -196,6 +196,16 @@
   border: 1px solid #ffd76a;
 }
 
+.choice-timer {
+  align-self: flex-end;
+  margin-bottom: 2px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: #ffd76a;
+  background: rgba(10, 10, 18, 0.92);
+  border: 1px solid #ffd76a;
+}
+
 /* ------------------------------ 飘字 ------------------------------ */
 
 .toast-layer {

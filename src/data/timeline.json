@@ -8,11 +8,11 @@
       "scenes": [
         { "scene": "train_station", "length": 900, "fixed": [], "slots": 0 },
         { "scene": "school_gate", "length": 1000, "fixed": [{ "at": 350, "event": "report_arrival" }], "slots": 0 },
-        { "scene": "dorm", "length": 1100, "fixed": [{ "at": 300, "event": "meet_roommates" }], "slots": 0 },
-        { "scene": "playground", "length": 1000, "fixed": [{ "at": 350, "event": "military_training" }], "slots": 0 },
-        { "scene": "club_center", "length": 1000, "fixed": [{ "at": 350, "event": "club_fair" }], "slots": 0 },
+        { "scene": "dorm", "length": 1100, "fixed": [{ "at": 300, "event": "meet_roommates" }, { "at": 700, "event": "crush_talk" }], "slots": 0 },
+        { "scene": "playground", "length": 1000, "fixed": [{ "at": 350, "event": "military_training" }], "slots": 1 },
+        { "scene": "club_center", "length": 1000, "fixed": [{ "at": 350, "event": "club_fair" }], "slots": 1 },
         { "scene": "teaching_building", "length": 1100, "fixed": [{ "at": 350, "event": "course_grabbing" }], "slots": 0 },
-        { "scene": "library", "length": 1000, "fixed": [{ "at": 350, "event": "first_final" }], "slots": 0 },
+        { "scene": "library", "length": 1000, "fixed": [{ "at": 350, "event": "first_final" }], "slots": 1 },
         { "scene": "canteen", "length": 900, "fixed": [], "slots": 1 }
       ]
     },
@@ -23,7 +23,7 @@
       "season": "winter",
       "scenes": [
         { "scene": "train_station", "length": 800, "fixed": [], "slots": 0 },
-        { "scene": "hometown", "length": 1000, "fixed": [{ "at": 350, "event": "spring_festival" }], "slots": 0 }
+        { "scene": "hometown", "length": 1000, "fixed": [{ "at": 350, "event": "spring_festival" }], "slots": 1 }
       ]
     },
     {
@@ -75,7 +75,7 @@
       "scenes": [
         { "scene": "competition_arena", "length": 1000, "fixed": [], "slots": 1 },
         { "scene": "comic_con", "length": 900, "fixed": [], "slots": 1 },
-        { "scene": "major_building", "length": 1100, "fixed": [{ "at": 350, "event": "choose_path" }], "slots": 0 }
+        { "scene": "major_building", "length": 1100, "fixed": [{ "at": 350, "event": "choose_path" }], "slots": 1 }
       ]
     },
     {
@@ -170,7 +170,7 @@
       "season": "spring",
       "scenes": [
         { "scene": "landmark", "length": 900, "fixed": [], "slots": 1 },
-        { "scene": "auditorium", "length": 1000, "fixed": [{ "at": 350, "event": "graduation" }], "slots": 0 }
+        { "scene": "auditorium", "length": 1000, "fixed": [{ "at": 350, "event": "graduation" }], "slots": 1 }
       ]
     },
     {

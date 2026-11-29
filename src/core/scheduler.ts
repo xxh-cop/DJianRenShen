@@ -21,10 +21,24 @@ interface Entry {
   localAt: number;
 }
 
-function weightedPick(candidates: GameEvent[], rng: RNG): GameEvent | undefined {
-  const usable = candidates.filter((event) => (event.weight ?? 1) > 0);
+/** 感情态度会调整相遇类事件的权重 */
+function romanceMultiplier(event: GameEvent, state: GameState): number {
+  const table = event.romanceWeight;
+  if (!table || !state.romance) return 1;
+  return table[state.romance] ?? 1;
+}
+
+function weightedPick(candidates: GameEvent[], rng: RNG, state: GameState): GameEvent | undefined {
+  const usable = candidates.filter(
+    (event) => (event.weight ?? 1) * romanceMultiplier(event, state) > 0,
+  );
   if (usable.length === 0) return undefined;
-  return rng.weighted(usable.map((event) => ({ value: event, weight: event.weight ?? 1 })));
+  return rng.weighted(
+    usable.map((event) => ({
+      value: event,
+      weight: (event.weight ?? 1) * romanceMultiplier(event, state),
+    })),
+  );
 }
 
 /**
@@ -91,6 +105,7 @@ export function scheduleScene(params: {
           (event) => event.trigger && check(event.trigger, state, rng) && isEligible(event, true),
         ),
         rng,
+        state,
       );
     }
 
@@ -102,20 +117,30 @@ export function scheduleScene(params: {
           (event) => event.chainFrom && event.chainFrom === state.lastEventId && isEligible(event, false),
         ),
         rng,
+        state,
       );
     }
 
-    // 4. 普通随机池
+    // 4. 剧情连锁：前置事件写好标记后进入候选，优先于普通随机池
+    if (!picked) {
+      picked = weightedPick(
+        events.filter(
+          (event) => event.type === 'chain' && !event.trigger && !event.chainFrom && isEligible(event, false),
+        ),
+        rng,
+        state,
+      );
+    }
+
+    // 5. 普通随机池
     if (!picked) {
       picked = weightedPick(
         events.filter(
           (event) =>
-            event.type === 'random' &&
-            !event.trigger &&
-            !event.chainFrom &&
-            isEligible(event, true),
+            event.type === 'random' && !event.trigger && !event.chainFrom && isEligible(event, true),
         ),
         rng,
+        state,
       );
     }
 

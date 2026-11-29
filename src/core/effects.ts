@@ -84,6 +84,11 @@ export function apply(effect: Effect, state: GameState): Change[] {
     changes.push({ key: 'romance', value: effect.romance });
   }
 
+  if (effect.idealType !== undefined) {
+    state.idealType = effect.idealType;
+    changes.push({ key: 'idealType', value: effect.idealType });
+  }
+
   if (effect.title) {
     if (!state.titles.includes(effect.title)) {
       state.titles.push(effect.title);

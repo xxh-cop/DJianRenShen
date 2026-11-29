@@ -145,7 +145,11 @@ export interface PathCondition {
 }
 
 export interface RomanceCondition {
-  romance: Romance;
+  romance: Romance | Romance[];
+}
+
+export interface IdealTypeCondition {
+  idealType: string | string[];
 }
 
 /** 概率条件：0～1，由传入的 rng 判定 */
@@ -167,6 +171,7 @@ export type SingleCondition =
   | GenderCondition
   | PathCondition
   | RomanceCondition
+  | IdealTypeCondition
   | ChanceCondition;
 
 /** 组合条件：all / any / not 可嵌套 */
@@ -201,6 +206,7 @@ export interface Effect {
   schedule?: PendingEvent;
   path?: Path;
   romance?: Romance;
+  idealType?: string;
   title?: string;
   /** 视觉特效名，交给画面层处理，core 只记录 */
   fx?: string;
@@ -224,8 +230,8 @@ export interface EventOption {
 /** 一条剧情事件（来自 data/events/*.json） */
 export interface GameEvent {
   id: string;
-  /** fixed 由时间轴固定摆位，random 由调度器补位 */
-  type: 'fixed' | 'random';
+  /** fixed 由时间轴固定摆位；chain 为剧情连锁，优先于普通随机；random 由调度器补位 */
+  type: 'fixed' | 'random' | 'chain';
   /** 分类，用于避免同类事件连续出现 */
   category: string;
   title: LocalizedText;
@@ -240,7 +246,12 @@ export interface GameEvent {
   chainFrom?: string;
   /** 随机权重，默认 1 */
   weight?: number;
+  /** 按感情态度调整权重，例如 self 时相遇事件权重降低 */
+  romanceWeight?: Partial<Record<Romance, number>>;
   /** 是否只出现一次 */
   once?: boolean;
+  /** 选项限时（秒），超时自动采用 timeoutOption */
+  timeLimit?: number;
+  timeoutOption?: string;
   options: EventOption[];
 }

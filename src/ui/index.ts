@@ -58,8 +58,15 @@ export function mountUi(root: HTMLElement): void {
   let state: GameState | null = null;
   let lastChanges: Change[] = [];
 
+  const crushName = (): string => {
+    if (!state) return 'TA';
+    if (state.flags.includes('crush_female')) return '小美';
+    if (state.flags.includes('crush_male')) return '小帅';
+    return 'TA';
+  };
+
   const resolve = (text: string): string =>
-    text.replace(/\{name\}/g, state?.name || '你').replace(/\{crush\}/g, '小A');
+    text.replace(/\{name\}/g, state?.name || '你').replace(/\{crush\}/g, crushName());
 
   const textOf = (value: LocalizedText): string => {
     if (typeof value === 'string') return resolve(value);
@@ -89,6 +96,7 @@ export function mountUi(root: HTMLElement): void {
         (optionId) => {
           bus.emit(BUS.EVENT_CHOICE, { eventId: event.id, optionId });
         },
+        { timeLimit: event.timeLimit, timeoutOptionId: event.timeoutOption },
       );
     });
   });

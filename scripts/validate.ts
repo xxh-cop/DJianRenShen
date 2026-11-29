@@ -21,6 +21,11 @@ interface RawEvent {
   options?: RawOption[];
   maxOptions?: number;
   when?: Condition;
+  require?: Condition;
+  trigger?: Condition;
+  timeLimit?: number;
+  timeoutOption?: string;
+  romanceWeight?: Record<string, number>;
 }
 
 interface RawScene {
@@ -47,6 +52,7 @@ const scenes = load<{ scenes: RawScene[] }>('../src/data/scenes.json').scenes;
 const timeline = load<{ segments: RawSegment[] }>('../src/data/timeline.json');
 const requiredEvents = load<{ events: RawEvent[] }>('../src/data/events/required.json').events;
 const randomEvents = load<{ events: RawEvent[] }>('../src/data/events/test.json').events;
+const crushEvents = load<{ events: RawEvent[] }>('../src/data/chains/crush.json').events;
 const endings = load<{ endings: { id: string; priority: number; always?: boolean }[] }>(
   '../src/data/endings.json',
 ).endings;
@@ -56,7 +62,51 @@ const traits = load<{ traits: { id: string }[] }>('../src/data/traits.json').tra
 const errors: string[] = [];
 const sceneIds = new Set(scenes.map((scene) => scene.id));
 const eventIds = new Set<string>();
-const allEvents = [...requiredEvents, ...randomEvents];
+const allEvents = [...requiredEvents, ...randomEvents, ...crushEvents];
+const ROMANCES = ['active', 'open', 'self'];
+const IDEAL_TYPES = ['progress', 'fun', 'gentle', 'none'];
+
+/** 递归检查条件里的枚举值，避免写错 romance / idealType / path / scene */
+function checkCondition(cond: Condition | undefined, eventId: string): void {
+  if (!cond || typeof cond !== 'object') return;
+  const record = cond as Record<string, unknown>;
+  if (Array.isArray(record.all)) record.all.forEach((item) => checkCondition(item as Condition, eventId));
+  if (Array.isArray(record.any)) record.any.forEach((item) => checkCondition(item as Condition, eventId));
+  if (record.not) checkCondition(record.not as Condition, eventId);
+
+  if (record.romance !== undefined) {
+    const list = Array.isArray(record.romance) ? record.romance : [record.romance];
+    for (const value of list) {
+      if (!ROMANCES.includes(String(value))) {
+        errors.push(`事件 ${eventId} 的 romance 条件不合法：${String(value)}`);
+      }
+    }
+  }
+  if (record.idealType !== undefined) {
+    const list = Array.isArray(record.idealType) ? record.idealType : [record.idealType];
+    for (const value of list) {
+      if (!IDEAL_TYPES.includes(String(value))) {
+        errors.push(`事件 ${eventId} 的 idealType 条件不合法：${String(value)}`);
+      }
+    }
+  }
+  if (record.path !== undefined) {
+    const list = Array.isArray(record.path) ? record.path : [record.path];
+    for (const value of list) {
+      if (!['job', 'study', 'civil', 'free'].includes(String(value))) {
+        errors.push(`事件 ${eventId} 的 path 条件不合法：${String(value)}`);
+      }
+    }
+  }
+  if (record.scene !== undefined) {
+    const list = Array.isArray(record.scene) ? record.scene : [record.scene];
+    for (const value of list) {
+      if (typeof value === 'string' && !sceneIds.has(value)) {
+        errors.push(`事件 ${eventId} 引用了不存在的场景：${value}`);
+      }
+    }
+  }
+}
 
 function textLength(value: LocalizedText | undefined): { max: number; text: string } {
   if (value === undefined) return { max: 0, text: '' };
@@ -75,6 +125,13 @@ for (const event of allEvents) {
     errors.push(`事件 id 重复：${event.id}`);
   }
   eventIds.add(event.id);
+
+  if (event.type !== undefined && !['fixed', 'random', 'chain'].includes(event.type)) {
+    errors.push(`事件 ${event.id} 的 type 不合法：${event.type}`);
+  }
+  checkCondition(event.when, event.id);
+  checkCondition(event.require, event.id);
+  checkCondition(event.trigger, event.id);
 
   const options = event.options ?? [];
   if (options.length === 0) {
@@ -96,6 +153,30 @@ for (const event of allEvents) {
     optionIds.add(option.id);
     if ([...option.text].length > 12) {
       errors.push(`事件 ${event.id} 选项「${option.text}」超过 12 字`);
+    }
+  }
+
+  if (event.timeLimit !== undefined) {
+    if (!(event.timeLimit > 0)) {
+      errors.push(`事件 ${event.id} 的 timeLimit 必须大于 0`);
+    }
+    if (!event.timeoutOption) {
+      errors.push(`事件 ${event.id} 有 timeLimit 但缺少 timeoutOption`);
+    } else if (!optionIds.has(event.timeoutOption)) {
+      errors.push(`事件 ${event.id} 的 timeoutOption 不是选项：${event.timeoutOption}`);
+    }
+  } else if (event.timeoutOption !== undefined) {
+    errors.push(`事件 ${event.id} 有 timeoutOption 但缺少 timeLimit`);
+  }
+
+  if (event.romanceWeight) {
+    for (const [key, value] of Object.entries(event.romanceWeight)) {
+      if (!ROMANCES.includes(key)) {
+        errors.push(`事件 ${event.id} 的 romanceWeight 键不合法：${key}`);
+      }
+      if (typeof value !== 'number' || value < 0) {
+        errors.push(`事件 ${event.id} 的 romanceWeight.${key} 必须是非负数`);
+      }
     }
   }
 
@@ -190,7 +271,8 @@ for (const list of [majors, traits]) {
 if (errors.length === 0) {
   console.log(
     `✅ 数据校验通过：${requiredEvents.length} 个必经事件、${randomEvents.length} 个随机事件、` +
-      `${scenes.length} 个场景、${timeline.segments.length} 个学期、${endings.length} 个结局`,
+      `${crushEvents.length} 个心动 / 单身事件、${scenes.length} 个场景、${timeline.segments.length} 个学期、` +
+      `${endings.length} 个结局`,
   );
   process.exit(0);
 }

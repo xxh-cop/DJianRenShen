@@ -5,8 +5,8 @@
 import type { GameState } from '../core/types';
 
 export const SAVE_KEY = 'dkey-life-save';
-/** 时间轴结构调整后升版，旧存档自动作废 */
-export const SAVE_VERSION = 2;
+/** 时间轴 / 状态结构调整后升版，旧存档自动作废 */
+export const SAVE_VERSION = 3;
 
 export interface SaveData {
   version: number;

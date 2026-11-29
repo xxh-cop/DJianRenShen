@@ -7,11 +7,12 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "npm run test:core && npm run test:timeline && npm run test:ending && npm run test:appearance",
+    "test": "npm run test:core && npm run test:timeline && npm run test:ending && npm run test:appearance && npm run test:crush",
     "test:core": "tsx scripts/test-core.ts",
     "test:timeline": "tsx scripts/test-timeline.ts",
     "test:ending": "tsx scripts/test-ending.ts",
     "test:appearance": "tsx scripts/test-appearance.ts",
+    "test:crush": "tsx scripts/test-crush.ts",
     "art": "tsx scripts/generate-art.ts",
     "validate": "tsx scripts/validate.ts"
   },

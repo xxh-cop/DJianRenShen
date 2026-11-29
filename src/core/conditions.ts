@@ -19,6 +19,7 @@ const PRIMARY_KEYS = [
   'gender',
   'path',
   'romance',
+  'idealType',
   'chance',
 ] as const;
 
@@ -78,7 +79,9 @@ function checkKey(key: PrimaryKey, cond: Record<string, any>, state: GameState, 
     case 'path':
       return matchesValue(state.path, cond.path as string | string[]);
     case 'romance':
-      return state.romance === cond.romance;
+      return matchesValue(state.romance, cond.romance as string | string[]);
+    case 'idealType':
+      return matchesValue(state.idealType, cond.idealType);
     case 'chance': {
       const roll = rng ? rng.next() : Math.random();
       return roll < (cond.chance as number);

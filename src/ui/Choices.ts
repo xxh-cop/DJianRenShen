@@ -3,12 +3,20 @@ export interface ChoiceItem {
   text: string;
 }
 
-/** 最多 3 个选项，支持鼠标、触摸和数字键 1～3 */
+export interface ChoiceOptions {
+  /** 限时（秒）；超过后自动选择 timeoutOptionId */
+  timeLimit?: number;
+  timeoutOptionId?: string;
+}
+
+/** 最多 4 个选项，支持鼠标、触摸和数字键 1～4；可选限时自动选择 */
 export class Choices {
   private readonly root: HTMLDivElement;
   private readonly items: ChoiceItem[] = [];
   private onPick: ((optionId: string) => void) | null = null;
   private visible = false;
+  private timerId: number | null = null;
+  private deadline = 0;
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -16,8 +24,8 @@ export class Choices {
     parent.appendChild(this.root);
   }
 
-  show(items: ChoiceItem[], onPick: (optionId: string) => void): void {
-    this.items.length = 0;
+  show(items: ChoiceItem[], onPick: (optionId: string) => void, options: ChoiceOptions = {}): void {
+    this.hide();
     this.items.push(...items.slice(0, 4));
     this.onPick = onPick;
     this.root.replaceChildren();
@@ -42,18 +50,53 @@ export class Choices {
       this.root.appendChild(button);
     });
 
+    if (options.timeLimit && options.timeLimit > 0) {
+      this.startTimer(options.timeLimit, options.timeoutOptionId);
+    }
+
     this.root.classList.remove('hidden');
     this.visible = true;
     window.addEventListener('keydown', this.handleKey);
   }
 
   hide(): void {
+    this.stopTimer();
     this.visible = false;
     this.onPick = null;
     this.items.length = 0;
     this.root.classList.add('hidden');
     this.root.replaceChildren();
     window.removeEventListener('keydown', this.handleKey);
+  }
+
+  private startTimer(timeLimit: number, timeoutOptionId?: string): void {
+    const timer = document.createElement('div');
+    timer.className = 'choice-timer';
+    timer.textContent = `剩 ${Math.ceil(timeLimit)} 秒`;
+    this.root.prepend(timer);
+    this.deadline = Date.now() + timeLimit * 1000;
+
+    this.timerId = window.setInterval(() => {
+      const left = this.deadline - Date.now();
+      if (left <= 0) {
+        this.stopTimer();
+        const target =
+          this.items.find((item) => item.id === timeoutOptionId) ?? this.items[this.items.length - 1];
+        if (target) {
+          timer.textContent = '时间到';
+          this.pick(target.id);
+        }
+        return;
+      }
+      timer.textContent = `剩 ${Math.ceil(left / 1000)} 秒`;
+    }, 100);
+  }
+
+  private stopTimer(): void {
+    if (this.timerId !== null) {
+      window.clearInterval(this.timerId);
+      this.timerId = null;
+    }
   }
 
   private pick(optionId: string): void {

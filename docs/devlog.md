@@ -90,3 +90,21 @@
 - `validate.ts` 增加专业变体字数、选项字数、14 个必经事件数量、四学年四学期、四个方向可走通、固定事件不超出场景长度等检查，当前输出 0 错误。
 - 调试键新增 N：跳到当前场景末尾，便于本地检查转场（自动化浏览器无法把键盘事件送进 Phaser）。
 - 测试重写为四年结构：16 段、总路程、四方向分支、固定事件位置、同种子复现、once 不重复、学期边界不重叠，全部通过。
+
+## 2026-11-29 阶段 09：可选心动线
+
+- `core/types.ts`：新增 `Romance`（active / open / self）、`romance` / `idealType` 状态与条件，`GameEvent` 增加 `chain` 类型、`timeLimit` / `timeoutOption` / `romanceWeight`，`Effect` 增加 `idealType`。
+- `core/scheduler.ts`：剧情连锁事件（type=chain）在前置标记满足后进入候选，并优先于普通随机池；`romanceWeight` 按感情态度调整权重，self 可把相遇权重压到 0。
+- 新增 `data/chains/crush.json`（23 条）：
+  - 大一第一晚宿舍卧谈 `crush_talk`：主动 / 随缘 / 先顾好自己；主动与随缘追问「小美 / 小帅」和四种理想型。
+  - 图书馆的 TA：笔掉了限时 5 秒（`timeLimit` / `timeoutOption`）→ 心跳 / 差一点 → 追求 / 先做朋友 / 擦肩而过。
+  - 推进节点：奶茶 → 代劳 → 生日；分岔点按 rel 与 simp 分成「正式在一起 / 道心破碎 / 发现不合适」三条互斥分支。
+  - 道心破碎：心态 −30、`fx: heartbreak`、预约烧烤恢复；恢复后称号「破而后立」；之后橘猫再补一次恢复。
+  - 单身线与压力事件：亲戚追问、情人节、室友脱单；称号「自由的灵魂」「宁缺毋滥」；active 且始终没行动才触发「错过的人」。
+- `timeline.json`：宿舍增加 `crush_talk@700`；操场 / 社团中心 / 图书馆 / 家乡 / 专业楼 / 礼堂等场景补 1 个空位，保证连锁节点能落地。
+- `ui/index.ts`：`{crush}` 按 `crush_female` / `crush_male` 解析为小美 / 小帅。
+- `ui/Choices.ts` + `ui.css`：选项支持倒计时，超时自动选择 `timeoutOption`。
+- 存档版本升到 3，旧存档自动作废，避免错过卧谈入口。
+- `scripts/validate.ts`：加载 crush.json，校验 romance / idealType / path 条件枚举、场景引用、限时与超时选项、romanceWeight；当前输出 0 错误。
+- 新增 `scripts/test-crush.ts`：卧谈与理想型、连锁调度、romance 权重、三条分岔互斥且覆盖、恢复与称号、错过的人条件、约会不影响结局，并用固定选项整局模拟 active 用心 / active 讨好 / open 做朋友 / self 四条路线走到毕业。
+- 本阶段未做：另外两位候选人、道心破碎画面特效（阶段 11）、结局报告里的感情后日谈（阶段 17）。
