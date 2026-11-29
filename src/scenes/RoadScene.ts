@@ -1,6 +1,11 @@
 import Phaser from 'phaser';
 import { bus, BUS } from '../bus';
-import type { EventChoicePayload, EventEndPayload, SetupConfirmPayload } from '../bus';
+import type {
+  EventChoicePayload,
+  EventEndPayload,
+  MinigameEndPayload,
+  SetupConfirmPayload,
+} from '../bus';
 import {
   GAME_HEIGHT,
   GAME_WIDTH,
@@ -15,6 +20,7 @@ import { computeAppearance } from '../core/appearance';
 import type { Appearance } from '../core/appearance';
 import { apply } from '../core/effects';
 import { resolveEnding } from '../core/endings';
+import { isMinigameId, minigameDef } from '../core/minigames';
 import { RNG } from '../core/rng';
 import { scheduleScene } from '../core/scheduler';
 import type { ScheduledEvent } from '../core/scheduler';
@@ -53,6 +59,12 @@ const TERM_LABEL: Record<string, string> = {
   spring: '下',
   summer: '暑假',
 };
+/** 小游戏 id → Phaser 场景 key */
+const MINIGAME_SCENES: Record<string, string> = {
+  course_grab: 'CourseGrab',
+  headwind: 'Headwind',
+  headwind_exam: 'Headwind',
+};
 
 interface Marker {
   at: number;
@@ -78,6 +90,7 @@ export class RoadScene extends Phaser.Scene {
   private waiting = false;
   private finished = false;
   private currentEventId = '';
+  private pendingMinigameEventId = '';
 
   private forwardKey!: Phaser.Input.Keyboard.Key;
   private rightKey!: Phaser.Input.Keyboard.Key;
@@ -167,6 +180,9 @@ export class RoadScene extends Phaser.Scene {
         Phaser.Input.Keyboard.KeyCodes.V,
         Phaser.Input.Keyboard.KeyCodes.B,
         Phaser.Input.Keyboard.KeyCodes.N,
+        Phaser.Input.Keyboard.KeyCodes.ONE,
+        Phaser.Input.Keyboard.KeyCodes.TWO,
+        Phaser.Input.Keyboard.KeyCodes.THREE,
       ];
       this.debugKeys = codes.map((code) => keyboard.addKey(code));
     }
@@ -174,6 +190,7 @@ export class RoadScene extends Phaser.Scene {
     this.bindTouchInput();
     bus.on(BUS.EVENT_END, this.handleEventEnd);
     bus.on(BUS.EVENT_CHOICE, this.handleChoice);
+    bus.on(BUS.MINIGAME_END, this.handleMinigameEnd);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
 
     for (const event of eventPool) {
@@ -212,6 +229,14 @@ export class RoadScene extends Phaser.Scene {
     this.emitStateChanged([]);
     this.updateDebugText();
     bus.emit(BUS.UI_SCREEN, { screen: 'game' });
+
+    // 调试：URL 带 ?minigame=course_grab 时直接启动对应小游戏，方便单独验收
+    if (import.meta.env.DEV) {
+      const auto = new URLSearchParams(window.location.search).get('minigame');
+      if (auto && isMinigameId(auto)) {
+        this.time.delayedCall(500, () => this.launchMinigame(auto, true));
+      }
+    }
   }
 
   /** 根据状态重算外观；变化时 Player 会闪一下 */
@@ -441,12 +466,60 @@ export class RoadScene extends Phaser.Scene {
       // 选完方向后，重新解析带 path 条件的分支场景
       this.timeline = resolveTimeline(timelineData, this.state);
     }
+
+    const minigameId = option.effect?.minigame ?? changes.find((change) => change.key === 'minigame')?.value;
+    if (minigameId && isMinigameId(String(minigameId))) {
+      this.pendingMinigameEventId = event.id;
+      this.refreshAppearance();
+      this.emitStateChanged(changes.filter((change) => change.key !== 'minigame'));
+      // 小游戏场景负责玩法与结果写回，返回后再显示反馈
+      this.launchMinigame(String(minigameId), false);
+      return;
+    }
+
     this.refreshAppearance();
     this.emitStateChanged(changes);
 
     bus.emit(BUS.EVENT_FEEDBACK, {
       eventId: event.id,
       text: option.feedback ?? '',
+    });
+  };
+
+  /** 暂停主场景，启动小游戏；debug 模式只试玩，不挂到事件流程上 */
+  private launchMinigame(id: string, debug: boolean): void {
+    if (!isMinigameId(id)) return;
+    const def = minigameDef(id);
+    bus.emit(BUS.MINIGAME_START, { id, title: def.title, instruction: def.instruction });
+    this.scene.pause();
+    this.scene.launch(MINIGAME_SCENES[id] ?? 'CourseGrab', {
+      id,
+      state: this.state,
+      eventId: debug ? '' : this.currentEventId,
+      debug,
+    });
+  }
+
+  private readonly handleMinigameEnd = (payload: MinigameEndPayload): void => {
+    if (payload.debug) {
+      this.refreshAppearance();
+      this.emitStateChanged(payload.changes);
+      this.saveProgress();
+      return;
+    }
+    if (
+      payload.eventId !== this.currentEventId ||
+      payload.eventId !== this.pendingMinigameEventId
+    ) {
+      return;
+    }
+
+    this.pendingMinigameEventId = '';
+    this.refreshAppearance();
+    this.emitStateChanged(payload.changes);
+    bus.emit(BUS.EVENT_FEEDBACK, {
+      eventId: payload.eventId,
+      text: payload.result.feedback,
     });
   };
 
@@ -522,7 +595,9 @@ export class RoadScene extends Phaser.Scene {
         `speed ${this.speed.toFixed(1)}  event ${this.nextIndex}/${this.scheduled.length}` +
         (this.waiting ? '  [waiting]' : '') +
         (this.finished ? '  [end]' : '') +
-        (import.meta.env.DEV ? '\n[debug] Z 心态  X 能力  C 学业  V 金钱  B 学年  N 下一场景' : ''),
+        (import.meta.env.DEV
+          ? '\n[debug] Z 心态 X 能力 C 学业 V 金钱 B 学年 N 下一场景 1 抢课 2 期末 3 考前'
+          : ''),
     );
   }
 
@@ -531,7 +606,21 @@ export class RoadScene extends Phaser.Scene {
     if (!import.meta.env.DEV || this.debugKeys.length === 0) return;
 
     let changed = false;
-    const [moodKey, skillKey, studyKey, moneyKey, yearKey, nextSceneKey] = this.debugKeys;
+    const [moodKey, skillKey, studyKey, moneyKey, yearKey, nextSceneKey, courseKey, windKey, examKey] =
+      this.debugKeys;
+    const canLaunchMinigame = !this.waiting && !this.finished && !this.transition.isActive;
+    if (courseKey && Phaser.Input.Keyboard.JustDown(courseKey) && canLaunchMinigame) {
+      this.launchMinigame('course_grab', true);
+      return;
+    }
+    if (windKey && Phaser.Input.Keyboard.JustDown(windKey) && canLaunchMinigame) {
+      this.launchMinigame('headwind', true);
+      return;
+    }
+    if (examKey && Phaser.Input.Keyboard.JustDown(examKey) && canLaunchMinigame) {
+      this.launchMinigame('headwind_exam', true);
+      return;
+    }
 
     if (Phaser.Input.Keyboard.JustDown(moodKey)) {
       this.state.attrs.mood = this.state.attrs.mood - 15 < 0 ? 90 : this.state.attrs.mood - 15;
@@ -604,6 +693,7 @@ export class RoadScene extends Phaser.Scene {
     this.removeTouchInput();
     bus.off(BUS.EVENT_END, this.handleEventEnd);
     bus.off(BUS.EVENT_CHOICE, this.handleChoice);
+    bus.off(BUS.MINIGAME_END, this.handleMinigameEnd);
   }
 
   private createPlaceholderTextures(): void {

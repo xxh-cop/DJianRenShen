@@ -137,8 +137,8 @@ function textLength(value: LocalizedText | undefined): { max: number; text: stri
   return { max: Math.max(0, ...lengths), text: value.default ?? value[keys[0]] ?? '' };
 }
 
-if (requiredEvents.length !== 14) {
-  errors.push(`必经事件应为 14 个，当前 ${requiredEvents.length} 个`);
+if (requiredEvents.length !== 15) {
+  errors.push(`必经事件应为 15 个，当前 ${requiredEvents.length} 个`);
 }
 if (campusEvents.length !== 20) {
   errors.push(`校内共享事件应为 20 个，当前 ${campusEvents.length} 个`);

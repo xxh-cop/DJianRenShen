@@ -7,6 +7,13 @@ import type { AppearanceData } from './appearance';
 import { apply } from './effects';
 import { resolveEnding } from './endings';
 import type { EndingDef } from './endings';
+import {
+  MINIGAME_INSTRUCTION_MS,
+  MINIGAME_RESULT_MS,
+  isMinigameId,
+  minigameDef,
+  simulateMinigame,
+} from './minigames';
 import { RNG } from './rng';
 import { scheduleScene } from './scheduler';
 import { createSetupState } from './setup';
@@ -33,7 +40,7 @@ export const BOT_NAMES: Record<BotKind, string> = {
 export const READING_CHARS_PER_SECOND = 6;
 export const CHOICE_SECONDS = 3;
 /** 转场时长（秒），与 game/Transition.ts 保持一致 */
-export const TRANSITION_SECONDS = { scene: 0.6, semester: 1.5, train: 2.4 } as const;
+export const TRANSITION_SECONDS = { scene: 0.35, semester: 1.4, train: 2.4 } as const;
 
 /** 好结局：理想 Offer 与稳稳起步 */
 export const GOOD_ENDINGS = ['ideal_offer', 'steady_start'];
@@ -171,12 +178,14 @@ export interface SimulationResult {
   money: number;
   yearEndAttrs: Record<number, GameState['attrs']>;
   eventCount: number;
+  minigameCount: number;
   distance: number;
   duration: {
     walkSeconds: number;
     readSeconds: number;
     choiceSeconds: number;
     transitionSeconds: number;
+    minigameSeconds: number;
     totalSeconds: number;
   };
   sequence?: string[];
@@ -227,7 +236,9 @@ export function simulateRun(input: SimulationInput): SimulationResult {
   let readSeconds = 0;
   let choiceSeconds = 0;
   let transitionSeconds = 0;
+  let minigameSeconds = 0;
   let eventCount = 0;
+  let minigameCount = 0;
   let distance = 0;
   let heartbroken = false;
   const sequence: string[] = [];
@@ -292,7 +303,17 @@ export function simulateRun(input: SimulationInput): SimulationResult {
 
       if (input.collectSequence) sequence.push(`${event.id}:${option.id}`);
 
-      apply(option.effect ?? {}, state);
+      const changes = apply(option.effect ?? {}, state);
+      const minigameChange = changes.find((change) => change.key === 'minigame');
+      if (minigameChange && isMinigameId(String(minigameChange.value))) {
+        const id = String(minigameChange.value);
+        const minigame = simulateMinigame(id, state, choiceRng);
+        apply(minigame.effect, state);
+        minigameCount += 1;
+        readSeconds += readingChars(minigame.feedback) / READING_CHARS_PER_SECOND;
+        minigameSeconds +=
+          (MINIGAME_INSTRUCTION_MS + minigameDef(id).durationMs + MINIGAME_RESULT_MS) / 1000;
+      }
       if (state.flags.includes('heartbroken')) heartbroken = true;
 
       // 选择方向后重新解析分支时间轴，并定位回当前场景
@@ -340,13 +361,16 @@ export function simulateRun(input: SimulationInput): SimulationResult {
     money: state.money,
     yearEndAttrs,
     eventCount,
+    minigameCount,
     distance,
     duration: {
       walkSeconds,
       readSeconds,
       choiceSeconds,
       transitionSeconds,
-      totalSeconds: walkSeconds + readSeconds + choiceSeconds + transitionSeconds,
+      minigameSeconds,
+      totalSeconds:
+        walkSeconds + readSeconds + choiceSeconds + transitionSeconds + minigameSeconds,
     },
     sequence: input.collectSequence ? sequence : undefined,
   };

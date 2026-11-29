@@ -18,14 +18,14 @@
       "name": "稳稳起步",
       "priority": 20,
       "text": "没有惊天动地的故事，但每一步都算数。你按自己的节奏，走到了一个踏实的位置。",
-      "condition": { "attr": "study", "gte": 52 }
+      "condition": { "attr": "study", "gte": 53 }
     },
     {
       "id": "slow_start",
       "name": "慢就业 · 找到方向",
       "priority": 30,
       "text": "你没有立刻找到答案，但学会了怎么和自己相处。慢一点，也算在往前走。",
-      "condition": { "attr": "mood", "gte": 46 }
+      "condition": { "attr": "mood", "gte": 51 }
     },
     {
       "id": "fallback",

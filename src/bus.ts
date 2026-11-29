@@ -1,4 +1,5 @@
 import type { EndingDef } from './core/endings';
+import type { MinigameResult } from './core/minigames';
 import type { Change, GameEvent, GameState, MajorKey, Term } from './core/types';
 
 type Handler<P> = (payload: P) => void;
@@ -9,6 +10,8 @@ export const BUS = {
   EVENT_CHOICE: 'event:choice',
   EVENT_FEEDBACK: 'event:feedback',
   EVENT_END: 'event:end',
+  MINIGAME_START: 'minigame:start',
+  MINIGAME_END: 'minigame:end',
   SCENE_START: 'scene:start',
   STATE_CHANGED: 'state:changed',
   TIMELINE_END: 'timeline:end',
@@ -72,6 +75,22 @@ export interface EventEndPayload {
   choice?: string;
 }
 
+/** 小游戏开始：UI 层收起对话框，画面层切到小游戏场景 */
+export interface MinigameStartPayload {
+  id: string;
+  title: string;
+  instruction: string;
+}
+
+/** 小游戏结束：属性变化已经写回 state，画面层据此刷新并显示反馈 */
+export interface MinigameEndPayload {
+  id: string;
+  result: MinigameResult;
+  changes: Change[];
+  eventId: string;
+  debug: boolean;
+}
+
 /** 进入新场景 */
 export interface SceneStartPayload {
   sceneId: string;
@@ -94,6 +113,8 @@ export interface GameEvents {
   'event:choice': EventChoicePayload;
   'event:feedback': EventFeedbackPayload;
   'event:end': EventEndPayload;
+  'minigame:start': MinigameStartPayload;
+  'minigame:end': MinigameEndPayload;
   'scene:start': SceneStartPayload;
   'state:changed': StateChangedPayload;
   'timeline:end': { distance: number };

@@ -55,9 +55,7 @@
       "title": "抢课",
       "text": "选课系统卡在转圈，热门课名额一秒少一个。",
       "options": [
-        { "id": "refresh", "text": "守着刷新", "feedback": "手速终于赢了一次，抢到了想上的课。", "effect": { "attrs": { "study": 3, "mood": -2 } } },
-        { "id": "fallback", "text": "捡冷门课", "feedback": "课表不好看，但至少不用挤破头。", "effect": { "attrs": { "mood": 2 } } },
-        { "id": "wait", "text": "等别人退课", "feedback": "等到开学第二周，名额也没空出来。", "effect": { "attrs": { "study": -2, "mood": -1 } } }
+        { "id": "start", "text": "开始抢课", "effect": { "minigame": "course_grab" } }
       ]
     },
     {
@@ -67,9 +65,17 @@
       "title": "第一次期末",
       "text": "第一次期末，复习资料堆到桌角，咖啡已经凉了。",
       "options": [
-        { "id": "allnight", "text": "通宵刷题", "feedback": "考完了，人也像被抽空。", "effect": { "attrs": { "study": 5, "mood": -4 }, "counter": { "stayUp": 1 } } },
-        { "id": "focus", "text": "抓重点背", "feedback": "重点压中了大半，分数比自己想的好。", "effect": { "attrs": { "study": 4 } } },
-        { "id": "sleep", "text": "先睡一觉", "feedback": "睡醒只剩半天，你慌慌张张翻了两章。", "effect": { "attrs": { "mood": 3, "study": -2 } } }
+        { "id": "start", "text": "走进考场", "effect": { "minigame": "headwind" } }
+      ]
+    },
+    {
+      "id": "graduate_exam",
+      "type": "fixed",
+      "category": "学习",
+      "title": "大四考场",
+      "text": "考场门口风很大，你最后看了一眼笔记。",
+      "options": [
+        { "id": "start", "text": "顶风进去", "effect": { "minigame": "headwind_exam" } }
       ]
     },
     {

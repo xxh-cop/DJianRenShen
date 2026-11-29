@@ -87,6 +87,11 @@ export function mountUi(root: HTMLElement): void {
     hud.setTerm(payload.year, payload.term);
   });
 
+  bus.on(BUS.MINIGAME_START, () => {
+    dialog.hide();
+    choices.hide();
+  });
+
   bus.on(BUS.EVENT_START, (payload) => {
     const event = payload.event;
     choices.hide();

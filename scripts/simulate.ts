@@ -94,9 +94,11 @@ interface BotSummary {
     readSeconds: number;
     choiceSeconds: number;
     transitionSeconds: number;
+    minigameSeconds: number;
     totalSeconds: number;
     minutes: number;
   };
+  avgMinigames: number;
 }
 
 function round(value: number, digits = 3): number {
@@ -115,7 +117,15 @@ function summarize(bot: BotKind, results: SimulationResult[]): BotSummary {
   let good = 0;
   let events = 0;
   let distance = 0;
-  const duration = { walkSeconds: 0, readSeconds: 0, choiceSeconds: 0, transitionSeconds: 0, totalSeconds: 0 };
+  const duration = {
+    walkSeconds: 0,
+    readSeconds: 0,
+    choiceSeconds: 0,
+    transitionSeconds: 0,
+    minigameSeconds: 0,
+    totalSeconds: 0,
+  };
+  let minigameCount = 0;
 
   for (const result of results) {
     endingCounts[result.endingId] = (endingCounts[result.endingId] ?? 0) + 1;
@@ -123,11 +133,13 @@ function summarize(bot: BotKind, results: SimulationResult[]): BotSummary {
     if (result.heartbroken) heartbroken += 1;
     if (result.unrecovered) unrecovered += 1;
     events += result.eventCount;
+    minigameCount += result.minigameCount;
     distance += result.distance;
     duration.walkSeconds += result.duration.walkSeconds;
     duration.readSeconds += result.duration.readSeconds;
     duration.choiceSeconds += result.duration.choiceSeconds;
     duration.transitionSeconds += result.duration.transitionSeconds;
+    duration.minigameSeconds += result.duration.minigameSeconds;
     duration.totalSeconds += result.duration.totalSeconds;
 
     for (const title of result.titles) {
@@ -182,12 +194,14 @@ function summarize(bot: BotKind, results: SimulationResult[]): BotSummary {
     heartbreakRate: round(heartbroken / runs),
     unrecoveredRate: round(unrecovered / runs),
     avgEventCount: round(events / runs, 1),
+    avgMinigames: round(minigameCount / runs, 2),
     avgDistance: Math.round(distance / runs),
     duration: {
       walkSeconds: round(duration.walkSeconds / runs, 1),
       readSeconds: round(duration.readSeconds / runs, 1),
       choiceSeconds: round(duration.choiceSeconds / runs, 1),
       transitionSeconds: round(duration.transitionSeconds / runs, 1),
+      minigameSeconds: round(duration.minigameSeconds / runs, 1),
       totalSeconds: round(duration.totalSeconds / runs, 1),
       minutes: round(duration.totalSeconds / runs / 60, 2),
     },
@@ -263,7 +277,8 @@ const output = {
     readingCharsPerSecond: 6,
     choiceSeconds: 3,
     walkSpeed: 120,
-    transitions: { scene: 0.6, semester: 1.5, train: 2.4 },
+    transitions: { scene: 0.35, semester: 1.4, train: 2.4 },
+    minigame: { instructionSeconds: 2, resultSeconds: 0.7 },
   },
   targets,
   bots: summaries,
@@ -285,11 +300,13 @@ const header = [
   'heartbreakRate',
   'unrecoveredRate',
   'avgEvents',
+  'avgMinigames',
   'avgDistance',
   'walkSeconds',
   'readSeconds',
   'choiceSeconds',
   'transitionSeconds',
+  'minigameSeconds',
   'totalMinutes',
   ...titleKeys.map((title) => `title_${title}`),
 ];
@@ -304,11 +321,13 @@ const rows = args.bots.map((bot) => {
     summary.heartbreakRate,
     summary.unrecoveredRate,
     summary.avgEventCount,
+    summary.avgMinigames,
     summary.avgDistance,
     summary.duration.walkSeconds,
     summary.duration.readSeconds,
     summary.duration.choiceSeconds,
     summary.duration.transitionSeconds,
+    summary.duration.minigameSeconds,
     summary.duration.minutes,
     ...titleKeys.map((title) => summary.titles[title]?.rate ?? 0),
   ].join(',');

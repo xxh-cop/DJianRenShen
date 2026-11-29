@@ -11,7 +11,7 @@
         { "scene": "dorm", "length": 750, "fixed": [{ "at": 300, "event": "meet_roommates" }, { "at": 700, "event": "crush_talk" }], "slots": 1 },
         { "scene": "playground", "length": 700, "fixed": [{ "at": 350, "event": "military_training" }], "slots": 1 },
         { "scene": "club_center", "length": 700, "fixed": [{ "at": 350, "event": "club_fair" }], "slots": 1 },
-        { "scene": "teaching_building", "length": 700, "fixed": [{ "at": 350, "event": "course_grabbing" }], "slots": 1 },
+        { "scene": "teaching_building", "length": 700, "fixed": [], "slots": 0 },
         { "scene": "library", "length": 700, "fixed": [{ "at": 350, "event": "first_final" }], "slots": 1 },
         { "scene": "canteen", "length": 700, "fixed": [], "slots": 1 }
       ]
@@ -33,7 +33,7 @@
       "season": "spring",
       "scenes": [
         { "scene": "shopping_street", "length": 700, "fixed": [], "slots": 1 },
-        { "scene": "teaching_building", "length": 700, "fixed": [{ "at": 350, "event": "major_harder" }], "slots": 1 },
+        { "scene": "teaching_building", "length": 900, "fixed": [{ "at": 350, "event": "major_harder" }, { "at": 700, "event": "course_grabbing" }], "slots": 1 },
         { "scene": "playground", "length": 700, "fixed": [], "slots": 0 }
       ]
     },
@@ -149,7 +149,7 @@
       "season": "autumn",
       "scenes": [
         { "scene": "interview_building", "length": 700, "fixed": [], "slots": 0, "when": { "path": ["job", "free"] } },
-        { "scene": "exam_hall", "length": 700, "fixed": [], "slots": 0, "when": { "path": ["study", "civil"] } },
+        { "scene": "exam_hall", "length": 700, "fixed": [{ "at": 350, "event": "graduate_exam" }], "slots": 0, "when": { "path": ["study", "civil"] } },
         { "scene": "dorm", "length": 750, "fixed": [], "slots": 1 }
       ]
     },
@@ -159,7 +159,7 @@
       "speed": 1.0,
       "season": "winter",
       "scenes": [
-        { "scene": "hometown", "length": 750, "fixed": [], "slots": 1 },
+        { "scene": "hometown", "length": 750, "fixed": [], "slots": 0 },
         { "scene": "major_building", "length": 700, "fixed": [], "slots": 0 }
       ]
     },

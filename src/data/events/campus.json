@@ -22,7 +22,7 @@
       "category": "学习",
       "title": "早八的诱惑",
       "text": "早八的闹钟响了三次，室友说可以帮你答到。",
-      "when": { "year": [1], "term": "autumn", "scene": ["teaching_building"] },
+      "when": { "year": [1], "scene": ["teaching_building"] },
       "weight": 6,
       "once": true,
       "source": "原创（课堂出勤常见情境）",
