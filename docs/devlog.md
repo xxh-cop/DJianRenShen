@@ -14,3 +14,13 @@
 - 用三层 TileSprite 色块纹理实现天空、远景、地面视差滚动。
 - 支持右半屏多点触控；A / ← 触发转身和「时间不能倒流」淡入淡出，并记录触发次数。
 - `npm run build` 通过；浏览器启动正常且无控制台错误，设备手感与触控待人工实测。
+
+## 2026-11-29 阶段 03：core 纯逻辑层（状态 / 随机数 / 条件 / 效果）
+
+- 新建 `src/core/types.ts`：定义 `GameState`、`Condition`（all / any / not 可嵌套，支持 attr / money / rel / flag / counter / year / term / scene / major / trait / path / romance / chance）、`Effect` 与 `Change`。
+- 新建 `src/core/rng.ts`：mulberry32 带种子随机数，提供 `next / int / pick / weighted`，同一颗种子序列完全一致。
+- 新建 `src/core/state.ts`：`createState`（属性初始 30，叠加专业 / 性格 / 开局签修正）、`serializeState / deserializeState / cloneState`，属性截断在 0～100。
+- 新建 `src/core/conditions.ts`：`check(cond, state, rng?)`。
+- 新建 `src/core/effects.ts`：`apply(effect, state)` 修改状态并返回变化列表，attrs 按截断后实际值计算 delta，schedule 写入 pending。
+- 新增 `scripts/test-core.ts`，用 tsx 在 Node 中直接运行（不经过 Phaser / 浏览器），覆盖随机数复现、条件组合、效果执行、属性截断、序列化往返。
+- `npm run test:core` 全部通过，`npm run build` 通过；`src/core` 无任何 Phaser / DOM 引用。
