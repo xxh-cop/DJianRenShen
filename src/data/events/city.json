@@ -1,0 +1,247 @@
+{
+  "events": [
+    {
+      "id": "city_relatives_interrogation",
+      "type": "random",
+      "category": "社交",
+      "title": "亲戚的灵魂拷问",
+      "text": "三姑问完工资问对象，二姨接着问买房。",
+      "when": { "year": [1, 2, 3, 4], "term": "winter", "scene": ["hometown"] },
+      "weight": 6,
+      "once": true,
+      "timeLimit": 6,
+      "timeoutOption": "low_head",
+      "source": "原创（春节家庭场景）",
+      "options": [
+        { "id": "fine", "text": "我现在挺好的", "tags": ["社交"], "feedback": "你说得很平稳，桌上反而没人接话。", "effect": { "attrs": { "mood": 4 } } },
+        { "id": "try", "text": "还在努力", "tags": ["社交"], "feedback": "你笑着一笔带过，亲戚们也没再深问。", "effect": { "attrs": { "mood": 1, "social": 1 } } },
+        { "id": "low_head", "text": "低头吃饭", "tags": ["独处"], "feedback": "话题很快换掉了，你却记了很久。", "effect": { "attrs": { "mood": -2 } } }
+      ]
+    },
+    {
+      "id": "city_holiday_crowd",
+      "type": "random",
+      "category": "生活",
+      "title": "五一出游人从众",
+      "text": "五一出游，你在人群里被推着走了两公里。",
+      "when": { "year": [1, 2], "term": "spring", "scene": ["shopping_street", "landmark"] },
+      "weight": 4,
+      "once": true,
+      "source": "原创（节假日出行）",
+      "options": [
+        { "id": "photo", "text": "拍张照继续挤", "tags": ["生活"], "feedback": "照片里全是后脑勺，你却觉得挺值得。", "effect": { "attrs": { "exp": 3, "mood": 1 } } },
+        { "id": "cafe", "text": "找家店坐下", "tags": ["生活"], "feedback": "你躲进小店，看人群从窗外流过去。", "effect": { "money": -6, "attrs": { "mood": 3 } } },
+        { "id": "back", "text": "回学校", "tags": ["学习"], "feedback": "你提前回去，图书馆反而空得舒服。", "effect": { "attrs": { "study": 3, "mood": -2 } } }
+      ]
+    },
+    {
+      "id": "city_flyer_job",
+      "type": "random",
+      "category": "求职",
+      "title": "发传单兼职",
+      "text": "发传单一天八十，太阳把纸晒得发烫。",
+      "when": { "year": [1, 2], "term": "summer", "scene": ["summer_choice", "shopping_street"] },
+      "weight": 4,
+      "once": true,
+      "source": "原创（暑期兼职情境）",
+      "options": [
+        { "id": "finish", "text": "咬牙发完", "tags": ["赚钱"], "feedback": "一天下来，你的胳膊比钱包更酸。", "effect": { "money": 8, "attrs": { "exp": 3, "mood": -3 } } },
+        { "id": "half", "text": "发一半就走", "tags": ["赚钱"], "feedback": "你拿到一半的钱，也晒掉了一层皮。", "effect": { "money": 3, "attrs": { "mood": -1 } } },
+        { "id": "indoor", "text": "找室内兼职", "tags": ["求职"], "feedback": "你多花了两天，找到一份不用晒的活。", "effect": { "attrs": { "skill": 2, "exp": 2 } } }
+      ]
+    },
+    {
+      "id": "city_marathon",
+      "type": "random",
+      "category": "社交",
+      "title": "马拉松志愿者",
+      "text": "马拉松志愿者凌晨四点集合，你负责递水。",
+      "when": { "year": [2], "scene": ["shopping_street", "landmark"] },
+      "weight": 3,
+      "once": true,
+      "source": "原创（城市志愿活动）",
+      "options": [
+        { "id": "stand", "text": "认真站到最后", "tags": ["社交"], "feedback": "最后一名跑者经过时，朝你竖了个大拇指。", "effect": { "attrs": { "exp": 4, "social": 3, "mood": -2 } } },
+        { "id": "photo", "text": "找机会拍照", "tags": ["生活"], "feedback": "你拍到了日出，也拍到了自己打哈欠。", "effect": { "attrs": { "exp": 2, "mood": 2 } } },
+        { "id": "slip", "text": "中途溜去买早餐", "tags": ["搞笑"], "feedback": "你回来时水站已经围满了人，组长看了你一眼。", "effect": { "attrs": { "mood": 1, "exp": -1 } } }
+      ]
+    },
+    {
+      "id": "city_internship_first",
+      "type": "random",
+      "category": "求职",
+      "title": "实习第一天",
+      "text": "实习第一天，工牌还没捂热，群里已经 @ 你三次。",
+      "when": { "year": [3, 4], "scene": ["office"] },
+      "weight": 5,
+      "once": true,
+      "source": "原创（实习第一天情境）",
+      "options": [
+        { "id": "ask", "text": "先问清楚再动手", "tags": ["求职"], "feedback": "你多花了十分钟问需求，少改了三版。", "effect": { "attrs": { "skill": 3, "exp": 3 } } },
+        { "id": "rush", "text": "硬着头皮做", "tags": ["求职"], "feedback": "你交得很早，返工也来得很准时。", "effect": { "attrs": { "exp": 4, "mood": -3 } } },
+        { "id": "colleague", "text": "找同事帮忙", "tags": ["社交"], "feedback": "同事顺手教了你一招，你记了很久。", "effect": { "attrs": { "social": 4, "skill": 1 } } }
+      ]
+    },
+    {
+      "id": "city_boss_requirement",
+      "type": "random",
+      "category": "求职",
+      "title": "组长的需求",
+      "text": "组长说「随便做做」，改到第五版才说不是这个意思。",
+      "when": { "year": [3, 4], "scene": ["office"] },
+      "weight": 4,
+      "once": true,
+      "source": "原创（实习沟通情境）",
+      "options": [
+        { "id": "confirm", "text": "先确认需求", "tags": ["求职"], "feedback": "你画了张草图给他确认，终于一次过了。", "effect": { "attrs": { "skill": 4, "exp": 2 } } },
+        { "id": "guess", "text": "继续猜", "tags": ["求职"], "feedback": "你改到第六版，开始怀疑「随便」的含义。", "effect": { "attrs": { "skill": 1, "mood": -3 } } },
+        { "id": "ask", "text": "直接问清楚", "tags": ["社交"], "feedback": "组长愣了一下，说其实他也没想好。", "effect": { "attrs": { "social": 3, "exp": 2 } } }
+      ]
+    },
+    {
+      "id": "city_rush_hour",
+      "type": "random",
+      "category": "搞笑",
+      "title": "早高峰地铁",
+      "text": "早高峰的地铁门一开，你被挤成了一张照片。",
+      "when": { "year": [2, 3, 4], "scene": ["subway"] },
+      "weight": 4,
+      "once": true,
+      "source": "原创（城市通勤）",
+      "options": [
+        { "id": "next", "text": "等下一班", "tags": ["生活"], "feedback": "下一班更空，你甚至坐到了一个座位。", "effect": { "attrs": { "mood": 1, "exp": 1 } } },
+        { "id": "squeeze", "text": "硬挤上去", "tags": ["生活"], "feedback": "你贴着车门站了八站，包都被挤变形了。", "effect": { "attrs": { "exp": 2, "mood": -2 } } },
+        { "id": "bike", "text": "改骑共享单车", "tags": ["生活"], "feedback": "你骑得满头汗，但比地铁先到。", "effect": { "money": -2, "attrs": { "skill": 2 } } }
+      ]
+    },
+    {
+      "id": "city_driving_test",
+      "type": "random",
+      "category": "生活",
+      "title": "驾校科目二",
+      "text": "科目二倒车入库，教练在副驾比你还紧张。",
+      "when": { "year": [2, 3], "term": "summer", "scene": ["summer_choice"] },
+      "weight": 4,
+      "once": true,
+      "source": "原创（暑假学车情境）",
+      "options": [
+        { "id": "retry", "text": "稳住再来一次", "tags": ["生活"], "feedback": "第二次你把车倒得笔直，教练终于松了口气。", "effect": { "money": -10, "attrs": { "skill": 4 } } },
+        { "id": "auto", "text": "换自动挡", "tags": ["生活"], "feedback": "少了离合，你发现自己也没那么手忙脚乱。", "effect": { "money": -8, "attrs": { "mood": 2 } } },
+        { "id": "stop", "text": "先不学了", "tags": ["生活"], "feedback": "你把教练车还回去，决定等工作后再学。", "effect": { "attrs": { "mood": 1 } } }
+      ]
+    },
+    {
+      "id": "city_graduation_trip",
+      "type": "random",
+      "category": "社交",
+      "title": "毕业旅行",
+      "text": "毕业旅行订民宿时，大家第一次为钱吵了起来。",
+      "when": { "year": [4], "term": "spring", "scene": ["landmark"] },
+      "weight": 5,
+      "once": true,
+      "source": "原创（毕业旅行）",
+      "options": [
+        { "id": "aa", "text": "AA 说清楚", "tags": ["社交"], "feedback": "账算清楚后，大家反而玩得更放松。", "effect": { "attrs": { "social": 3, "exp": 2 } } },
+        { "id": "pay", "text": "我来垫", "tags": ["社交"], "feedback": "你先付了钱，之后每次点菜都有人看你。", "effect": { "money": -15, "attrs": { "social": 2 } } },
+        { "id": "cheap", "text": "换便宜的地方", "tags": ["生活"], "feedback": "你们换到一家小旅馆，晚上聊得比景点还久。", "effect": { "attrs": { "skill": 2, "mood": 2 } } }
+      ]
+    },
+    {
+      "id": "city_fake_parttime",
+      "type": "random",
+      "category": "防坑",
+      "title": "高薪兼职",
+      "text": "传单上写着：日结 500，先交 200 培训费。",
+      "when": { "year": [1, 2, 3], "scene": ["shopping_street", "convenience_store"] },
+      "weight": 7,
+      "once": true,
+      "source": "改编自反诈宣传（学校保卫处公开材料）",
+      "key": { "replay": "遇到需要先交钱的兼职", "ifNot": "正规兼职不会先收培训费，先交钱的要警惕" },
+      "options": [
+        { "id": "pay", "text": "先交钱试试", "tags": ["赚钱"], "feedback": "第二天，那个电话打不通了。", "effect": { "money": -10, "flag": ["scammed", "scam_parttime"] } },
+        { "id": "refuse", "text": "拒绝并提醒同学", "tags": ["社交"], "feedback": "室友说你救了他半个月生活费。", "effect": { "attrs": { "social": 3 }, "flag": ["spot_scam", "spot_parttime"] } }
+      ]
+    },
+    {
+      "id": "city_zero_interest",
+      "type": "random",
+      "category": "防坑",
+      "title": "0 利息分期",
+      "text": "广告写着「0 利息分期」，小字里有一行服务费。",
+      "when": { "year": [1, 2, 3, 4], "scene": ["shopping_street", "convenience_store", "study_room", "rental"] },
+      "weight": 6,
+      "once": true,
+      "source": "改编自反诈宣传（金融消费者教育公开材料）",
+      "key": { "replay": "看到「0 利息分期」广告", "ifNot": "服务费、手续费也要算进真实利率" },
+      "options": [
+        { "id": "click", "text": "点进去看看", "tags": ["防坑"], "feedback": "账单多出一笔说不清的服务费。", "effect": { "money": -8, "flag": ["scammed", "scam_loan"] } },
+        { "id": "calculate", "text": "先算年化利率", "tags": ["防坑"], "feedback": "你把公式发到群里，室友默默退了款。", "effect": { "attrs": { "skill": 4 }, "flag": ["spot_scam", "spot_loan"] } }
+      ]
+    },
+    {
+      "id": "city_black_agency",
+      "type": "random",
+      "category": "防坑",
+      "title": "黑中介",
+      "text": "中介说这套房今天不签就没了，先交定金锁房。",
+      "when": { "year": [2, 3, 4], "scene": ["shopping_street", "hometown", "rental"] },
+      "weight": 6,
+      "once": true,
+      "source": "改编自反诈宣传（租房安全公开材料）",
+      "key": { "replay": "中介催你交定金", "ifNot": "没看合同、没核验房源，不要先交钱" },
+      "options": [
+        { "id": "deposit", "text": "先交定金", "tags": ["防坑"], "feedback": "第二天，中介的电话关机了。", "effect": { "money": -12, "flag": ["scammed", "scam_rent"] } },
+        { "id": "check", "text": "先看合同和证件", "tags": ["防坑"], "feedback": "你发现合同上的公司名和门店不一致。", "effect": { "attrs": { "exp": 3 }, "flag": ["spot_scam", "spot_rent"] } },
+        { "id": "leave", "text": "换一家", "tags": ["生活"], "feedback": "你走出门店，手机里又收到三家中介的消息。", "effect": { "attrs": { "mood": 1 } } }
+      ]
+    },
+    {
+      "id": "city_night_market",
+      "type": "random",
+      "category": "生活",
+      "title": "夜市砍价",
+      "text": "夜市摊主开价一百二，眼神却有点飘。",
+      "when": { "year": [2, 3], "scene": ["shopping_street", "rental"] },
+      "weight": 4,
+      "once": true,
+      "source": "原创（城市夜市）",
+      "options": [
+        { "id": "bargain", "text": "砍到六十", "tags": ["生活"], "feedback": "摊主假装犹豫了三秒，你就知道还能再低。", "effect": { "money": -6, "attrs": { "social": 2, "mood": 2 } } },
+        { "id": "buy", "text": "直接买下", "tags": ["生活"], "feedback": "你走得很快，没给自己反悔的机会。", "effect": { "money": -12, "attrs": { "mood": 1 } } },
+        { "id": "leave", "text": "转身就走", "tags": ["生活"], "feedback": "摊主在背后喊了一个新价格，你没回头。", "effect": { "attrs": { "mood": 1 } } }
+      ]
+    },
+    {
+      "id": "city_lost_wallet",
+      "type": "random",
+      "category": "社交",
+      "title": "地铁捡到钱包",
+      "text": "地铁座位上有个钱包，旁边一个人也没有。",
+      "when": { "year": [3, 4], "scene": ["subway"] },
+      "weight": 3,
+      "once": true,
+      "source": "原创（城市公共场景）",
+      "options": [
+        { "id": "staff", "text": "交给工作人员", "tags": ["社交"], "feedback": "工作人员登记时，你看见钱包里有一张全家福。", "effect": { "attrs": { "social": 4, "exp": 2 }, "flag": ["returned_wallet"] } },
+        { "id": "wait", "text": "在原地等失主", "tags": ["社交"], "feedback": "失主跑回来时满头是汗，硬塞给你一瓶水。", "effect": { "attrs": { "exp": 3, "mood": 2 } } },
+        { "id": "ignore", "text": "装作没看见", "tags": ["独处"], "feedback": "你换了个车厢，心里却一直想着那个钱包。", "effect": { "attrs": { "mood": -2 } } }
+      ]
+    },
+    {
+      "id": "city_rain",
+      "type": "random",
+      "category": "搞笑",
+      "title": "城市暴雨",
+      "text": "暴雨来得突然，你躲进便利店，发现伞卖完了。",
+      "when": { "year": [2, 3, 4], "scene": ["shopping_street", "subway"] },
+      "weight": 3,
+      "once": true,
+      "source": "原创（城市天气）",
+      "options": [
+        { "id": "umbrella", "text": "买把贵伞", "tags": ["生活"], "feedback": "伞比平时贵一倍，但你没淋湿。", "effect": { "money": -8, "attrs": { "mood": 2 } } },
+        { "id": "wait", "text": "等雨停", "tags": ["学习"], "feedback": "你在便利店门口背完了两页单词。", "effect": { "attrs": { "study": 3, "mood": 1 } } },
+        { "id": "run", "text": "冲进雨里", "tags": ["搞笑"], "feedback": "你跑到地铁站，像刚从水里捞出来。", "effect": { "attrs": { "exp": 3, "mood": -2 } } }
+      ]
+    }
+  ]
+}

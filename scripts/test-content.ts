@@ -1,0 +1,278 @@
+/**
+ * 共享事件池与伏笔测试：npm run test:content
+ * 覆盖 35 个共享事件、3 个伏笔兑现、防坑标记与随机多样性。
+ */
+import { readFileSync } from 'node:fs';
+import { check } from '../src/core/conditions';
+import { apply } from '../src/core/effects';
+import { RNG } from '../src/core/rng';
+import { scheduleScene } from '../src/core/scheduler';
+import { createBaseState } from '../src/core/state';
+import { resolveTimeline } from '../src/core/timeline';
+import type { TimelineData } from '../src/core/timeline';
+import type { GameEvent, GameState } from '../src/core/types';
+
+let failures = 0;
+
+function assert(cond: boolean, message: string): void {
+  if (cond) console.log(`  ✓ ${message}`);
+  else {
+    console.error(`  ✗ ${message}`);
+    failures += 1;
+  }
+}
+
+function load<T>(path: string): T {
+  return JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
+}
+
+const timeline = load<TimelineData>('../src/data/timeline.json');
+const requiredEvents = load<{ events: GameEvent[] }>('../src/data/events/required.json').events;
+const testEvents = load<{ events: GameEvent[] }>('../src/data/events/test.json').events;
+const campusEvents = load<{ events: GameEvent[] }>('../src/data/events/campus.json').events;
+const cityEvents = load<{ events: GameEvent[] }>('../src/data/events/city.json').events;
+const payoffEvents = load<{ events: GameEvent[] }>('../src/data/events/payoff.json').events;
+const crushEvents = load<{ events: GameEvent[] }>('../src/data/chains/crush.json').events;
+const events = [...requiredEvents, ...testEvents, ...campusEvents, ...cityEvents, ...payoffEvents, ...crushEvents];
+const byId = new Map(events.map((event) => [event.id, event]));
+const cityIds = new Set(cityEvents.map((event) => event.id));
+const CATEGORIES = ['学习', '社交', '生活', '搞笑', '防坑', '求职'];
+
+function baseState(seed = 2024): GameState {
+  const state = createBaseState('computer', '', 'male', '测试', seed);
+  state.path = 'job';
+  state.year = 1;
+  state.term = 'autumn';
+  return state;
+}
+
+function choose(state: GameState, eventId: string, optionId: string) {
+  const event = byId.get(eventId);
+  if (!event) throw new Error(`事件不存在：${eventId}`);
+  const option = event.options.find((item) => item.id === optionId);
+  if (!option) throw new Error(`选项不存在：${eventId}.${optionId}`);
+  return apply(option.effect ?? {}, state);
+}
+
+function sceneAt(state: GameState, year: number, term: string, sceneId: string) {
+  const resolved = resolveTimeline(timeline, state);
+  const segment = resolved.segments.find((item) => item.year === year && item.term === term);
+  const scene = segment?.scenes.find((item) => item.scene === sceneId);
+  if (!scene) throw new Error(`找不到场景：${year}-${term} ${sceneId}`);
+  return scene;
+}
+
+console.log('\n=== 事件数量与来源 ===');
+{
+  assert(campusEvents.length === 20, `校内事件 20 个（当前 ${campusEvents.length}）`);
+  assert(cityEvents.length === 15, `校外事件 15 个（当前 ${cityEvents.length}）`);
+
+  let missingSource = 0;
+  let badCategory = 0;
+  for (const event of [...campusEvents, ...cityEvents]) {
+    if (!event.source || event.source.trim().length === 0) missingSource += 1;
+    if (!CATEGORIES.includes(event.category)) badCategory += 1;
+  }
+  assert(missingSource === 0, '每个共享事件都有 source 或「原创」');
+  assert(badCategory === 0, '共享事件分类都在六类之内');
+}
+
+console.log('\n=== 防坑事件 ===');
+{
+  const scamCases = [
+    { id: 'city_fake_parttime', pay: 'pay', refuse: 'refuse', payFlag: 'scam_parttime', spotFlag: 'spot_parttime' },
+    { id: 'city_zero_interest', pay: 'click', refuse: 'calculate', payFlag: 'scam_loan', spotFlag: 'spot_loan' },
+    { id: 'city_black_agency', pay: 'deposit', refuse: 'check', payFlag: 'scam_rent', spotFlag: 'spot_rent' },
+  ];
+
+  for (const item of scamCases) {
+    const event = byId.get(item.id);
+    assert(Boolean(event), `${item.id} 存在`);
+    assert(Boolean(event?.key?.replay), `${item.id} 带有建议卡复盘信息`);
+
+    const scammed = baseState();
+    choose(scammed, item.id, item.pay);
+    assert(
+      scammed.flags.includes('scammed') && scammed.flags.includes(item.payFlag),
+      `${item.id} 被骗时写入 scammed / ${item.payFlag}`,
+    );
+
+    const spotted = baseState();
+    choose(spotted, item.id, item.refuse);
+    assert(
+      spotted.flags.includes('spot_scam') && spotted.flags.includes(item.spotFlag),
+      `${item.id} 识破时写入 spot_scam / ${item.spotFlag}`,
+    );
+  }
+}
+
+console.log('\n=== 三个伏笔在之后兑现 ===');
+{
+  const checkPayoff = (params: {
+    sourceId: string;
+    optionId: string;
+    payoffId: string;
+    year: number;
+    term: string;
+    scene: string;
+    payoffOption: string;
+    expectFlag: string;
+  }) => {
+    const state = baseState();
+    choose(state, params.sourceId, params.optionId);
+    const pending = state.pending.find((item) => item.event === params.payoffId);
+    assert(Boolean(pending), `${params.sourceId} 写入伏笔 ${params.payoffId}`);
+    assert(
+      pending?.year === params.year && pending?.term === params.term && pending?.scene === params.scene,
+      `伏笔目标为 ${params.year}-${params.term} ${params.scene}`,
+    );
+
+    state.year = params.year;
+    state.term = params.term as GameState['term'];
+    state.sceneId = params.scene;
+    const scene = sceneAt(state, params.year, params.term, params.scene);
+    const scheduled = scheduleScene({
+      scene,
+      sceneStart: 0,
+      state,
+      rng: new RNG(77),
+      events,
+    });
+    assert(
+      scheduled.some((item) => item.eventId === params.payoffId),
+      `${params.payoffId} 在目标场景被优先插入`,
+    );
+
+    choose(state, params.payoffId, params.payoffOption);
+    assert(state.flags.includes(params.expectFlag), `兑现后写入 ${params.expectFlag}`);
+  };
+
+  checkPayoff({
+    sourceId: 'campus_early_class',
+    optionId: 'ask',
+    payoffId: 'payoff_rollcall_caught',
+    year: 1,
+    term: 'spring',
+    scene: 'teaching_building',
+    payoffOption: 'keep',
+    expectFlag: 'rollcall_caught',
+  });
+
+  checkPayoff({
+    sourceId: 'campus_lend_roommate',
+    optionId: 'lend',
+    payoffId: 'payoff_loan_followup',
+    year: 2,
+    term: 'autumn',
+    scene: 'convenience_store',
+    payoffOption: 'ask',
+    expectFlag: 'loan_repaid',
+  });
+
+  checkPayoff({
+    sourceId: 'campus_help_freshman',
+    optionId: 'help',
+    payoffId: 'payoff_freshman_referral',
+    year: 4,
+    term: 'autumn',
+    scene: 'dorm',
+    payoffOption: 'send',
+    expectFlag: 'referred',
+  });
+}
+
+console.log('\n=== 每个共享事件都有可出现的场景 ===');
+{
+  const scenes: { year: number; term: string; scene: string; slots: number }[] = [];
+  for (const segment of timeline.segments) {
+    for (const scene of segment.scenes) {
+      scenes.push({
+        year: segment.year,
+        term: segment.term,
+        scene: scene.scene,
+        slots: scene.slots ?? 0,
+      });
+    }
+  }
+
+  let unreachable = 0;
+  for (const event of [...campusEvents, ...cityEvents]) {
+    const state = baseState();
+    const reachable = scenes.some((item) => {
+      if (item.slots < 1) return false;
+      state.year = item.year;
+      state.term = item.term as GameState['term'];
+      state.sceneId = item.scene;
+      return (!event.when || check(event.when, state)) && (!event.require || check(event.require, state));
+    });
+    if (!reachable) {
+      console.error(`    ${event.id} 没有带空位的匹配场景`);
+      unreachable += 1;
+    }
+  }
+  assert(unreachable === 0, '35 个共享事件都能在带空位的时间轴场景中出现');
+}
+
+console.log('\n=== 随机三局：事件不同、每年都有校外事件 ===');
+{
+  const run = (seed: number) => {
+    const state = baseState(seed);
+    const resolved = resolveTimeline(timeline, state);
+    const rng = new RNG(seed);
+    const randomIds = new Set<string>();
+    const cityByYear = new Map<number, number>();
+    const scheduledIds = new Set<string>();
+
+    for (const segment of resolved.segments) {
+      for (const scene of segment.scenes) {
+        state.year = segment.year;
+        state.term = segment.term;
+        state.sceneId = scene.scene;
+        const scheduled = scheduleScene({ scene, sceneStart: 0, state, rng, events });
+        for (const item of scheduled) {
+          const event = byId.get(item.eventId);
+          if (!event) continue;
+          scheduledIds.add(event.id);
+
+          if (event.type === 'random' || event.type === 'chain') {
+            randomIds.add(event.id);
+            if (cityIds.has(event.id)) {
+              cityByYear.set(segment.year, (cityByYear.get(segment.year) ?? 0) + 1);
+            }
+          }
+
+          // 跳过卧谈，避免心动线占用随机空位；其余事件走第一个选项推进
+          if (event.id === 'crush_talk') continue;
+          const option = event.options[0];
+          apply(option.effect ?? {}, state);
+        }
+      }
+    }
+
+    return { randomIds, cityByYear, scheduledIds, state };
+  };
+
+  const runs = [run(101), run(202), run(303)];
+  const signatures = new Set(runs.map((item) => [...item.randomIds].sort().join('|')));
+  assert(signatures.size > 1, '三局遇到的随机事件不完全相同');
+
+  for (let index = 0; index < runs.length; index++) {
+    for (let year = 1; year <= 4; year++) {
+      assert(
+        (runs[index].cityByYear.get(year) ?? 0) > 0,
+        `第 ${index + 1} 局第 ${year} 学年至少遇到 1 个校外事件`,
+      );
+    }
+  }
+
+  const allRandom = new Set(runs.flatMap((item) => [...item.randomIds]));
+  assert(allRandom.size >= 24, `三局合计遇到 ${allRandom.size} 个不同随机事件`);
+}
+
+if (failures === 0) {
+  console.log('\n🎉 共享事件池测试全部通过');
+  process.exit(0);
+} else {
+  console.error(`\n💥 ${failures} 个测试失败`);
+  process.exit(1);
+}

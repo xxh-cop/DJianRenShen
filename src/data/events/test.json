@@ -63,6 +63,7 @@
       "title": "情绪低潮",
       "text": "连着几天提不起劲，你开始怀疑自己选错了。",
       "trigger": { "attr": "mood", "lt": 20 },
+      "require": { "not": { "flag": "heartbroken" } },
       "weight": 6,
       "once": true,
       "options": [

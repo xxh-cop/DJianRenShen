@@ -1,0 +1,55 @@
+{
+  "events": [
+    {
+      "id": "payoff_rollcall_caught",
+      "type": "payoff",
+      "category": "学习",
+      "title": "点名",
+      "text": "老师点名时，室友替你答到的声音被听出来了。",
+      "when": { "year": [1], "term": "spring", "scene": ["teaching_building"] },
+      "require": { "flag": "asked_rollcall" },
+      "weight": 1,
+      "once": true,
+      "source": "原创（课堂点名情境）",
+      "options": [
+        { "id": "admit", "text": "站起来认错", "tags": ["学习"], "feedback": "你站起来承认了，老师扣了分，也记住了你的名字。", "effect": { "attrs": { "study": -3, "mood": -2 }, "flag": ["rollcall_caught"] } },
+        { "id": "keep", "text": "继续装", "tags": ["偷懒"], "feedback": "老师又点了一次，这次连室友都不敢出声。", "effect": { "attrs": { "study": -8 }, "flag": ["rollcall_caught"] } },
+        { "id": "explain", "text": "课后去解释", "tags": ["社交"], "feedback": "你课后去找老师，平时分还是受了影响。", "effect": { "attrs": { "study": -2, "social": 1 }, "flag": ["rollcall_caught"] } }
+      ]
+    },
+    {
+      "id": "payoff_loan_followup",
+      "type": "payoff",
+      "category": "社交",
+      "title": "那笔钱",
+      "text": "在便利店遇见室友，他拎着泡面，看见你就想绕。",
+      "when": { "year": [2], "term": "autumn", "scene": ["convenience_store"] },
+      "require": { "flag": "lent_roommate" },
+      "weight": 1,
+      "once": true,
+      "source": "原创（宿舍借贷情境）",
+      "options": [
+        { "id": "ask", "text": "直接问清楚", "tags": ["社交"], "feedback": "他把钱转给你，说这几个月一直不知道怎么开口。", "effect": { "money": 20, "attrs": { "social": 2 }, "flag": ["loan_repaid"] } },
+        { "id": "half", "text": "只收一半", "tags": ["社交"], "feedback": "你收下一半，剩下的让他先顾好自己。", "effect": { "money": 10, "attrs": { "social": 3 }, "flag": ["loan_partial"] } },
+        { "id": "forgive", "text": "说不用还了", "tags": ["社交"], "feedback": "他愣了很久，最后只说了一句谢谢。", "effect": { "attrs": { "mood": 3 }, "flag": ["loan_forgiven"] } }
+      ]
+    },
+    {
+      "id": "payoff_freshman_referral",
+      "type": "payoff",
+      "category": "求职",
+      "title": "内推",
+      "text": "当年你帮过的新生发来消息：我们组在招人。",
+      "when": { "year": [4], "term": "autumn", "scene": ["dorm"] },
+      "require": { "flag": "helped_freshman" },
+      "weight": 1,
+      "once": true,
+      "source": "原创（校友内推情境）",
+      "options": [
+        { "id": "send", "text": "发简历过去", "tags": ["求职"], "feedback": "他帮你把简历递给了组长，还补了一句「人靠谱」。", "effect": { "attrs": { "exp": 5, "skill": 3 }, "flag": ["referred"] } },
+        { "id": "jd", "text": "先要岗位说明", "tags": ["求职"], "feedback": "你对着岗位要求改了一版简历，心里更有底。", "effect": { "attrs": { "exp": 3, "skill": 2 }, "flag": ["referred"] } },
+        { "id": "decline", "text": "婉拒，另有打算", "tags": ["生活"], "feedback": "你谢过他的好意，继续走自己的路。", "effect": { "attrs": { "mood": 2 } } }
+      ]
+    }
+  ]
+}

@@ -11,6 +11,11 @@ import type { Condition, GameState, LocalizedText } from '../src/core/types';
 interface RawOption {
   id: string;
   text: string;
+  tags?: string[];
+  effect?: {
+    schedule?: { event: string; year: number; term: string; scene: string };
+    [key: string]: unknown;
+  };
 }
 
 interface RawEvent {
@@ -26,6 +31,8 @@ interface RawEvent {
   timeLimit?: number;
   timeoutOption?: string;
   romanceWeight?: Record<string, number>;
+  source?: string;
+  key?: { replay?: string; ifNot?: string };
 }
 
 interface RawScene {
@@ -35,6 +42,7 @@ interface RawScene {
 interface RawTimelineScene {
   scene: string;
   fixed: { at: number; event: string }[];
+  slots?: number;
   when?: Condition;
 }
 
@@ -52,6 +60,9 @@ const scenes = load<{ scenes: RawScene[] }>('../src/data/scenes.json').scenes;
 const timeline = load<{ segments: RawSegment[] }>('../src/data/timeline.json');
 const requiredEvents = load<{ events: RawEvent[] }>('../src/data/events/required.json').events;
 const randomEvents = load<{ events: RawEvent[] }>('../src/data/events/test.json').events;
+const campusEvents = load<{ events: RawEvent[] }>('../src/data/events/campus.json').events;
+const cityEvents = load<{ events: RawEvent[] }>('../src/data/events/city.json').events;
+const payoffEvents = load<{ events: RawEvent[] }>('../src/data/events/payoff.json').events;
 const crushEvents = load<{ events: RawEvent[] }>('../src/data/chains/crush.json').events;
 const endings = load<{ endings: { id: string; priority: number; always?: boolean }[] }>(
   '../src/data/endings.json',
@@ -62,9 +73,19 @@ const traits = load<{ traits: { id: string }[] }>('../src/data/traits.json').tra
 const errors: string[] = [];
 const sceneIds = new Set(scenes.map((scene) => scene.id));
 const eventIds = new Set<string>();
-const allEvents = [...requiredEvents, ...randomEvents, ...crushEvents];
+const allEvents = [
+  ...requiredEvents,
+  ...randomEvents,
+  ...campusEvents,
+  ...cityEvents,
+  ...payoffEvents,
+  ...crushEvents,
+];
 const ROMANCES = ['active', 'open', 'self'];
 const IDEAL_TYPES = ['progress', 'fun', 'gentle', 'none'];
+const CATEGORIES = ['学习', '社交', '生活', '搞笑', '防坑', '求职'];
+const CONTENT_EVENTS = [...campusEvents, ...cityEvents, ...payoffEvents];
+const contentIds = new Set(CONTENT_EVENTS.map((event) => event.id));
 
 /** 递归检查条件里的枚举值，避免写错 romance / idealType / path / scene */
 function checkCondition(cond: Condition | undefined, eventId: string): void {
@@ -119,6 +140,15 @@ function textLength(value: LocalizedText | undefined): { max: number; text: stri
 if (requiredEvents.length !== 14) {
   errors.push(`必经事件应为 14 个，当前 ${requiredEvents.length} 个`);
 }
+if (campusEvents.length !== 20) {
+  errors.push(`校内共享事件应为 20 个，当前 ${campusEvents.length} 个`);
+}
+if (cityEvents.length !== 15) {
+  errors.push(`校外共享事件应为 15 个，当前 ${cityEvents.length} 个`);
+}
+if (payoffEvents.length < 3) {
+  errors.push(`伏笔兑现事件至少 3 个，当前 ${payoffEvents.length} 个`);
+}
 
 for (const event of allEvents) {
   if (eventIds.has(event.id)) {
@@ -126,8 +156,30 @@ for (const event of allEvents) {
   }
   eventIds.add(event.id);
 
-  if (event.type !== undefined && !['fixed', 'random', 'chain'].includes(event.type)) {
+  if (event.type !== undefined && !['fixed', 'random', 'chain', 'payoff'].includes(event.type)) {
     errors.push(`事件 ${event.id} 的 type 不合法：${event.type}`);
+  }
+  if (contentIds.has(event.id)) {
+    if (!event.source || event.source.trim().length === 0) {
+      errors.push(`事件 ${event.id} 缺少 source（写匿名来源或「原创」）`);
+    }
+    if (!event.category || !CATEGORIES.includes(event.category)) {
+      errors.push(`事件 ${event.id} 的 category 不合法：${event.category ?? ''}`);
+    }
+  }
+  if (campusEvents.includes(event) && event.type !== 'random') {
+    errors.push(`校内事件 ${event.id} 的 type 应为 random`);
+  }
+  if (cityEvents.includes(event) && event.type !== 'random') {
+    errors.push(`校外事件 ${event.id} 的 type 应为 random`);
+  }
+  if (payoffEvents.includes(event) && event.type !== 'payoff') {
+    errors.push(`兑现事件 ${event.id} 的 type 应为 payoff`);
+  }
+  if (event.key) {
+    if (!event.key.replay || event.key.replay.trim().length === 0) {
+      errors.push(`事件 ${event.id} 的 key.replay 不能为空`);
+    }
   }
   checkCondition(event.when, event.id);
   checkCondition(event.require, event.id);
@@ -153,6 +205,13 @@ for (const event of allEvents) {
     optionIds.add(option.id);
     if ([...option.text].length > 12) {
       errors.push(`事件 ${event.id} 选项「${option.text}」超过 12 字`);
+    }
+    if (option.tags) {
+      for (const tag of option.tags) {
+        if (typeof tag !== 'string' || tag.trim().length === 0) {
+          errors.push(`事件 ${event.id} 选项 ${option.id} 的 tag 不能为空`);
+        }
+      }
     }
   }
 
@@ -204,6 +263,31 @@ for (const segment of timeline.segments) {
           errors.push(`场景 ${scene.scene} 的 path 条件不合法：${path}`);
         }
       }
+    }
+  }
+}
+
+// 伏笔：检查 schedule 指向的事件、学年学期场景与空位
+for (const event of allEvents) {
+  for (const option of event.options ?? []) {
+    const schedule = option.effect?.schedule;
+    if (!schedule) continue;
+    if (!eventIds.has(schedule.event)) {
+      errors.push(`事件 ${event.id} 的伏笔指向不存在的事件：${schedule.event}`);
+      continue;
+    }
+    const segment = timeline.segments.find(
+      (item) => item.year === schedule.year && item.term === schedule.term,
+    );
+    const scene = segment?.scenes.find((item) => item.scene === schedule.scene);
+    if (!scene) {
+      errors.push(
+        `事件 ${event.id} 的伏笔目标不存在：${schedule.year}-${schedule.term} ${schedule.scene}`,
+      );
+    } else if ((scene.slots ?? 0) < 1) {
+      errors.push(
+        `事件 ${event.id} 的伏笔目标场景没有空位：${schedule.year}-${schedule.term} ${schedule.scene}`,
+      );
     }
   }
 }
@@ -270,9 +354,10 @@ for (const list of [majors, traits]) {
 
 if (errors.length === 0) {
   console.log(
-    `✅ 数据校验通过：${requiredEvents.length} 个必经事件、${randomEvents.length} 个随机事件、` +
-      `${crushEvents.length} 个心动 / 单身事件、${scenes.length} 个场景、${timeline.segments.length} 个学期、` +
-      `${endings.length} 个结局`,
+    `✅ 数据校验通过：${requiredEvents.length} 个必经事件、${randomEvents.length} 个旧随机事件、` +
+      `${campusEvents.length} 个校内事件、${cityEvents.length} 个校外事件、` +
+      `${payoffEvents.length} 个伏笔兑现、${crushEvents.length} 个心动 / 单身事件、` +
+      `${scenes.length} 个场景、${timeline.segments.length} 个学期、${endings.length} 个结局`,
   );
   process.exit(0);
 }

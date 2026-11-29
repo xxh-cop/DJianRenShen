@@ -221,21 +221,38 @@ export interface EventOption {
   id: string;
   /** 显示给玩家的选项文字 */
   text: string;
+  /** 选项目标签，供报告 / 建议卡使用 */
+  tags?: string[];
   /** 选择后执行的效果 */
   effect?: Effect;
   /** 选择后的反馈文字，交给对话框显示 */
   feedback?: string;
 }
 
+/** 结尾建议卡用的复盘信息 */
+export interface AdviceKey {
+  /** 当时的选择场景 */
+  replay: string;
+  /** 如果没这么做，可能的结果 */
+  ifNot?: string;
+}
+
 /** 一条剧情事件（来自 data/events/*.json） */
 export interface GameEvent {
   id: string;
-  /** fixed 由时间轴固定摆位；chain 为剧情连锁，优先于普通随机；random 由调度器补位 */
-  type: 'fixed' | 'random' | 'chain';
+  /**
+   * fixed 由时间轴固定摆位；chain 为剧情连锁，优先于普通随机；
+   * random 由调度器补位；payoff 只通过 schedule 伏笔兑现，不进随机池。
+   */
+  type: 'fixed' | 'random' | 'chain' | 'payoff';
   /** 分类，用于避免同类事件连续出现 */
   category: string;
   title: LocalizedText;
   text: LocalizedText;
+  /** 内容来源（匿名说明或「原创」），参赛时用于说明出处 */
+  source?: string;
+  /** 结尾建议卡的复盘信息 */
+  key?: AdviceKey;
   /** 出现条件（年份 / 学期 / 场景等） */
   when?: Condition;
   /** 前置条件（属性 / 关系 / 标记等） */

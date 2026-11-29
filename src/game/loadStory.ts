@@ -8,6 +8,9 @@ import type { MajorDef, TraitDef } from '../core/setup';
 import type { TimelineData } from '../core/timeline';
 import type { GameEvent } from '../core/types';
 import appearanceRaw from '../data/appearance.json';
+import campusEventsRaw from '../data/events/campus.json';
+import cityEventsRaw from '../data/events/city.json';
+import payoffEventsRaw from '../data/events/payoff.json';
 import crushEventsRaw from '../data/chains/crush.json';
 import endingsRaw from '../data/endings.json';
 import requiredEventsRaw from '../data/events/required.json';
@@ -29,6 +32,9 @@ export const timelineData = timelineRaw as unknown as TimelineData;
 export const eventPool = [
   ...(requiredEventsRaw as unknown as { events: GameEvent[] }).events,
   ...(eventsRaw as unknown as { events: GameEvent[] }).events,
+  ...(campusEventsRaw as unknown as { events: GameEvent[] }).events,
+  ...(cityEventsRaw as unknown as { events: GameEvent[] }).events,
+  ...(payoffEventsRaw as unknown as { events: GameEvent[] }).events,
   ...(crushEventsRaw as unknown as { events: GameEvent[] }).events,
 ];
 export const sceneDefs = (scenesRaw as unknown as { scenes: SceneDef[] }).scenes;
