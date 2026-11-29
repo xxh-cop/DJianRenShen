@@ -5,16 +5,18 @@
       "type": "fixed",
       "category": "日常",
       "title": "初次见面",
-      "text": "推开门，三张陌生脸同时抬头看向你。",
+      "text": "{name}推开门，三张陌生脸同时抬头看向你。",
       "options": [
         {
           "id": "greet",
           "text": "主动打招呼，挨个记名字",
+          "feedback": "几个人很快聊开了，宿舍里的气氛轻松不少。",
           "effect": { "attrs": { "social": 5, "mood": 2 }, "flag": ["met_roommates"] }
         },
         {
           "id": "quiet",
           "text": "低头收拾行李，先不熟",
+          "feedback": "你把行李收得整整齐齐，只是屋里有点安静。",
           "effect": { "attrs": { "study": 3, "social": -2 } }
         }
       ]
@@ -29,11 +31,13 @@
         {
           "id": "join",
           "text": "加入夜聊，说说自己的目标",
+          "feedback": "你说了自己的打算，意外地得到几句真心的建议。",
           "effect": { "attrs": { "social": 4, "mood": 3 } }
         },
         {
           "id": "earphone",
           "text": "戴上耳机，自己听歌",
+          "feedback": "音乐盖过了聊天声，你早早睡着了。",
           "effect": { "attrs": { "mood": -2, "exp": 2 } }
         }
       ]
@@ -52,11 +56,13 @@
         {
           "id": "smile",
           "text": "笑着说谢谢阿姨",
+          "feedback": "阿姨笑得眼睛都弯了，勺子又往下压了压。",
           "effect": { "attrs": { "social": 3, "mood": 2 } }
         },
         {
           "id": "leave",
           "text": "摆摆手，默默端走",
+          "feedback": "你端着餐盘走开，心里有点后悔没开口。",
           "effect": { "attrs": { "mood": -1 } }
         }
       ]
@@ -74,11 +80,13 @@
         {
           "id": "stay_up",
           "text": "开台灯继续赶",
+          "feedback": "台灯亮到很晚，作业赶完了，人也熬空了。",
           "effect": { "attrs": { "study": 4, "mood": -3 }, "counter": { "stayUp": 1 } }
         },
         {
           "id": "sleep",
           "text": "算了，明天早上再说",
+          "feedback": "你关灯躺下，第二天精神好了不少。",
           "effect": { "attrs": { "mood": 3 } }
         }
       ]
@@ -88,18 +96,20 @@
       "type": "random",
       "category": "学习",
       "title": "图书馆抢座",
-      "text": "你刚坐下，一个抱着书的同学在你旁边站了很久。",
+      "text": "你刚坐下，一个抱着书的同学在旁边站了很久。",
       "when": { "year": [1] },
       "weight": 4,
       "options": [
         {
           "id": "offer",
-          "text": "把座让给他，自己去找别的",
+          "text": "把座让给他，自己再找",
+          "feedback": "同学连声道谢，你们后来成了自习搭子。",
           "effect": { "attrs": { "social": 4, "study": -2 } }
         },
         {
           "id": "ignore",
           "text": "假装没看见，继续看书",
+          "feedback": "书看进去了，旁边的人默默走开。",
           "effect": { "attrs": { "study": 2, "social": -2 } }
         }
       ]
@@ -109,7 +119,7 @@
       "type": "random",
       "category": "社交",
       "title": "百团大战",
-      "text": "操场上摆满社团摊位，学长学姐热情地往你手里塞传单。",
+      "text": "操场上摆满社团摊位，学长学姐往你手里塞传单。",
       "when": { "year": [1], "term": "autumn" },
       "weight": 3,
       "once": true,
@@ -117,11 +127,13 @@
         {
           "id": "join",
           "text": "挑一个感兴趣的直接报名",
+          "feedback": "报名表填下去的那一刻，你觉得自己终于开始了。",
           "effect": { "attrs": { "exp": 5, "social": 4, "mood": 2 } }
         },
         {
           "id": "look",
           "text": "拿一圈传单，回去再想",
+          "feedback": "传单塞了一抽屉，你决定再想想。",
           "effect": { "attrs": { "exp": 1 } }
         }
       ]
@@ -139,11 +151,13 @@
         {
           "id": "talk",
           "text": "找朋友聊一聊",
+          "feedback": "说出口之后，压着的那口气松了一些。",
           "effect": { "attrs": { "mood": 6, "social": 3 } }
         },
         {
           "id": "alone",
           "text": "自己扛过去",
+          "feedback": "你一个人走回宿舍，路灯把影子拉得很长。",
           "effect": { "attrs": { "mood": -2, "skill": 2 } }
         }
       ]
@@ -161,12 +175,14 @@
       "options": [
         {
           "id": "listen",
-          "text": "认真问清楚，接下这个机会",
+          "text": "认真问清楚，接下机会",
+          "feedback": "学长把联系方式推给你，说有事随时找他。",
           "effect": { "attrs": { "exp": 4, "social": 3 }, "flag": ["met_senior"] }
         },
         {
           "id": "brush",
           "text": "敷衍两句，回头再说",
+          "feedback": "学长点点头，没再多说。",
           "effect": { "attrs": { "social": -3 } }
         }
       ]
@@ -183,11 +199,13 @@
         {
           "id": "order",
           "text": "一起点，边吃边聊",
+          "feedback": "烧烤的香味飘满走廊，那一晚聊到很晚。",
           "effect": { "money": -20, "attrs": { "mood": 5, "social": 3 } }
         },
         {
           "id": "hold",
           "text": "忍住，说自己要睡了",
+          "feedback": "你翻了个身，假装已经睡着。",
           "effect": { "attrs": { "mood": -1 } }
         }
       ]
@@ -203,11 +221,13 @@
         {
           "id": "run",
           "text": "把书包顶在头上跑回去",
+          "feedback": "你冲进雨里，笑得像个傻子。",
           "effect": { "attrs": { "exp": 3, "mood": -2 } }
         },
         {
           "id": "wait",
           "text": "在门口等雨小一点",
+          "feedback": "雨停之前，你把明天的课预习了一遍。",
           "effect": { "attrs": { "study": 2 } }
         }
       ]

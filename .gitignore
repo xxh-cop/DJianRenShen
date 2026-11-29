@@ -1,6 +1,10 @@
 node_modules
 dist
 
+# 本地 IDE / 工具目录
+.idea/
+.trae-html-share-packages/
+
 *.local
 .DS_Store
 Thumbs.db

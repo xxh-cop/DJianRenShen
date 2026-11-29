@@ -3,6 +3,7 @@
  * 运行：npm run test:timeline（tsx，在 Node 中直接跑，不经过 Phaser / 浏览器）。
  */
 import { readFileSync } from 'node:fs';
+import { apply } from '../src/core/effects';
 import { RNG } from '../src/core/rng';
 import { scheduleScene } from '../src/core/scheduler';
 import type { ScheduledEvent } from '../src/core/scheduler';
@@ -274,6 +275,28 @@ section('调度写入状态');
   assert(state.seenEvents.length > 0, 'seenEvents 记录了已出现的事件');
   assert(state.lastEventId !== '' && state.lastEventCategory !== '', '记录了最近事件与分类');
   assert(state.sceneId === '' || state.sceneId === 'dorm', 'sceneId 由场景层负责写入');
+}
+
+/* -------------------- 13. 所有选项可安全执行 -------------------- */
+section('事件选项效果');
+{
+  let allInRange = true;
+  let missingFeedback = 0;
+
+  for (const event of events) {
+    for (const option of event.options) {
+      if (!option.feedback) missingFeedback += 1;
+      if (!option.effect) continue;
+      const state = createState('computer', '', '', '', 99);
+      apply(option.effect, state);
+      for (const value of Object.values(state.attrs)) {
+        if (value < 0 || value > 100) allInRange = false;
+      }
+    }
+  }
+
+  assert(allInRange, '所有选项执行后属性都在 0～100');
+  assert(missingFeedback === 0, `所有选项都有反馈文案（缺失 ${missingFeedback} 条）`);
 }
 
 if (failures === 0) {

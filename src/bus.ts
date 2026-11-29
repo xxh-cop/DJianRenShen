@@ -1,6 +1,17 @@
-import type { GameEvent, Term } from './core/types';
+import type { Change, GameEvent, GameState, Term } from './core/types';
 
 type Handler<P> = (payload: P) => void;
+
+/** 所有 bus 事件名集中在这里，避免拼写错误 */
+export const BUS = {
+  EVENT_START: 'event:start',
+  EVENT_CHOICE: 'event:choice',
+  EVENT_FEEDBACK: 'event:feedback',
+  EVENT_END: 'event:end',
+  SCENE_START: 'scene:start',
+  STATE_CHANGED: 'state:changed',
+  TIMELINE_END: 'timeline:end',
+} as const;
 
 /** 事件开始：画面层停下，UI 层据此打开对话框 */
 export interface EventStartPayload {
@@ -11,7 +22,19 @@ export interface EventStartPayload {
   event: GameEvent;
 }
 
-/** 事件结束：玩家做完选择（或直接关闭）后，画面层恢复前进 */
+/** 玩家在界面上选了一个选项；属性修改由画面层交给 core 执行 */
+export interface EventChoicePayload {
+  eventId: string;
+  optionId: string;
+}
+
+/** 选择反馈文字，交给对话框逐字显示 */
+export interface EventFeedbackPayload {
+  eventId: string;
+  text: string;
+}
+
+/** 事件结束：玩家看完反馈后，画面层恢复前进 */
 export interface EventEndPayload {
   eventId: string;
   choice?: string;
@@ -27,11 +50,20 @@ export interface SceneStartPayload {
   sceneIndex: number;
 }
 
+/** 状态发生变化，HUD 更新、Toast 飘字 */
+export interface StateChangedPayload {
+  changes: Change[];
+  state: GameState;
+}
+
 /** 事件表：三层（core / 画面 / ui）只通过 bus 通信 */
 export interface GameEvents {
   'event:start': EventStartPayload;
+  'event:choice': EventChoicePayload;
+  'event:feedback': EventFeedbackPayload;
   'event:end': EventEndPayload;
   'scene:start': SceneStartPayload;
+  'state:changed': StateChangedPayload;
   'timeline:end': { distance: number };
 }
 

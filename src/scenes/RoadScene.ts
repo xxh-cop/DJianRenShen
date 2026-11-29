@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { bus } from '../bus';
-import type { EventEndPayload } from '../bus';
+import { bus, BUS } from '../bus';
+import type { EventChoicePayload, EventEndPayload } from '../bus';
 import {
   GAME_HEIGHT,
   GAME_WIDTH,
@@ -10,13 +10,14 @@ import {
   WALK_DECELERATION,
   WALK_SPEED,
 } from '../config';
+import { apply } from '../core/effects';
 import { RNG } from '../core/rng';
 import { scheduleScene } from '../core/scheduler';
 import type { ScheduledEvent } from '../core/scheduler';
-import { createState } from '../core/state';
+import { cloneState, createState } from '../core/state';
 import { nextSceneRef, sceneStart } from '../core/timeline';
 import type { TimelineData } from '../core/timeline';
-import type { GameEvent, GameState } from '../core/types';
+import type { Change, GameEvent, GameState } from '../core/types';
 import { eventPool, sceneDefs, timelineData } from '../game/loadStory';
 
 const PLAYER_FEET_Y = 330;
@@ -124,7 +125,8 @@ export class RoadScene extends Phaser.Scene {
     this.leftKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
 
     this.bindTouchInput();
-    bus.on('event:end', this.handleEventEnd);
+    bus.on(BUS.EVENT_END, this.handleEventEnd);
+    bus.on(BUS.EVENT_CHOICE, this.handleChoice);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
 
     for (const event of eventPool) {
@@ -135,6 +137,7 @@ export class RoadScene extends Phaser.Scene {
     this.state = createState('computer', '', '', '', seed);
     this.rng = new RNG(seed);
     this.enterScene(0, 0);
+    this.emitStateChanged([]);
     this.updateDebugText();
   }
 
@@ -299,16 +302,37 @@ export class RoadScene extends Phaser.Scene {
     console.log(`  ${event.text}`);
     event.options.forEach((option) => console.log(`  - ${option.id}: ${option.text}`));
 
-    bus.emit('event:start', {
+    bus.emit(BUS.EVENT_START, {
       eventId: event.id,
       at: item.at,
       sceneId: this.state.sceneId,
       event,
     });
+  }
 
-    // 还没有对话框界面，先自动结束，让演示能继续走。
-    this.time.delayedCall(1400, () => {
-      bus.emit('event:end', { eventId: event.id });
+  /** 界面层只上报选择，属性修改在这里交给 core 执行 */
+  private readonly handleChoice = (payload: EventChoicePayload): void => {
+    if (!this.waiting || payload.eventId !== this.currentEventId) return;
+
+    const event = this.eventsById.get(payload.eventId);
+    const option = event?.options.find((item) => item.id === payload.optionId);
+    if (!event || !option) return;
+
+    console.log(`[event:choice] ${event.id} → ${option.id}`);
+
+    const changes = option.effect ? apply(option.effect, this.state) : [];
+    this.emitStateChanged(changes);
+
+    bus.emit(BUS.EVENT_FEEDBACK, {
+      eventId: event.id,
+      text: option.feedback ?? '',
+    });
+  };
+
+  private emitStateChanged(changes: Change[]): void {
+    bus.emit(BUS.STATE_CHANGED, {
+      changes,
+      state: cloneState(this.state),
     });
   }
 
@@ -391,7 +415,8 @@ export class RoadScene extends Phaser.Scene {
 
   private cleanup(): void {
     this.removeTouchInput();
-    bus.off('event:end', this.handleEventEnd);
+    bus.off(BUS.EVENT_END, this.handleEventEnd);
+    bus.off(BUS.EVENT_CHOICE, this.handleChoice);
   }
 
   private createPlaceholderTextures(): void {

@@ -1,0 +1,233 @@
+/* 界面层样式：坐标系固定 640×360，整体由 #ui 的 transform 缩放 */
+
+#ui {
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+  color: #ffffff;
+  -webkit-font-smoothing: none;
+}
+
+#ui .hidden {
+  display: none !important;
+}
+
+/* ------------------------------ HUD ------------------------------ */
+
+.hud {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+.hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.hud-term,
+.hud-money {
+  padding: 2px 8px;
+  background: rgba(10, 10, 18, 0.72);
+  border: 1px solid #3a3a4a;
+}
+
+.hud-money {
+  color: #ffd76a;
+}
+
+.hud-bars {
+  display: flex;
+  gap: 6px;
+}
+
+.hud-attr {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px;
+  font-size: 10px;
+  background: rgba(10, 10, 18, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hud-attr .label {
+  flex: none;
+  width: 22px;
+  color: #cfd6e6;
+}
+
+.hud-attr .track {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  background: #1b1b24;
+  border: 1px solid #3a3a4a;
+}
+
+.hud-attr .fill {
+  width: 30%;
+  height: 100%;
+  transition: width 0.25s ease;
+}
+
+.hud-attr .value {
+  flex: none;
+  width: 20px;
+  text-align: right;
+}
+
+.hud-attr[data-key="study"] .fill { background: #6ea8fe; }
+.hud-attr[data-key="skill"] .fill { background: #7cd992; }
+.hud-attr[data-key="exp"] .fill { background: #f5c26b; }
+.hud-attr[data-key="social"] .fill { background: #f58bb0; }
+.hud-attr[data-key="mood"] .fill { background: #b18cf2; }
+
+/* ------------------------------ 对话框 ------------------------------ */
+
+.dialog {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  box-sizing: border-box;
+  display: flex;
+  gap: 12px;
+  min-height: 104px;
+  padding: 12px;
+  background: rgba(10, 10, 18, 0.94);
+  border: 2px solid #e8e8f0;
+  box-shadow: inset 0 0 0 2px #1b1b24;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.dialog-avatar {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  background: #3a3f52;
+  border: 2px solid #e8e8f0;
+}
+
+.dialog-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dialog-title {
+  font-size: 12px;
+  color: #ffd76a;
+  letter-spacing: 0.1em;
+}
+
+.dialog-text {
+  min-height: 42px;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.dialog-hint {
+  align-self: flex-end;
+  font-size: 10px;
+  color: #8a93a8;
+  animation: ui-blink 1s steps(2) infinite;
+}
+
+@keyframes ui-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* ------------------------------ 选项 ------------------------------ */
+
+.choices {
+  position: absolute;
+  right: 12px;
+  bottom: 132px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 380px;
+  pointer-events: auto;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  background: rgba(18, 18, 28, 0.96);
+  border: 2px solid #8a93a8;
+}
+
+.choice:hover,
+.choice:focus-visible {
+  background: rgba(40, 36, 20, 0.96);
+  border-color: #ffd76a;
+  outline: none;
+}
+
+.choice .key {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+  color: #ffd76a;
+  border: 1px solid #ffd76a;
+}
+
+/* ------------------------------ 飘字 ------------------------------ */
+
+.toast-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.toast {
+  position: absolute;
+  font-size: 14px;
+  font-weight: bold;
+  text-shadow: 1px 1px 0 #000000;
+  animation: ui-float-up 1s ease-out forwards;
+}
+
+.toast.up {
+  color: #7cf29a;
+}
+
+.toast.down {
+  color: #ff7b7b;
+}
+
+@keyframes ui-float-up {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-22px);
+    opacity: 0;
+  }
+}

@@ -1,0 +1,89 @@
+import type { AttrKey, GameState, Term } from '../core/types';
+
+const ATTR_ORDER: { key: AttrKey; label: string }[] = [
+  { key: 'study', label: '学业' },
+  { key: 'skill', label: '能力' },
+  { key: 'exp', label: '经历' },
+  { key: 'social', label: '人脉' },
+  { key: 'mood', label: '心态' },
+];
+
+const YEAR_LABEL = ['大一', '大二', '大三', '大四'];
+const TERM_LABEL: Record<Term, string> = { autumn: '上', spring: '下' };
+
+/** 顶部 HUD：学期、金钱、五条属性条 */
+export class Hud {
+  private readonly termEl: HTMLDivElement;
+  private readonly moneyEl: HTMLDivElement;
+  private readonly bars = new Map<AttrKey, { fill: HTMLDivElement; value: HTMLSpanElement; box: HTMLDivElement }>();
+
+  constructor(parent: HTMLElement) {
+    const root = document.createElement('div');
+    root.className = 'hud';
+
+    const top = document.createElement('div');
+    top.className = 'hud-top';
+
+    this.termEl = document.createElement('div');
+    this.termEl.className = 'hud-term';
+    this.termEl.textContent = '大一 · 上';
+
+    this.moneyEl = document.createElement('div');
+    this.moneyEl.className = 'hud-money';
+    this.moneyEl.textContent = '¥ 0';
+
+    top.append(this.termEl, this.moneyEl);
+
+    const bars = document.createElement('div');
+    bars.className = 'hud-bars';
+
+    for (const attr of ATTR_ORDER) {
+      const box = document.createElement('div');
+      box.className = 'hud-attr';
+      box.dataset.key = attr.key;
+
+      const label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = attr.label;
+
+      const track = document.createElement('div');
+      track.className = 'track';
+
+      const fill = document.createElement('div');
+      fill.className = 'fill';
+      track.appendChild(fill);
+
+      const value = document.createElement('span');
+      value.className = 'value';
+      value.textContent = '30';
+
+      box.append(label, track, value);
+      bars.appendChild(box);
+      this.bars.set(attr.key, { fill, value, box });
+    }
+
+    root.append(top, bars);
+    parent.appendChild(root);
+  }
+
+  setTerm(year: number, term: Term): void {
+    const yearText = YEAR_LABEL[year - 1] ?? `大${year}`;
+    this.termEl.textContent = `${yearText} · ${TERM_LABEL[term] ?? ''}`;
+  }
+
+  update(state: GameState): void {
+    for (const [key, item] of this.bars) {
+      const value = state.attrs[key];
+      item.fill.style.width = `${value}%`;
+      item.value.textContent = String(value);
+    }
+    this.moneyEl.textContent = `¥ ${state.money}`;
+  }
+
+  /** 供 Toast 定位飘字：返回属性条或金钱元素 */
+  targetFor(changeKey: string): HTMLElement | null {
+    if (changeKey === 'money') return this.moneyEl;
+    const bar = this.bars.get(changeKey as AttrKey);
+    return bar ? bar.box : null;
+  }
+}

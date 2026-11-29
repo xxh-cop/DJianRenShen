@@ -22,8 +22,25 @@
         user-select: none;
       }
 
+      #stage {
+        position: relative;
+        flex: none;
+        overflow: hidden;
+      }
+
       #game {
         flex: none;
+      }
+
+      /* UI 与画布同坐标系（640×360），由脚本统一做整数倍缩放 */
+      #ui {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 640px;
+        height: 360px;
+        transform-origin: 0 0;
+        pointer-events: none;
       }
 
       #game canvas {
@@ -53,7 +70,10 @@
     </style>
   </head>
   <body>
-    <div id="game"></div>
+    <div id="stage">
+      <div id="game"></div>
+      <div id="ui"></div>
+    </div>
     <div id="rotate-notice" role="status">请横屏</div>
     <script type="module" src="/src/main.ts"></script>
   </body>

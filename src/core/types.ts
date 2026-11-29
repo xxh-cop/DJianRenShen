@@ -208,6 +208,8 @@ export interface EventOption {
   text: string;
   /** 选择后执行的效果 */
   effect?: Effect;
+  /** 选择后的反馈文字，交给对话框显示 */
+  feedback?: string;
 }
 
 /** 一条剧情事件（来自 data/events/*.json） */

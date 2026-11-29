@@ -1,0 +1,75 @@
+import { bus, BUS } from '../bus';
+import type { Change, GameState } from '../core/types';
+import { Choices } from './Choices';
+import { Dialog } from './Dialog';
+import { Hud } from './Hud';
+import { Toast } from './Toast';
+
+const LABELS: Record<string, string> = {
+  study: '学业',
+  skill: '能力',
+  exp: '经历',
+  social: '人脉',
+  mood: '心态',
+  money: '金钱',
+};
+
+/** 选项没写反馈时，用变化列表拼一句话 */
+function summarize(changes: Change[]): string {
+  const parts: string[] = [];
+  for (const change of changes) {
+    if (typeof change.delta !== 'number' || change.delta === 0) continue;
+    const label = LABELS[change.key];
+    if (!label) continue;
+    const sign = change.delta > 0 ? '+' : '−';
+    parts.push(`${label} ${sign}${Math.abs(change.delta)}`);
+  }
+  return parts.length > 0 ? parts.join('，') : '时间继续向前。';
+}
+
+/** 挂载界面层并接好 bus 流程 */
+export function mountUi(root: HTMLElement): void {
+  const hud = new Hud(root);
+  const toast = new Toast(root, hud);
+  const dialog = new Dialog(root);
+  const choices = new Choices(root);
+
+  let state: GameState | null = null;
+  let lastChanges: Change[] = [];
+
+  const resolve = (text: string): string =>
+    text.replace(/\{name\}/g, state?.name || '你').replace(/\{crush\}/g, '小A');
+
+  bus.on(BUS.STATE_CHANGED, (payload) => {
+    state = payload.state;
+    lastChanges = payload.changes;
+    hud.update(payload.state);
+    if (payload.changes.length > 0) {
+      toast.show(payload.changes);
+    }
+  });
+
+  bus.on(BUS.SCENE_START, (payload) => {
+    hud.setTerm(payload.year, payload.term);
+  });
+
+  bus.on(BUS.EVENT_START, (payload) => {
+    const event = payload.event;
+    choices.hide();
+    dialog.showEvent(resolve(event.title), resolve(event.text), () => {
+      choices.show(
+        event.options.map((option) => ({ id: option.id, text: resolve(option.text) })),
+        (optionId) => {
+          bus.emit(BUS.EVENT_CHOICE, { eventId: event.id, optionId });
+        },
+      );
+    });
+  });
+
+  bus.on(BUS.EVENT_FEEDBACK, (payload) => {
+    dialog.showFeedback(resolve(payload.text || summarize(lastChanges)), () => {
+      dialog.hide();
+      bus.emit(BUS.EVENT_END, { eventId: payload.eventId });
+    });
+  });
+}

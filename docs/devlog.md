@@ -36,3 +36,17 @@
 - 新增 `scripts/test-timeline.ts`，`npm run test` 同时跑 core 与时间轴测试：同种子顺序一致、slots 数量、once 去重、分类不连续、事件间隔、伏笔 / 状态 / 连锁优先级、场景推进。
 - 浏览器实测：页面启动无报错，控制台输出 `[scene:start] 宿舍 事件数 4：...`，画布 640×360 像素化正常。
 - 修复：刹车逻辑多留了 2px 余量，高刷新率下角色会停在事件点前 1～2px，速度归零后既走不动也触发不了事件。改为按需刹车距离精确刹停，并在距事件点 1.5px 内直接吸附触发；已用 144/120/60/30/20Hz 的数值模拟验证都能到点。
+
+## 2026-11-29 阶段 05：HTML 界面层
+
+- `index.html` 增加 `#stage` 包裹层与 `#ui` 容器；`#ui` 固定 640×360，由 `installIntegerScaling` 与画布用同一整数倍 `transform: scale()` 缩放。
+- `src/ui/Hud.ts`：学期、金钱、五条属性条，数值与过渡动画。
+- `src/ui/Dialog.ts`：逐字显示，点击 / 空格可立即显示全文；事件正文显示完自动进入选择，反馈文字显示完等玩家点击。
+- `src/ui/Choices.ts`：最多 3 个选项，44px 高按钮，支持鼠标、触摸与数字键 1～3。
+- `src/ui/Toast.ts`：属性变化时从对应属性条 / 金钱位置飘出 `+5` / `−3`，1 秒后消失。
+- `src/ui/index.ts`：串起 `event:start → 对话 → 选项 → event:choice → state:changed → event:feedback → event:end`。
+- `bus.ts` 增加 `BUS` 常量与 `event:choice`、`event:feedback`、`state:changed`；界面层只上报选择，属性修改仍由 `RoadScene` 调 core 的 `apply` 完成。
+- 事件选项新增 `feedback` 文案；选项缺失时用变化列表自动生成一句反馈。
+- 新增 `src/vite-env.d.ts` 声明 Vite 客户端类型（CSS 导入）。
+- 浏览器实测：HUD 5 条属性条、`大一 · 上`、`¥ 5` 正常渲染，对话框 / 选项默认隐藏，控制台无报错。
+- 测试补充：10 条事件所有选项执行后属性均在 0～100，且都有反馈文案。
