@@ -42,6 +42,24 @@ function weightedPick(candidates: GameEvent[], rng: RNG, state: GameState): Game
 }
 
 /**
+ * 连锁剧情优先取权重最高的事件，而不是纯随机：
+ * 主线节点不应该因为一次倒霉的随机数被跳过。
+ */
+function strongestPick(candidates: GameEvent[], rng: RNG, state: GameState): GameEvent | undefined {
+  const usable = candidates.filter(
+    (event) => (event.weight ?? 1) * romanceMultiplier(event, state) > 0,
+  );
+  if (usable.length === 0) return undefined;
+  const maxWeight = Math.max(
+    ...usable.map((event) => (event.weight ?? 1) * romanceMultiplier(event, state)),
+  );
+  const best = usable.filter(
+    (event) => (event.weight ?? 1) * romanceMultiplier(event, state) === maxWeight,
+  );
+  return best.length === 1 ? best[0] : rng.pick(best);
+}
+
+/**
  * 为场景生成事件列表。
  * 会修改 state：消费到期伏笔、记录 once 与最近事件分类。
  */
@@ -123,7 +141,7 @@ export function scheduleScene(params: {
 
     // 4. 剧情连锁：前置事件写好标记后进入候选，优先于普通随机池
     if (!picked) {
-      picked = weightedPick(
+      picked = strongestPick(
         events.filter(
           (event) => event.type === 'chain' && !event.trigger && !event.chainFrom && isEligible(event, false),
         ),

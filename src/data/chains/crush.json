@@ -60,7 +60,7 @@
       "timeoutOption": "ignore",
       "romanceWeight": { "active": 2, "open": 1, "self": 0 },
       "options": [
-        { "id": "talk", "text": "捡起并搭话", "feedback": "{crush}说了声谢谢，声音很轻。", "effect": { "rel": { "crushA": 6 }, "flag": ["crushA_met"] } },
+        { "id": "talk", "text": "捡起并搭话", "feedback": "{crush}说了声谢谢，声音很轻。", "effect": { "rel": { "crushA": 6 }, "attrs": { "study": 2 }, "flag": ["crushA_met"] } },
         { "id": "ignore", "text": "低头走开", "feedback": "笔留在原地，你也没回头。", "effect": { "flag": ["crushA_ignored", "crushA_passed"] } }
       ]
     },
@@ -160,7 +160,7 @@
       "once": true,
       "options": [
         { "id": "help", "text": "我都帮你拿", "feedback": "你抱着箱子上了六楼，对方只说了一句谢谢。", "effect": { "rel": { "crushA": 3 }, "counter": { "simp": 2 }, "flag": ["crushA_errand_done"] } },
-        { "id": "study", "text": "一起自习吧", "feedback": "你们把快递放好，真的去看了两小时书。", "effect": { "rel": { "crushA": 5 }, "flag": ["crushA_errand_done"] } },
+        { "id": "study", "text": "一起自习吧", "feedback": "你们把快递放好，真的去看了两小时书。", "effect": { "rel": { "crushA": 5 }, "attrs": { "study": 3 }, "flag": ["crushA_errand_done"] } },
         { "id": "decline", "text": "我有事", "feedback": "你转身走了，心里有点过意不去。", "effect": { "rel": { "crushA": -2 }, "flag": ["crushA_errand_done"] } }
       ]
     },
@@ -198,7 +198,7 @@
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "together", "text": "在一起", "feedback": "你们并肩走回宿舍，路灯把影子拉得很近。", "effect": { "rel": { "crushA": 8 }, "attrs": { "mood": 8, "study": -3 }, "flag": ["crushA_together"] } }
+        { "id": "together", "text": "在一起", "feedback": "你们并肩走回宿舍，路灯把影子拉得很近。", "effect": { "rel": { "crushA": 8 }, "attrs": { "mood": 8, "study": -1, "skill": 2, "exp": 2 }, "flag": ["crushA_together"] } }
       ]
     },
     {

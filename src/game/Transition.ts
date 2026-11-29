@@ -5,7 +5,7 @@ export type TransitionKind = 'semester' | 'scene' | 'train';
 
 const KIND_DURATION: Record<TransitionKind, number> = {
   semester: 1500,
-  scene: 800,
+  scene: 600,
   train: 2400,
 };
 

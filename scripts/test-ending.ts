@@ -58,7 +58,7 @@ console.log('\n=== 结局判定 ===');
   };
 
   assert(
-    resolveEnding(build({ skill: 60, exp: 45 }), endings).id === 'ideal_offer',
+    resolveEnding(build({ study: 45, skill: 60, exp: 45 }), endings).id === 'ideal_offer',
     '能力 / 经历达标 → 理想 Offer',
   );
   assert(
