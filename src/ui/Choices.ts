@@ -18,7 +18,7 @@ export class Choices {
 
   show(items: ChoiceItem[], onPick: (optionId: string) => void): void {
     this.items.length = 0;
-    this.items.push(...items.slice(0, 3));
+    this.items.push(...items.slice(0, 4));
     this.onPick = onPick;
     this.root.replaceChildren();
 
@@ -64,7 +64,7 @@ export class Choices {
 
   private readonly handleKey = (event: KeyboardEvent): void => {
     if (!this.visible) return;
-    const index = ['1', '2', '3'].indexOf(event.key);
+    const index = ['1', '2', '3', '4'].indexOf(event.key);
     if (index < 0 || index >= this.items.length) return;
     event.preventDefault();
     event.stopPropagation();

@@ -76,7 +76,7 @@ function checkKey(key: PrimaryKey, cond: Record<string, any>, state: GameState, 
     case 'gender':
       return matchesValue(state.gender, cond.gender);
     case 'path':
-      return state.path === cond.path;
+      return matchesValue(state.path, cond.path as string | string[]);
     case 'romance':
       return state.romance === cond.romance;
     case 'chance': {

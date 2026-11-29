@@ -1,0 +1,180 @@
+{
+  "events": [
+    {
+      "id": "report_arrival",
+      "type": "fixed",
+      "category": "开学",
+      "title": "报到",
+      "text": "拖着行李箱站在校门口，志愿者举着牌子喊你的学院。",
+      "options": [
+        { "id": "follow", "text": "跟志愿者走", "feedback": "一路上听学长讲了不少避坑经验。", "effect": { "attrs": { "social": 3, "exp": 2 } } },
+        { "id": "walk", "text": "自己先逛一圈", "feedback": "你把校园走了个大概，心里踏实了些。", "effect": { "attrs": { "exp": 3, "mood": 2 } } },
+        { "id": "call", "text": "给家里报平安", "feedback": "电话那头反复叮嘱，你有点想笑。", "effect": { "attrs": { "mood": 4 }, "rel": { "parents": 5 } } }
+      ]
+    },
+    {
+      "id": "meet_roommates",
+      "type": "fixed",
+      "category": "宿舍",
+      "title": "初次见面",
+      "text": "推开宿舍门，三个陌生人和一堆纸箱同时抬头。",
+      "options": [
+        { "id": "greet", "text": "挨个打招呼", "feedback": "几个人很快聊开，屋里没那么安静了。", "effect": { "attrs": { "social": 5, "mood": 2 }, "flag": ["met_roommates"] } },
+        { "id": "pack", "text": "先收拾床铺", "feedback": "床铺收拾得整齐，话还没说几句。", "effect": { "attrs": { "study": 3, "social": -2 } } },
+        { "id": "sleep", "text": "躺下装睡", "feedback": "你闭上眼，听着他们聊天到很晚。", "effect": { "attrs": { "mood": -2, "exp": 2 } } }
+      ]
+    },
+    {
+      "id": "military_training",
+      "type": "fixed",
+      "category": "开学",
+      "title": "军训",
+      "text": "太阳底下站军姿，教官盯着你动了一下手指。",
+      "options": [
+        { "id": "stand", "text": "咬牙站直", "feedback": "腿抖得厉害，但你撑到了哨响。", "effect": { "attrs": { "mood": -3, "skill": 3 } } },
+        { "id": "move", "text": "偷偷活动脚", "feedback": "被教官点名，全连都看了过来。", "effect": { "attrs": { "social": -2, "mood": 1 } } },
+        { "id": "report", "text": "报告不舒服", "feedback": "你去了医务室，躲过了最晒的两小时。", "effect": { "attrs": { "mood": 3, "exp": -1 } } }
+      ]
+    },
+    {
+      "id": "club_fair",
+      "type": "fixed",
+      "category": "社交",
+      "title": "百团大战",
+      "text": "社团摊位挤满走廊，学长把传单塞到你手里。",
+      "options": [
+        { "id": "join", "text": "报一个试试", "feedback": "报名表填下去，你忽然觉得大学开始了。", "effect": { "attrs": { "exp": 4, "social": 4 }, "flag": ["joined_club"] } },
+        { "id": "take", "text": "只拿传单", "feedback": "传单塞了一抽屉，你还没决定。", "effect": { "attrs": { "exp": 1 } } },
+        { "id": "leave", "text": "直接走开", "feedback": "你绕开人群，回宿舍睡了个午觉。", "effect": { "attrs": { "mood": 2 } } }
+      ]
+    },
+    {
+      "id": "course_grabbing",
+      "type": "fixed",
+      "category": "学习",
+      "title": "抢课",
+      "text": "选课系统卡在转圈，热门课名额一秒少一个。",
+      "options": [
+        { "id": "refresh", "text": "守着刷新", "feedback": "手速终于赢了一次，抢到了想上的课。", "effect": { "attrs": { "study": 3, "mood": -2 } } },
+        { "id": "fallback", "text": "捡冷门课", "feedback": "课表不好看，但至少不用挤破头。", "effect": { "attrs": { "mood": 2 } } },
+        { "id": "wait", "text": "等别人退课", "feedback": "等到开学第二周，名额也没空出来。", "effect": { "attrs": { "study": -2, "mood": -1 } } }
+      ]
+    },
+    {
+      "id": "first_final",
+      "type": "fixed",
+      "category": "学习",
+      "title": "第一次期末",
+      "text": "第一次期末，复习资料堆到桌角，咖啡已经凉了。",
+      "options": [
+        { "id": "allnight", "text": "通宵刷题", "feedback": "考完了，人也像被抽空。", "effect": { "attrs": { "study": 5, "mood": -4 }, "counter": { "stayUp": 1 } } },
+        { "id": "focus", "text": "抓重点背", "feedback": "重点压中了大半，分数比自己想的好。", "effect": { "attrs": { "study": 4 } } },
+        { "id": "sleep", "text": "先睡一觉", "feedback": "睡醒只剩半天，你慌慌张张翻了两章。", "effect": { "attrs": { "mood": 3, "study": -2 } } }
+      ]
+    },
+    {
+      "id": "spring_festival",
+      "type": "fixed",
+      "category": "家庭",
+      "title": "春节回家",
+      "text": "年夜饭桌上，亲戚问起你的专业和成绩。",
+      "options": [
+        { "id": "honest", "text": "实话实说", "feedback": "说完有点尴尬，但没人再追问。", "effect": { "attrs": { "mood": -1, "social": 2 }, "rel": { "parents": 3 } } },
+        { "id": "good", "text": "只说好的", "feedback": "桌上气氛很好，你心里有点空。", "effect": { "attrs": { "mood": 2, "exp": -1 } } },
+        { "id": "quiet", "text": "低头吃饭", "feedback": "你把话题躲过去了，也把自己关了起来。", "effect": { "attrs": { "mood": -3 }, "rel": { "parents": -2 } } }
+      ]
+    },
+    {
+      "id": "major_harder",
+      "type": "fixed",
+      "category": "学习",
+      "title": "专业课变难",
+      "text": {
+        "default": "专业课突然变难，黑板上的公式一行也看不懂。",
+        "cs": "代码越写越长，报错从三行变成三屏。",
+        "finance": "模型越堆越复杂，案例换成了真实公司。",
+        "medicine": "课本厚了一倍，名词多到记不住。",
+        "art": "作业从临摹变成原创，老师说还不够狠。"
+      },
+      "options": [
+        { "id": "library", "text": "泡图书馆", "feedback": "看不懂的地方一点点啃，进度很慢但踏实。", "effect": { "attrs": { "study": 5, "mood": -2 } } },
+        { "id": "team", "text": "找同学组队", "feedback": "有人一起讨论，难题忽然没那么吓人。", "effect": { "attrs": { "study": 3, "social": 3 } } },
+        { "id": "later", "text": "先放着", "feedback": "拖到考前，你才发现欠了多少。", "effect": { "attrs": { "study": -3, "mood": 1 } } }
+      ]
+    },
+    {
+      "id": "cet_exam",
+      "type": "fixed",
+      "category": "学习",
+      "title": "四六级",
+      "text": "听力开始，耳机里只剩沙沙的电流声。",
+      "options": [
+        { "id": "push", "text": "硬着头皮听", "feedback": "听懂了一半，剩下的靠猜。", "effect": { "attrs": { "study": 3, "mood": -2 } } },
+        { "id": "reading", "text": "先做阅读", "feedback": "分数勉强够线，听力还是短板。", "effect": { "attrs": { "study": 2 } } },
+        { "id": "giveup", "text": "放弃这次", "feedback": "你提前交了卷，下次再来。", "effect": { "attrs": { "mood": 1, "study": -2 } } }
+      ]
+    },
+    {
+      "id": "choose_path",
+      "type": "fixed",
+      "category": "转折",
+      "title": "大二选方向",
+      "text": "大二要结束了，你第一次认真想毕业后去哪。",
+      "maxOptions": 4,
+      "options": [
+        { "id": "job", "text": "找工作", "feedback": "你开始留意实习和岗位，方向清楚了一些。", "effect": { "path": "job", "attrs": { "skill": 3, "exp": 2 } } },
+        { "id": "study", "text": "继续深造", "feedback": "你把目标写在纸上，第一次觉得离它近了点。", "effect": { "path": "study", "attrs": { "study": 4 } } },
+        { "id": "civil", "text": "考公考编", "feedback": "你查了岗位表，心里有了一杆秤。", "effect": { "path": "civil", "attrs": { "study": 3, "mood": 2 } } },
+        { "id": "free", "text": "自由职业", "feedback": "你决定先靠作品说话，路会难一点。", "effect": { "path": "free", "attrs": { "skill": 3, "mood": 2 } } }
+      ]
+    },
+    {
+      "id": "first_internship",
+      "type": "fixed",
+      "category": "转折",
+      "title": "第一份实习或备考",
+      "text": "第一份实习或备考，作息第一次被彻底改写。",
+      "options": [
+        { "id": "plan", "text": "按计划推进", "feedback": "每天都很累，但进度条确实在动。", "effect": { "attrs": { "exp": 4, "skill": 3, "mood": -3 } } },
+        { "id": "adjust", "text": "边做边调整", "feedback": "计划改了三版，你学会了给自己留余地。", "effect": { "attrs": { "exp": 3, "mood": 1 } } },
+        { "id": "rest", "text": "先躺两天", "feedback": "休息够了再上路，节奏慢但没崩。", "effect": { "attrs": { "mood": 4, "exp": -1 } } }
+      ]
+    },
+    {
+      "id": "autumn_recruit",
+      "type": "fixed",
+      "category": "转折",
+      "title": "秋招或考试",
+      "text": "现场人挤人，手里的简历还带着打印机的温度。",
+      "options": [
+        { "id": "spread", "text": "海投三十家", "feedback": "回音零散，但至少知道自己缺什么。", "effect": { "attrs": { "exp": 4, "mood": -3 } } },
+        { "id": "target", "text": "只投最想去的", "feedback": "准备得更细，等待也更漫长。", "effect": { "attrs": { "skill": 3, "mood": 1 } } },
+        { "id": "watch", "text": "先观望", "feedback": "你在场外看了一圈，心里更没底了。", "effect": { "attrs": { "mood": -2, "exp": 1 } } }
+      ]
+    },
+    {
+      "id": "graduation",
+      "type": "fixed",
+      "category": "毕业",
+      "title": "毕业典礼",
+      "text": "礼堂里放着校歌，学士帽的穗子被风吹得乱晃。",
+      "options": [
+        { "id": "photo", "text": "拍照留念", "feedback": "照片里每个人都笑得很用力。", "effect": { "attrs": { "mood": 5, "social": 2 } } },
+        { "id": "thanks", "text": "和老师道别", "feedback": "老师叫出了你的名字，你愣了一下。", "effect": { "attrs": { "mood": 3, "social": 3 } } },
+        { "id": "leave", "text": "提前离场", "feedback": "你从侧门走出去，外面太阳很大。", "effect": { "attrs": { "mood": -2 } } }
+      ]
+    },
+    {
+      "id": "departure",
+      "type": "fixed",
+      "category": "毕业",
+      "title": "离校",
+      "text": "最后一次拉上宿舍门，钥匙要还给宿管。",
+      "options": [
+        { "id": "look", "text": "回头看一眼", "feedback": "空荡的宿舍里，阳光落在原来的床位上。", "effect": { "attrs": { "mood": 4 } } },
+        { "id": "straight", "text": "直接去车站", "feedback": "你没有回头，行李比来时重了一点。", "effect": { "attrs": { "exp": 2, "mood": -1 } } },
+        { "id": "dinner", "text": "约室友吃饭", "feedback": "四个人吃了很久，谁也没先走。", "effect": { "attrs": { "mood": 5, "social": 3 }, "rel": { "parents": 2 } } }
+      ]
+    }
+  ]
+}

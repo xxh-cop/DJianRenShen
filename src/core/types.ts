@@ -16,8 +16,11 @@ export type Path = 'job' | 'study' | 'civil' | 'free' | '';
 /** 感情态度：主动 / 开放 / 自我，未选时为空字符串 */
 export type Romance = 'active' | 'open' | 'self' | '';
 
-/** 学期：秋 / 春 */
-export type Term = 'autumn' | 'spring';
+/** 学期：秋（上）/ 寒假 / 春（下）/ 暑假 */
+export type Term = 'autumn' | 'winter' | 'spring' | 'summer';
+
+/** 可本地化的文本：字符串，或按专业取不同版本 { default, cs, ... } */
+export type LocalizedText = string | Record<string, string>;
 
 /** 选择历史 */
 export interface HistoryEntry {
@@ -138,7 +141,7 @@ export interface GenderCondition {
 }
 
 export interface PathCondition {
-  path: Path;
+  path: Path | Path[];
 }
 
 export interface RomanceCondition {
@@ -225,8 +228,8 @@ export interface GameEvent {
   type: 'fixed' | 'random';
   /** 分类，用于避免同类事件连续出现 */
   category: string;
-  title: string;
-  text: string;
+  title: LocalizedText;
+  text: LocalizedText;
   /** 出现条件（年份 / 学期 / 场景等） */
   when?: Condition;
   /** 前置条件（属性 / 关系 / 标记等） */

@@ -6,21 +6,180 @@
       "speed": 1.0,
       "season": "autumn",
       "scenes": [
+        { "scene": "train_station", "length": 900, "fixed": [], "slots": 0 },
+        { "scene": "school_gate", "length": 1000, "fixed": [{ "at": 350, "event": "report_arrival" }], "slots": 0 },
+        { "scene": "dorm", "length": 1100, "fixed": [{ "at": 300, "event": "meet_roommates" }], "slots": 0 },
+        { "scene": "playground", "length": 1000, "fixed": [{ "at": 350, "event": "military_training" }], "slots": 0 },
+        { "scene": "club_center", "length": 1000, "fixed": [{ "at": 350, "event": "club_fair" }], "slots": 0 },
+        { "scene": "teaching_building", "length": 1100, "fixed": [{ "at": 350, "event": "course_grabbing" }], "slots": 0 },
+        { "scene": "library", "length": 1000, "fixed": [{ "at": 350, "event": "first_final" }], "slots": 0 },
+        { "scene": "canteen", "length": 900, "fixed": [], "slots": 1 }
+      ]
+    },
+    {
+      "year": 1,
+      "term": "winter",
+      "speed": 1.0,
+      "season": "winter",
+      "scenes": [
+        { "scene": "train_station", "length": 800, "fixed": [], "slots": 0 },
+        { "scene": "hometown", "length": 1000, "fixed": [{ "at": 350, "event": "spring_festival" }], "slots": 0 }
+      ]
+    },
+    {
+      "year": 1,
+      "term": "spring",
+      "speed": 1.0,
+      "season": "spring",
+      "scenes": [
+        { "scene": "shopping_street", "length": 900, "fixed": [], "slots": 1 },
+        { "scene": "teaching_building", "length": 1100, "fixed": [{ "at": 350, "event": "major_harder" }], "slots": 0 },
+        { "scene": "playground", "length": 900, "fixed": [], "slots": 1 }
+      ]
+    },
+    {
+      "year": 1,
+      "term": "summer",
+      "speed": 1.0,
+      "season": "summer",
+      "scenes": [
+        { "scene": "summer_choice", "length": 900, "fixed": [], "slots": 1 }
+      ]
+    },
+    {
+      "year": 2,
+      "term": "autumn",
+      "speed": 1.0,
+      "season": "autumn",
+      "scenes": [
+        { "scene": "major_building", "length": 1000, "fixed": [], "slots": 1 },
+        { "scene": "convenience_store", "length": 900, "fixed": [], "slots": 1 },
+        { "scene": "shopping_street", "length": 900, "fixed": [], "slots": 1 },
+        { "scene": "exam_hall", "length": 1000, "fixed": [{ "at": 350, "event": "cet_exam" }], "slots": 0 }
+      ]
+    },
+    {
+      "year": 2,
+      "term": "winter",
+      "speed": 1.0,
+      "season": "winter",
+      "scenes": [
+        { "scene": "hometown", "length": 1000, "fixed": [], "slots": 1 }
+      ]
+    },
+    {
+      "year": 2,
+      "term": "spring",
+      "speed": 1.0,
+      "season": "spring",
+      "scenes": [
+        { "scene": "competition_arena", "length": 1000, "fixed": [], "slots": 1 },
+        { "scene": "comic_con", "length": 900, "fixed": [], "slots": 1 },
+        { "scene": "major_building", "length": 1100, "fixed": [{ "at": 350, "event": "choose_path" }], "slots": 0 }
+      ]
+    },
+    {
+      "year": 2,
+      "term": "summer",
+      "speed": 1.0,
+      "season": "summer",
+      "scenes": [
+        { "scene": "summer_choice", "length": 900, "fixed": [], "slots": 1 }
+      ]
+    },
+    {
+      "year": 3,
+      "term": "autumn",
+      "speed": 1.0,
+      "season": "autumn",
+      "scenes": [
+        { "scene": "subway", "length": 900, "fixed": [], "slots": 0 },
         {
-          "scene": "dorm",
-          "length": 1600,
-          "fixed": [
-            { "at": 200, "event": "meet_roommates" },
-            { "at": 1000, "event": "dorm_night_chat" }
-          ],
-          "slots": 2
+          "scene": "office",
+          "length": 1100,
+          "fixed": [{ "at": 350, "event": "first_internship" }],
+          "slots": 0,
+          "when": { "path": ["job", "free"] }
         },
         {
-          "scene": "canteen",
-          "length": 1200,
-          "fixed": [],
-          "slots": 2
-        }
+          "scene": "study_room",
+          "length": 1100,
+          "fixed": [{ "at": 350, "event": "first_internship" }],
+          "slots": 0,
+          "when": { "path": ["study", "civil"] }
+        },
+        { "scene": "rental", "length": 900, "fixed": [], "slots": 1 }
+      ]
+    },
+    {
+      "year": 3,
+      "term": "winter",
+      "speed": 1.0,
+      "season": "winter",
+      "scenes": [
+        { "scene": "hometown", "length": 1000, "fixed": [], "slots": 1 }
+      ]
+    },
+    {
+      "year": 3,
+      "term": "spring",
+      "speed": 1.0,
+      "season": "spring",
+      "scenes": [
+        { "scene": "competition_arena", "length": 900, "fixed": [], "slots": 1 },
+        { "scene": "job_fair", "length": 1000, "fixed": [{ "at": 350, "event": "autumn_recruit" }], "slots": 0 },
+        { "scene": "major_building", "length": 1000, "fixed": [], "slots": 1 }
+      ]
+    },
+    {
+      "year": 3,
+      "term": "summer",
+      "speed": 1.0,
+      "season": "summer",
+      "scenes": [
+        { "scene": "office", "length": 900, "fixed": [], "slots": 1, "when": { "path": "job" } },
+        { "scene": "study_room", "length": 900, "fixed": [], "slots": 1, "when": { "path": ["study", "civil"] } },
+        { "scene": "rental", "length": 900, "fixed": [], "slots": 1, "when": { "path": "free" } }
+      ]
+    },
+    {
+      "year": 4,
+      "term": "autumn",
+      "speed": 1.0,
+      "season": "autumn",
+      "scenes": [
+        { "scene": "interview_building", "length": 1000, "fixed": [], "slots": 0, "when": { "path": ["job", "free"] } },
+        { "scene": "exam_hall", "length": 1000, "fixed": [], "slots": 0, "when": { "path": ["study", "civil"] } },
+        { "scene": "dorm", "length": 1000, "fixed": [], "slots": 1 }
+      ]
+    },
+    {
+      "year": 4,
+      "term": "winter",
+      "speed": 1.0,
+      "season": "winter",
+      "scenes": [
+        { "scene": "hometown", "length": 1000, "fixed": [], "slots": 1 },
+        { "scene": "major_building", "length": 1100, "fixed": [], "slots": 1 }
+      ]
+    },
+    {
+      "year": 4,
+      "term": "spring",
+      "speed": 1.0,
+      "season": "spring",
+      "scenes": [
+        { "scene": "landmark", "length": 900, "fixed": [], "slots": 1 },
+        { "scene": "auditorium", "length": 1000, "fixed": [{ "at": 350, "event": "graduation" }], "slots": 0 }
+      ]
+    },
+    {
+      "year": 4,
+      "term": "summer",
+      "speed": 1.0,
+      "season": "summer",
+      "scenes": [
+        { "scene": "train_station", "length": 1000, "fixed": [{ "at": 350, "event": "departure" }], "slots": 0 }
       ]
     }
   ]

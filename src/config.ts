@@ -10,6 +10,14 @@ export const WALK_SPEED = 120;
 export const WALK_ACCELERATION = 360;
 export const WALK_DECELERATION = 480;
 
+/** 学年行走速度倍率：越到后面走得越快（时光加速） */
+export const YEAR_SPEED: Record<number, number> = {
+  1: 1,
+  2: 1.15,
+  3: 1.3,
+  4: 1.5,
+};
+
 /** 角色固定在屏幕左侧约 30% 处 */
 export const PLAYER_SCREEN_X = Math.round(GAME_WIDTH * 0.3);
 

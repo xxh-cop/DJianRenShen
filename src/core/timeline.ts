@@ -2,7 +2,8 @@
  * 时间轴：把全局行走距离映射到「第几学年 / 哪个学期 / 哪个场景」。
  * 纯逻辑，不依赖 Phaser 与 DOM。
  */
-import type { Term } from './types';
+import { check } from './conditions';
+import type { Condition, GameState, Term } from './types';
 
 /** 时间轴里的一个场景 */
 export interface TimelineSceneData {
@@ -14,6 +15,8 @@ export interface TimelineSceneData {
   fixed: { at: number; event: string }[];
   /** 随机事件空位数 */
   slots: number;
+  /** 出现条件：例如只在某个 path 下进入这个场景 */
+  when?: Condition;
 }
 
 /** 一个学期片段 */
@@ -46,6 +49,21 @@ export interface TimelinePosition {
   local: number;
   /** 是否已经走完整条时间轴 */
   finished: boolean;
+}
+
+/**
+ * 按当前状态过滤分支场景（例如大三按 path 走写字楼或考研自习室）。
+ * 过滤后为空的学期片段会被整体去掉。
+ */
+export function resolveTimeline(timeline: TimelineData, state: GameState): TimelineData {
+  const segments: TimelineSegmentData[] = [];
+  for (const segment of timeline.segments) {
+    const scenes = segment.scenes.filter((scene) => !scene.when || check(scene.when, state));
+    if (scenes.length > 0) {
+      segments.push({ ...segment, scenes });
+    }
+  }
+  return { segments };
 }
 
 /** 整条时间轴的总长度 */

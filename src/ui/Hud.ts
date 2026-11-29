@@ -9,7 +9,12 @@ const ATTR_ORDER: { key: AttrKey; label: string }[] = [
 ];
 
 const YEAR_LABEL = ['大一', '大二', '大三', '大四'];
-const TERM_LABEL: Record<Term, string> = { autumn: '上', spring: '下' };
+const TERM_LABEL: Record<Term, string> = {
+  autumn: '上',
+  winter: '寒假',
+  spring: '下',
+  summer: '暑假',
+};
 
 /** 顶部 HUD：学期、金钱、五条属性条 */
 export class Hud {

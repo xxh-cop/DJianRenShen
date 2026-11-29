@@ -9,6 +9,7 @@ import {
   WALK_ACCELERATION,
   WALK_DECELERATION,
   WALK_SPEED,
+  YEAR_SPEED,
 } from '../config';
 import { computeAppearance } from '../core/appearance';
 import type { Appearance } from '../core/appearance';
@@ -19,7 +20,7 @@ import { scheduleScene } from '../core/scheduler';
 import type { ScheduledEvent } from '../core/scheduler';
 import { createSetupState } from '../core/setup';
 import { cloneState, createState } from '../core/state';
-import { nextSceneRef, sceneStart } from '../core/timeline';
+import { nextSceneRef, resolveTimeline, sceneStart } from '../core/timeline';
 import type { TimelineData } from '../core/timeline';
 import type { Change, GameEvent, GameState } from '../core/types';
 import {
@@ -33,6 +34,7 @@ import {
 } from '../game/loadStory';
 import { Player } from '../game/Player';
 import { preloadPlayer } from '../game/playerAssets';
+import { Transition } from '../game/Transition';
 import { clearSave, saveGame } from '../game/save';
 import type { SaveData } from '../game/save';
 
@@ -44,6 +46,13 @@ const MARKER_FIXED_COLOR = 0xff7a59;
 const MARKER_RANDOM_COLOR = 0x59c3ff;
 /** 距离事件点这么近时直接吸附并触发，避免停在事件点前一小段 */
 const EVENT_SNAP_DISTANCE = 1.5;
+const YEAR_LABEL = ['大一', '大二', '大三', '大四'];
+const TERM_LABEL: Record<string, string> = {
+  autumn: '上',
+  winter: '寒假',
+  spring: '下',
+  summer: '暑假',
+};
 
 interface Marker {
   at: number;
@@ -87,6 +96,8 @@ export class RoadScene extends Phaser.Scene {
   private rewindTween?: Phaser.Tweens.Tween;
   private turnTimer?: Phaser.Time.TimerEvent;
   private markers: Marker[] = [];
+  private transition!: Transition;
+  private spaceKey!: Phaser.Input.Keyboard.Key;
 
   constructor() {
     super('RoadScene');
@@ -145,6 +156,8 @@ export class RoadScene extends Phaser.Scene {
     this.rightKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
     this.aKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A);
     this.leftKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
+    this.spaceKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    this.transition = new Transition(this);
 
     if (import.meta.env.DEV) {
       const codes = [
@@ -153,6 +166,7 @@ export class RoadScene extends Phaser.Scene {
         Phaser.Input.Keyboard.KeyCodes.C,
         Phaser.Input.Keyboard.KeyCodes.V,
         Phaser.Input.Keyboard.KeyCodes.B,
+        Phaser.Input.Keyboard.KeyCodes.N,
       ];
       this.debugKeys = codes.map((code) => keyboard.addKey(code));
     }
@@ -171,6 +185,7 @@ export class RoadScene extends Phaser.Scene {
       // 继续游戏：恢复状态与进度，当前场景之后的事件重新排布
       this.state = save.state;
       this.distance = save.state.distance;
+      this.timeline = resolveTimeline(timelineData, this.state);
       this.enterScene(save.segmentIndex, save.sceneIndex);
       this.applyRestoreFilter();
     } else if (this.bootData.setup) {
@@ -184,10 +199,12 @@ export class RoadScene extends Phaser.Scene {
         name: setup.name,
         seed: setup.seed,
       });
+      this.timeline = resolveTimeline(timelineData, this.state);
       this.enterScene(0, 0);
     } else {
       // 直接进入场景时的兜底
       this.state = createState('computer', '', '', '', Date.now() >>> 0);
+      this.timeline = resolveTimeline(timelineData, this.state);
       this.enterScene(0, 0);
     }
 
@@ -212,13 +229,21 @@ export class RoadScene extends Phaser.Scene {
     }
     this.handleDebugKeys();
 
+    if (this.transition.isActive && Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
+      this.transition.skip();
+    }
+
     const upcoming = this.scheduled[this.nextIndex];
     const isForwardHeld =
       this.forwardKey.isDown || this.rightKey.isDown || this.rightHalfTouches.size > 0;
 
-    // 心态低时走路变慢（外观规则里的 speedMul）
-    const baseSpeed = WALK_SPEED * (this.appearance?.speedMul ?? 1);
-    let targetSpeed = isForwardHeld && !this.waiting && !this.finished ? baseSpeed : 0;
+    // 学年越高走得越快；心态低时再乘一个减速
+    const yearMul = YEAR_SPEED[this.state.year] ?? 1;
+    const baseSpeed = WALK_SPEED * yearMul * (this.appearance?.speedMul ?? 1);
+    let targetSpeed =
+      isForwardHeld && !this.waiting && !this.finished && !this.transition.isActive
+        ? baseSpeed
+        : 0;
 
     // 接近事件点时提前刹停，避免冲过头。
     // 注意不要留额外余量：否则速度归零后可能停在事件点前一小段，永远走不到。
@@ -250,11 +275,14 @@ export class RoadScene extends Phaser.Scene {
       this.triggerEvent(this.nextIndex);
     }
 
-    if (!this.waiting && !this.finished && this.distance >= this.sceneEnd) {
+    if (!this.waiting && !this.finished && !this.transition.isActive && this.distance >= this.sceneEnd) {
       const next = nextSceneRef(this.timeline, this.segmentIndex, this.sceneIndex);
       if (next) {
+        const prevYear = this.state.year;
+        const prevTerm = this.state.term;
         this.distance = this.sceneEnd;
         this.enterScene(next.segmentIndex, next.sceneIndex);
+        this.playSceneTransition(prevYear, prevTerm);
       } else {
         this.distance = this.sceneEnd;
         this.speed = 0;
@@ -329,6 +357,23 @@ export class RoadScene extends Phaser.Scene {
     });
   }
 
+  /** 场景切换转场：学期日历 / 火车 / 路牌 */
+  private playSceneTransition(prevYear: number, prevTerm: string): void {
+    const segment = this.timeline.segments[this.segmentIndex];
+    if (!segment) return;
+    const scene = segment.scenes[this.sceneIndex];
+    const def = scene ? sceneDefs.find((item) => item.id === scene.scene) : undefined;
+    const label = `${YEAR_LABEL[segment.year - 1] ?? `大${segment.year}`} · ${TERM_LABEL[segment.term] ?? ''}`;
+
+    if (segment.term === 'winter' || segment.term === 'summer') {
+      this.transition.play('train', label, () => undefined);
+    } else if (segment.year !== prevYear || segment.term !== prevTerm) {
+      this.transition.play('semester', label, () => undefined);
+    } else {
+      this.transition.play('scene', def?.name ?? scene?.scene ?? '', () => undefined);
+    }
+  }
+
   private applySceneTint(sceneId: string): void {
     const def = sceneDefs.find((item) => item.id === sceneId);
     if (!def) return;
@@ -370,8 +415,7 @@ export class RoadScene extends Phaser.Scene {
     this.nextIndex = index + 1;
     this.currentEventId = event.id;
 
-    console.log(`[event:start] ${event.title}（${event.category}）`);
-    console.log(`  ${event.text}`);
+    console.log(`[event:start] ${event.id}（${event.category}）`);
     event.options.forEach((option) => console.log(`  - ${option.id}: ${option.text}`));
 
     bus.emit(BUS.EVENT_START, {
@@ -393,6 +437,10 @@ export class RoadScene extends Phaser.Scene {
     console.log(`[event:choice] ${event.id} → ${option.id}`);
 
     const changes = option.effect ? apply(option.effect, this.state) : [];
+    if (option.effect?.path) {
+      // 选完方向后，重新解析带 path 条件的分支场景
+      this.timeline = resolveTimeline(timelineData, this.state);
+    }
     this.refreshAppearance();
     this.emitStateChanged(changes);
 
@@ -474,7 +522,7 @@ export class RoadScene extends Phaser.Scene {
         `speed ${this.speed.toFixed(1)}  event ${this.nextIndex}/${this.scheduled.length}` +
         (this.waiting ? '  [waiting]' : '') +
         (this.finished ? '  [end]' : '') +
-        (import.meta.env.DEV ? '\n[debug] Z 心态  X 能力  C 学业  V 金钱  B 学年' : ''),
+        (import.meta.env.DEV ? '\n[debug] Z 心态  X 能力  C 学业  V 金钱  B 学年  N 下一场景' : ''),
     );
   }
 
@@ -483,7 +531,7 @@ export class RoadScene extends Phaser.Scene {
     if (!import.meta.env.DEV || this.debugKeys.length === 0) return;
 
     let changed = false;
-    const [moodKey, skillKey, studyKey, moneyKey, yearKey] = this.debugKeys;
+    const [moodKey, skillKey, studyKey, moneyKey, yearKey, nextSceneKey] = this.debugKeys;
 
     if (Phaser.Input.Keyboard.JustDown(moodKey)) {
       this.state.attrs.mood = this.state.attrs.mood - 15 < 0 ? 90 : this.state.attrs.mood - 15;
@@ -504,6 +552,10 @@ export class RoadScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(yearKey)) {
       this.state.year = this.state.year === 4 ? 1 : this.state.year + 1;
       changed = true;
+    }
+    if (nextSceneKey && Phaser.Input.Keyboard.JustDown(nextSceneKey)) {
+      // 调试：跳到本场景末尾，触发场景 / 学期转场
+      this.distance = this.sceneEnd - 0.5;
     }
 
     if (changed) {

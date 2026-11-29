@@ -1,6 +1,28 @@
 {
   "scenes": [
+    { "id": "train_station", "name": "火车站", "bgKey": "bg-train-station", "color": "#9fb0cc" },
+    { "id": "school_gate", "name": "校门", "bgKey": "bg-school-gate", "color": "#b7c9a8" },
     { "id": "dorm", "name": "宿舍", "bgKey": "bg-dorm", "color": "#c9d6e6" },
-    { "id": "canteen", "name": "食堂", "bgKey": "bg-canteen", "color": "#ffe0b8" }
+    { "id": "playground", "name": "操场", "bgKey": "bg-playground", "color": "#a9c9e8" },
+    { "id": "club_center", "name": "社团中心", "bgKey": "bg-club-center", "color": "#d8c3a5" },
+    { "id": "teaching_building", "name": "教学楼", "bgKey": "bg-teaching", "color": "#c4cde0" },
+    { "id": "library", "name": "图书馆", "bgKey": "bg-library", "color": "#cfd8c5" },
+    { "id": "canteen", "name": "食堂", "bgKey": "bg-canteen", "color": "#ffe0b8" },
+    { "id": "hometown", "name": "家乡", "bgKey": "bg-hometown", "color": "#e3c9a8" },
+    { "id": "shopping_street", "name": "商业街", "bgKey": "bg-shopping", "color": "#e8b9a0" },
+    { "id": "summer_choice", "name": "暑假", "bgKey": "bg-summer", "color": "#f0d79a" },
+    { "id": "major_building", "name": "专业楼", "bgKey": "bg-major", "color": "#bfcfe3" },
+    { "id": "convenience_store", "name": "便利店", "bgKey": "bg-store", "color": "#d9e6c8" },
+    { "id": "exam_hall", "name": "考场", "bgKey": "bg-exam", "color": "#cdd4e6" },
+    { "id": "competition_arena", "name": "比赛场馆", "bgKey": "bg-arena", "color": "#b9c7e8" },
+    { "id": "comic_con", "name": "漫展", "bgKey": "bg-comic", "color": "#efc1d8" },
+    { "id": "subway", "name": "地铁", "bgKey": "bg-subway", "color": "#a8b3c4" },
+    { "id": "office", "name": "写字楼", "bgKey": "bg-office", "color": "#b8c9d8" },
+    { "id": "study_room", "name": "考研自习室", "bgKey": "bg-study-room", "color": "#d6d0be" },
+    { "id": "rental", "name": "出租屋", "bgKey": "bg-rental", "color": "#d8c8b8" },
+    { "id": "job_fair", "name": "招聘会", "bgKey": "bg-job-fair", "color": "#c8d8e8" },
+    { "id": "interview_building", "name": "面试大楼", "bgKey": "bg-interview", "color": "#c0c8d8" },
+    { "id": "landmark", "name": "景点", "bgKey": "bg-landmark", "color": "#cfe3d8" },
+    { "id": "auditorium", "name": "礼堂", "bgKey": "bg-auditorium", "color": "#e0cfb8" }
   ]
 }

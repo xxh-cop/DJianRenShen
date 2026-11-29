@@ -1,5 +1,6 @@
 import { bus, BUS } from '../bus';
-import type { Change, GameState } from '../core/types';
+import { resolveLocalized } from '../core/text';
+import type { Change, GameState, LocalizedText } from '../core/types';
 import { Choices } from './Choices';
 import { Dialog } from './Dialog';
 import { Hud } from './Hud';
@@ -60,6 +61,12 @@ export function mountUi(root: HTMLElement): void {
   const resolve = (text: string): string =>
     text.replace(/\{name\}/g, state?.name || '你').replace(/\{crush\}/g, '小A');
 
+  const textOf = (value: LocalizedText): string => {
+    if (typeof value === 'string') return resolve(value);
+    if (state) return resolve(resolveLocalized(value, state));
+    return resolve(value.default ?? Object.values(value)[0] ?? '');
+  };
+
   bus.on(BUS.STATE_CHANGED, (payload) => {
     state = payload.state;
     lastChanges = payload.changes;
@@ -76,7 +83,7 @@ export function mountUi(root: HTMLElement): void {
   bus.on(BUS.EVENT_START, (payload) => {
     const event = payload.event;
     choices.hide();
-    dialog.showEvent(resolve(event.title), resolve(event.text), () => {
+    dialog.showEvent(textOf(event.title), textOf(event.text), () => {
       choices.show(
         event.options.map((option) => ({ id: option.id, text: resolve(option.text) })),
         (optionId) => {
