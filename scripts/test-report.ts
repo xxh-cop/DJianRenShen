@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { resolveAdvice } from '../src/core/advice';
 import type { AdviceCard } from '../src/core/advice';
-import { buildFarewellCast } from '../src/core/farewell';
+import { buildFarewellCast, crushAfterstory, crushName } from '../src/core/farewell';
 import type { FarewellData } from '../src/core/farewell';
 import { decodePlayCode, encodePlayCode } from '../src/core/playcode';
 import { buildReport, decodeReportCode } from '../src/core/report';
@@ -209,6 +209,7 @@ console.log('\n=== 报告数据 ===');
     reportData,
     roommates: [],
     farewell: [],
+    crushAfterstory: null,
     singleAfterstory: farewellData.single,
     durationSeconds: 545,
   });
@@ -232,10 +233,40 @@ console.log('\n=== 报告数据 ===');
     reportData,
     roommates: [],
     farewell: [],
+    crushAfterstory: null,
     singleAfterstory: farewellData.single,
     durationSeconds: 540,
   });
   assert(finance.threeYears !== model.threeYears, '不同专业的「三年后」文案不同');
+
+  const crushState = makeState('computer', ['crushA_friend']);
+  const crushText = crushAfterstory(crushState, farewellData);
+  assert(Boolean(crushText), '心动过但没有走到一起 → 有后日谈');
+  const crushModel = buildReport({
+    state: crushState,
+    ending,
+    endings,
+    events,
+    majorNames,
+    titles: titleDefs,
+    adviceCards,
+    reportData,
+    roommates: [],
+    farewell: [],
+    crushAfterstory: crushText
+      ? { name: crushName(crushState), role: '心动的人', text: crushText }
+      : null,
+    singleAfterstory: farewellData.single,
+    durationSeconds: 540,
+  });
+  assert(
+    crushModel.afterstory.some((item) => item.role === '心动的人'),
+    '走过心动线 → 后日谈里有对方',
+  );
+  assert(
+    !crushModel.afterstory.some((item) => item.name === '写给自己'),
+    '有感情线时不显示单身后日谈',
+  );
 
   const decoded = decodeReportCode(model.playCode, {
     endings,

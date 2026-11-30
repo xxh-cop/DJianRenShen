@@ -5,6 +5,7 @@
 import { bus, BUS } from '../bus';
 import type { GameEndedPayload } from '../bus';
 import type { AdviceCategory } from '../core/advice';
+import { crushAfterstory, crushName } from '../core/farewell';
 import { buildReport } from '../core/report';
 import type { ReportModel } from '../core/report';
 import { loadAtlas, unlockAtlas } from '../game/atlas';
@@ -98,6 +99,7 @@ export class Report {
   }
 
   show(payload: GameEndedPayload): void {
+    const crushText = crushAfterstory(payload.state, farewellData);
     const model = buildReport({
       state: payload.state,
       ending: payload.ending,
@@ -109,6 +111,9 @@ export class Report {
       reportData,
       roommates: payload.roommates ?? [],
       farewell: payload.farewell ?? [],
+      crushAfterstory: crushText
+        ? { name: crushName(payload.state), role: '心动的人', text: crushText }
+        : null,
       singleAfterstory: farewellData.single,
       durationSeconds: payload.durationSeconds ?? 0,
     });

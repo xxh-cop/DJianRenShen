@@ -54,7 +54,7 @@ function pickLine(lines: string[], seed: number, id: string): string {
   return lines[hash % lines.length];
 }
 
-function crushName(state: GameState): string {
+export function crushName(state: GameState): string {
   if (state.flags.includes('crush_female')) return '小美';
   if (state.flags.includes('crush_male')) return '小帅';
   return 'TA';

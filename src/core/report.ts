@@ -71,6 +71,8 @@ export interface BuildReportInput {
   reportData: ReportData;
   roommates: RoommateResult[];
   farewell: FarewellCastResult[];
+  /** 心动线后日谈；为空时使用单身后日谈 */
+  crushAfterstory: AfterstoryItem | null;
   singleAfterstory: string;
   durationSeconds: number;
 }
@@ -132,6 +134,7 @@ function pickSmallTasks(tasks: string[], seed: number, count = 3): string[] {
 function buildAfterstory(
   roommates: RoommateResult[],
   farewell: FarewellCastResult[],
+  crushAfterstory: AfterstoryItem | null,
   singleAfterstory: string,
 ): AfterstoryItem[] {
   const items: AfterstoryItem[] = [];
@@ -139,11 +142,13 @@ function buildAfterstory(
     items.push({ name: roommate.name, role: '室友', text: roommate.outcome.text });
   }
   for (const cast of farewell) {
-    if (cast.id === 'juan' || cast.id === 'chen' || cast.id === 'lin') continue;
+    if (cast.id === 'juan' || cast.id === 'chen' || cast.id === 'lin' || cast.id === 'crush') continue;
     if (!cast.afterstory) continue;
     items.push({ name: cast.name, role: cast.role, text: cast.afterstory });
   }
-  if (!farewell.some((cast) => cast.id === 'crush')) {
+  if (crushAfterstory) {
+    items.push(crushAfterstory);
+  } else {
     items.push({ name: '写给自己', role: '后日谈', text: singleAfterstory });
   }
   return items;
@@ -186,7 +191,12 @@ export function buildReport(input: BuildReportInput): ReportModel {
     ending,
     majorName: input.majorNames[state.major] ?? state.major,
     threeYears: reportData.threeYears[state.major] ?? reportData.threeYears.default ?? '',
-    afterstory: buildAfterstory(input.roommates, input.farewell, input.singleAfterstory),
+    afterstory: buildAfterstory(
+      input.roommates,
+      input.farewell,
+      input.crushAfterstory,
+      input.singleAfterstory,
+    ),
     replays,
     advice,
     smallTasks: pickSmallTasks(reportData.smallTasks, state.seed),
