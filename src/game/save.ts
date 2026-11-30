@@ -6,13 +6,15 @@ import type { GameState } from '../core/types';
 
 export const SAVE_KEY = 'dkey-life-save';
 /** 时间轴 / 状态结构调整后升版，旧存档自动作废 */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface SaveData {
   version: number;
   state: GameState;
   segmentIndex: number;
   sceneIndex: number;
+  /** 已游玩的有效秒数，继续游戏时累加，用于结局报告与试玩码 */
+  elapsed: number;
 }
 
 export type SavePayload = Omit<SaveData, 'version'>;

@@ -108,9 +108,9 @@
       "once": true,
       "source": "原创（校园橘猫传说）",
       "options": [
-        { "id": "photo", "text": "拍照发群里", "tags": ["社交"], "feedback": "群里笑成一片，橘猫因此有了名字。", "effect": { "attrs": { "social": 3, "mood": 2 } } },
-        { "id": "reorder", "text": "再点一份", "tags": ["生活"], "feedback": "第二份外卖你亲自下楼接，没给猫机会。", "effect": { "money": -8, "attrs": { "mood": 1 } } },
-        { "id": "chase", "text": "追猫两步", "tags": ["搞笑"], "feedback": "猫跑得比你快，你只捡回一个空餐盒。", "effect": { "attrs": { "exp": 2, "mood": -1 } } }
+        { "id": "photo", "text": "拍照发群里", "tags": ["社交"], "feedback": "群里笑成一片，橘猫因此有了名字。", "effect": { "attrs": { "social": 3, "mood": 2 }, "flag": ["met_cat"] } },
+        { "id": "reorder", "text": "再点一份", "tags": ["生活"], "feedback": "第二份外卖你亲自下楼接，没给猫机会。", "effect": { "money": -8, "attrs": { "mood": 1 }, "flag": ["met_cat"] } },
+        { "id": "chase", "text": "追猫两步", "tags": ["搞笑"], "feedback": "猫跑得比你快，你只捡回一个空餐盒。", "effect": { "attrs": { "exp": 2, "mood": -1 }, "flag": ["met_cat"] } }
       ]
     },
     {

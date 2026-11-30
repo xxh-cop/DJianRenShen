@@ -12,7 +12,10 @@ const MAJOR_ALIAS: Record<string, string> = {
   art: 'art',
 };
 
-export function resolveLocalized(text: LocalizedText | undefined, state: GameState): string {
+export function resolveLocalized(
+  text: LocalizedText | undefined,
+  state: Pick<GameState, 'major'>,
+): string {
   if (text === undefined) return '';
   if (typeof text === 'string') return text;
   return (

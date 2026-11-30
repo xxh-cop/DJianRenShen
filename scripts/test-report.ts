@@ -1,0 +1,293 @@
+/**
+ * 结局报告测试：建议卡、称号、报告数据与试玩码。
+ * npm run test:report
+ */
+import { readFileSync } from 'node:fs';
+import { resolveAdvice } from '../src/core/advice';
+import type { AdviceCard } from '../src/core/advice';
+import { buildFarewellCast } from '../src/core/farewell';
+import type { FarewellData } from '../src/core/farewell';
+import { decodePlayCode, encodePlayCode } from '../src/core/playcode';
+import { buildReport, decodeReportCode } from '../src/core/report';
+import type { ReportData } from '../src/core/report';
+import type { EndingDef } from '../src/core/endings';
+import { createBaseState } from '../src/core/state';
+import { resolveTitles } from '../src/core/titles';
+import type { TitleDef } from '../src/core/titles';
+import type { GameEvent, GameState, MajorKey, RoommateData } from '../src/core/types';
+
+let failures = 0;
+
+function assert(cond: boolean, message: string): void {
+  if (cond) console.log(`  ✓ ${message}`);
+  else {
+    console.error(`  ✗ ${message}`);
+    failures += 1;
+  }
+}
+
+function load<T>(path: string): T {
+  return JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
+}
+
+const adviceCards = load<{ cards: AdviceCard[] }>('../src/data/advice.json').cards;
+const titleDefs = load<{ titles: TitleDef[] }>('../src/data/titles.json').titles;
+const reportData = load<ReportData>('../src/data/report.json');
+const farewellData = load<FarewellData>('../src/data/farewell.json');
+const endings = load<{ endings: EndingDef[] }>('../src/data/endings.json').endings;
+const roommates = load<RoommateData>('../src/data/chains/roommates.json');
+const majors = load<{ majors: { id: string; name: string }[] }>('../src/data/majors.json').majors;
+const events = [
+  ...load<{ events: GameEvent[] }>('../src/data/events/required.json').events,
+  ...load<{ events: GameEvent[] }>('../src/data/events/test.json').events,
+  ...load<{ events: GameEvent[] }>('../src/data/events/campus.json').events,
+  ...load<{ events: GameEvent[] }>('../src/data/events/city.json').events,
+  ...load<{ events: GameEvent[] }>('../src/data/events/payoff.json').events,
+  ...load<{ events: GameEvent[] }>('../src/data/chains/crush.json').events,
+  ...roommates.events,
+  ...load<{ events: GameEvent[] }>('../src/data/events/major_computer.json').events,
+  ...load<{ events: GameEvent[] }>('../src/data/events/major_finance.json').events,
+];
+const majorNames = Object.fromEntries(majors.map((major) => [major.id, major.name]));
+
+function makeState(
+  major: MajorKey = 'computer',
+  flags: string[] = [],
+  attrs: Partial<GameState['attrs']> = {},
+  rel: Record<string, number> = {},
+): GameState {
+  const state = createBaseState(major, '', 'male', '测试', 20261129);
+  state.attrs = { ...state.attrs, ...attrs };
+  state.flags.push(...flags);
+  Object.assign(state.rel, rel);
+  return state;
+}
+
+function categories(cards: AdviceCard[]): string[] {
+  return cards.map((card) => card.category);
+}
+
+console.log('\n=== 数据数量 ===');
+{
+  assert(adviceCards.length >= 20, `建议卡至少 20 张（当前 ${adviceCards.length}）`);
+  assert(titleDefs.length >= 10, `称号至少 10 个（当前 ${titleDefs.length}）`);
+  assert(
+    titleDefs.filter((title) => title.always).length >= 1,
+    '至少有一个兜底称号（always）',
+  );
+  assert(farewellData.cast.length >= 5, `送别人物至少 5 位（当前 ${farewellData.cast.length}）`);
+  assert(
+    reportData.smallTasks.length >= 6,
+    `三件小事候选至少 6 条（当前 ${reportData.smallTasks.length}）`,
+  );
+  for (const major of ['computer', 'finance', 'medicine', 'art']) {
+    assert(Boolean(reportData.threeYears[major]), `「三年后」有 ${major} 专业文案`);
+  }
+}
+
+console.log('\n=== 建议卡选择 ===');
+{
+  const csFresh = resolveAdvice(makeState('computer'), adviceCards);
+  assert(categories(csFresh).includes('major'), '计算机新生：至少一张专业卡');
+  assert(
+    categories(csFresh).includes('mood') || categories(csFresh).includes('life'),
+    '计算机新生：至少一张心态 / 生活卡',
+  );
+  assert(csFresh.length >= 3 && csFresh.length <= 5, `建议卡数量 3～5（当前 ${csFresh.length}）`);
+
+  const counts: Record<string, number> = {};
+  for (const category of categories(csFresh)) counts[category] = (counts[category] ?? 0) + 1;
+  assert(Object.values(counts).every((count) => count <= 2), '同一类别最多 2 张');
+
+  const heartbroken = resolveAdvice(
+    makeState('computer', ['heartbroken'], { mood: 12 }),
+    adviceCards,
+  );
+  assert(
+    heartbroken.some((card) => card.id === 'mood_heartbroken'),
+    '道心破碎 + 低心态 → 出现心理向建议卡',
+  );
+
+  const scammed = resolveAdvice(makeState('finance', ['scammed']), adviceCards);
+  assert(
+    scammed.some((card) => card.id === 'safety_scammed'),
+    '被骗过 → 出现防骗建议卡',
+  );
+
+  const finance = resolveAdvice(makeState('finance', [], { social: 60 }), adviceCards);
+  assert(
+    finance.some((card) => card.category === 'major' && card.id.startsWith('major_fin')),
+    '经管专业 → 专业卡是经管卡',
+  );
+
+  const together = resolveAdvice(
+    makeState('computer', ['crushA_together'], { mood: 70 }),
+    adviceCards,
+  );
+  assert(
+    together.some((card) => card.id === 'love_together'),
+    '在一起 → 出现关系建议卡',
+  );
+
+  const ids = (cards: AdviceCard[]) => cards.map((card) => card.id).sort().join(',');
+  assert(ids(heartbroken) !== ids(together), '不同玩法得到的建议卡明显不同');
+}
+
+console.log('\n=== 称号判定 ===');
+{
+  const recovered = makeState('computer', ['recovered'], { mood: 80 }, {});
+  const titles = resolveTitles(recovered, titleDefs);
+  assert(titles.some((title) => title.name === '破而后立'), '恢复过 → 获得「破而后立」');
+  assert(titles[0].name === '破而后立', '最稀有的称号排在第一位（主称号）');
+  assert(titles.some((title) => title.name === '准时毕业'), '兜底称号每局都有');
+
+  const plain = makeState('computer');
+  const plainTitles = resolveTitles(plain, titleDefs);
+  assert(plainTitles.length >= 1, '普通一局也至少有一个称号');
+
+  const grinder = makeState('computer', [], {}, {});
+  grinder.counters.stayUp = 9;
+  const grinderTitles = resolveTitles(grinder, titleDefs);
+  assert(grinderTitles.some((title) => title.name === '卷王之王'), '熬夜 9 次 → 「卷王之王」');
+}
+
+console.log('\n=== 送别长廊 ===');
+{
+  const state = makeState('computer', ['crushA_together'], {}, {
+    juan: 5,
+    chen: 4,
+    lin: 0,
+    senior: 0,
+    cat: 2,
+    crushA: 10,
+  });
+  const cast = buildFarewellCast(state, farewellData);
+  assert(cast.some((item) => item.id === 'juan'), '关系达标的阿卷出现在站台');
+  assert(!cast.some((item) => item.id === 'lin'), '关系不达标的小林不出现');
+  assert(cast.some((item) => item.id === 'cat'), '喂过猫 → 橘猫出现');
+  assert(cast.some((item) => item.id === 'crush'), '在一起 → 心动的人出现');
+  assert(cast.every((item) => item.line.length > 0), '每个出现的人都说一句话');
+
+  const same = buildFarewellCast(state, farewellData);
+  assert(JSON.stringify(cast) === JSON.stringify(same), '同状态送别语固定（可复现）');
+
+  const flagged = buildFarewellCast(
+    makeState('computer', ['met_senior', 'met_cat'], {}, {}),
+    farewellData,
+  );
+  assert(flagged.some((item) => item.id === 'senior'), '见过学长 → 学长与你说再见');
+  assert(flagged.some((item) => item.id === 'cat'), '遇见过橘猫 → 橘猫出现');
+}
+
+console.log('\n=== 报告数据 ===');
+{
+  const state = makeState('computer', ['interview_A', 'recovered'], {
+    study: 60,
+    skill: 70,
+    exp: 50,
+    social: 40,
+    mood: 72,
+  });
+  state.history = [
+    { year: 2, term: 'spring', scene: 'teaching_building', event: 'major_harder', choice: 'team' },
+    { year: 2, term: 'spring', scene: 'exam_hall', event: 'cet_exam', choice: 'push' },
+    { year: 2, term: 'summer', scene: 'summer_choice', event: 'choose_path', choice: 'job' },
+    { year: 3, term: 'autumn', scene: 'office', event: 'first_internship', choice: 'plan' },
+    { year: 4, term: 'autumn', scene: 'job_fair', event: 'autumn_recruit', choice: 'target' },
+    { year: 4, term: 'spring', scene: 'auditorium', event: 'graduation', choice: 'photo' },
+  ];
+
+  const ending = endings.find((item) => item.id === 'ideal_offer') ?? endings[0];
+  const model = buildReport({
+    state,
+    ending,
+    endings,
+    events,
+    majorNames,
+    titles: titleDefs,
+    adviceCards,
+    reportData,
+    roommates: [],
+    farewell: [],
+    singleAfterstory: farewellData.single,
+    durationSeconds: 545,
+  });
+
+  assert(model.replays.length === 5, `人生回放挑 5 个关键时刻（当前 ${model.replays.length}）`);
+  assert(model.replays.every((item) => item.replay && item.ifNot), '回放都有「如果当时……」');
+  assert(model.advice.length >= 3, '报告里有 3 张以上建议卡');
+  assert(model.smallTasks.length === 3, '这周就能做的三件小事正好 3 条');
+  assert(model.threeYears.length > 20, '「三年后」文案非空');
+  assert(model.mainTitle === model.titles[0].name, '主称号取最稀有的一个');
+  assert(model.share.seed === state.seed, '分享卡带上人生编号（种子）');
+
+  const finance = buildReport({
+    state: makeState('finance'),
+    ending,
+    endings,
+    events,
+    majorNames,
+    titles: titleDefs,
+    adviceCards,
+    reportData,
+    roommates: [],
+    farewell: [],
+    singleAfterstory: farewellData.single,
+    durationSeconds: 540,
+  });
+  assert(finance.threeYears !== model.threeYears, '不同专业的「三年后」文案不同');
+
+  const decoded = decodeReportCode(model.playCode, {
+    endings,
+    events,
+    titles: titleDefs,
+    majorNames,
+  });
+  assert(decoded.majorName === '计算机', '试玩码解码出专业');
+  assert(decoded.endingName === ending.name, '试玩码解码出去向');
+  assert(decoded.titleName === model.mainTitle, '试玩码解码出主称号');
+  assert(decoded.durationSeconds === 545, '试玩码解码出单局时长');
+  assert(decoded.choices.length === 5, '试玩码带上 5 个关键选择');
+}
+
+console.log('\n=== 试玩码校验 ===');
+{
+  const ctx = {
+    endingIds: endings.map((item) => item.id),
+    titleIds: titleDefs.map((item) => item.id),
+    keyEvents: events
+      .filter((event) => event.key)
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((event) => ({ id: event.id, choices: event.options.map((option) => option.id) })),
+  };
+  const code = encodePlayCode(
+    {
+      major: 'finance',
+      endingId: endings[0].id,
+      titleId: titleDefs[0].id,
+      durationSeconds: 520,
+      choices: [],
+    },
+    ctx,
+  );
+  const decoded = decodePlayCode(code, ctx);
+  assert(decoded.major === 'finance', '编码 / 解码专业一致');
+  assert(decoded.endingId === endings[0].id, '编码 / 解码去向一致');
+  assert(decoded.titleId === titleDefs[0].id, '编码 / 解码称号一致');
+  assert(decoded.durationSeconds === 520, '编码 / 解码时长一致');
+
+  let failed = false;
+  try {
+    decodePlayCode(code.slice(0, -1) + (code.endsWith('a') ? 'b' : 'a'), ctx);
+  } catch {
+    failed = true;
+  }
+  assert(failed, '改坏一个字符 → 校验失败');
+}
+
+if (failures === 0) {
+  console.log('\n🎉 结局报告测试全部通过');
+  process.exit(0);
+}
+console.error(`\n❌ ${failures} 项失败`);
+process.exit(1);

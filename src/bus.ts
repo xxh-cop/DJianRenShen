@@ -1,4 +1,5 @@
 import type { EndingDef } from './core/endings';
+import type { FarewellCastResult } from './core/farewell';
 import type { MinigameResult } from './core/minigames';
 import type { InterviewOutcome, InterviewRoundView } from './core/interview';
 import type { FictionalResume, OwnResume } from './core/resume';
@@ -40,7 +41,7 @@ export const BUS = {
 } as const;
 
 /** 当前该显示哪个界面层页面 */
-export type ScreenName = 'title' | 'setup' | 'game' | 'ending';
+export type ScreenName = 'title' | 'setup' | 'game' | 'farewell' | 'ending';
 
 export interface UiScreenPayload {
   screen: ScreenName;
@@ -65,6 +66,10 @@ export interface GameEndedPayload {
   state: GameState;
   /** 室友毕业去向，可能为空（旧存档 / 未启用） */
   roommates?: RoommateResult[];
+  /** 送别长廊里出现的人与他们的送别语 */
+  farewell?: FarewellCastResult[];
+  /** 本局有效时长（秒），用于报告与试玩码 */
+  durationSeconds?: number;
 }
 
 /** 事件开始：画面层停下，UI 层据此打开对话框 */

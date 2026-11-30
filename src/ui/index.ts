@@ -6,6 +6,7 @@ import { Dialog } from './Dialog';
 import { HrSix } from './HrSix';
 import { Hud } from './Hud';
 import { Interview } from './Interview';
+import { Report } from './Report';
 import { Screens } from './Screens';
 import { Toast } from './Toast';
 
@@ -38,6 +39,7 @@ export function mountUi(root: HTMLElement): void {
   const dialog = new Dialog(root);
   const choices = new Choices(root);
   const screens = new Screens(root);
+  const report = new Report(root);
   const hr = new HrSix(root);
   let interviewEventId = '';
   const interview = new Interview(root, {
@@ -47,6 +49,7 @@ export function mountUi(root: HTMLElement): void {
 
   bus.on(BUS.UI_SCREEN, ({ screen, hasSave }) => {
     hud.setVisible(screen === 'game');
+    if (screen !== 'ending') report.hide();
     if (screen !== 'game') {
       dialog.hide();
       choices.hide();
@@ -55,16 +58,17 @@ export function mountUi(root: HTMLElement): void {
     }
     if (screen === 'title') screens.showTitle(Boolean(hasSave));
     else if (screen === 'setup') screens.showSetup();
-    else if (screen === 'game') screens.hideAll();
+    else screens.hideAll();
   });
 
-  bus.on(BUS.GAME_ENDED, ({ ending, state, roommates }) => {
+  bus.on(BUS.GAME_ENDED, (payload) => {
     hud.setVisible(false);
     dialog.hide();
     choices.hide();
     hr.hide();
     interview.hide();
-    screens.showEnding(ending, state, roommates);
+    screens.hideAll();
+    report.show(payload);
   });
 
   let state: GameState | null = null;

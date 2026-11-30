@@ -1,0 +1,116 @@
+{
+  "titles": [
+    {
+      "id": "rebirth",
+      "name": "破而后立",
+      "rarity": 5,
+      "desc": "从道心破碎里走出来的人，知道怎么把自己重新拼好。",
+      "condition": { "flag": "recovered" }
+    },
+    {
+      "id": "scam_radar",
+      "name": "防骗雷达",
+      "rarity": 4,
+      "desc": "你识破过骗局，也提醒过身边的人。",
+      "condition": { "flag": "spot_scam" }
+    },
+    {
+      "id": "grind_king",
+      "name": "卷王之王",
+      "rarity": 4,
+      "desc": "熬夜的次数多到可以出一本作息观察日记。",
+      "condition": { "counter": "stayUp", "gte": 8 }
+    },
+    {
+      "id": "clear_mind",
+      "name": "人间清醒",
+      "rarity": 4,
+      "desc": "四年过去，你依然知道自己为什么出发。",
+      "condition": { "attr": "mood", "gte": 75 }
+    },
+    {
+      "id": "idealist",
+      "name": "理想主义幸存者",
+      "rarity": 4,
+      "desc": "在现实里绕了一圈，还是把理想保住了。",
+      "condition": { "flag": "interview_A" }
+    },
+    {
+      "id": "no_compromise",
+      "name": "宁缺毋滥",
+      "rarity": 4,
+      "desc": "你没有为了不单身而随便开始一段关系。",
+      "condition": { "romance": "open" }
+    },
+    {
+      "id": "free_soul",
+      "name": "自由的灵魂",
+      "rarity": 3,
+      "desc": "你把大学过成了自己的样子，而不是别人的期待。",
+      "condition": { "romance": "self" }
+    },
+    {
+      "id": "social_star",
+      "name": "社牛",
+      "rarity": 3,
+      "desc": "走到哪里都能聊上两句，人脉是你自己攒出来的。",
+      "condition": { "attr": "social", "gte": 70 }
+    },
+    {
+      "id": "tech_hermit",
+      "name": "技术宅",
+      "rarity": 3,
+      "desc": "代码、项目和深夜的屏幕光，构成了你的大学。",
+      "condition": { "all": [{ "major": "computer" }, { "attr": "skill", "gte": 70 }] }
+    },
+    {
+      "id": "in_love",
+      "name": "恋爱脑",
+      "rarity": 3,
+      "desc": "你把喜欢说出口，也认真经营了一段关系。",
+      "condition": { "flag": "crushA_together" }
+    },
+    {
+      "id": "lone_wolf",
+      "name": "独行侠",
+      "rarity": 3,
+      "desc": "你习惯一个人走，也真的走出了自己的路。",
+      "condition": { "all": [{ "romance": "self" }, { "attr": "social", "lte": 40 }] }
+    },
+    {
+      "id": "missed",
+      "name": "错过的人",
+      "rarity": 3,
+      "desc": "有些人只是路过，但你记得那时的自己。",
+      "condition": { "flag": "crushA_ignored" }
+    },
+    {
+      "id": "library_anchor",
+      "name": "图书馆钉子户",
+      "rarity": 2,
+      "desc": "闭馆音乐响起时，你通常还在收拾书包。",
+      "condition": { "attr": "study", "gte": 75 }
+    },
+    {
+      "id": "night_owl",
+      "name": "夜猫子",
+      "rarity": 2,
+      "desc": "凌晨的宿舍楼，你比宿管还熟。",
+      "condition": { "counter": "stayUp", "gte": 4 }
+    },
+    {
+      "id": "broke",
+      "name": "月光族",
+      "rarity": 1,
+      "desc": "钱总是刚好花完，但日子也真的过下来了。",
+      "condition": { "money": true, "lte": 8 }
+    },
+    {
+      "id": "graduate",
+      "name": "准时毕业",
+      "rarity": 1,
+      "desc": "你走完了这四年，平平安安地到了站台。",
+      "always": true
+    }
+  ]
+}

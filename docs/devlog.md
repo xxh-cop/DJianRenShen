@@ -326,3 +326,40 @@
 - 室友线可达性（1000 局聚合）：阿卷 {balance, burnout, stranger}、老陈 {designer, delay, stranger}、小林 {found, dropout}，每位都走到 ≥2 种结局。
 - 浏览器冒烟：`npm run dev` 启动正常（VITE v8.4.0，localhost:5173）；本沙箱环境无法从自动化浏览器访问本机 loopback，运行时交互改用 12 套单元测试 + 1000 局模拟覆盖，`npm run build`（tsc + vite build）全绿。
 - 本阶段未做：阶段 11 的真实场景背景美术（跨阶段遗留，仍为 placeholder 纹理 + 场景色调）；医学 / 艺术专业、学长线、橘猫线、爸妈线（阶段 19）；结局报告、音效。
+
+## 2026-11-30 阶段 17：送别长廊与结局报告
+
+- 新增 `src/scenes/FarewellScene.ts`（火车站站台）：
+  - 最后一次按住 D（或右方向键）走向列车，站台地面 / 立柱 / 铁轨 / 列车均为 Phaser 图形绘制的占位美术。
+  - `core/farewell.ts` 的 `buildFarewellCast` 按关系阈值筛选送别人：阿卷 / 老陈 / 小林（阈值 4）、学长（阈值 3 或 flag `met_senior`）、橘猫（阈值 2 或 flag `met_cat`）、心动对象（关系 ≥8）；关系差的人不出现。
+  - 走近每个人时头顶冒出一句送别语，台词由 `seed + id` 确定性选择，可复现；列车开动后画面淡出，交给报告。
+  - 空格 / 点击可跳过；`RoadScene.finishGame` 不再直接结算结局，而是 `scene.start('FarewellScene', { state, durationSeconds })`。
+- 新增 core 纯逻辑：
+  - `titles.ts`：`resolveTitles` 一局可获得多个称号，按稀有度降序，最稀有的作为主称号；已写入 `state.titles` 的旧称号也算获得。
+  - `advice.ts`：`resolveAdvice` 按条件筛选，保证至少一张专业卡 + 一张心态 / 生活卡，同一类别最多 2 张，总数 3～5 张。
+  - `report.ts`：`buildReport` 组装「三年后」、后日谈、人生回放（从 `history` 的 `key` 里均匀挑 5 个，附 `ifNot`）、建议卡、三件小事、称号、分享数据与试玩码；`decodeReportCode` 供问卷脚本复用。
+  - `playcode.ts`：`DK1-<专业><去向><称号>-<时长>-<选择数><选择对>-<校验>`，只含游戏数据；解码校验失败会明确报错。
+  - `farewell.ts`：站台人物筛选、送别语选择、心动线 / 单身 / 错过三种后日谈。
+- 新增数据：
+  - `src/data/advice.json`：33 张建议卡（7 个类别，覆盖无实习、心态崩溃、被骗 / 识破骗局、计算机无项目、单身 / 想恋爱没行动等；心理卡给学校心理中心，防骗卡给 96110 / 保卫处，标注上线前再核实）。
+  - `src/data/titles.json`：16 个称号（含 `always` 兜底的「准时毕业」）。
+  - `src/data/farewell.json`：站台人物、阈值、台词、心动线 / 单身后日谈；站台长度 980、行走速度 165。
+  - `src/data/report.json`：四个专业各一段「三年后」、按结局的金句、9 条「这周就能做的三件小事」。
+  - 给 8 个必经事件（`spring_festival / major_harder / cet_exam / choose_path / first_internship / autumn_recruit / graduation / departure`）补上 `key.replay + key.ifNot`，保证每局都有足够的人生回放。
+  - 橘猫「外卖被偷」三个选项补 `met_cat`，学长内推沿用 `met_senior`，让学长 / 橘猫在送别长廊有据可依（完整线仍属阶段 19）。
+- 新增 UI：
+  - `src/ui/Report.ts`：可滚动报告，7 段逐段展开；每段有「跳过这段」，底部有「全部展开 / 下一段 / 再走一次」；包含结局插画占位、三年后、后日谈、人生回放、建议卡、三件小事、分享卡、图鉴。
+  - `src/ui/ShareCard.ts`：`html2canvas` 把主称号、去向、五维雷达图、金句、人生编号渲染成 PNG，用 `<img>` 展示，手机 / 微信可长按保存。
+  - `src/game/atlas.ts`：localStorage 记录结局与称号收集进度。
+  - `Screens.ts` 移除旧灰盒结局页，`ui/index.ts` 在 `GAME_ENDED` 时打开 Report；新增 `UI_SCREEN = 'farewell'`，送别期间隐藏 HUD。
+- 其他：
+  - `bus.GameEndedPayload` 增加 `farewell` 与 `durationSeconds`。
+  - 存档升到 v4，记录已游玩秒数 `elapsed`，继续游戏后时长与试玩码仍然准确。
+  - `scripts/decode-code.ts` + `npm run decode-code -- <试玩码>`，把代码还原成专业 / 去向 / 称号 / 时长 / 关键选择。
+- 校验与测试：
+  - `validate.ts` 新增建议卡（≥20、字段、类别、专业覆盖）、称号（唯一、稀有度、兜底）、报告文案（四专业三年后、默认金句、小事≥6）、送别长廊（阈值、台词、后日谈）校验；输出 0 错误。
+  - 新增 `scripts/test-report.ts`（47 项）：建议卡保证与差异、称号最稀有主称号、送别阈值与可复现、报告 5 个回放 / 3 件小事 / 专业文案差异、试玩码往返与篡改校验。
+  - `npm run validate` 0 错误；`npm test` 13 套全绿；`npm run build`（tsc + vite）全绿。
+  - `decode-code` 冒烟：`DK1-000-f0-0-c0` → 计算机 / 理想 Offer / 破而后立 / 540 秒。
+- 本阶段未做：结局插画最终版、音乐（阶段 20）；学长线 / 橘猫线 / 爸妈线（阶段 19）；真实站台背景美术（沿用图形占位）。浏览器自动化仍无法访问本机 loopback，分享卡与滚动报告建议在真机 / 本地浏览器再手测一次。
+

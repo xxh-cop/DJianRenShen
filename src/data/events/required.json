@@ -115,6 +115,7 @@
       "category": "家庭",
       "title": "春节回家",
       "text": "年夜饭桌上，亲戚问起你的专业和成绩。",
+      "key": { "replay": "亲戚追问时怎么回答", "ifNot": "把真实情况说清楚，比维持一个完美的样子更轻松" },
       "options": [
         { "id": "honest", "text": "实话实说", "feedback": "说完有点尴尬，但没人再追问。", "effect": { "attrs": { "mood": -1, "social": 2 }, "rel": { "parents": 3 } } },
         { "id": "good", "text": "只说好的", "feedback": "桌上气氛很好，你心里有点空。", "effect": { "attrs": { "mood": 2, "exp": -1 } } },
@@ -133,6 +134,7 @@
         "medicine": "课本厚了一倍，名词多到记不住。",
         "art": "作业从临摹变成原创，老师说还不够狠。"
       },
+      "key": { "replay": "专业课突然变难时怎么应对", "ifNot": "越早把不会的地方拆开，后面越不容易一起爆" },
       "options": [
         { "id": "library", "text": "泡图书馆", "feedback": "看不懂的地方一点点啃，进度很慢但踏实。", "effect": { "attrs": { "study": 5, "mood": -2 } } },
         { "id": "team", "text": "找同学组队", "feedback": "有人一起讨论，难题忽然没那么吓人。", "effect": { "attrs": { "study": 3, "social": 3 } } },
@@ -145,6 +147,7 @@
       "category": "学习",
       "title": "四六级",
       "text": "听力开始，耳机里只剩沙沙的电流声。",
+      "key": { "replay": "四六级听不懂时怎么办", "ifNot": "考试策略能救一场，但真正的短板迟早要补" },
       "options": [
         { "id": "push", "text": "硬着头皮听", "feedback": "听懂了一半，剩下的靠猜。", "effect": { "attrs": { "study": 3, "mood": -2 } } },
         { "id": "reading", "text": "先做阅读", "feedback": "分数勉强够线，听力还是短板。", "effect": { "attrs": { "study": 2 } } },
@@ -157,6 +160,7 @@
       "category": "转折",
       "title": "大二选方向",
       "text": "大二要结束了，你第一次认真想毕业后去哪。",
+      "key": { "replay": "大二结束时选的方向", "ifNot": "方向没有标准答案，但越早开始试，越有余地改" },
       "maxOptions": 4,
       "options": [
         { "id": "job", "text": "找工作", "feedback": "你开始留意实习和岗位，方向清楚了一些。", "effect": { "path": "job", "attrs": { "skill": 3, "exp": 2 } } },
@@ -171,6 +175,7 @@
       "category": "转折",
       "title": "第一份实习或备考",
       "text": "第一份实习或备考，作息第一次被彻底改写。",
+      "key": { "replay": "第一份实习或备考的节奏", "ifNot": "硬撑和躺平之间，还有「按自己的节奏推进」这个选项" },
       "options": [
         { "id": "plan", "text": "按计划推进", "feedback": "每天都很累，但进度条确实在动。", "effect": { "attrs": { "exp": 4, "skill": 3, "mood": -3 }, "flag": ["internship_done"] } },
         { "id": "adjust", "text": "边做边调整", "feedback": "计划改了三版，你学会了给自己留余地。", "effect": { "attrs": { "exp": 3, "mood": 1 }, "flag": ["internship_done"] } },
@@ -183,6 +188,7 @@
       "category": "转折",
       "title": "秋招或考试",
       "text": "现场人挤人，手里的简历还带着打印机的温度。",
+      "key": { "replay": "秋招时怎么投简历", "ifNot": "海投和精准投都有代价，关键是有没有为每一次投递做点准备" },
       "options": [
         { "id": "spread", "text": "海投三十家", "feedback": "回音零散，但至少知道自己缺什么。", "effect": { "attrs": { "exp": 4, "mood": -3 } } },
         { "id": "target", "text": "只投最想去的", "feedback": "准备得更细，等待也更漫长。", "effect": { "attrs": { "skill": 3, "mood": 1 } } },
@@ -195,6 +201,7 @@
       "category": "毕业",
       "title": "毕业典礼",
       "text": "礼堂里放着校歌，学士帽的穗子被风吹得乱晃。",
+      "key": { "replay": "毕业典礼上做了什么", "ifNot": "有些告别，当时觉得麻烦，后来会庆幸自己没有缺席" },
       "options": [
         { "id": "photo", "text": "拍照留念", "feedback": "照片里每个人都笑得很用力。", "effect": { "attrs": { "mood": 5, "social": 2 } } },
         { "id": "thanks", "text": "和老师道别", "feedback": "老师叫出了你的名字，你愣了一下。", "effect": { "attrs": { "mood": 3, "social": 3 } } },
@@ -207,6 +214,7 @@
       "category": "毕业",
       "title": "离校",
       "text": "最后一次拉上宿舍门，钥匙要还给宿管。",
+      "key": { "replay": "离开宿舍时怎么告别", "ifNot": "回头看一眼不会耽误行程，反而会记住很久" },
       "options": [
         { "id": "look", "text": "回头看一眼", "feedback": "空荡的宿舍里，阳光落在原来的床位上。", "effect": { "attrs": { "mood": 4 } } },
         { "id": "straight", "text": "直接去车站", "feedback": "你没有回头，行李比来时重了一点。", "effect": { "attrs": { "exp": 2, "mood": -1 } } },

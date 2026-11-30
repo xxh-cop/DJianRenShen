@@ -1,12 +1,12 @@
 import { bus, BUS } from '../bus';
-import type { EndingDef } from '../core/endings';
 import { RNG } from '../core/rng';
 import { drawTrait } from '../core/setup';
 import type { TraitDef } from '../core/setup';
-import type { AttrKey, GameState, MajorKey, RoommateResult } from '../core/types';
+import type { AttrKey, MajorKey } from '../core/types';
 import { majorDefs, traitDefs } from '../game/loadStory';
 
 const NAMES = ['林小满', '陈知行', '苏一', '周予安', '许星河', '何佳', '程野', '叶知秋'];
+const ATTR_KEYS: AttrKey[] = ['study', 'skill', 'exp', 'social', 'mood'];
 const ATTR_LABEL: Record<AttrKey, string> = {
   study: '学业',
   skill: '能力',
@@ -14,7 +14,6 @@ const ATTR_LABEL: Record<AttrKey, string> = {
   social: '人脉',
   mood: '心态',
 };
-const ATTR_KEYS: AttrKey[] = ['study', 'skill', 'exp', 'social', 'mood'];
 
 function effectText(def: { attrs?: Partial<Record<AttrKey, number>>; money?: number }): string {
   const parts: string[] = [];
@@ -29,11 +28,10 @@ function effectText(def: { attrs?: Partial<Record<AttrKey, number>>; money?: num
   return parts.join(' · ');
 }
 
-/** 标题 / 设置 / 结局三个 HTML 页面 */
+/** 标题 / 设置两个 HTML 页面；结局报告由 Report 负责 */
 export class Screens {
   private readonly titlePanel: HTMLDivElement;
   private readonly setupPanel: HTMLDivElement;
-  private readonly endingPanel: HTMLDivElement;
 
   private majorId: MajorKey = 'computer';
   private gender: 'male' | 'female' = 'male';
@@ -90,26 +88,6 @@ export class Screens {
     this.buildMajorChips();
     this.setupPanel.addEventListener('click', (event) => this.handleSetupClick(event));
     parent.append(this.titlePanel, this.setupPanel);
-
-    this.endingPanel = document.createElement('div');
-    this.endingPanel.className = 'screen ending-screen hidden';
-    this.endingPanel.innerHTML = `
-      <div class="ending-card">
-        <div class="ending-kicker">你的去向</div>
-        <div class="ending-name"></div>
-        <div class="ending-text"></div>
-        <div class="ending-attrs"></div>
-        <div class="ending-money"></div>
-        <div class="ending-roommates"></div>
-        <button type="button" class="screen-btn primary" data-action="restart">再走一次</button>
-      </div>
-    `;
-    this.endingPanel.addEventListener('click', (event) => {
-      if ((event.target as HTMLElement).dataset.action === 'restart') {
-        bus.emit(BUS.GAME_RESTART, {});
-      }
-    });
-    parent.appendChild(this.endingPanel);
   }
 
   showTitle(hasSave: boolean): void {
@@ -135,45 +113,9 @@ export class Screens {
     this.setupPanel.classList.remove('hidden');
   }
 
-  showEnding(ending: EndingDef, state: GameState, roommates?: RoommateResult[]): void {
-    this.hideAll();
-    (this.endingPanel.querySelector('.ending-name') as HTMLElement).textContent = ending.name;
-    (this.endingPanel.querySelector('.ending-text') as HTMLElement).textContent = ending.text;
-
-    const attrs = this.endingPanel.querySelector('.ending-attrs') as HTMLElement;
-    attrs.replaceChildren();
-    for (const key of ATTR_KEYS) {
-      const item = document.createElement('div');
-      item.className = 'ending-attr';
-      item.innerHTML = `<span class="ending-attr-label">${ATTR_LABEL[key]}</span><span class="ending-attr-value">${state.attrs[key]}</span>`;
-      attrs.appendChild(item);
-    }
-    (this.endingPanel.querySelector('.ending-money') as HTMLElement).textContent = `金钱 ${state.money}`;
-
-    const rmBox = this.endingPanel.querySelector('.ending-roommates') as HTMLElement;
-    rmBox.replaceChildren();
-    if (roommates && roommates.length > 0) {
-      const kicker = document.createElement('div');
-      kicker.className = 'ending-kicker';
-      kicker.style.marginTop = '14px';
-      kicker.textContent = '室友们后来怎样了';
-      rmBox.appendChild(kicker);
-      for (const rm of roommates) {
-        const card = document.createElement('div');
-        card.className = 'ending-roommate';
-        card.innerHTML =
-          `<div class="ending-roommate-name">${rm.name} · ${rm.outcome.name}</div>` +
-          `<div class="ending-roommate-text">${rm.outcome.text}</div>`;
-        rmBox.appendChild(card);
-      }
-    }
-    this.endingPanel.classList.remove('hidden');
-  }
-
   hideAll(): void {
     this.titlePanel.classList.add('hidden');
     this.setupPanel.classList.add('hidden');
-    this.endingPanel.classList.add('hidden');
   }
 
   private buildMajorChips(): void {

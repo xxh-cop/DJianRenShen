@@ -3,19 +3,27 @@
  * JSON 导入的字段会被推断为 string，这里集中做一次断言，避免散落在场景代码里。
  */
 import type { AppearanceData } from '../core/appearance';
+import type { AdviceCard } from '../core/advice';
 import type { BubbleData, RoommateData } from '../core/types';
+import type { FarewellData } from '../core/farewell';
+import type { ReportData } from '../core/report';
+import type { TitleDef } from '../core/titles';
 import type { EndingDef } from '../core/endings';
 import type { InterviewData } from '../core/interview';
 import type { ResumeData } from '../core/resume';
 import type { MajorDef, TraitDef } from '../core/setup';
 import type { TimelineData } from '../core/timeline';
 import type { GameEvent } from '../core/types';
+import adviceRaw from '../data/advice.json';
 import appearanceRaw from '../data/appearance.json';
 import bubblesRaw from '../data/bubbles.json';
 import campusEventsRaw from '../data/events/campus.json';
 import cityEventsRaw from '../data/events/city.json';
+import farewellRaw from '../data/farewell.json';
 import payoffEventsRaw from '../data/events/payoff.json';
 import crushEventsRaw from '../data/chains/crush.json';
+import reportRaw from '../data/report.json';
+import titlesRaw from '../data/titles.json';
 import endingsRaw from '../data/endings.json';
 import interviewRaw from '../data/interview.json';
 import majorComputerRaw from '../data/events/major_computer.json';
@@ -58,3 +66,7 @@ export const resumeData = resumesRaw as unknown as ResumeData;
 export const interviewData = interviewRaw as unknown as InterviewData;
 export const roommateData = roommatesRaw as unknown as RoommateData;
 export const bubbleData = bubblesRaw as unknown as BubbleData;
+export const farewellData = farewellRaw as unknown as FarewellData;
+export const reportData = reportRaw as unknown as ReportData;
+export const adviceCards = (adviceRaw as unknown as { cards: AdviceCard[] }).cards;
+export const titleDefs = (titlesRaw as unknown as { titles: TitleDef[] }).titles;

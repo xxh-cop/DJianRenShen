@@ -7,6 +7,7 @@ import { Headwind } from './game/minigames/Headwind';
 import { HrSixSeconds } from './game/minigames/HrSixSeconds';
 import { Interview } from './game/minigames/Interview';
 import { clearSave, loadGame } from './game/save';
+import { FarewellScene } from './scenes/FarewellScene';
 import { RoadScene } from './scenes/RoadScene';
 import { SetupScene } from './scenes/SetupScene';
 import { TitleScene } from './scenes/TitleScene';
@@ -31,13 +32,14 @@ export const game = new Phaser.Game({
     mode: Phaser.Scale.NONE,
     autoCenter: Phaser.Scale.NO_CENTER,
   },
-  scene: [TitleScene, SetupScene, RoadScene, CourseGrab, Headwind, HrSixSeconds, Interview],
+  scene: [TitleScene, SetupScene, RoadScene, FarewellScene, CourseGrab, Headwind, HrSixSeconds, Interview],
 });
 
 const SCENE_KEYS = [
   'TitleScene',
   'SetupScene',
   'RoadScene',
+  'FarewellScene',
   'CourseGrab',
   'Headwind',
   'HrSixSeconds',

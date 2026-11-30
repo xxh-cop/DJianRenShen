@@ -300,8 +300,7 @@
   margin-top: 6px;
 }
 
-.setup-card,
-.ending-card {
+.setup-card {
   box-sizing: border-box;
   width: 560px;
   padding: 14px 18px;
@@ -395,82 +394,309 @@
   color: #8fd6a0;
 }
 
-.ending-screen {
-  background: rgba(6, 8, 14, 0.86);
-}
+/* ------------------------------ 结局报告 ------------------------------ */
 
-.ending-card {
-  text-align: center;
-}
-
-.ending-kicker {
-  font-size: 11px;
-  color: #8a93a8;
-  letter-spacing: 0.3em;
-}
-
-.ending-name {
-  margin: 4px 0 8px;
-  font-size: 24px;
-  color: #ffd76a;
-}
-
-.ending-text {
-  margin-bottom: 10px;
-  font-size: 12px;
-  line-height: 1.7;
-  color: #cfd6e6;
-}
-
-.ending-attrs {
+.report-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
   display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 6px;
+  flex-direction: column;
+  background: rgba(6, 8, 14, 0.96);
+  pointer-events: auto;
 }
 
-.ending-attr {
+.report-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  border-bottom: 1px solid #2a3245;
+}
+
+.report-title {
+  font-size: 16px;
+  color: #ffd76a;
+  letter-spacing: 2px;
+}
+
+.report-meta {
+  font-size: 9px;
+  color: #8a93a8;
+  text-align: right;
+}
+
+.report-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 12px 4px;
+}
+
+.report-section {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 2px solid #4a5268;
+}
+
+.report-section.hidden {
+  display: none !important;
+}
+
+.report-section.skipped {
+  display: none !important;
+}
+
+.report-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: #9fb0cc;
+  letter-spacing: 2px;
+}
+
+.report-skip {
+  padding: 1px 6px;
+  font-family: inherit;
+  font-size: 9px;
+  color: #8a93a8;
+  cursor: pointer;
+  background: none;
+  border: 1px solid #3a3a4a;
+}
+
+.report-skip:hover {
+  color: #ffd76a;
+  border-color: #ffd76a;
+}
+
+.report-illustration {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
+  height: 86px;
+  margin-bottom: 6px;
+  border: 1px solid #2a3245;
+}
+
+.report-illustration-name {
+  font-size: 22px;
+  color: #ffffff;
+  letter-spacing: 2px;
+}
+
+.report-illustration-hint {
+  margin-top: 4px;
+  font-size: 8px;
+  color: #cfd6e6;
+  opacity: 0.6;
+}
+
+.report-kicker {
+  margin: 6px 0 3px;
   font-size: 10px;
+  color: #ffd76a;
+  letter-spacing: 3px;
+}
+
+.report-story {
+  font-size: 11px;
+  line-height: 1.75;
+  color: #dfe5f2;
+}
+
+.report-attrs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 9px;
   color: #9fb0cc;
 }
 
-.ending-attr-value {
-  font-size: 14px;
+.report-after {
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.report-after-name {
+  margin-bottom: 2px;
+  font-size: 10px;
+  color: #ffd76a;
+}
+
+.report-after-text {
+  font-size: 10px;
+  line-height: 1.6;
+  color: #d6dbec;
+}
+
+.report-muted {
+  font-size: 9px;
+  line-height: 1.6;
+  color: #8a93a8;
+}
+
+.report-replay {
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 2px solid #4a5268;
+}
+
+.report-replay-q {
+  font-size: 10px;
+  color: #ffd76a;
+}
+
+.report-replay-a {
+  margin-top: 2px;
+  font-size: 10px;
   color: #ffffff;
 }
 
-.ending-money {
-  margin-bottom: 10px;
+.report-replay-hint {
+  margin-top: 2px;
+  font-size: 9px;
+  line-height: 1.55;
+  color: #9fb0cc;
+}
+
+.report-advice {
+  position: relative;
+  margin-bottom: 7px;
+  padding: 6px 8px;
+  background: rgba(255, 215, 106, 0.05);
+  border: 1px solid #3c3a2a;
+}
+
+.report-advice-tag {
+  float: right;
+  padding: 0 4px;
+  font-size: 8px;
+  color: #10131c;
+  background: #ffd76a;
+}
+
+.report-advice-title {
+  padding-right: 34px;
   font-size: 11px;
-  color: #ffd76a;
+  line-height: 1.5;
+  color: #ffe9a8;
 }
 
-.ending-roommates {
-  text-align: left;
-  margin-bottom: 10px;
-}
-
-.ending-roommate {
-  margin-top: 6px;
-  padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border-left: 2px solid #8a93a8;
-}
-
-.ending-roommate-name {
-  font-size: 11px;
-  color: #ffd76a;
-  margin-bottom: 2px;
-}
-
-.ending-roommate-text {
-  font-size: 11px;
+.report-advice-text {
+  margin-top: 3px;
+  font-size: 9px;
   line-height: 1.6;
-  color: #d6dbec;
+  color: #c3cbdc;
+}
+
+.report-task {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 5px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: #dfe5f2;
+}
+
+.report-task-no {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  font-size: 8px;
+  color: #ffd76a;
+  border: 1px solid #ffd76a;
+}
+
+.report-share-img {
+  min-height: 24px;
+  font-size: 9px;
+  color: #8a93a8;
+  text-align: center;
+}
+
+.report-share-preview {
+  display: block;
+  width: 240px;
+  margin: 0 auto 4px;
+  border: 1px solid #2a3245;
+}
+
+.report-code-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.report-code {
+  flex: 1;
+  padding: 4px 6px;
+  overflow-x: auto;
+  font-size: 9px;
+  color: #ffd76a;
+  white-space: nowrap;
+  background: #0c1018;
+  border: 1px solid #3a3a4a;
+}
+
+.report-atlas-stat {
+  margin-bottom: 4px;
+  font-size: 10px;
+  color: #ffd76a;
+}
+
+.report-atlas-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.report-atlas-chip {
+  padding: 1px 6px;
+  font-size: 9px;
+  color: #cfd6e6;
+  border: 1px solid #4a5268;
+}
+
+.report-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 6px 12px;
+  border-top: 1px solid #2a3245;
+}
+
+.report-btn {
+  min-height: 28px;
+  padding: 4px 12px;
+  font-family: inherit;
+  font-size: 11px;
+  color: #e8ecf8;
+  cursor: pointer;
+  background: #161b28;
+  border: 1px solid #4a5268;
+}
+
+.report-btn.primary {
+  color: #ffd76a;
+  border-color: #ffd76a;
+}
+
+.report-btn:hover {
+  background: #221d13;
 }
 
 /* ------------------------------ HR 的 6 秒 ------------------------------ */

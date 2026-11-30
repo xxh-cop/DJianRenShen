@@ -149,6 +149,55 @@ interface RawBubbleData {
   inner: { tier: string; lines: string[] }[];
 }
 
+interface RawAdviceCard {
+  id: string;
+  category: string;
+  advice: string;
+  how: string;
+  where: string;
+  condition?: Condition;
+  priority?: number;
+}
+
+interface RawTitle {
+  id: string;
+  name: string;
+  rarity: number;
+  desc: string;
+  condition?: Condition;
+  always?: boolean;
+}
+
+interface RawReportData {
+  threeYears: Record<string, string>;
+  shareQuotes: Record<string, string>;
+  smallTasks: string[];
+}
+
+interface RawFarewellData {
+  length: number;
+  walkSpeed: number;
+  cast: {
+    id: string;
+    name: string;
+    role: string;
+    side: string;
+    threshold: number;
+    orFlag?: string;
+    lines: string[];
+    afterstory?: string;
+  }[];
+  crush: {
+    threshold: number;
+    lines: string[];
+    together: string;
+    friend: string;
+    pursuing: string;
+    missed: string;
+  };
+  single: string;
+}
+
 function load<T>(path: string): T {
   return JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
 }
@@ -176,6 +225,10 @@ const majorFinanceEvents = load<{ events: RawEvent[] }>(
   '../src/data/events/major_finance.json',
 ).events;
 const bubbles = load<RawBubbleData>('../src/data/bubbles.json');
+const advice = load<{ cards: RawAdviceCard[] }>('../src/data/advice.json').cards;
+const titles = load<{ titles: RawTitle[] }>('../src/data/titles.json').titles;
+const report = load<RawReportData>('../src/data/report.json');
+const farewell = load<RawFarewellData>('../src/data/farewell.json');
 
 const errors: string[] = [];
 const sceneIds = new Set(scenes.map((scene) => scene.id));
@@ -307,6 +360,9 @@ for (const event of allEvents) {
   if (event.key) {
     if (!event.key.replay || event.key.replay.trim().length === 0) {
       errors.push(`事件 ${event.id} 的 key.replay 不能为空`);
+    }
+    if (!event.key.ifNot || event.key.ifNot.trim().length === 0) {
+      errors.push(`事件 ${event.id} 的 key.ifNot 不能为空`);
     }
   }
   checkCondition(event.when, event.id);
@@ -717,6 +773,118 @@ for (const tier of ['low', 'mid', 'high']) {
   if (!innerTiers.has(tier)) errors.push(`内心 OS 缺少 ${tier} 档`);
 }
 
+// 建议卡：数量、字段、类别、条件，并保证每个专业都有专业卡
+const ADVICE_CATEGORY_IDS = ['major', 'career', 'mood', 'life', 'social', 'safety', 'love'];
+function conditionHasMajor(cond: Condition | undefined, major: string): boolean {
+  if (!cond || typeof cond !== 'object') return false;
+  const record = cond as Record<string, unknown>;
+  if (record.major !== undefined) {
+    const list = Array.isArray(record.major) ? record.major : [record.major];
+    if (list.includes(major)) return true;
+  }
+  for (const key of ['all', 'any']) {
+    const nested = record[key];
+    if (Array.isArray(nested) && nested.some((item) => conditionHasMajor(item as Condition, major))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+if (advice.length < 20) {
+  errors.push(`建议卡至少 20 张，当前 ${advice.length} 张`);
+}
+const adviceIds = new Set<string>();
+for (const card of advice) {
+  if (adviceIds.has(card.id)) errors.push(`建议卡 id 重复：${card.id}`);
+  adviceIds.add(card.id);
+  if (!ADVICE_CATEGORY_IDS.includes(card.category)) {
+    errors.push(`建议卡 ${card.id} 的 category 不合法：${card.category}`);
+  }
+  if (!card.advice || card.advice.trim().length < 5) {
+    errors.push(`建议卡 ${card.id} 缺少一句话建议`);
+  }
+  if (!card.how || card.how.trim().length < 15) {
+    errors.push(`建议卡 ${card.id} 的「怎么做」太短，需要具体可执行`);
+  }
+  if (!card.where || card.where.trim().length < 8) {
+    errors.push(`建议卡 ${card.id} 的「可以找谁」太短`);
+  }
+  if (card.priority !== undefined && !Number.isFinite(card.priority)) {
+    errors.push(`建议卡 ${card.id} 的 priority 不合法`);
+  }
+  if (card.condition) checkCondition(card.condition, `建议卡${card.id}`);
+}
+for (const major of ['computer', 'finance', 'medicine', 'art']) {
+  const hasMajorCard = advice.some(
+    (card) => card.category === 'major' && conditionHasMajor(card.condition, major),
+  );
+  if (!hasMajorCard) errors.push(`专业 ${major} 没有专属建议卡`);
+}
+
+// 称号：id / name 唯一、稀有度、兜底
+const titleIds = new Set<string>();
+const titleNames = new Set<string>();
+for (const title of titles) {
+  if (titleIds.has(title.id)) errors.push(`称号 id 重复：${title.id}`);
+  titleIds.add(title.id);
+  if (titleNames.has(title.name)) errors.push(`称号名重复：${title.name}`);
+  titleNames.add(title.name);
+  if (!Number.isInteger(title.rarity) || title.rarity < 1 || title.rarity > 5) {
+    errors.push(`称号 ${title.id} 的 rarity 应在 1～5`);
+  }
+  if (!title.desc || title.desc.trim().length < 6) {
+    errors.push(`称号 ${title.id} 缺少描述`);
+  }
+  if (title.condition) checkCondition(title.condition, `称号${title.id}`);
+}
+if (!titles.some((title) => title.always)) {
+  errors.push('称号缺少兜底项（always: true）');
+}
+
+// 报告文案：四个专业的「三年后」、金句与三件小事
+for (const major of ['computer', 'finance', 'medicine', 'art']) {
+  if (!report.threeYears[major] || report.threeYears[major].length < 30) {
+    errors.push(`报告缺少 ${major} 专业的「三年后」文案`);
+  }
+}
+if (!report.shareQuotes.default) errors.push('分享卡缺少默认金句');
+if (report.smallTasks.length < 6) {
+  errors.push(`「这周就能做的三件小事」候选至少 6 条，当前 ${report.smallTasks.length} 条`);
+}
+for (const task of report.smallTasks) {
+  if (!task || task.trim().length < 8) errors.push('存在过短的小事建议');
+}
+
+// 送别长廊：人物、阈值、台词与后日谈
+if (!(farewell.length > 0) || !(farewell.walkSpeed > 0)) {
+  errors.push('送别长廊的 length / walkSpeed 必须大于 0');
+}
+const farewellIds = new Set<string>();
+for (const cast of farewell.cast) {
+  if (farewellIds.has(cast.id)) errors.push(`送别人物 id 重复：${cast.id}`);
+  farewellIds.add(cast.id);
+  if (!['left', 'right'].includes(cast.side)) {
+    errors.push(`送别人物 ${cast.id} 的 side 不合法：${cast.side}`);
+  }
+  if (!(cast.threshold >= 1)) {
+    errors.push(`送别人物 ${cast.id} 的关系阈值必须至少为 1`);
+  }
+  if (cast.orFlag !== undefined && !cast.orFlag.trim()) {
+    errors.push(`送别人物 ${cast.id} 的 orFlag 不能为空`);
+  }
+  if (!cast.lines || cast.lines.length === 0 || cast.lines.some((line) => !line.trim())) {
+    errors.push(`送别人物 ${cast.id} 缺少有效台词`);
+  }
+}
+if (farewell.crush.lines.length === 0) errors.push('心动线缺少送别台词');
+for (const key of ['together', 'friend', 'pursuing', 'missed'] as const) {
+  if (!farewell.crush[key] || farewell.crush[key].length < 15) {
+    errors.push(`心动线后日谈 ${key} 太短`);
+  }
+}
+if (!farewell.single || farewell.single.length < 15) errors.push('单身后日谈太短');
+
 for (const list of [majors, traits]) {
   const ids = new Set<string>();
   for (const item of list) {
@@ -735,6 +903,7 @@ if (errors.length === 0) {
       `${roommates.events.length} 个室友事件（${roommates.roommates.length} 位室友）、` +
       `${majorComputerEvents.length + majorFinanceEvents.length} 个专业专属事件、` +
       `${normalPasserby} 句路人气泡（emo ${emoPasserby} 句）、${innerTotal} 句内心 OS、` +
+      `${advice.length} 张建议卡、${titles.length} 个称号、${farewell.cast.length} 位送别人物、` +
       `${scenes.length} 个场景、${timeline.segments.length} 个学期、${endings.length} 个结局、` +
       `${resumes.fictional.length} 份虚构简历、${interview.questions.length} 道面试题`,
   );

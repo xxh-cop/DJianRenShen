@@ -19,7 +19,6 @@ import {
 import { computeAppearance } from '../core/appearance';
 import type { Appearance } from '../core/appearance';
 import { apply } from '../core/effects';
-import { resolveEnding } from '../core/endings';
 import { isMinigameId, minigameDef } from '../core/minigames';
 import { RNG } from '../core/rng';
 import { scheduleScene } from '../core/scheduler';
@@ -32,15 +31,12 @@ import type { Change, GameEvent, GameState } from '../core/types';
 import {
   appearanceData,
   bubbleData,
-  endingDefs,
   eventPool,
   majorDefs,
-  roommateData,
   sceneDefs,
   timelineData,
   traitDefs,
 } from '../game/loadStory';
-import { resolveRoommateOutcomes } from '../core/roommates';
 import { Spawner } from '../game/Spawner';
 import { Player } from '../game/Player';
 import { preloadPlayer } from '../game/playerAssets';
@@ -82,6 +78,8 @@ export class RoadScene extends Phaser.Scene {
   private distance = 0;
   private speed = 0;
   private aPressCount = 0;
+  /** 本局有效时长（秒），用于结局报告与试玩码 */
+  private elapsed = 0;
 
   private state!: GameState;
   private timeline: TimelineData = timelineData;
@@ -125,6 +123,7 @@ export class RoadScene extends Phaser.Scene {
 
   init(data: { setup?: SetupConfirmPayload; save?: SaveData }): void {
     this.bootData = data ?? {};
+    this.elapsed = 0;
   }
 
   preload(): void {
@@ -211,6 +210,7 @@ export class RoadScene extends Phaser.Scene {
       // 继续游戏：恢复状态与进度，当前场景之后的事件重新排布
       this.state = save.state;
       this.distance = save.state.distance;
+      this.elapsed = save.elapsed ?? 0;
       this.timeline = resolveTimeline(timelineData, this.state);
       this.enterScene(save.segmentIndex, save.sceneIndex);
       this.applyRestoreFilter();
@@ -271,6 +271,7 @@ export class RoadScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     // 限制异常长帧，避免切回页面时角色瞬移。
     const dt = Math.min(delta, 50) / 1000;
+    this.elapsed += dt;
 
     if (Phaser.Input.Keyboard.JustDown(this.aKey) || Phaser.Input.Keyboard.JustDown(this.leftKey)) {
       this.playRewindEasterEgg();
@@ -575,17 +576,18 @@ export class RoadScene extends Phaser.Scene {
       state: cloneState(this.state),
       segmentIndex: this.segmentIndex,
       sceneIndex: this.sceneIndex,
+      elapsed: Math.round(this.elapsed),
     });
   }
 
-  /** 走完时间轴：判定结局并通知界面层 */
+  /** 走完时间轴：进入送别长廊，由 FarewellScene 判定结局并交给报告 */
   private finishGame(): void {
     this.state.distance = this.distance;
-    const ending = resolveEnding(this.state, endingDefs);
-    const roommates = resolveRoommateOutcomes(this.state, roommateData);
-    console.log(`[ending] ${ending.id} ${ending.name}`);
     clearSave();
-    bus.emit(BUS.GAME_ENDED, { ending, state: cloneState(this.state), roommates });
+    this.scene.start('FarewellScene', {
+      state: cloneState(this.state),
+      durationSeconds: Math.round(this.elapsed),
+    });
   }
 
   private emitStateChanged(changes: Change[]): void {
