@@ -17,6 +17,7 @@ import { createBaseState } from '../src/core/state';
 import { simulateRun } from '../src/core/simulation';
 import type { AppearanceData } from '../src/core/appearance';
 import type { EndingDef } from '../src/core/endings';
+import type { InterviewData } from '../src/core/interview';
 import type { MajorDef, TraitDef } from '../src/core/setup';
 import type { ResumeData } from '../src/core/resume';
 import type { TimelineData } from '../src/core/timeline';
@@ -101,6 +102,7 @@ const base = {
   traits: load<{ traits: TraitDef[] }>('../src/data/traits.json').traits,
   appearance: load<AppearanceData>('../src/data/appearance.json'),
   resumes: load<ResumeData>('../src/data/resumes.json'),
+  interview: load<InterviewData>('../src/data/interview.json'),
   bot: 'random' as const,
   seed: 9001,
 };

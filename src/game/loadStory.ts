@@ -4,6 +4,7 @@
  */
 import type { AppearanceData } from '../core/appearance';
 import type { EndingDef } from '../core/endings';
+import type { InterviewData } from '../core/interview';
 import type { ResumeData } from '../core/resume';
 import type { MajorDef, TraitDef } from '../core/setup';
 import type { TimelineData } from '../core/timeline';
@@ -14,6 +15,7 @@ import cityEventsRaw from '../data/events/city.json';
 import payoffEventsRaw from '../data/events/payoff.json';
 import crushEventsRaw from '../data/chains/crush.json';
 import endingsRaw from '../data/endings.json';
+import interviewRaw from '../data/interview.json';
 import requiredEventsRaw from '../data/events/required.json';
 import eventsRaw from '../data/events/test.json';
 import majorsRaw from '../data/majors.json';
@@ -45,3 +47,4 @@ export const traitDefs = (traitsRaw as unknown as { traits: TraitDef[] }).traits
 export const endingDefs = (endingsRaw as unknown as { endings: EndingDef[] }).endings;
 export const appearanceData = appearanceRaw as unknown as AppearanceData;
 export const resumeData = resumesRaw as unknown as ResumeData;
+export const interviewData = interviewRaw as unknown as InterviewData;

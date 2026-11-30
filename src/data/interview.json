@@ -1,0 +1,427 @@
+{
+  "config": {
+    "rounds": 4,
+    "tensionStart": 24,
+    "slipAt": 65,
+    "breathePerSecond": 9,
+    "slip": {
+      "label": "（脑子一空，把准备好的话全说乱了）",
+      "score": 0,
+      "tension": 10,
+      "tip": "紧张时先停两秒，把答案缩成「背景—动作—结果」三句。"
+    },
+    "grades": {
+      "A": {
+        "minScore": 9,
+        "flag": "interview_A",
+        "title": "A · 进下一轮",
+        "feedback": "面试官记住了你，问完还追问了细节。",
+        "advice": "A 档回答的共同点：先给结论，再给证据，最后落到结果。保持这个结构，别在细节里绕圈。"
+      },
+      "B": {
+        "minScore": 5,
+        "flag": "interview_B",
+        "title": "B · 待定",
+        "feedback": "有几个回答不错，也有几处含糊。",
+        "advice": "B 档通常输在「做过」讲成了「参与过」。把每段经历压缩成背景—动作—结果，B 很容易变 A。"
+      },
+      "C": {
+        "minScore": 0,
+        "flag": "interview_C",
+        "title": "C · 止步于此",
+        "feedback": "面试官礼貌地结束了面试，说「有消息会通知你」。",
+        "advice": "先挑最有把握的一段经历，把「你做了什么、带来什么结果」写成三句话，再练到能张口就来。"
+      }
+    }
+  },
+  "questions": [
+    {
+      "id": "q_intro",
+      "kind": "intro",
+      "paths": ["job", "free"],
+      "major": "all",
+      "ask": "先做个自我介绍吧。",
+      "options": [
+        {
+          "id": "structured",
+          "label": "按「我是谁—我做过什么—为什么来」讲",
+          "score": 3,
+          "tension": -2,
+          "tip": "自我介绍控制在 60 秒：身份一句、最相关的经历两句、为什么是这个岗位一句。"
+        },
+        {
+          "id": "timeline",
+          "label": "从大一讲到大四",
+          "score": 1,
+          "tension": 2,
+          "tip": "流水账会让 HR 抓不到重点。只讲和岗位最相关的一段，其余留到追问。"
+        },
+        {
+          "id": "personality",
+          "label": "说自己性格开朗、学习能力强",
+          "score": 0,
+          "tension": 8,
+          "tip": "形容词无法被验证。用一个具体结果代替三个形容词。"
+        }
+      ]
+    },
+    {
+      "id": "q_internship",
+      "kind": "experience",
+      "paths": ["job", "free"],
+      "major": "all",
+      "ask": "讲一段你最有成就感的经历。",
+      "followUp": {
+        "if": { "flag": "internship_done" },
+        "ask": "你实习期间最大的收获是什么？"
+      },
+      "options": [
+        {
+          "id": "result",
+          "label": "讲清楚做了什么、最后带来什么结果",
+          "require": { "attr": "exp", "gte": 45 },
+          "lockedHint": "你的经历还不够具体，先补一段能讲出结果的实习或项目",
+          "score": 3,
+          "tension": -2,
+          "tip": "面试官想听的不是「我很努力」，而是「我做了什么、结果是多少」。有数字就放数字。"
+        },
+        {
+          "id": "process",
+          "label": "讲过程中的辛苦和付出",
+          "score": 1,
+          "tension": 2,
+          "tip": "过程可以讲，但要落在结果上。最后补一句「所以这件事最后变成了什么」。"
+        },
+        {
+          "id": "learned",
+          "label": "说学到了很多、成长很快",
+          "score": 0,
+          "tension": 8,
+          "tip": "「学到很多」是结论，不是证据。换成一件具体的事和它带来的改变。"
+        }
+      ]
+    },
+    {
+      "id": "q_project",
+      "kind": "major",
+      "paths": ["job", "free"],
+      "major": "computer",
+      "ask": "介绍一个你做过的项目。",
+      "followUp": {
+        "if": { "not": { "flag": "project_done" } },
+        "ask": "你说你会编程，做过什么吗？"
+      },
+      "options": [
+        {
+          "id": "tech",
+          "label": "详细讲技术方案和取舍",
+          "require": { "attr": "skill", "gte": 60 },
+          "lockedHint": "你没做过类似的项目，讲不出技术细节",
+          "score": 3,
+          "tension": -3,
+          "tip": "讲项目时按「问题—方案—取舍—结果」走。面试官更在意你为什么这么选，而不是用了多少技术。"
+        },
+        {
+          "id": "coursework",
+          "label": "讲课程大作业",
+          "score": 1,
+          "tension": 2,
+          "tip": "课程作业也能讲，但要补上规模和结果：多少人用、解决了什么、你负责哪块。"
+        },
+        {
+          "id": "smart",
+          "label": "说自己学习能力强，上手很快",
+          "score": 0,
+          "tension": 10,
+          "tip": "没有项目就用小作品补：一个脚本、一个页面都行，关键是你自己做完并能讲清楚。"
+        }
+      ]
+    },
+    {
+      "id": "q_debug",
+      "kind": "major",
+      "paths": ["job", "free"],
+      "major": "computer",
+      "ask": "线上突然出了故障，你会怎么排查？",
+      "options": [
+        {
+          "id": "reproduce",
+          "label": "先定位复现，再看日志和最近改动",
+          "require": { "attr": "skill", "gte": 55 },
+          "lockedHint": "你还没有独立排查过线上问题",
+          "score": 3,
+          "tension": -2,
+          "tip": "排查题考的是顺序：先止损、再定位、后复盘。说清楚你先做什么，比堆工具名有用。"
+        },
+        {
+          "id": "ask",
+          "label": "先找有经验的同事一起看",
+          "score": 1,
+          "tension": 1,
+          "tip": "求助不丢分，但要说明你自己先做了什么、卡在哪一步。"
+        },
+        {
+          "id": "guess",
+          "label": "凭感觉先改一版试试",
+          "score": 0,
+          "tension": 10,
+          "tip": "没有定位就改代码，是把故障变成更大的故障。先说止损和验证方式。"
+        }
+      ]
+    },
+    {
+      "id": "q_finance_analysis",
+      "kind": "major",
+      "paths": ["job", "free"],
+      "major": "finance",
+      "ask": "分析一个你最近关注的行业。",
+      "options": [
+        {
+          "id": "framework",
+          "label": "用数据和一个框架讲结论",
+          "require": { "attr": "study", "gte": 60 },
+          "lockedHint": "你的分析框架还不够扎实",
+          "score": 3,
+          "tension": -2,
+          "tip": "行业分析先给结论，再给两三个关键数据，最后说风险。不要从定义背起。"
+        },
+        {
+          "id": "internship",
+          "label": "讲实习里看到的一个现象",
+          "score": 2,
+          "tension": 0,
+          "tip": "一线观察很加分，但要补一句你的判断：这个现象意味着什么。"
+        },
+        {
+          "id": "concept",
+          "label": "背几个行业概念",
+          "score": 0,
+          "tension": 8,
+          "tip": "概念谁都会背。面试官想听你的判断和依据。"
+        }
+      ]
+    },
+    {
+      "id": "q_finance_risk",
+      "kind": "generic",
+      "paths": ["job", "free"],
+      "major": "finance",
+      "ask": "客户坚持一个高风险方案，你会怎么办？",
+      "options": [
+        {
+          "id": "data",
+          "label": "摆数据讲清风险，再给替代方案",
+          "require": { "attr": "social", "gte": 55 },
+          "lockedHint": "你还没有跟客户周旋过的经历",
+          "score": 3,
+          "tension": -1,
+          "tip": "先认同客户的目标，再把风险翻译成他能听懂的成本，最后给备选。"
+        },
+        {
+          "id": "follow",
+          "label": "按客户说的做，签字留痕",
+          "score": 1,
+          "tension": 2,
+          "tip": "合规是底线，但只做传声筒会被认为没有专业判断。"
+        },
+        {
+          "id": "refuse",
+          "label": "直接说不行，风险太大",
+          "score": 0,
+          "tension": 8,
+          "tip": "拒绝要给理由和替代方案，否则只是把问题推回去。"
+        }
+      ]
+    },
+    {
+      "id": "q_medicine_emergency",
+      "kind": "major",
+      "paths": ["job", "free"],
+      "major": "medicine",
+      "ask": "实习时遇到情绪激动的家属，你怎么处理？",
+      "options": [
+        {
+          "id": "empathy",
+          "label": "先共情稳住情绪，再解释病情",
+          "require": { "attr": "exp", "gte": 45 },
+          "lockedHint": "你还没有真正面对过家属的经历",
+          "score": 3,
+          "tension": -2,
+          "tip": "先处理情绪，再处理信息。把家属最担心的事复述一遍，比背医学术语有用。"
+        },
+        {
+          "id": "teacher",
+          "label": "请带教老师一起沟通",
+          "score": 2,
+          "tension": 0,
+          "tip": "叫老师不是甩锅，但要说明你已经做了哪些安抚和信息整理。"
+        },
+        {
+          "id": "logic",
+          "label": "把病情再讲一遍，讲清楚就好了",
+          "score": 0,
+          "tension": 10,
+          "tip": "情绪没被接住时，信息是听不进去的。先说「我理解你担心什么」。"
+        }
+      ]
+    },
+    {
+      "id": "q_medicine_why",
+      "kind": "generic",
+      "paths": ["job", "free"],
+      "major": "medicine",
+      "ask": "为什么选择学医？",
+      "options": [
+        {
+          "id": "story",
+          "label": "讲一个具体的人和一件具体的事",
+          "score": 3,
+          "tension": -1,
+          "tip": "具体的故事比宏大的理由可信。讲清楚那件事之后你做了什么。"
+        },
+        {
+          "id": "stable",
+          "label": "说医生稳定、受人尊重",
+          "score": 1,
+          "tension": 3,
+          "tip": "现实理由不丢人，但要补一句你对这份工作的理解，别停在待遇。"
+        },
+        {
+          "id": "family",
+          "label": "说家里让报的",
+          "score": 0,
+          "tension": 8,
+          "tip": "诚实可以，但要给出你自己的选择：你现在为什么还愿意继续。"
+        }
+      ]
+    },
+    {
+      "id": "q_art_portfolio",
+      "kind": "major",
+      "paths": ["job", "free"],
+      "major": "art",
+      "ask": "介绍一件你最满意的作品。",
+      "options": [
+        {
+          "id": "tradeoff",
+          "label": "讲取舍、反馈和最后的改动",
+          "require": { "attr": "skill", "gte": 60 },
+          "lockedHint": "你的作品还没经过真实的反馈和修改",
+          "score": 3,
+          "tension": -2,
+          "tip": "作品集讲「为什么这样做」比讲「好不好看」更能证明能力。带上修改前后的对比。"
+        },
+        {
+          "id": "style",
+          "label": "讲风格和灵感来源",
+          "score": 1,
+          "tension": 2,
+          "tip": "灵感可以聊，但要落回目标：这件作品为谁解决什么问题。"
+        },
+        {
+          "id": "teacher",
+          "label": "说老师很喜欢这个作品",
+          "score": 0,
+          "tension": 8,
+          "tip": "别人的评价不能代替你的判断。说清楚你自己满意在哪、下一步会改什么。"
+        }
+      ]
+    },
+    {
+      "id": "q_art_revision",
+      "kind": "generic",
+      "paths": ["job", "free"],
+      "major": "art",
+      "ask": "客户要改第五版，你会怎么处理？",
+      "options": [
+        {
+          "id": "align",
+          "label": "先对齐目标，再给两个方案让客户选",
+          "require": { "attr": "social", "gte": 50 },
+          "lockedHint": "你还没有和客户反复改稿的经历",
+          "score": 3,
+          "tension": -1,
+          "tip": "改稿的本质是需求没对齐。先问「这次改是为了解决什么问题」，再动手。"
+        },
+        {
+          "id": "keep",
+          "label": "客户要什么就改什么",
+          "score": 1,
+          "tension": 2,
+          "tip": "配合度是优点，但要保留自己的专业建议，否则会被当成执行工具。"
+        },
+        {
+          "id": "complain",
+          "label": "觉得客户不懂设计",
+          "score": 0,
+          "tension": 10,
+          "tip": "把「他不懂」翻译成「我还没讲清楚」，沟通会顺很多。"
+        }
+      ]
+    },
+    {
+      "id": "q_pressure",
+      "kind": "generic",
+      "paths": ["job", "free"],
+      "major": "all",
+      "ask": "三件事同时截止，你怎么排？",
+      "options": [
+        {
+          "id": "impact",
+          "label": "按影响和依赖关系排序，先同步预期",
+          "require": { "attr": "skill", "gte": 50 },
+          "lockedHint": "你还没有同时扛过多个截止日的经历",
+          "score": 3,
+          "tension": -2,
+          "tip": "排序题的关键不是「我都做」，而是说清楚判断标准，以及什么时候同步风险。"
+        },
+        {
+          "id": "overtime",
+          "label": "全部加班做完",
+          "score": 1,
+          "tension": 4,
+          "tip": "加班是方案，不是答案。先说优先级，再说你愿意为哪件事多投入。"
+        },
+        {
+          "id": "impossible",
+          "label": "说做不完，让领导决定",
+          "score": 0,
+          "tension": 10,
+          "tip": "把问题原样抛回去会减分。带着两个可选方案去请示。"
+        }
+      ]
+    },
+    {
+      "id": "q_why",
+      "kind": "generic",
+      "paths": ["job", "free"],
+      "major": "all",
+      "ask": "为什么选择我们公司？",
+      "options": [
+        {
+          "id": "homework",
+          "label": "讲你做过功课的产品和岗位理解",
+          "require": { "attr": "study", "gte": 50 },
+          "lockedHint": "你对这家公司还不够了解",
+          "score": 3,
+          "tension": -2,
+          "tip": "提前查三样东西：产品、最近的新闻、岗位要求。回答时把「你们」换成具体的细节。"
+        },
+        {
+          "id": "platform",
+          "label": "说平台大、能学到东西",
+          "score": 1,
+          "tension": 2,
+          "tip": "平台大是理由，但要补一句「我能为这个岗位带来什么」。"
+        },
+        {
+          "id": "need",
+          "label": "说我需要一份工作",
+          "score": 0,
+          "tension": 10,
+          "tip": "诚实不等于没有准备。至少说出一个你选择这家公司的具体理由。"
+        }
+      ]
+    }
+  ]
+}

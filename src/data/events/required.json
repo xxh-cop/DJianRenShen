@@ -89,6 +89,27 @@
       ]
     },
     {
+      "id": "autumn_interview",
+      "type": "fixed",
+      "category": "求职",
+      "title": "秋招面试",
+      "text": "面试间不大，桌上放着一杯没动过的水，面试官抬头看你。",
+      "options": [
+        { "id": "start", "text": "坐下来", "effect": { "minigame": "interview" } }
+      ]
+    },
+    {
+      "id": "interview_missed",
+      "type": "fixed",
+      "category": "求职",
+      "title": "没有回音",
+      "text": "招聘会过去一个月，邮箱里始终没有面试通知。",
+      "options": [
+        { "id": "review", "text": "复盘简历再投", "feedback": "你把简历改到第三版，开始投下一批。", "effect": { "attrs": { "mood": -2, "exp": 2 }, "flag": ["interview_C"] } },
+        { "id": "shift", "text": "先准备别的方向", "feedback": "你把注意力挪开，心里还是有点堵。", "effect": { "attrs": { "mood": -4 }, "flag": ["interview_C"] } }
+      ]
+    },
+    {
       "id": "spring_festival",
       "type": "fixed",
       "category": "家庭",

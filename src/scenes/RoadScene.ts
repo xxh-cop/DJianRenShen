@@ -65,6 +65,7 @@ const MINIGAME_SCENES: Record<string, string> = {
   headwind: 'Headwind',
   headwind_exam: 'Headwind',
   hr_six: 'HrSixSeconds',
+  interview: 'Interview',
 };
 
 interface Marker {
@@ -185,6 +186,7 @@ export class RoadScene extends Phaser.Scene {
         Phaser.Input.Keyboard.KeyCodes.TWO,
         Phaser.Input.Keyboard.KeyCodes.THREE,
         Phaser.Input.Keyboard.KeyCodes.FOUR,
+        Phaser.Input.Keyboard.KeyCodes.FIVE,
       ];
       this.debugKeys = codes.map((code) => keyboard.addKey(code));
     }
@@ -308,6 +310,10 @@ export class RoadScene extends Phaser.Scene {
         const prevYear = this.state.year;
         const prevTerm = this.state.term;
         this.distance = this.sceneEnd;
+        // 跨学期时按最新标记重新解析分支场景（例如秋招面试是否拿到 HR 通过）
+        if (next.segmentIndex !== this.segmentIndex) {
+          this.timeline = resolveTimeline(timelineData, this.state);
+        }
         this.enterScene(next.segmentIndex, next.sceneIndex);
         this.playSceneTransition(prevYear, prevTerm);
       } else {
@@ -606,7 +612,7 @@ export class RoadScene extends Phaser.Scene {
         (this.waiting ? '  [waiting]' : '') +
         (this.finished ? '  [end]' : '') +
         (import.meta.env.DEV
-          ? '\n[debug] Z 心态 X 能力 C 学业 V 金钱 B 学年 N 下一场景 1 抢课 2 期末 3 考前 4 HR'
+          ? '\n[debug] Z 心态 X 能力 C 学业 V 金钱 B 学年 N 下一场景 1 抢课 2 期末 3 考前 4 HR 5 面试'
           : ''),
     );
   }
@@ -627,6 +633,7 @@ export class RoadScene extends Phaser.Scene {
       windKey,
       examKey,
       hrKey,
+      interviewKey,
     ] = this.debugKeys;
     const canLaunchMinigame = !this.waiting && !this.finished && !this.transition.isActive;
     if (courseKey && Phaser.Input.Keyboard.JustDown(courseKey) && canLaunchMinigame) {
@@ -643,6 +650,10 @@ export class RoadScene extends Phaser.Scene {
     }
     if (hrKey && Phaser.Input.Keyboard.JustDown(hrKey) && canLaunchMinigame) {
       this.launchMinigame('hr_six', true);
+      return;
+    }
+    if (interviewKey && Phaser.Input.Keyboard.JustDown(interviewKey) && canLaunchMinigame) {
+      this.launchMinigame('interview', true);
       return;
     }
 

@@ -156,7 +156,20 @@
       "speed": 1.0,
       "season": "autumn",
       "scenes": [
-        { "scene": "interview_building", "length": 700, "fixed": [], "slots": 0, "when": { "path": ["job", "free"] } },
+        {
+          "scene": "interview_building",
+          "length": 700,
+          "fixed": [{ "at": 350, "event": "autumn_interview" }],
+          "slots": 0,
+          "when": { "all": [{ "path": ["job", "free"] }, { "flag": "hr_interview" }] }
+        },
+        {
+          "scene": "interview_building",
+          "length": 700,
+          "fixed": [{ "at": 350, "event": "interview_missed" }],
+          "slots": 0,
+          "when": { "all": [{ "path": ["job", "free"] }, { "not": { "flag": "hr_interview" } }] }
+        },
         { "scene": "exam_hall", "length": 700, "fixed": [{ "at": 350, "event": "graduate_exam" }], "slots": 0, "when": { "path": ["study", "civil"] } },
         { "scene": "dorm", "length": 750, "fixed": [], "slots": 1 }
       ]

@@ -5,6 +5,7 @@ import { Choices } from './Choices';
 import { Dialog } from './Dialog';
 import { HrSix } from './HrSix';
 import { Hud } from './Hud';
+import { Interview } from './Interview';
 import { Screens } from './Screens';
 import { Toast } from './Toast';
 
@@ -38,6 +39,11 @@ export function mountUi(root: HTMLElement): void {
   const choices = new Choices(root);
   const screens = new Screens(root);
   const hr = new HrSix(root);
+  let interviewEventId = '';
+  const interview = new Interview(root, {
+    onAnswer: (answer) => bus.emit(BUS.INTERVIEW_ANSWER, answer),
+    onDone: () => bus.emit(BUS.INTERVIEW_DONE, { eventId: interviewEventId }),
+  });
 
   bus.on(BUS.UI_SCREEN, ({ screen, hasSave }) => {
     hud.setVisible(screen === 'game');
@@ -45,6 +51,7 @@ export function mountUi(root: HTMLElement): void {
       dialog.hide();
       choices.hide();
       hr.hide();
+      interview.hide();
     }
     if (screen === 'title') screens.showTitle(Boolean(hasSave));
     else if (screen === 'setup') screens.showSetup();
@@ -56,6 +63,7 @@ export function mountUi(root: HTMLElement): void {
     dialog.hide();
     choices.hide();
     hr.hide();
+    interview.hide();
     screens.showEnding(ending, state);
   });
 
@@ -107,6 +115,24 @@ export function mountUi(root: HTMLElement): void {
 
   bus.on(BUS.HR_HIDE, () => {
     hr.hide();
+    hud.setVisible(true);
+  });
+
+  bus.on(BUS.INTERVIEW_START, (payload) => {
+    interviewEventId = payload.eventId;
+    dialog.hide();
+    choices.hide();
+    hud.setVisible(false);
+    interview.showRound(payload);
+  });
+
+  bus.on(BUS.INTERVIEW_RESULT, (payload) => {
+    interviewEventId = payload.eventId;
+    interview.showResult(payload.outcome);
+  });
+
+  bus.on(BUS.INTERVIEW_HIDE, () => {
+    interview.hide();
     hud.setVisible(true);
   });
 

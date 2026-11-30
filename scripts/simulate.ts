@@ -7,6 +7,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import type { AppearanceData } from '../src/core/appearance';
 import type { EndingDef } from '../src/core/endings';
+import type { InterviewData } from '../src/core/interview';
+import { HR_RESULT_READ_SECONDS, INTERVIEW_RESULT_READ_SECONDS } from '../src/core/minigames';
 import type { ResumeData } from '../src/core/resume';
 import type { MajorDef, TraitDef } from '../src/core/setup';
 import { WALK_SPEED } from '../src/config';
@@ -43,6 +45,7 @@ const majors = load<{ majors: MajorDef[] }>('../src/data/majors.json').majors;
 const traits = load<{ traits: TraitDef[] }>('../src/data/traits.json').traits;
 const appearance = load<AppearanceData>('../src/data/appearance.json');
 const resumes = load<ResumeData>('../src/data/resumes.json');
+const interview = load<InterviewData>('../src/data/interview.json');
 
 interface Args {
   runs: number;
@@ -104,6 +107,10 @@ interface BotSummary {
   avgMinigames: number;
   hrPassRate: number;
   avgHrScore: number;
+  /** 进入面试间的比例（通过 HR 筛选） */
+  interviewRate: number;
+  interviewGrades: Record<string, { count: number; rate: number }>;
+  avgInterviewScore: number;
 }
 
 function round(value: number, digits = 3): number {
@@ -133,6 +140,9 @@ function summarize(bot: BotKind, results: SimulationResult[]): BotSummary {
   let minigameCount = 0;
   let hrPassCount = 0;
   let hrScoreTotal = 0;
+  let interviewCount = 0;
+  let interviewScoreTotal = 0;
+  const interviewGradeCounts: Record<string, number> = { A: 0, B: 0, C: 0 };
 
   for (const result of results) {
     endingCounts[result.endingId] = (endingCounts[result.endingId] ?? 0) + 1;
@@ -143,6 +153,14 @@ function summarize(bot: BotKind, results: SimulationResult[]): BotSummary {
     minigameCount += result.minigameCount;
     if (result.hrPassed) hrPassCount += 1;
     hrScoreTotal += result.hrScore;
+    if (result.interviewAttended) {
+      interviewCount += 1;
+      interviewScoreTotal += result.interviewScore;
+    }
+    if (result.interviewGrade) {
+      interviewGradeCounts[result.interviewGrade] =
+        (interviewGradeCounts[result.interviewGrade] ?? 0) + 1;
+    }
     distance += result.distance;
     duration.walkSeconds += result.duration.walkSeconds;
     duration.readSeconds += result.duration.readSeconds;
@@ -206,6 +224,14 @@ function summarize(bot: BotKind, results: SimulationResult[]): BotSummary {
     avgMinigames: round(minigameCount / runs, 2),
     hrPassRate: round(hrPassCount / runs),
     avgHrScore: round(hrScoreTotal / runs, 1),
+    interviewRate: round(interviewCount / runs),
+    interviewGrades: Object.fromEntries(
+      Object.entries(interviewGradeCounts).map(([grade, count]) => [
+        grade,
+        { count, rate: round(count / runs) },
+      ]),
+    ),
+    avgInterviewScore: interviewCount > 0 ? round(interviewScoreTotal / interviewCount, 1) : 0,
     avgDistance: Math.round(distance / runs),
     duration: {
       walkSeconds: round(duration.walkSeconds / runs, 1),
@@ -260,6 +286,7 @@ for (const bot of args.bots) {
         traits,
         appearance,
         resumes,
+        interview,
         bot,
         seed: args.seed + index,
       }),
@@ -276,6 +303,10 @@ for (const bot of args.bots) {
         `| 心碎 ${(summary.heartbreakRate * 100).toFixed(1)}% ` +
         `| HR 过筛 ${(summary.hrPassRate * 100).toFixed(1)}% ` +
         `| HR 分 ${summary.avgHrScore} ` +
+        `| 面试 ${(summary.interviewRate * 100).toFixed(1)}% ` +
+        `| A/B/C ${['A', 'B', 'C']
+          .map((grade) => `${((summary.interviewGrades[grade]?.rate ?? 0) * 100).toFixed(1)}%`)
+          .join('/')} ` +
         `| 时长 ${summary.duration.minutes.toFixed(2)} 分钟 ` +
         `| 事件 ${summary.avgEventCount}`,
     );
@@ -292,7 +323,12 @@ const output = {
     choiceSeconds: 3,
     walkSpeed: WALK_SPEED,
     transitions: { scene: 0.25, semester: 1.2, train: 2.4 },
-    minigame: { instructionSeconds: 2, resultSeconds: 0.7, hrResultSeconds: 8 },
+    minigame: {
+      instructionSeconds: 2,
+      resultSeconds: 0.7,
+      hrResultSeconds: HR_RESULT_READ_SECONDS,
+      interviewResultSeconds: INTERVIEW_RESULT_READ_SECONDS,
+    },
   },
   targets,
   bots: summaries,
@@ -316,6 +352,12 @@ const header = [
   'avgEvents',
   'avgMinigames',
   'hrPassRate',
+  'avgHrScore',
+  'interviewRate',
+  'interview_A',
+  'interview_B',
+  'interview_C',
+  'avgInterviewScore',
   'avgDistance',
   'walkSeconds',
   'readSeconds',
@@ -338,6 +380,12 @@ const rows = args.bots.map((bot) => {
     summary.avgEventCount,
     summary.avgMinigames,
     summary.hrPassRate,
+    summary.avgHrScore,
+    summary.interviewRate,
+    summary.interviewGrades.A?.rate ?? 0,
+    summary.interviewGrades.B?.rate ?? 0,
+    summary.interviewGrades.C?.rate ?? 0,
+    summary.avgInterviewScore,
     summary.avgDistance,
     summary.duration.walkSeconds,
     summary.duration.readSeconds,

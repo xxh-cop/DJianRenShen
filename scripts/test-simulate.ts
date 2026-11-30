@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import type { AppearanceData } from '../src/core/appearance';
 import type { EndingDef } from '../src/core/endings';
+import type { InterviewData } from '../src/core/interview';
 import type { MajorDef, TraitDef } from '../src/core/setup';
 import type { ResumeData } from '../src/core/resume';
 import { BOTS, simulateRun } from '../src/core/simulation';
@@ -28,6 +29,7 @@ const majors = load<{ majors: MajorDef[] }>('../src/data/majors.json').majors;
 const traits = load<{ traits: TraitDef[] }>('../src/data/traits.json').traits;
 const appearance = load<AppearanceData>('../src/data/appearance.json');
 const resumes = load<ResumeData>('../src/data/resumes.json');
+const interview = load<InterviewData>('../src/data/interview.json');
 const timeline = load<TimelineData>('../src/data/timeline.json');
 
 const base = {
@@ -38,6 +40,7 @@ const base = {
   traits,
   appearance,
   resumes,
+  interview,
 } satisfies Omit<SimulationInput, 'bot' | 'seed'>;
 
 let failed = 0;

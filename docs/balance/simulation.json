@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-29T13:41:29.626Z",
+  "generatedAt": "2026-11-29T14:09:17.221Z",
   "runsPerBot": 1000,
   "baseSeed": 20261129,
   "durationModel": {
     "readingCharsPerSecond": 6,
     "choiceSeconds": 3,
-    "walkSpeed": 160,
+    "walkSpeed": 180,
     "transitions": {
       "scene": 0.25,
       "semester": 1.2,
@@ -14,24 +14,25 @@
     "minigame": {
       "instructionSeconds": 2,
       "resultSeconds": 0.7,
-      "hrResultSeconds": 8
+      "hrResultSeconds": 8,
+      "interviewResultSeconds": 5
     }
   },
   "targets": {
     "randomAllEndingsAppear": true,
-    "randomMaxEndingShare": 0.325,
+    "randomMaxEndingShare": 0.326,
     "randomMaxEndingShareUnder35": true,
     "juanTopEnding": "steady_start",
     "juanMainEndingIntuitive": true,
     "lieTopEnding": "slow_start",
     "lieMainEndingIntuitive": true,
-    "romanceGoodRate": 0.921,
-    "singleGoodRate": 0.976,
-    "goodEndingGap": 0.055,
+    "romanceGoodRate": 0.818,
+    "singleGoodRate": 0.914,
+    "goodEndingGap": 0.096,
     "goodEndingGapUnder10": true,
     "durationRangeSeconds": [
-      563.7,
-      597.2
+      565.8,
+      594.6
     ],
     "durationInRange": true
   },
@@ -42,24 +43,24 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 208,
-          "rate": 0.208
+          "count": 179,
+          "rate": 0.179
         },
         "steady_start": {
-          "count": 294,
-          "rate": 0.294
+          "count": 261,
+          "rate": 0.261
         },
         "slow_start": {
-          "count": 325,
-          "rate": 0.325
+          "count": 326,
+          "rate": 0.326
         },
         "fallback": {
-          "count": 173,
-          "rate": 0.173
+          "count": 234,
+          "rate": 0.234
         }
       },
       "topEnding": "slow_start",
-      "goodEndingRate": 0.502,
+      "goodEndingRate": 0.44,
       "titles": {
         "自由的灵魂": {
           "count": 337,
@@ -102,27 +103,43 @@
         },
         "4": {
           "study": 49.9,
-          "skill": 44.7,
-          "exp": 51.8,
-          "social": 51.5,
-          "mood": 54.2
+          "skill": 44.6,
+          "exp": 51.9,
+          "social": 51.4,
+          "mood": 53.6
         }
       },
       "heartbreakRate": 0.006,
       "unrecoveredRate": 0.001,
-      "avgEventCount": 36.4,
-      "avgMinigames": 3.51,
+      "avgEventCount": 36.9,
+      "avgMinigames": 3.85,
       "hrPassRate": 0.647,
       "avgHrScore": 95.4,
+      "interviewRate": 0.344,
+      "interviewGrades": {
+        "A": {
+          "count": 268,
+          "rate": 0.268
+        },
+        "B": {
+          "count": 76,
+          "rate": 0.076
+        },
+        "C": {
+          "count": 148,
+          "rate": 0.148
+        }
+      },
+      "avgInterviewScore": 9.9,
       "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 153.3,
-        "readSeconds": 217.3,
-        "choiceSeconds": 109.3,
+        "walkSeconds": 136.3,
+        "readSeconds": 220.8,
+        "choiceSeconds": 110.8,
         "transitionSeconds": 37.4,
-        "minigameSeconds": 63,
-        "totalSeconds": 580.3,
-        "minutes": 9.67
+        "minigameSeconds": 76,
+        "totalSeconds": 581.4,
+        "minutes": 9.69
       }
     },
     "juan": {
@@ -131,24 +148,24 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 390,
-          "rate": 0.39
+          "count": 360,
+          "rate": 0.36
         },
         "steady_start": {
-          "count": 578,
-          "rate": 0.578
+          "count": 532,
+          "rate": 0.532
         },
         "slow_start": {
-          "count": 2,
-          "rate": 0.002
+          "count": 12,
+          "rate": 0.012
         },
         "fallback": {
-          "count": 30,
-          "rate": 0.03
+          "count": 96,
+          "rate": 0.096
         }
       },
       "topEnding": "steady_start",
-      "goodEndingRate": 0.968,
+      "goodEndingRate": 0.892,
       "titles": {},
       "yearEndAttrs": {
         "1": {
@@ -186,15 +203,31 @@
       "avgMinigames": 4,
       "hrPassRate": 0.986,
       "avgHrScore": 107.1,
+      "interviewRate": 0,
+      "interviewGrades": {
+        "A": {
+          "count": 0,
+          "rate": 0
+        },
+        "B": {
+          "count": 0,
+          "rate": 0
+        },
+        "C": {
+          "count": 0,
+          "rate": 0
+        }
+      },
+      "avgInterviewScore": 0,
       "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 158.9,
+        "walkSeconds": 141.3,
         "readSeconds": 217.6,
         "choiceSeconds": 108.9,
         "transitionSeconds": 37.4,
         "minigameSeconds": 67.8,
-        "totalSeconds": 590.6,
-        "minutes": 9.84
+        "totalSeconds": 573,
+        "minutes": 9.55
       }
     },
     "lie": {
@@ -203,24 +236,24 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 25,
-          "rate": 0.025
+          "count": 17,
+          "rate": 0.017
         },
         "steady_start": {
-          "count": 32,
-          "rate": 0.032
+          "count": 11,
+          "rate": 0.011
         },
         "slow_start": {
-          "count": 753,
-          "rate": 0.753
+          "count": 638,
+          "rate": 0.638
         },
         "fallback": {
-          "count": 190,
-          "rate": 0.19
+          "count": 334,
+          "rate": 0.334
         }
       },
       "topEnding": "slow_start",
-      "goodEndingRate": 0.057,
+      "goodEndingRate": 0.028,
       "titles": {
         "自由的灵魂": {
           "count": 1000,
@@ -252,26 +285,42 @@
         "4": {
           "study": 31.6,
           "skill": 44.3,
-          "exp": 36.9,
+          "exp": 37.8,
           "social": 39.8,
-          "mood": 59.2
+          "mood": 56.3
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 36.1,
-      "avgMinigames": 3,
+      "avgEventCount": 37.1,
+      "avgMinigames": 3.07,
       "hrPassRate": 0.072,
       "avgHrScore": 81.1,
+      "interviewRate": 0.072,
+      "interviewGrades": {
+        "A": {
+          "count": 60,
+          "rate": 0.06
+        },
+        "B": {
+          "count": 12,
+          "rate": 0.012
+        },
+        "C": {
+          "count": 928,
+          "rate": 0.928
+        }
+      },
+      "avgInterviewScore": 10.4,
       "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 150.7,
-        "readSeconds": 216,
-        "choiceSeconds": 108.2,
+        "walkSeconds": 134,
+        "readSeconds": 222.4,
+        "choiceSeconds": 111.2,
         "transitionSeconds": 37.4,
-        "minigameSeconds": 58.1,
-        "totalSeconds": 570.4,
-        "minutes": 9.51
+        "minigameSeconds": 60.8,
+        "totalSeconds": 565.8,
+        "minutes": 9.43
       }
     },
     "social": {
@@ -280,24 +329,24 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 268,
-          "rate": 0.268
+          "count": 222,
+          "rate": 0.222
         },
         "steady_start": {
-          "count": 187,
-          "rate": 0.187
+          "count": 235,
+          "rate": 0.235
         },
         "slow_start": {
-          "count": 454,
-          "rate": 0.454
+          "count": 430,
+          "rate": 0.43
         },
         "fallback": {
-          "count": 91,
-          "rate": 0.091
+          "count": 113,
+          "rate": 0.113
         }
       },
       "topEnding": "slow_start",
-      "goodEndingRate": 0.455,
+      "goodEndingRate": 0.457,
       "titles": {},
       "yearEndAttrs": {
         "1": {
@@ -324,26 +373,42 @@
         "4": {
           "study": 46.8,
           "skill": 46.6,
-          "exp": 58.6,
+          "exp": 58.5,
           "social": 75.3,
-          "mood": 60.2
+          "mood": 60.1
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 35.3,
-      "avgMinigames": 3,
+      "avgEventCount": 36.3,
+      "avgMinigames": 3.98,
       "hrPassRate": 0.984,
       "avgHrScore": 106.7,
+      "interviewRate": 0.984,
+      "interviewGrades": {
+        "A": {
+          "count": 767,
+          "rate": 0.767
+        },
+        "B": {
+          "count": 217,
+          "rate": 0.217
+        },
+        "C": {
+          "count": 16,
+          "rate": 0.016
+        }
+      },
+      "avgInterviewScore": 9.9,
       "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 151.5,
-        "readSeconds": 211,
-        "choiceSeconds": 105.8,
+        "walkSeconds": 134.6,
+        "readSeconds": 218.6,
+        "choiceSeconds": 108.8,
         "transitionSeconds": 37.4,
-        "minigameSeconds": 58.1,
-        "totalSeconds": 563.7,
-        "minutes": 9.39
+        "minigameSeconds": 95.2,
+        "totalSeconds": 594.6,
+        "minutes": 9.91
       }
     },
     "romance": {
@@ -352,24 +417,24 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 358,
-          "rate": 0.358
+          "count": 337,
+          "rate": 0.337
         },
         "steady_start": {
-          "count": 563,
-          "rate": 0.563
+          "count": 481,
+          "rate": 0.481
         },
         "slow_start": {
-          "count": 40,
-          "rate": 0.04
+          "count": 68,
+          "rate": 0.068
         },
         "fallback": {
-          "count": 39,
-          "rate": 0.039
+          "count": 114,
+          "rate": 0.114
         }
       },
       "topEnding": "steady_start",
-      "goodEndingRate": 0.921,
+      "goodEndingRate": 0.818,
       "titles": {
         "破而后立": {
           "count": 238,
@@ -401,26 +466,42 @@
         "4": {
           "study": 64.9,
           "skill": 47.3,
-          "exp": 50.4,
+          "exp": 50.5,
           "social": 42.5,
-          "mood": 55.6
+          "mood": 55.2
         }
       },
       "heartbreakRate": 0.238,
       "unrecoveredRate": 0,
-      "avgEventCount": 37.1,
-      "avgMinigames": 3.49,
+      "avgEventCount": 37.7,
+      "avgMinigames": 3.88,
       "hrPassRate": 0.751,
       "avgHrScore": 96.5,
+      "interviewRate": 0.392,
+      "interviewGrades": {
+        "A": {
+          "count": 342,
+          "rate": 0.342
+        },
+        "B": {
+          "count": 50,
+          "rate": 0.05
+        },
+        "C": {
+          "count": 116,
+          "rate": 0.116
+        }
+      },
+      "avgInterviewScore": 10.4,
       "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 156,
-        "readSeconds": 215.2,
-        "choiceSeconds": 111.4,
+        "walkSeconds": 138.7,
+        "readSeconds": 219,
+        "choiceSeconds": 113,
         "transitionSeconds": 37.4,
-        "minigameSeconds": 62.9,
-        "totalSeconds": 582.9,
-        "minutes": 9.71
+        "minigameSeconds": 77.7,
+        "totalSeconds": 585.7,
+        "minutes": 9.76
       }
     },
     "single": {
@@ -429,24 +510,24 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 411,
-          "rate": 0.411
+          "count": 387,
+          "rate": 0.387
         },
         "steady_start": {
-          "count": 565,
-          "rate": 0.565
+          "count": 527,
+          "rate": 0.527
         },
         "slow_start": {
-          "count": 1,
-          "rate": 0.001
+          "count": 4,
+          "rate": 0.004
         },
         "fallback": {
-          "count": 23,
-          "rate": 0.023
+          "count": 82,
+          "rate": 0.082
         }
       },
       "topEnding": "steady_start",
-      "goodEndingRate": 0.976,
+      "goodEndingRate": 0.914,
       "titles": {
         "自由的灵魂": {
           "count": 1000,
@@ -489,15 +570,31 @@
       "avgMinigames": 4,
       "hrPassRate": 0.719,
       "avgHrScore": 96.2,
+      "interviewRate": 0,
+      "interviewGrades": {
+        "A": {
+          "count": 0,
+          "rate": 0
+        },
+        "B": {
+          "count": 0,
+          "rate": 0
+        },
+        "C": {
+          "count": 0,
+          "rate": 0
+        }
+      },
+      "avgInterviewScore": 0,
       "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 157.6,
+        "walkSeconds": 140.1,
         "readSeconds": 223.3,
         "choiceSeconds": 111.1,
         "transitionSeconds": 37.4,
         "minigameSeconds": 67.8,
-        "totalSeconds": 597.2,
-        "minutes": 9.95
+        "totalSeconds": 579.7,
+        "minutes": 9.66
       }
     }
   }

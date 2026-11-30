@@ -1,5 +1,6 @@
 import type { EndingDef } from './core/endings';
 import type { MinigameResult } from './core/minigames';
+import type { InterviewOutcome, InterviewRoundView } from './core/interview';
 import type { FictionalResume, OwnResume } from './core/resume';
 import type { Change, GameEvent, GameState, MajorKey, Term } from './core/types';
 
@@ -16,6 +17,11 @@ export const BUS = {
   HR_START: 'hr:start',
   HR_DONE: 'hr:done',
   HR_HIDE: 'hr:hide',
+  INTERVIEW_START: 'interview:start',
+  INTERVIEW_ANSWER: 'interview:answer',
+  INTERVIEW_RESULT: 'interview:result',
+  INTERVIEW_DONE: 'interview:done',
+  INTERVIEW_HIDE: 'interview:hide',
   SCENE_START: 'scene:start',
   STATE_CHANGED: 'state:changed',
   TIMELINE_END: 'timeline:end',
@@ -114,6 +120,35 @@ export interface HrDonePayload {
   decisions: HrDecision[];
 }
 
+/** 面试：界面层每次显示一道题 */
+export interface InterviewStartPayload {
+  eventId: string;
+  debug: boolean;
+  round: InterviewRoundView;
+  /** 按住 D 每秒降低的紧张值，界面据此实时显示 */
+  breathePerSecond: number;
+  /** 紧张值到这个数以上容易说错话 */
+  slipAt: number;
+}
+
+/** 面试：玩家选了选项，并带上这一题按住 D 的时长 */
+export interface InterviewAnswerPayload {
+  optionId: string;
+  breatheMs: number;
+}
+
+/** 面试：结果页数据 */
+export interface InterviewResultPayload {
+  eventId: string;
+  debug: boolean;
+  outcome: InterviewOutcome;
+}
+
+/** 面试：界面层关闭 */
+export interface InterviewDonePayload {
+  eventId: string;
+}
+
 /** 进入新场景 */
 export interface SceneStartPayload {
   sceneId: string;
@@ -141,6 +176,11 @@ export interface GameEvents {
   'hr:start': HrStartPayload;
   'hr:done': HrDonePayload;
   'hr:hide': Record<string, never>;
+  'interview:start': InterviewStartPayload;
+  'interview:answer': InterviewAnswerPayload;
+  'interview:result': InterviewResultPayload;
+  'interview:done': InterviewDonePayload;
+  'interview:hide': Record<string, never>;
   'scene:start': SceneStartPayload;
   'state:changed': StateChangedPayload;
   'timeline:end': { distance: number };

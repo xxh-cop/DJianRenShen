@@ -9,12 +9,14 @@ import { resolveEnding } from './endings';
 import type { EndingDef } from './endings';
 import {
   HR_RESULT_READ_SECONDS,
+  INTERVIEW_RESULT_READ_SECONDS,
   MINIGAME_INSTRUCTION_MS,
   MINIGAME_RESULT_MS,
   isMinigameId,
   minigameDef,
   simulateMinigame,
 } from './minigames';
+import type { InterviewData } from './interview';
 import { RNG } from './rng';
 import type { ResumeData } from './resume';
 import { scheduleScene } from './scheduler';
@@ -161,6 +163,8 @@ export interface SimulationInput {
   appearance: AppearanceData;
   /** 简历数据：HR 小游戏需要 */
   resumes: ResumeData;
+  /** 面试题库与评级规则 */
+  interview: InterviewData;
   bot: BotKind;
   seed: number;
   /** 收集事件与选项序列，用于固定种子回放比对 */
@@ -187,6 +191,12 @@ export interface SimulationResult {
   hrPassed: boolean;
   /** HR 过筛分数，用于平衡分析 */
   hrScore: number;
+  /** 面试评级：A / B / C，没进面试或没参加时为空字符串 */
+  interviewGrade: string;
+  /** 是否真的进了面试间（通过 HR 筛选） */
+  interviewAttended: boolean;
+  /** 面试得分，用于平衡分析 */
+  interviewScore: number;
   distance: number;
   duration: {
     walkSeconds: number;
@@ -249,6 +259,8 @@ export function simulateRun(input: SimulationInput): SimulationResult {
   let minigameCount = 0;
   let hrPassed = false;
   let hrScore = 0;
+  let interviewScore = 0;
+  let interviewAttended = false;
   let distance = 0;
   let heartbroken = false;
   const sequence: string[] = [];
@@ -256,11 +268,17 @@ export function simulateRun(input: SimulationInput): SimulationResult {
 
   const choiceRng = new RNG(input.seed ^ 0x2545f491);
   let firstScene = true;
+  let lastSegmentIndex = -1;
 
   while (segmentIndex < timeline.segments.length) {
+    // 进入新学期时按最新标记重新解析分支场景（例如秋招面试是否拿到 HR 通过）
+    if (segmentIndex !== lastSegmentIndex) {
+      timeline = resolveTimeline(input.timeline, state);
+      lastSegmentIndex = segmentIndex;
+    }
     const segment = timeline.segments[segmentIndex];
-    const scene = segment.scenes[sceneIndex];
-    if (!scene) break;
+    const scene = segment?.scenes[sceneIndex];
+    if (!segment || !scene) break;
 
     state.year = segment.year;
     state.term = segment.term;
@@ -325,17 +343,28 @@ export function simulateRun(input: SimulationInput): SimulationResult {
       const minigameChange = changes.find((change) => change.key === 'minigame');
       if (minigameChange && isMinigameId(String(minigameChange.value))) {
         const id = String(minigameChange.value);
-        const minigame = simulateMinigame(id, state, choiceRng, input.resumes);
+        const minigame = simulateMinigame(
+          id,
+          state,
+          choiceRng,
+          input.resumes,
+          input.interview,
+        );
         apply(minigame.effect, state);
         minigameCount += 1;
         if (id === 'hr_six') {
           hrPassed = minigame.outcome === 'pass';
           hrScore = minigame.score;
         }
+        if (id === 'interview') {
+          interviewScore = minigame.score;
+          interviewAttended = true;
+        }
         readSeconds += readingChars(minigame.feedback) / READING_CHARS_PER_SECOND;
         minigameSeconds +=
           (MINIGAME_INSTRUCTION_MS + minigameDef(id).durationMs + MINIGAME_RESULT_MS) / 1000;
         if (id === 'hr_six') minigameSeconds += HR_RESULT_READ_SECONDS;
+        if (id === 'interview') minigameSeconds += INTERVIEW_RESULT_READ_SECONDS;
       }
       if (state.flags.includes('heartbroken')) heartbroken = true;
 
@@ -368,6 +397,9 @@ export function simulateRun(input: SimulationInput): SimulationResult {
   }
 
   const ending = resolveEnding(state, input.endings);
+  const interviewGrade =
+    (['interview_A', 'interview_B', 'interview_C'].find((flag) => state.flags.includes(flag)) ?? '')
+      .replace('interview_', '');
 
   return {
     bot: input.bot,
@@ -387,6 +419,9 @@ export function simulateRun(input: SimulationInput): SimulationResult {
     minigameCount,
     hrPassed,
     hrScore,
+    interviewGrade,
+    interviewAttended,
+    interviewScore,
     distance,
     duration: {
       walkSeconds,

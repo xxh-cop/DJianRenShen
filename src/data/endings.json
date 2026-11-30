@@ -7,6 +7,7 @@
       "text": "简历上的项目经历一栏终于不用硬凑。你拿到了想要的那个 offer，也知道它是一步一步走出来的。",
       "condition": {
         "all": [
+          { "any": [{ "flag": "interview_A" }, { "flag": "graduate_exam_pass" }] },
           { "attr": "study", "gte": 40 },
           { "attr": "skill", "gte": 50 },
           { "attr": "exp", "gte": 40 }
@@ -18,14 +19,29 @@
       "name": "稳稳起步",
       "priority": 20,
       "text": "没有惊天动地的故事，但每一步都算数。你按自己的节奏，走到了一个踏实的位置。",
-      "condition": { "attr": "study", "gte": 53 }
+      "condition": {
+        "any": [
+          {
+            "all": [
+              { "any": [{ "flag": "interview_A" }, { "flag": "interview_B" }] },
+              { "attr": "study", "gte": 50 }
+            ]
+          },
+          {
+            "all": [
+              { "flag": "graduate_exam_pass" },
+              { "attr": "study", "gte": 55 }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "slow_start",
       "name": "慢就业 · 找到方向",
       "priority": 30,
       "text": "你没有立刻找到答案，但学会了怎么和自己相处。慢一点，也算在往前走。",
-      "condition": { "attr": "mood", "gte": 51 }
+      "condition": { "attr": "mood", "gte": 52 }
     },
     {
       "id": "fallback",

@@ -85,6 +85,38 @@ interface RawResumeData {
   };
 }
 
+interface RawInterviewOption {
+  id: string;
+  label: string;
+  score: number;
+  tension?: number;
+  require?: Condition;
+  lockedHint?: string;
+  tip: string;
+}
+
+interface RawInterviewQuestion {
+  id: string;
+  kind: string;
+  paths: string[];
+  major: string;
+  ask: string;
+  followUp?: { if: Condition; ask: string };
+  options: RawInterviewOption[];
+}
+
+interface RawInterviewData {
+  config: {
+    rounds: number;
+    tensionStart: number;
+    slipAt: number;
+    breathePerSecond: number;
+    slip: { label: string; score: number; tension: number; tip: string };
+    grades: Record<string, { minScore: number; flag: string; title: string; feedback: string; advice: string }>;
+  };
+  questions: RawInterviewQuestion[];
+}
+
 function load<T>(path: string): T {
   return JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
 }
@@ -101,6 +133,7 @@ const endings = load<{ endings: { id: string; priority: number; always?: boolean
   '../src/data/endings.json',
 ).endings;
 const resumes = load<RawResumeData>('../src/data/resumes.json');
+const interview = load<RawInterviewData>('../src/data/interview.json');
 const majors = load<{ majors: { id: string }[] }>('../src/data/majors.json').majors;
 const traits = load<{ traits: { id: string }[] }>('../src/data/traits.json').traits;
 
@@ -171,8 +204,8 @@ function textLength(value: LocalizedText | undefined): { max: number; text: stri
   return { max: Math.max(0, ...lengths), text: value.default ?? value[keys[0]] ?? '' };
 }
 
-if (requiredEvents.length !== 16) {
-  errors.push(`必经事件应为 16 个，当前 ${requiredEvents.length} 个`);
+if (requiredEvents.length !== 18) {
+  errors.push(`必经事件应为 18 个，当前 ${requiredEvents.length} 个`);
 }
 if (campusEvents.length !== 20) {
   errors.push(`校内共享事件应为 20 个，当前 ${campusEvents.length} 个`);
@@ -397,6 +430,113 @@ if (resumes.own.entries.length < 4) {
   errors.push('自己的简历条目至少 4 个，才能拉开不同玩法的差异');
 }
 
+// 秋招面试：题量、评级阈值、选项条件与追问
+const INTERVIEW_KINDS = ['intro', 'experience', 'major', 'generic'];
+const INTERVIEW_MAJORS = ['all', 'computer', 'finance', 'medicine', 'art'];
+const interviewConfig = interview.config;
+if (interviewConfig.rounds < 3 || interviewConfig.rounds > 5) {
+  errors.push(`面试轮次应在 3～5 之间，当前 ${interviewConfig.rounds}`);
+}
+if (interviewConfig.tensionStart < 0 || interviewConfig.tensionStart > 100) {
+  errors.push('面试初始紧张值应在 0～100');
+}
+if (interviewConfig.slipAt <= interviewConfig.tensionStart || interviewConfig.slipAt > 100) {
+  errors.push('面试说错话阈值应高于初始紧张值且不超过 100');
+}
+if (interviewConfig.breathePerSecond <= 0) {
+  errors.push('面试深呼吸每秒降低值必须大于 0');
+}
+for (const grade of ['A', 'B', 'C']) {
+  const def = interviewConfig.grades[grade];
+  if (!def) {
+    errors.push(`面试缺少 ${grade} 档评级`);
+    continue;
+  }
+  if (def.flag !== `interview_${grade}`) {
+    errors.push(`面试 ${grade} 档的 flag 应为 interview_${grade}`);
+  }
+  if (!(def.advice.length >= 20)) {
+    errors.push(`面试 ${grade} 档建议太短，需要可操作的现实建议`);
+  }
+}
+const gradeA = interviewConfig.grades.A?.minScore ?? 0;
+const gradeB = interviewConfig.grades.B?.minScore ?? 0;
+const gradeC = interviewConfig.grades.C?.minScore ?? 0;
+if (!(gradeA > gradeB && gradeB >= gradeC)) {
+  errors.push('面试评级阈值应从 A 到 C 递减');
+}
+
+const interviewIds = new Set<string>();
+const majorQuestions = new Set<string>();
+const kindCounts: Record<string, number> = {};
+for (const question of interview.questions) {
+  if (interviewIds.has(question.id)) {
+    errors.push(`面试题 id 重复：${question.id}`);
+  }
+  interviewIds.add(question.id);
+  if (!INTERVIEW_KINDS.includes(question.kind)) {
+    errors.push(`面试题 ${question.id} 的 kind 不合法：${question.kind}`);
+  } else {
+    kindCounts[question.kind] = (kindCounts[question.kind] ?? 0) + 1;
+  }
+  if (question.paths.length === 0) {
+    errors.push(`面试题 ${question.id} 没有方向`);
+  }
+  for (const path of question.paths) {
+    if (!['job', 'study', 'civil', 'free'].includes(path)) {
+      errors.push(`面试题 ${question.id} 的 path 不合法：${path}`);
+    }
+  }
+  if (!INTERVIEW_MAJORS.includes(question.major)) {
+    errors.push(`面试题 ${question.id} 的 major 不合法：${question.major}`);
+  }
+  if (!question.ask || question.ask.trim().length === 0) {
+    errors.push(`面试题 ${question.id} 缺少问题文案`);
+  }
+  if (question.kind === 'major' && question.paths.includes('job')) {
+    majorQuestions.add(question.major);
+  }
+  if (question.followUp) {
+    if (!question.followUp.ask || question.followUp.ask.trim().length === 0) {
+      errors.push(`面试题 ${question.id} 的追问问法为空`);
+    }
+    checkCondition(question.followUp.if, question.id);
+  }
+
+  if (question.options.length !== 3) {
+    errors.push(`面试题 ${question.id} 应有 3 个选项，当前 ${question.options.length} 个`);
+  }
+  const optionIds = new Set<string>();
+  for (const option of question.options) {
+    if (optionIds.has(option.id)) {
+      errors.push(`面试题 ${question.id} 选项 id 重复：${option.id}`);
+    }
+    optionIds.add(option.id);
+    if (option.score < 0 || option.score > 3) {
+      errors.push(`面试题 ${question.id} 选项 ${option.id} 的分数应在 0～3`);
+    }
+    if (option.tip.length < 10) {
+      errors.push(`面试题 ${question.id} 选项 ${option.id} 缺少可用的现实建议`);
+    }
+    if (option.require) {
+      if (!option.lockedHint) {
+        errors.push(`面试题 ${question.id} 选项 ${option.id} 有条件但没有锁定提示`);
+      }
+      checkCondition(option.require, question.id);
+    }
+  }
+}
+for (const kind of ['intro', 'experience']) {
+  if (!kindCounts[kind]) {
+    errors.push(`面试题库缺少 ${kind} 类问题`);
+  }
+}
+for (const major of ['computer', 'finance', 'medicine', 'art']) {
+  if (!majorQuestions.has(major)) {
+    errors.push(`面试题库缺少 ${major} 专业的专业题`);
+  }
+}
+
 const endingIds = new Set<string>();
 for (const ending of endings) {
   if (endingIds.has(ending.id)) {
@@ -427,7 +567,7 @@ if (errors.length === 0) {
       `${campusEvents.length} 个校内事件、${cityEvents.length} 个校外事件、` +
       `${payoffEvents.length} 个伏笔兑现、${crushEvents.length} 个心动 / 单身事件、` +
       `${scenes.length} 个场景、${timeline.segments.length} 个学期、${endings.length} 个结局、` +
-      `${resumes.fictional.length} 份虚构简历`,
+      `${resumes.fictional.length} 份虚构简历、${interview.questions.length} 道面试题`,
   );
   process.exit(0);
 }

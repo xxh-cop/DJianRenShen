@@ -2,13 +2,15 @@
  * 小游戏判定规则：纯逻辑，不依赖 Phaser / DOM。
  * 画面层只负责表现，模拟脚本用同一套规则的概率版本。
  */
+import { simulateInterview } from './interview';
+import type { InterviewData } from './interview';
 import type { RNG } from './rng';
 import { isResumePassed, resumeScore } from './resume';
 import type { ResumeData } from './resume';
 import type { Effect, GameState } from './types';
 
-export type MinigameId = 'course_grab' | 'headwind' | 'headwind_exam' | 'hr_six';
-export type MinigameVariant = 'final' | 'exam' | 'hr';
+export type MinigameId = 'course_grab' | 'headwind' | 'headwind_exam' | 'hr_six' | 'interview';
+export type MinigameVariant = 'final' | 'exam' | 'hr' | 'interview';
 export type CourseGrabOutcome = 'good' | 'easy' | 'none';
 export type HeadwindOutcome = 'pass' | 'fail';
 
@@ -34,6 +36,8 @@ export const MINIGAME_INSTRUCTION_MS = 2000;
 export const MINIGAME_RESULT_MS = 700;
 /** HR 结果页需要展示 5 份简历的结论与解析，按固定 8 秒估算阅读时间 */
 export const HR_RESULT_READ_SECONDS = 8;
+/** 面试结果页显示 4 轮复盘与建议，按固定 6 秒估算 */
+export const INTERVIEW_RESULT_READ_SECONDS = 5;
 
 export const MINIGAME_DEFS: Record<MinigameId, MinigameDef> = {
   course_grab: {
@@ -64,6 +68,13 @@ export const MINIGAME_DEFS: Record<MinigameId, MinigameDef> = {
     durationMs: 30000,
     variant: 'hr',
   },
+  interview: {
+    id: 'interview',
+    title: '秋招面试',
+    instruction: '按住 D 深呼吸，点击选项回答',
+    durationMs: 30000,
+    variant: 'interview',
+  },
 };
 
 export const COURSE_GRAB = {
@@ -90,7 +101,8 @@ export function isMinigameId(value: string): value is MinigameId {
     value === 'course_grab' ||
     value === 'headwind' ||
     value === 'headwind_exam' ||
-    value === 'hr_six'
+    value === 'hr_six' ||
+    value === 'interview'
   );
 }
 
@@ -227,10 +239,23 @@ export function simulateMinigame(
   state: GameState,
   rng: RNG,
   resumes?: ResumeData,
+  interview?: InterviewData,
 ): MinigameResult {
   if (id === 'hr_six') {
     if (!resumes) throw new Error('simulateMinigame: hr_six 需要简历数据');
     return hrSixResult(state, resumes);
+  }
+
+  if (id === 'interview') {
+    if (!interview) throw new Error('simulateMinigame: interview 需要面试数据');
+    const outcome = simulateInterview(state, interview, rng);
+    return {
+      id: 'interview',
+      outcome: outcome.grade === 'C' ? 'fail' : 'pass',
+      score: outcome.score,
+      feedback: `${outcome.title}：${outcome.feedback}`,
+      effect: outcome.effect,
+    };
   }
 
   if (id === 'course_grab') {

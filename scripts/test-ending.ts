@@ -51,19 +51,39 @@ console.log('\n=== 开局签 ===');
 
 console.log('\n=== 结局判定 ===');
 {
-  const build = (attrs: Partial<Record<'study' | 'skill' | 'exp' | 'social' | 'mood', number>>) => {
+  const build = (
+    attrs: Partial<Record<'study' | 'skill' | 'exp' | 'social' | 'mood', number>>,
+    flags: string[] = [],
+  ) => {
     const state = createBaseState('computer', '', '', '', 1);
     Object.assign(state.attrs, attrs);
+    state.flags.push(...flags);
     return state;
   };
 
   assert(
-    resolveEnding(build({ study: 45, skill: 60, exp: 45 }), endings).id === 'ideal_offer',
-    '能力 / 经历达标 → 理想 Offer',
+    resolveEnding(build({ study: 45, skill: 60, exp: 45 }, ['interview_A']), endings).id ===
+      'ideal_offer',
+    '面试 A + 能力 / 经历达标 → 理想 Offer',
   );
   assert(
-    resolveEnding(build({ study: 60, skill: 20, exp: 20, mood: 20 }), endings).id === 'steady_start',
-    '学业达标 → 稳稳起步',
+    resolveEnding(build({ study: 45, skill: 60, exp: 45 }), endings).id !== 'ideal_offer',
+    '没有面试评级时不进理想 Offer',
+  );
+  assert(
+    resolveEnding(build({ study: 60, skill: 20, exp: 20, mood: 20 }, ['interview_B']), endings)
+      .id === 'steady_start',
+    '面试 B + 学业达标 → 稳稳起步',
+  );
+  assert(
+    resolveEnding(build({ study: 60, skill: 20, exp: 20, mood: 20 }, ['graduate_exam_pass']), endings)
+      .id === 'steady_start',
+    '考研通过 + 学业达标 → 稳稳起步',
+  );
+  assert(
+    resolveEnding(build({ study: 60, skill: 20, exp: 20, mood: 20 }, ['interview_C']), endings).id ===
+      'fallback',
+    '面试 C 即使学业达标也进不了稳稳起步',
   );
   assert(
     resolveEnding(build({ study: 20, skill: 20, exp: 20, mood: 60 }), endings).id === 'slow_start',
