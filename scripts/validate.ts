@@ -117,6 +117,38 @@ interface RawInterviewData {
   questions: RawInterviewQuestion[];
 }
 
+interface RawRoommateOutcome {
+  id: string;
+  name: string;
+  text: string;
+  priority: number;
+  condition?: Condition;
+  always?: boolean;
+}
+
+interface RawRoommate {
+  id: string;
+  name: string;
+  outcomes: RawRoommateOutcome[];
+}
+
+interface RawRoommateData {
+  roommates: RawRoommate[];
+  events: RawEvent[];
+}
+
+interface RawBubbleGroup {
+  scenes?: string[];
+  years?: number[];
+  emo?: boolean;
+  lines: string[];
+}
+
+interface RawBubbleData {
+  passersby: RawBubbleGroup[];
+  inner: { tier: string; lines: string[] }[];
+}
+
 function load<T>(path: string): T {
   return JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
 }
@@ -136,9 +168,18 @@ const resumes = load<RawResumeData>('../src/data/resumes.json');
 const interview = load<RawInterviewData>('../src/data/interview.json');
 const majors = load<{ majors: { id: string }[] }>('../src/data/majors.json').majors;
 const traits = load<{ traits: { id: string }[] }>('../src/data/traits.json').traits;
+const roommates = load<RawRoommateData>('../src/data/chains/roommates.json');
+const majorComputerEvents = load<{ events: RawEvent[] }>(
+  '../src/data/events/major_computer.json',
+).events;
+const majorFinanceEvents = load<{ events: RawEvent[] }>(
+  '../src/data/events/major_finance.json',
+).events;
+const bubbles = load<RawBubbleData>('../src/data/bubbles.json');
 
 const errors: string[] = [];
 const sceneIds = new Set(scenes.map((scene) => scene.id));
+const majorIds = new Set(majors.map((major) => major.id));
 const eventIds = new Set<string>();
 const allEvents = [
   ...requiredEvents,
@@ -147,6 +188,9 @@ const allEvents = [
   ...cityEvents,
   ...payoffEvents,
   ...crushEvents,
+  ...roommates.events,
+  ...majorComputerEvents,
+  ...majorFinanceEvents,
 ];
 const ROMANCES = ['active', 'open', 'self'];
 const IDEAL_TYPES = ['progress', 'fun', 'gentle', 'none'];
@@ -191,6 +235,23 @@ function checkCondition(cond: Condition | undefined, eventId: string): void {
     for (const value of list) {
       if (typeof value === 'string' && !sceneIds.has(value)) {
         errors.push(`事件 ${eventId} 引用了不存在的场景：${value}`);
+      }
+    }
+  }
+  if (record.major !== undefined) {
+    const list = Array.isArray(record.major) ? record.major : [record.major];
+    for (const value of list) {
+      if (!majorIds.has(String(value))) {
+        errors.push(`事件 ${eventId} 的 major 条件不合法：${String(value)}`);
+      }
+    }
+  }
+  if (record.year !== undefined) {
+    const list = Array.isArray(record.year) ? record.year : [record.year];
+    for (const value of list) {
+      const n = Number(value);
+      if (!Number.isInteger(n) || n < 1 || n > 4) {
+        errors.push(`事件 ${eventId} 的 year 条件不合法：${String(value)}`);
       }
     }
   }
@@ -551,6 +612,111 @@ if (!endings.some((ending) => ending.always)) {
   errors.push('结局缺少兜底项（always: true）');
 }
 
+// 室友线：每位室友 3~4 个节点，结局按 priority 判定且有 always 兜底
+const roommateIds = new Set<string>();
+for (const rm of roommates.roommates) {
+  if (roommateIds.has(rm.id)) errors.push(`室友 id 重复：${rm.id}`);
+  roommateIds.add(rm.id);
+  if (!rm.name || rm.name.trim().length === 0) errors.push(`室友 ${rm.id} 缺少名字`);
+  if (rm.outcomes.length === 0) errors.push(`室友 ${rm.id} 没有结局`);
+  const ocIds = new Set<string>();
+  let hasAlways = false;
+  for (const oc of rm.outcomes) {
+    if (ocIds.has(oc.id)) errors.push(`室友 ${rm.id} 结局 id 重复：${oc.id}`);
+    ocIds.add(oc.id);
+    if (!Number.isFinite(oc.priority)) errors.push(`室友 ${rm.id} 结局 ${oc.id} 缺少 priority`);
+    if (!oc.name || !oc.text) errors.push(`室友 ${rm.id} 结局 ${oc.id} 缺少 name/text`);
+    if (oc.always) hasAlways = true;
+    if (oc.condition) checkCondition(oc.condition, `室友${rm.name}结局${oc.id}`);
+  }
+  if (!hasAlways) errors.push(`室友 ${rm.id} 缺少兜底结局（always: true）`);
+  // 每位室友 3~4 个连锁节点（id 等于室友 id 或以 `<id>_` 开头）
+  const prefix = `${rm.id}_`;
+  const nodes = roommates.events.filter((e) => e.id === rm.id || e.id.startsWith(prefix));
+  if (nodes.length < 3 || nodes.length > 4) {
+    errors.push(`室友 ${rm.name}（${rm.id}）应有 3~4 个节点，当前 ${nodes.length} 个`);
+  }
+}
+
+// 专业专属事件：每个专业 8 个，且都门控到本专业
+function checkMajorEvents(list: RawEvent[], major: string, label: string): void {
+  if (list.length !== 8) {
+    errors.push(`${label} 专属事件应为 8 个，当前 ${list.length} 个`);
+  }
+  for (const event of list) {
+    if (event.type !== 'chain') {
+      errors.push(`${label} 事件 ${event.id} 的 type 应为 chain`);
+    }
+    const majorCond = (event.when as { major?: string | string[] } | undefined)?.major;
+    if (!majorCond) {
+      errors.push(`${label} 事件 ${event.id} 缺少 major 门控`);
+    } else {
+      const values = Array.isArray(majorCond) ? majorCond : [majorCond];
+      if (!values.includes(major)) {
+        errors.push(`${label} 事件 ${event.id} 未门控到 ${major}`);
+      }
+    }
+  }
+}
+checkMajorEvents(majorComputerEvents, 'computer', '计算机');
+checkMajorEvents(majorFinanceEvents, 'finance', '经管');
+
+// 路人气泡 / 内心 OS：数量、枚举、非空
+let normalPasserby = 0;
+let emoPasserby = 0;
+let hasEmo = false;
+for (const group of bubbles.passersby) {
+  if (!group.lines || group.lines.length === 0) {
+    errors.push('气泡分组存在空 lines');
+    continue;
+  }
+  for (const line of group.lines) {
+    if (!line || line.trim().length === 0) errors.push('气泡存在空句子');
+  }
+  if (group.scenes) {
+    for (const s of group.scenes) {
+      if (!sceneIds.has(s)) errors.push(`气泡引用了不存在的场景：${s}`);
+    }
+  }
+  if (group.years) {
+    for (const y of group.years) {
+      if (!Number.isInteger(y) || y < 1 || y > 4) errors.push(`气泡 year 不合法：${y}`);
+    }
+  }
+  if (group.emo) {
+    emoPasserby += group.lines.length;
+    hasEmo = true;
+  } else {
+    normalPasserby += group.lines.length;
+  }
+}
+if (normalPasserby < 80) {
+  errors.push(`路人气泡（普通）应不少于 80 句，当前 ${normalPasserby} 句`);
+}
+if (!hasEmo) {
+  errors.push('缺少道心破碎（emo）气泡分组');
+}
+const innerTiers = new Set<string>();
+let innerTotal = 0;
+for (const group of bubbles.inner) {
+  if (!['low', 'mid', 'high'].includes(group.tier)) {
+    errors.push(`内心 OS 分档不合法：${group.tier}`);
+  }
+  innerTiers.add(group.tier);
+  const count = group.lines?.length ?? 0;
+  if (count === 0) errors.push(`内心 OS ${group.tier} 档为空`);
+  innerTotal += count;
+  for (const line of group.lines ?? []) {
+    if (!line || line.trim().length === 0) errors.push('内心 OS 存在空句子');
+  }
+}
+if (innerTotal < 20) {
+  errors.push(`主角内心 OS 应不少于 20 句，当前 ${innerTotal} 句`);
+}
+for (const tier of ['low', 'mid', 'high']) {
+  if (!innerTiers.has(tier)) errors.push(`内心 OS 缺少 ${tier} 档`);
+}
+
 for (const list of [majors, traits]) {
   const ids = new Set<string>();
   for (const item of list) {
@@ -566,6 +732,9 @@ if (errors.length === 0) {
     `✅ 数据校验通过：${requiredEvents.length} 个必经事件、${randomEvents.length} 个旧随机事件、` +
       `${campusEvents.length} 个校内事件、${cityEvents.length} 个校外事件、` +
       `${payoffEvents.length} 个伏笔兑现、${crushEvents.length} 个心动 / 单身事件、` +
+      `${roommates.events.length} 个室友事件（${roommates.roommates.length} 位室友）、` +
+      `${majorComputerEvents.length + majorFinanceEvents.length} 个专业专属事件、` +
+      `${normalPasserby} 句路人气泡（emo ${emoPasserby} 句）、${innerTotal} 句内心 OS、` +
       `${scenes.length} 个场景、${timeline.segments.length} 个学期、${endings.length} 个结局、` +
       `${resumes.fictional.length} 份虚构简历、${interview.questions.length} 道面试题`,
   );

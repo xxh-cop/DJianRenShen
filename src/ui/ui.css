@@ -110,10 +110,22 @@
 
 .dialog-avatar {
   flex: none;
+  display: none;
   width: 56px;
   height: 56px;
-  background: #3a3f52;
+  align-items: center;
+  justify-content: center;
+  background: #4a6fa5;
   border: 2px solid #e8e8f0;
+  color: #fff;
+  font-size: 22px;
+  font-weight: bold;
+}
+.dialog-avatar--on {
+  display: flex;
+}
+.dialog-avatar--female {
+  background: #c45a8a;
 }
 
 .dialog-body {
@@ -435,6 +447,30 @@
   margin-bottom: 10px;
   font-size: 11px;
   color: #ffd76a;
+}
+
+.ending-roommates {
+  text-align: left;
+  margin-bottom: 10px;
+}
+
+.ending-roommate {
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 2px solid #8a93a8;
+}
+
+.ending-roommate-name {
+  font-size: 11px;
+  color: #ffd76a;
+  margin-bottom: 2px;
+}
+
+.ending-roommate-text {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #d6dbec;
 }
 
 /* ------------------------------ HR 的 6 秒 ------------------------------ */

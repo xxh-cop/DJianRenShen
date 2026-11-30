@@ -1,0 +1,124 @@
+{
+  "events": [
+    {
+      "id": "fin_excel",
+      "type": "chain",
+      "category": "专业",
+      "title": "Excel 救命",
+      "text": "统计表做到一半，同学一个快捷键把你半小时的活一秒干完了。",
+      "when": { "year": [1], "term": "spring", "scene": ["teaching_building"], "major": "finance" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "learn", "text": "把快捷键记下来", "feedback": "你存了一张速查表，后来越用越顺手。", "effect": { "attrs": { "skill": 4, "exp": 2 }, "flag": ["fin_excel_skilled"] } },
+        { "id": "ask", "text": "请同学喝奶茶教你", "feedback": "一杯奶茶换来了一整套技巧，挺划算。", "effect": { "attrs": { "social": 3, "skill": 3 }, "money": -15, "flag": ["fin_excel_skilled"] } },
+        { "id": "manual", "text": "继续手动复制粘贴", "feedback": "你做到很晚，心里发誓下次一定学。", "effect": { "attrs": { "exp": 1, "mood": -2 } } }
+      ]
+    },
+    {
+      "id": "fin_ppt_night",
+      "type": "chain",
+      "category": "专业",
+      "title": "PPT 到凌晨",
+      "text": "小组作业的 PPT 改到凌晨三点，你已经分不清对齐和配色了。",
+      "when": { "year": [1], "term": "autumn", "scene": ["library"], "major": "finance" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "polish", "text": "再把细节磨一磨", "feedback": "最后那版干净利落，汇报时老师多看了两眼。", "effect": { "attrs": { "skill": 4, "exp": 2, "mood": -2 }, "counter": { "stayUp": 1 } } },
+        { "id": "template", "text": "找个模板套上去", "feedback": "十分钟搞定，虽然少了点灵魂，但能交。", "effect": { "attrs": { "skill": 2, "mood": 2 } } },
+        { "id": "sleep", "text": "实在撑不住先睡", "feedback": "你定了个五点的闹钟，醒来手都是麻的。", "effect": { "attrs": { "mood": 2, "exp": -1 } } }
+      ]
+    },
+    {
+      "id": "fin_earnings",
+      "type": "chain",
+      "category": "专业",
+      "title": "财报季",
+      "text": "食堂里你蹲在手机前等公司财报，数据一出来立刻开始算增速。",
+      "when": { "year": [1], "term": "autumn", "scene": ["canteen"], "major": "finance" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "analyze", "text": "认真写一份点评", "feedback": "你把分析发到了群里，有人开始叫你「首席」。", "effect": { "attrs": { "exp": 3, "skill": 2 }, "flag": ["fin_analyst"] } },
+        { "id": "discuss", "text": "和同学讨论走势", "feedback": "你们争得面红耳赤，饭都凉了。", "effect": { "attrs": { "social": 3, "exp": 2 } } },
+        { "id": "eat", "text": "先吃饭别想了", "feedback": "你把手机扣下，决定给脑子放个假。", "effect": { "attrs": { "mood": 2 } } }
+      ]
+    },
+    {
+      "id": "fin_case_comp",
+      "type": "chain",
+      "category": "专业",
+      "title": "商赛路演",
+      "text": "路演台下坐满了评委，你的队友在台上发抖，你捏着翻页笔。",
+      "when": { "year": [2], "term": "spring", "scene": ["major_building"], "major": "finance" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "present", "text": "接过话头自己讲", "feedback": "你稳住了节奏，下台时队友差点哭出来。", "effect": { "attrs": { "exp": 4, "social": 4, "mood": -1 }, "flag": ["fin_case_done"] } },
+        { "id": "support", "text": "在台下配合翻页", "feedback": "你精准卡点，队友说这波助攻值一个奖。", "effect": { "attrs": { "exp": 3, "social": 2 }, "flag": ["fin_case_done"] } },
+        { "id": "nervous", "text": "太紧张忘词了", "feedback": "冷场了几秒，你硬着头皮圆了回来。", "effect": { "attrs": { "exp": 2, "mood": -3 } } }
+      ]
+    },
+    {
+      "id": "fin_broker_intern",
+      "type": "chain",
+      "category": "专业",
+      "title": "券商实习第一天",
+      "text": "实习第一天，带教问你：「先去给客户倒茶，还是跟着建模？」",
+      "when": { "year": [2], "term": "summer", "scene": ["summer_choice"], "major": "finance" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "model", "text": "主动争取跟建模", "feedback": "你厚着脸皮凑过去，带教扔给你一沓数据表。", "effect": { "attrs": { "skill": 5, "exp": 3, "mood": -1 }, "flag": ["fin_intern_model"] } },
+        { "id": "tea", "text": "先踏实打杂", "feedback": "茶水倒得勤，带教夸你有眼力见，却没教你干货。", "effect": { "attrs": { "social": 3, "exp": 1 }, "flag": ["fin_intern_tea"] } },
+        { "id": "both", "text": "干完杂活再偷学", "feedback": "你白天跑腿，晚上对着模型偷偷琢磨。", "effect": { "attrs": { "skill": 3, "exp": 2, "mood": -2 }, "counter": { "stayUp": 1 } } }
+      ]
+    },
+    {
+      "id": "fin_model_crash",
+      "type": "chain",
+      "category": "专业",
+      "title": "模型跑崩了",
+      "text": "地铁上你打开估值模型，发现一个参数改完，整张表全是 #REF!。",
+      "when": { "year": [3], "term": "autumn", "scene": ["subway"], "major": "finance" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "trace", "text": "逐格排查公式链接", "feedback": "晃悠的地铁里你眯着眼，终于找到那格断链。", "effect": { "attrs": { "skill": 4, "exp": 2, "mood": -1 } } },
+        { "id": "rollback", "text": "回退到上一版", "feedback": "你保住了进度，但那个 bug 像根刺留在心里。", "effect": { "attrs": { "exp": 1, "mood": -2 } } },
+        { "id": "ask", "text": "截图问带教", "feedback": "带教三句话点醒你，你赶紧存进错题本。", "effect": { "attrs": { "social": 2, "skill": 3 } } }
+      ]
+    },
+    {
+      "id": "fin_report",
+      "type": "chain",
+      "category": "专业",
+      "title": "第七版报告",
+      "text": "出租屋的灯下，行研报告改到第七版，你已经记不清第一版长什么样。",
+      "when": { "year": [3], "term": "autumn", "scene": ["rental"], "major": "finance" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "polish", "text": "再打磨逻辑和排版", "feedback": "交稿那天带教说「这版可以署名了」，你差点哭出来。", "effect": { "attrs": { "exp": 5, "skill": 2, "mood": 2 }, "flag": ["fin_report_published"], "counter": { "stayUp": 1 } } },
+        { "id": "ship", "text": "就这样先交", "feedback": "报告交了，你知道还能更好，只是实在没力气了。", "effect": { "attrs": { "exp": 2, "mood": -1 } } },
+        { "id": "rest", "text": "先睡明天再说", "feedback": "你合上电脑，把焦虑留给了明天的自己。", "effect": { "attrs": { "mood": 3, "exp": -1 } } }
+      ]
+    },
+    {
+      "id": "fin_interview_case",
+      "type": "chain",
+      "category": "专业",
+      "title": "Case 面试现场",
+      "text": "面试官扔出一个市场规模估算题，你拿笔的手有点抖。",
+      "when": { "year": [4], "term": "spring", "scene": ["landmark"], "major": "finance" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "frame", "text": "先搭框架再算数", "feedback": "你一步步拆解，面试官微微点头。", "effect": { "attrs": { "skill": 4, "exp": 3, "mood": 2 }, "flag": ["fin_case_solid"] } },
+        { "id": "guess", "text": "凭直觉先报个数", "feedback": "数字是报了，但被追问逻辑时你卡了壳。", "effect": { "attrs": { "exp": 1, "mood": -2 } } },
+        { "id": "calm", "text": "深呼吸稳住节奏", "feedback": "你放慢语速，思路反而清晰了。", "effect": { "attrs": { "social": 2, "mood": 3 }, "flag": ["fin_case_solid"] } }
+      ]
+    }
+  ]
+}

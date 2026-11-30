@@ -3,6 +3,7 @@
  * JSON 导入的字段会被推断为 string，这里集中做一次断言，避免散落在场景代码里。
  */
 import type { AppearanceData } from '../core/appearance';
+import type { BubbleData, RoommateData } from '../core/types';
 import type { EndingDef } from '../core/endings';
 import type { InterviewData } from '../core/interview';
 import type { ResumeData } from '../core/resume';
@@ -10,13 +11,17 @@ import type { MajorDef, TraitDef } from '../core/setup';
 import type { TimelineData } from '../core/timeline';
 import type { GameEvent } from '../core/types';
 import appearanceRaw from '../data/appearance.json';
+import bubblesRaw from '../data/bubbles.json';
 import campusEventsRaw from '../data/events/campus.json';
 import cityEventsRaw from '../data/events/city.json';
 import payoffEventsRaw from '../data/events/payoff.json';
 import crushEventsRaw from '../data/chains/crush.json';
 import endingsRaw from '../data/endings.json';
 import interviewRaw from '../data/interview.json';
+import majorComputerRaw from '../data/events/major_computer.json';
+import majorFinanceRaw from '../data/events/major_finance.json';
 import requiredEventsRaw from '../data/events/required.json';
+import roommatesRaw from '../data/chains/roommates.json';
 import eventsRaw from '../data/events/test.json';
 import majorsRaw from '../data/majors.json';
 import resumesRaw from '../data/resumes.json';
@@ -40,6 +45,9 @@ export const eventPool = [
   ...(cityEventsRaw as unknown as { events: GameEvent[] }).events,
   ...(payoffEventsRaw as unknown as { events: GameEvent[] }).events,
   ...(crushEventsRaw as unknown as { events: GameEvent[] }).events,
+  ...(roommatesRaw as unknown as RoommateData).events,
+  ...(majorComputerRaw as unknown as { events: GameEvent[] }).events,
+  ...(majorFinanceRaw as unknown as { events: GameEvent[] }).events,
 ];
 export const sceneDefs = (scenesRaw as unknown as { scenes: SceneDef[] }).scenes;
 export const majorDefs = (majorsRaw as unknown as { majors: MajorDef[] }).majors;
@@ -48,3 +56,5 @@ export const endingDefs = (endingsRaw as unknown as { endings: EndingDef[] }).en
 export const appearanceData = appearanceRaw as unknown as AppearanceData;
 export const resumeData = resumesRaw as unknown as ResumeData;
 export const interviewData = interviewRaw as unknown as InterviewData;
+export const roommateData = roommatesRaw as unknown as RoommateData;
+export const bubbleData = bubblesRaw as unknown as BubbleData;

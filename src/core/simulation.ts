@@ -7,6 +7,8 @@ import type { AppearanceData } from './appearance';
 import { apply } from './effects';
 import { resolveEnding } from './endings';
 import type { EndingDef } from './endings';
+import { resolveRoommateOutcomes } from './roommates';
+import type { RoommateData } from './types';
 import {
   HR_RESULT_READ_SECONDS,
   INTERVIEW_RESULT_READ_SECONDS,
@@ -165,6 +167,8 @@ export interface SimulationInput {
   resumes: ResumeData;
   /** 面试题库与评级规则 */
   interview: InterviewData;
+  /** 室友线结局配置，传入则结算室友结局 */
+  roommates?: RoommateData;
   bot: BotKind;
   seed: number;
   /** 收集事件与选项序列，用于固定种子回放比对 */
@@ -197,6 +201,8 @@ export interface SimulationResult {
   interviewAttended: boolean;
   /** 面试得分，用于平衡分析 */
   interviewScore: number;
+  /** 室友毕业去向：室友 id → 结局 id */
+  roommateOutcomes: Record<string, string>;
   distance: number;
   duration: {
     walkSeconds: number;
@@ -400,6 +406,11 @@ export function simulateRun(input: SimulationInput): SimulationResult {
   const interviewGrade =
     (['interview_A', 'interview_B', 'interview_C'].find((flag) => state.flags.includes(flag)) ?? '')
       .replace('interview_', '');
+  const roommateOutcomes: Record<string, string> = input.roommates
+    ? Object.fromEntries(
+        resolveRoommateOutcomes(state, input.roommates).map((r) => [r.id, r.outcome.id]),
+      )
+    : {};
 
   return {
     bot: input.bot,
@@ -422,6 +433,7 @@ export function simulateRun(input: SimulationInput): SimulationResult {
     interviewGrade,
     interviewAttended,
     interviewScore,
+    roommateOutcomes,
     distance,
     duration: {
       walkSeconds,

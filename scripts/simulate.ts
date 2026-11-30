@@ -19,7 +19,7 @@ import {
 } from '../src/core/simulation';
 import type { BotKind, SimulationResult } from '../src/core/simulation';
 import type { TimelineData } from '../src/core/timeline';
-import type { GameEvent } from '../src/core/types';
+import type { GameEvent, RoommateData } from '../src/core/types';
 
 function load<T>(path: string): T {
   return JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
@@ -32,6 +32,9 @@ const campusEvents = load<{ events: GameEvent[] }>('../src/data/events/campus.js
 const cityEvents = load<{ events: GameEvent[] }>('../src/data/events/city.json').events;
 const payoffEvents = load<{ events: GameEvent[] }>('../src/data/events/payoff.json').events;
 const crushEvents = load<{ events: GameEvent[] }>('../src/data/chains/crush.json').events;
+const roommateEvents = load<{ events: GameEvent[] }>('../src/data/chains/roommates.json').events;
+const computerEvents = load<{ events: GameEvent[] }>('../src/data/events/major_computer.json').events;
+const financeEvents = load<{ events: GameEvent[] }>('../src/data/events/major_finance.json').events;
 const events = [
   ...requiredEvents,
   ...testEvents,
@@ -39,7 +42,11 @@ const events = [
   ...cityEvents,
   ...payoffEvents,
   ...crushEvents,
+  ...roommateEvents,
+  ...computerEvents,
+  ...financeEvents,
 ];
+const roommates = load<RoommateData>('../src/data/chains/roommates.json');
 const endings = load<{ endings: EndingDef[] }>('../src/data/endings.json').endings;
 const majors = load<{ majors: MajorDef[] }>('../src/data/majors.json').majors;
 const traits = load<{ traits: TraitDef[] }>('../src/data/traits.json').traits;
@@ -111,6 +118,8 @@ interface BotSummary {
   interviewRate: number;
   interviewGrades: Record<string, { count: number; rate: number }>;
   avgInterviewScore: number;
+  /** 室友毕业去向分布：室友 id → 结局 id → {count, rate} */
+  roommates: Record<string, Record<string, { count: number; rate: number }>>;
 }
 
 function round(value: number, digits = 3): number {
@@ -143,6 +152,8 @@ function summarize(bot: BotKind, results: SimulationResult[]): BotSummary {
   let interviewCount = 0;
   let interviewScoreTotal = 0;
   const interviewGradeCounts: Record<string, number> = { A: 0, B: 0, C: 0 };
+  const roommateCounts: Record<string, Record<string, number>> = {};
+  for (const rm of roommates.roommates) roommateCounts[rm.id] = {};
 
   for (const result of results) {
     endingCounts[result.endingId] = (endingCounts[result.endingId] ?? 0) + 1;
@@ -173,6 +184,12 @@ function summarize(bot: BotKind, results: SimulationResult[]): BotSummary {
       titleCounts[title] = (titleCounts[title] ?? 0) + 1;
     }
 
+    for (const [rmId, outcomeId] of Object.entries(result.roommateOutcomes)) {
+      if (roommateCounts[rmId]) {
+        roommateCounts[rmId][outcomeId] = (roommateCounts[rmId][outcomeId] ?? 0) + 1;
+      }
+    }
+
     for (const [year, attrs] of Object.entries(result.yearEndAttrs)) {
       const key = Number(year);
       const entry = yearTotals.get(key) ?? { sums: {}, count: 0 };
@@ -198,6 +215,14 @@ function summarize(bot: BotKind, results: SimulationResult[]): BotSummary {
   const titlesSummary: BotSummary['titles'] = {};
   for (const [title, count] of Object.entries(titleCounts).sort((a, b) => b[1] - a[1])) {
     titlesSummary[title] = { count, rate: round(count / runs) };
+  }
+
+  const roommatesSummary: BotSummary['roommates'] = {};
+  for (const [rmId, counts] of Object.entries(roommateCounts)) {
+    roommatesSummary[rmId] = {};
+    for (const [outcomeId, count] of Object.entries(counts).sort((a, b) => b[1] - a[1])) {
+      roommatesSummary[rmId][outcomeId] = { count, rate: round(count / runs) };
+    }
   }
 
   const yearEndAttrs: BotSummary['yearEndAttrs'] = {};
@@ -232,6 +257,7 @@ function summarize(bot: BotKind, results: SimulationResult[]): BotSummary {
       ]),
     ),
     avgInterviewScore: interviewCount > 0 ? round(interviewScoreTotal / interviewCount, 1) : 0,
+    roommates: roommatesSummary,
     avgDistance: Math.round(distance / runs),
     duration: {
       walkSeconds: round(duration.walkSeconds / runs, 1),
@@ -253,6 +279,26 @@ function checkTargets(summaries: Record<BotKind, BotSummary>) {
   const goodGap = Math.abs(summaries.romance.goodEndingRate - summaries.single.goodEndingRate);
   const durations = args.bots.map((bot) => summaries[bot].duration.totalSeconds);
 
+  // 聚合所有机器人的室友结局分布，校验每条线至少出现两种不同结局
+  const combined: Record<string, Record<string, number>> = {};
+  for (const summary of Object.values(summaries)) {
+    for (const [rmId, outcomes] of Object.entries(summary.roommates)) {
+      combined[rmId] = combined[rmId] ?? {};
+      for (const [outcomeId, item] of Object.entries(outcomes)) {
+        combined[rmId][outcomeId] = (combined[rmId][outcomeId] ?? 0) + item.count;
+      }
+    }
+  }
+  const roommateDistinct = Object.fromEntries(
+    Object.entries(combined).map(([rmId, outcomes]) => [
+      rmId,
+      Object.keys(outcomes).filter((id) => (outcomes[id] ?? 0) > 0),
+    ]),
+  );
+  const roommateLinesReachable = Object.values(roommateDistinct).every(
+    (ids) => ids.length >= 2,
+  );
+
   return {
     randomAllEndingsAppear: Object.values(random.endings).every((item) => item.count > 0),
     randomMaxEndingShare: maxShare,
@@ -267,6 +313,8 @@ function checkTargets(summaries: Record<BotKind, BotSummary>) {
     goodEndingGapUnder10: goodGap <= 0.1,
     durationRangeSeconds: [Math.min(...durations), Math.max(...durations)],
     durationInRange: durations.every((seconds) => seconds >= 480 && seconds <= 600),
+    roommateDistinctOutcomes: roommateDistinct,
+    roommateLinesReachable,
   };
 }
 
@@ -287,6 +335,7 @@ for (const bot of args.bots) {
         appearance,
         resumes,
         interview,
+        roommates,
         bot,
         seed: args.seed + index,
       }),
@@ -411,6 +460,12 @@ if (!args.quiet) {
   );
   console.log(
     `时长范围：${targets.durationRangeSeconds[0].toFixed(0)}～${targets.durationRangeSeconds[1].toFixed(0)} 秒（目标 480～600）`,
+  );
+  console.log(
+    `室友结局分布（聚合）：${JSON.stringify(targets.roommateDistinctOutcomes)}`,
+  );
+  console.log(
+    `每位室友都走到 ≥2 种结局：${targets.roommateLinesReachable ? '✓' : '✗'}`,
   );
   console.log(`\n已写入：${jsonPath}`);
   console.log(`已写入：${csvPath}`);

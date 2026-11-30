@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-29T14:09:17.221Z",
+  "generatedAt": "2026-11-30T00:46:42.091Z",
   "runsPerBot": 1000,
   "baseSeed": 20261129,
   "durationModel": {
     "readingCharsPerSecond": 6,
     "choiceSeconds": 3,
-    "walkSpeed": 180,
+    "walkSpeed": 250,
     "transitions": {
       "scene": 0.25,
       "semester": 1.2,
@@ -20,21 +20,38 @@
   },
   "targets": {
     "randomAllEndingsAppear": true,
-    "randomMaxEndingShare": 0.326,
+    "randomMaxEndingShare": 0.306,
     "randomMaxEndingShareUnder35": true,
-    "juanTopEnding": "steady_start",
+    "juanTopEnding": "ideal_offer",
     "juanMainEndingIntuitive": true,
     "lieTopEnding": "slow_start",
     "lieMainEndingIntuitive": true,
-    "romanceGoodRate": 0.818,
-    "singleGoodRate": 0.914,
-    "goodEndingGap": 0.096,
+    "romanceGoodRate": 0.842,
+    "singleGoodRate": 0.901,
+    "goodEndingGap": 0.059,
     "goodEndingGapUnder10": true,
     "durationRangeSeconds": [
-      565.8,
-      594.6
+      544.4,
+      597.7
     ],
-    "durationInRange": true
+    "durationInRange": true,
+    "roommateDistinctOutcomes": {
+      "juan": [
+        "juan_stranger",
+        "juan_burnout",
+        "juan_balance"
+      ],
+      "chen": [
+        "chen_stranger",
+        "chen_designer",
+        "chen_delay"
+      ],
+      "lin": [
+        "lin_dropout",
+        "lin_found"
+      ]
+    },
+    "roommateLinesReachable": true
   },
   "bots": {
     "random": {
@@ -43,103 +60,143 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 179,
-          "rate": 0.179
+          "count": 274,
+          "rate": 0.274
         },
         "steady_start": {
-          "count": 261,
-          "rate": 0.261
+          "count": 207,
+          "rate": 0.207
         },
         "slow_start": {
-          "count": 326,
-          "rate": 0.326
+          "count": 306,
+          "rate": 0.306
         },
         "fallback": {
-          "count": 234,
-          "rate": 0.234
+          "count": 213,
+          "rate": 0.213
         }
       },
       "topEnding": "slow_start",
-      "goodEndingRate": 0.44,
+      "goodEndingRate": 0.481,
       "titles": {
         "自由的灵魂": {
           "count": 337,
           "rate": 0.337
         },
-        "宁缺毋滥": {
-          "count": 212,
-          "rate": 0.212
-        },
         "错过的人": {
           "count": 175,
           "rate": 0.175
         },
+        "宁缺毋滥": {
+          "count": 123,
+          "rate": 0.123
+        },
         "破而后立": {
-          "count": 5,
-          "rate": 0.005
+          "count": 2,
+          "rate": 0.002
         }
       },
       "yearEndAttrs": {
         "1": {
-          "study": 41.8,
-          "skill": 36,
-          "exp": 35.4,
-          "social": 43.2,
-          "mood": 44.2
+          "study": 41.4,
+          "skill": 38,
+          "exp": 35.5,
+          "social": 43.6,
+          "mood": 44.9
         },
         "2": {
-          "study": 47,
-          "skill": 39.3,
-          "exp": 37.7,
-          "social": 45.2,
-          "mood": 45.7
+          "study": 45.7,
+          "skill": 42,
+          "exp": 40.6,
+          "social": 46.8,
+          "mood": 45.9
         },
         "3": {
-          "study": 47.8,
-          "skill": 43.6,
-          "exp": 49.3,
-          "social": 46.3,
-          "mood": 44
+          "study": 46.3,
+          "skill": 47.3,
+          "exp": 54.4,
+          "social": 47.9,
+          "mood": 44.2
         },
         "4": {
-          "study": 49.9,
-          "skill": 44.6,
-          "exp": 51.9,
-          "social": 51.4,
-          "mood": 53.6
+          "study": 48.4,
+          "skill": 48.5,
+          "exp": 57.6,
+          "social": 52.4,
+          "mood": 54.6
         }
       },
-      "heartbreakRate": 0.006,
-      "unrecoveredRate": 0.001,
-      "avgEventCount": 36.9,
-      "avgMinigames": 3.85,
-      "hrPassRate": 0.647,
-      "avgHrScore": 95.4,
-      "interviewRate": 0.344,
+      "heartbreakRate": 0.004,
+      "unrecoveredRate": 0.002,
+      "avgEventCount": 37.4,
+      "avgMinigames": 3.9,
+      "hrPassRate": 0.769,
+      "avgHrScore": 100.4,
+      "interviewRate": 0.376,
       "interviewGrades": {
         "A": {
-          "count": 268,
-          "rate": 0.268
+          "count": 312,
+          "rate": 0.312
         },
         "B": {
-          "count": 76,
-          "rate": 0.076
+          "count": 64,
+          "rate": 0.064
         },
         "C": {
-          "count": 148,
-          "rate": 0.148
+          "count": 97,
+          "rate": 0.097
         }
       },
-      "avgInterviewScore": 9.9,
+      "avgInterviewScore": 10.2,
+      "roommates": {
+        "juan": {
+          "juan_stranger": {
+            "count": 785,
+            "rate": 0.785
+          },
+          "juan_burnout": {
+            "count": 133,
+            "rate": 0.133
+          },
+          "juan_balance": {
+            "count": 82,
+            "rate": 0.082
+          }
+        },
+        "chen": {
+          "chen_stranger": {
+            "count": 729,
+            "rate": 0.729
+          },
+          "chen_designer": {
+            "count": 147,
+            "rate": 0.147
+          },
+          "chen_delay": {
+            "count": 124,
+            "rate": 0.124
+          }
+        },
+        "lin": {
+          "lin_dropout": {
+            "count": 719,
+            "rate": 0.719
+          },
+          "lin_found": {
+            "count": 281,
+            "rate": 0.281
+          }
+        }
+      },
       "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 136.3,
-        "readSeconds": 220.8,
-        "choiceSeconds": 110.8,
+        "walkSeconds": 98.4,
+        "readSeconds": 235.2,
+        "choiceSeconds": 112.2,
         "transitionSeconds": 37.4,
-        "minigameSeconds": 76,
-        "totalSeconds": 581.4,
-        "minutes": 9.69
+        "minigameSeconds": 77.4,
+        "totalSeconds": 560.5,
+        "minutes": 9.34
       }
     },
     "juan": {
@@ -148,61 +205,61 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 360,
-          "rate": 0.36
+          "count": 527,
+          "rate": 0.527
         },
         "steady_start": {
-          "count": 532,
-          "rate": 0.532
+          "count": 374,
+          "rate": 0.374
         },
         "slow_start": {
-          "count": 12,
-          "rate": 0.012
+          "count": 14,
+          "rate": 0.014
         },
         "fallback": {
-          "count": 96,
-          "rate": 0.096
+          "count": 85,
+          "rate": 0.085
         }
       },
-      "topEnding": "steady_start",
-      "goodEndingRate": 0.892,
+      "topEnding": "ideal_offer",
+      "goodEndingRate": 0.901,
       "titles": {},
       "yearEndAttrs": {
         "1": {
-          "study": 49.5,
-          "skill": 38.9,
-          "exp": 38.3,
+          "study": 48,
+          "skill": 41.3,
+          "exp": 38.8,
           "social": 48.6,
-          "mood": 38.2
+          "mood": 39.2
         },
         "2": {
-          "study": 59.6,
-          "skill": 41,
-          "exp": 40.4,
-          "social": 51,
-          "mood": 38.5
+          "study": 56.5,
+          "skill": 44.4,
+          "exp": 43.4,
+          "social": 52,
+          "mood": 39
         },
         "3": {
-          "study": 63.3,
-          "skill": 46.6,
-          "exp": 55.7,
-          "social": 50.7,
-          "mood": 37.3
+          "study": 59.4,
+          "skill": 50.8,
+          "exp": 59.9,
+          "social": 52,
+          "mood": 37.2
         },
         "4": {
-          "study": 67.7,
-          "skill": 47.7,
-          "exp": 60.5,
-          "social": 57.7,
-          "mood": 46.2
+          "study": 63.9,
+          "skill": 52.4,
+          "exp": 65.3,
+          "social": 59.3,
+          "mood": 47.5
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 36.3,
+      "avgEventCount": 36.8,
       "avgMinigames": 4,
-      "hrPassRate": 0.986,
-      "avgHrScore": 107.1,
+      "hrPassRate": 0.988,
+      "avgHrScore": 112.3,
       "interviewRate": 0,
       "interviewGrades": {
         "A": {
@@ -219,15 +276,35 @@
         }
       },
       "avgInterviewScore": 0,
+      "roommates": {
+        "juan": {
+          "juan_stranger": {
+            "count": 1000,
+            "rate": 1
+          }
+        },
+        "chen": {
+          "chen_stranger": {
+            "count": 1000,
+            "rate": 1
+          }
+        },
+        "lin": {
+          "lin_dropout": {
+            "count": 1000,
+            "rate": 1
+          }
+        }
+      },
       "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 141.3,
-        "readSeconds": 217.6,
-        "choiceSeconds": 108.9,
+        "walkSeconds": 101.3,
+        "readSeconds": 227.5,
+        "choiceSeconds": 110.4,
         "transitionSeconds": 37.4,
         "minigameSeconds": 67.8,
-        "totalSeconds": 573,
-        "minutes": 9.55
+        "totalSeconds": 544.4,
+        "minutes": 9.07
       }
     },
     "lie": {
@@ -236,24 +313,24 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 17,
-          "rate": 0.017
+          "count": 52,
+          "rate": 0.052
         },
         "steady_start": {
-          "count": 11,
-          "rate": 0.011
+          "count": 7,
+          "rate": 0.007
         },
         "slow_start": {
-          "count": 638,
-          "rate": 0.638
+          "count": 641,
+          "rate": 0.641
         },
         "fallback": {
-          "count": 334,
-          "rate": 0.334
+          "count": 300,
+          "rate": 0.3
         }
       },
       "topEnding": "slow_start",
-      "goodEndingRate": 0.028,
+      "goodEndingRate": 0.059,
       "titles": {
         "自由的灵魂": {
           "count": 1000,
@@ -262,65 +339,85 @@
       },
       "yearEndAttrs": {
         "1": {
-          "study": 32.5,
-          "skill": 36.2,
-          "exp": 32.6,
-          "social": 36.1,
-          "mood": 46.8
+          "study": 33.1,
+          "skill": 38.8,
+          "exp": 33.1,
+          "social": 35.8,
+          "mood": 47.5
         },
         "2": {
           "study": 31.6,
-          "skill": 41.3,
-          "exp": 33.8,
-          "social": 39.7,
-          "mood": 52.3
+          "skill": 45,
+          "exp": 36.4,
+          "social": 39.2,
+          "mood": 51.9
         },
         "3": {
           "study": 31.6,
-          "skill": 42.4,
-          "exp": 36.9,
-          "social": 39.9,
-          "mood": 50.8
+          "skill": 47.4,
+          "exp": 42.8,
+          "social": 39.8,
+          "mood": 51.4
         },
         "4": {
           "study": 31.6,
-          "skill": 44.3,
-          "exp": 37.8,
-          "social": 39.8,
-          "mood": 56.3
+          "skill": 49,
+          "exp": 44.6,
+          "social": 40.1,
+          "mood": 57
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
       "avgEventCount": 37.1,
-      "avgMinigames": 3.07,
-      "hrPassRate": 0.072,
-      "avgHrScore": 81.1,
-      "interviewRate": 0.072,
+      "avgMinigames": 3.33,
+      "hrPassRate": 0.331,
+      "avgHrScore": 86.9,
+      "interviewRate": 0.331,
       "interviewGrades": {
         "A": {
-          "count": 60,
-          "rate": 0.06
+          "count": 320,
+          "rate": 0.32
         },
         "B": {
-          "count": 12,
-          "rate": 0.012
+          "count": 11,
+          "rate": 0.011
         },
         "C": {
-          "count": 928,
-          "rate": 0.928
+          "count": 669,
+          "rate": 0.669
         }
       },
       "avgInterviewScore": 10.4,
+      "roommates": {
+        "juan": {
+          "juan_stranger": {
+            "count": 1000,
+            "rate": 1
+          }
+        },
+        "chen": {
+          "chen_stranger": {
+            "count": 1000,
+            "rate": 1
+          }
+        },
+        "lin": {
+          "lin_dropout": {
+            "count": 1000,
+            "rate": 1
+          }
+        }
+      },
       "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 134,
-        "readSeconds": 222.4,
+        "walkSeconds": 96.3,
+        "readSeconds": 229,
         "choiceSeconds": 111.2,
         "transitionSeconds": 37.4,
-        "minigameSeconds": 60.8,
-        "totalSeconds": 565.8,
-        "minutes": 9.43
+        "minigameSeconds": 70.6,
+        "totalSeconds": 544.5,
+        "minutes": 9.08
       }
     },
     "social": {
@@ -329,86 +426,126 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 222,
-          "rate": 0.222
+          "count": 259,
+          "rate": 0.259
         },
         "steady_start": {
-          "count": 235,
-          "rate": 0.235
+          "count": 259,
+          "rate": 0.259
         },
         "slow_start": {
-          "count": 430,
-          "rate": 0.43
+          "count": 372,
+          "rate": 0.372
         },
         "fallback": {
-          "count": 113,
-          "rate": 0.113
+          "count": 110,
+          "rate": 0.11
         }
       },
       "topEnding": "slow_start",
-      "goodEndingRate": 0.457,
+      "goodEndingRate": 0.518,
       "titles": {},
       "yearEndAttrs": {
         "1": {
-          "study": 42.4,
-          "skill": 35.9,
-          "exp": 39.6,
-          "social": 59.1,
-          "mood": 45.9
+          "study": 42.8,
+          "skill": 37.1,
+          "exp": 37.5,
+          "social": 57,
+          "mood": 47.2
         },
         "2": {
-          "study": 46,
-          "skill": 41,
-          "exp": 41.7,
-          "social": 64.5,
-          "mood": 48.6
+          "study": 46.8,
+          "skill": 41.8,
+          "exp": 43.3,
+          "social": 62.2,
+          "mood": 48.9
         },
         "3": {
-          "study": 46,
-          "skill": 46.6,
-          "exp": 57.7,
-          "social": 65.5,
-          "mood": 48.5
+          "study": 47.3,
+          "skill": 48.3,
+          "exp": 60.8,
+          "social": 62.9,
+          "mood": 47
         },
         "4": {
-          "study": 46.8,
-          "skill": 46.6,
-          "exp": 58.5,
-          "social": 75.3,
-          "mood": 60.1
+          "study": 47.3,
+          "skill": 48.8,
+          "exp": 62.5,
+          "social": 69.5,
+          "mood": 61.3
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 36.3,
-      "avgMinigames": 3.98,
-      "hrPassRate": 0.984,
-      "avgHrScore": 106.7,
-      "interviewRate": 0.984,
+      "avgEventCount": 38,
+      "avgMinigames": 3.99,
+      "hrPassRate": 0.99,
+      "avgHrScore": 109.8,
+      "interviewRate": 0.99,
       "interviewGrades": {
         "A": {
-          "count": 767,
-          "rate": 0.767
+          "count": 820,
+          "rate": 0.82
         },
         "B": {
-          "count": 217,
-          "rate": 0.217
+          "count": 170,
+          "rate": 0.17
         },
         "C": {
-          "count": 16,
-          "rate": 0.016
+          "count": 10,
+          "rate": 0.01
         }
       },
-      "avgInterviewScore": 9.9,
+      "avgInterviewScore": 10.2,
+      "roommates": {
+        "juan": {
+          "juan_burnout": {
+            "count": 489,
+            "rate": 0.489
+          },
+          "juan_stranger": {
+            "count": 271,
+            "rate": 0.271
+          },
+          "juan_balance": {
+            "count": 240,
+            "rate": 0.24
+          }
+        },
+        "chen": {
+          "chen_designer": {
+            "count": 446,
+            "rate": 0.446
+          },
+          "chen_delay": {
+            "count": 409,
+            "rate": 0.409
+          },
+          "chen_stranger": {
+            "count": 145,
+            "rate": 0.145
+          }
+        },
+        "lin": {
+          "lin_found": {
+            "count": 905,
+            "rate": 0.905
+          },
+          "lin_dropout": {
+            "count": 95,
+            "rate": 0.095
+          }
+        }
+      },
       "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 134.6,
-        "readSeconds": 218.6,
-        "choiceSeconds": 108.8,
+        "walkSeconds": 97.2,
+        "readSeconds": 253.7,
+        "choiceSeconds": 114,
         "transitionSeconds": 37.4,
-        "minigameSeconds": 95.2,
-        "totalSeconds": 594.6,
-        "minutes": 9.91
+        "minigameSeconds": 95.4,
+        "totalSeconds": 597.7,
+        "minutes": 9.96
       }
     },
     "romance": {
@@ -417,91 +554,111 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 337,
-          "rate": 0.337
+          "count": 452,
+          "rate": 0.452
         },
         "steady_start": {
-          "count": 481,
-          "rate": 0.481
+          "count": 390,
+          "rate": 0.39
         },
         "slow_start": {
-          "count": 68,
-          "rate": 0.068
+          "count": 47,
+          "rate": 0.047
         },
         "fallback": {
-          "count": 114,
-          "rate": 0.114
+          "count": 111,
+          "rate": 0.111
         }
       },
-      "topEnding": "steady_start",
-      "goodEndingRate": 0.818,
+      "topEnding": "ideal_offer",
+      "goodEndingRate": 0.842,
       "titles": {
         "破而后立": {
-          "count": 238,
-          "rate": 0.238
+          "count": 185,
+          "rate": 0.185
         }
       },
       "yearEndAttrs": {
         "1": {
-          "study": 52.4,
-          "skill": 36.5,
-          "exp": 32.9,
-          "social": 35.1,
-          "mood": 42.8
+          "study": 51.1,
+          "skill": 38.2,
+          "exp": 33.3,
+          "social": 35.9,
+          "mood": 42
         },
         "2": {
-          "study": 60.3,
-          "skill": 40.6,
-          "exp": 35.4,
-          "social": 36,
-          "mood": 41.6
+          "study": 59.2,
+          "skill": 42.6,
+          "exp": 36.4,
+          "social": 37.5,
+          "mood": 39.1
         },
         "3": {
-          "study": 61.8,
-          "skill": 46.6,
-          "exp": 49.1,
-          "social": 36.4,
-          "mood": 41.4
+          "study": 60.2,
+          "skill": 49.6,
+          "exp": 51.9,
+          "social": 38.1,
+          "mood": 37.8
         },
         "4": {
-          "study": 64.9,
-          "skill": 47.3,
-          "exp": 50.5,
-          "social": 42.5,
-          "mood": 55.2
+          "study": 63.3,
+          "skill": 50.3,
+          "exp": 54.1,
+          "social": 44.9,
+          "mood": 50.6
         }
       },
-      "heartbreakRate": 0.238,
+      "heartbreakRate": 0.185,
       "unrecoveredRate": 0,
-      "avgEventCount": 37.7,
-      "avgMinigames": 3.88,
-      "hrPassRate": 0.751,
-      "avgHrScore": 96.5,
-      "interviewRate": 0.392,
+      "avgEventCount": 37.8,
+      "avgMinigames": 3.92,
+      "hrPassRate": 0.813,
+      "avgHrScore": 100.1,
+      "interviewRate": 0.433,
       "interviewGrades": {
         "A": {
-          "count": 342,
-          "rate": 0.342
+          "count": 380,
+          "rate": 0.38
         },
         "B": {
-          "count": 50,
-          "rate": 0.05
+          "count": 53,
+          "rate": 0.053
         },
         "C": {
-          "count": 116,
-          "rate": 0.116
+          "count": 84,
+          "rate": 0.084
         }
       },
-      "avgInterviewScore": 10.4,
+      "avgInterviewScore": 10.6,
+      "roommates": {
+        "juan": {
+          "juan_stranger": {
+            "count": 1000,
+            "rate": 1
+          }
+        },
+        "chen": {
+          "chen_stranger": {
+            "count": 1000,
+            "rate": 1
+          }
+        },
+        "lin": {
+          "lin_dropout": {
+            "count": 1000,
+            "rate": 1
+          }
+        }
+      },
       "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 138.7,
-        "readSeconds": 219,
-        "choiceSeconds": 113,
+        "walkSeconds": 100.7,
+        "readSeconds": 226.4,
+        "choiceSeconds": 113.4,
         "transitionSeconds": 37.4,
-        "minigameSeconds": 77.7,
-        "totalSeconds": 585.7,
-        "minutes": 9.76
+        "minigameSeconds": 79.1,
+        "totalSeconds": 557.1,
+        "minutes": 9.29
       }
     },
     "single": {
@@ -510,66 +667,66 @@
       "runs": 1000,
       "endings": {
         "ideal_offer": {
-          "count": 387,
-          "rate": 0.387
+          "count": 554,
+          "rate": 0.554
         },
         "steady_start": {
-          "count": 527,
-          "rate": 0.527
+          "count": 347,
+          "rate": 0.347
         },
         "slow_start": {
           "count": 4,
           "rate": 0.004
         },
         "fallback": {
-          "count": 82,
-          "rate": 0.082
+          "count": 95,
+          "rate": 0.095
         }
       },
-      "topEnding": "steady_start",
-      "goodEndingRate": 0.914,
+      "topEnding": "ideal_offer",
+      "goodEndingRate": 0.901,
       "titles": {
         "自由的灵魂": {
-          "count": 1000,
-          "rate": 1
+          "count": 999,
+          "rate": 0.999
         }
       },
       "yearEndAttrs": {
         "1": {
-          "study": 51.6,
-          "skill": 40,
-          "exp": 33.4,
-          "social": 33.2,
-          "mood": 37.1
+          "study": 49,
+          "skill": 42.6,
+          "exp": 34,
+          "social": 34.3,
+          "mood": 38.4
         },
         "2": {
-          "study": 61.6,
-          "skill": 42.1,
-          "exp": 34.3,
-          "social": 33.5,
-          "mood": 38.3
+          "study": 57.4,
+          "skill": 45.7,
+          "exp": 37.4,
+          "social": 35.7,
+          "mood": 39.1
         },
         "3": {
-          "study": 65.1,
-          "skill": 47.5,
-          "exp": 46,
-          "social": 32.6,
-          "mood": 35.3
+          "study": 60.1,
+          "skill": 52.2,
+          "exp": 52.1,
+          "social": 35.3,
+          "mood": 36.1
         },
         "4": {
-          "study": 68.8,
-          "skill": 49.5,
-          "exp": 47,
-          "social": 32.6,
-          "mood": 45.4
+          "study": 63.8,
+          "skill": 53.8,
+          "exp": 54.3,
+          "social": 35.7,
+          "mood": 45.5
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
       "avgEventCount": 37,
       "avgMinigames": 4,
-      "hrPassRate": 0.719,
-      "avgHrScore": 96.2,
+      "hrPassRate": 0.836,
+      "avgHrScore": 102.3,
       "interviewRate": 0,
       "interviewGrades": {
         "A": {
@@ -586,15 +743,35 @@
         }
       },
       "avgInterviewScore": 0,
+      "roommates": {
+        "juan": {
+          "juan_stranger": {
+            "count": 1000,
+            "rate": 1
+          }
+        },
+        "chen": {
+          "chen_stranger": {
+            "count": 1000,
+            "rate": 1
+          }
+        },
+        "lin": {
+          "lin_dropout": {
+            "count": 1000,
+            "rate": 1
+          }
+        }
+      },
       "avgDistance": 27650,
       "duration": {
-        "walkSeconds": 140.1,
-        "readSeconds": 223.3,
+        "walkSeconds": 100.3,
+        "readSeconds": 229.4,
         "choiceSeconds": 111.1,
         "transitionSeconds": 37.4,
         "minigameSeconds": 67.8,
-        "totalSeconds": 579.7,
-        "minutes": 9.66
+        "totalSeconds": 546,
+        "minutes": 9.1
       }
     }
   }

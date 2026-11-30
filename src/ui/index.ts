@@ -58,13 +58,13 @@ export function mountUi(root: HTMLElement): void {
     else if (screen === 'game') screens.hideAll();
   });
 
-  bus.on(BUS.GAME_ENDED, ({ ending, state }) => {
+  bus.on(BUS.GAME_ENDED, ({ ending, state, roommates }) => {
     hud.setVisible(false);
     dialog.hide();
     choices.hide();
     hr.hide();
     interview.hide();
-    screens.showEnding(ending, state);
+    screens.showEnding(ending, state, roommates);
   });
 
   let state: GameState | null = null;
@@ -139,6 +139,7 @@ export function mountUi(root: HTMLElement): void {
   bus.on(BUS.EVENT_START, (payload) => {
     const event = payload.event;
     choices.hide();
+    dialog.setSpeaker(event.speaker ?? null, state?.gender ?? '');
     dialog.showEvent(textOf(event.title), textOf(event.text), () => {
       choices.show(
         event.options.map((option) => ({ id: option.id, text: resolve(option.text) })),

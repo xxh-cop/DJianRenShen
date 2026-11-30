@@ -2,7 +2,14 @@ import type { EndingDef } from './core/endings';
 import type { MinigameResult } from './core/minigames';
 import type { InterviewOutcome, InterviewRoundView } from './core/interview';
 import type { FictionalResume, OwnResume } from './core/resume';
-import type { Change, GameEvent, GameState, MajorKey, Term } from './core/types';
+import type {
+  Change,
+  GameEvent,
+  GameState,
+  MajorKey,
+  RoommateResult,
+  Term,
+} from './core/types';
 
 type Handler<P> = (payload: P) => void;
 
@@ -56,6 +63,8 @@ export interface SetupConfirmPayload {
 export interface GameEndedPayload {
   ending: EndingDef;
   state: GameState;
+  /** 室友毕业去向，可能为空（旧存档 / 未启用） */
+  roommates?: RoommateResult[];
 }
 
 /** 事件开始：画面层停下，UI 层据此打开对话框 */

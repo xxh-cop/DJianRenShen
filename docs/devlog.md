@@ -277,3 +277,52 @@
 - 目标检查：随机型四结局齐全且最大占比 32.6%（≤35%）；卷王型主结局稳稳起步、躺平型主结局慢就业；恋爱 / 单身好结局 81.8% / 91.4%（差 9.6%）；时长 566～595 秒，四项全部达成。
 - 卷王型与单身型主要走考研 / 考公方向，不进入面试；他们的 A/B/C 全为 0 是方向分流的结果，不是漏触发。
 - 本阶段未做：结局报告、音效。
+
+## 2026-11-29 阶段 16：室友线、第二个专业与路人气泡
+
+- 新增 `src/data/chains/roommates.json`：三位室友（与主角同性别，名字共用），每位 4 个连锁节点分布在四年里，共 12 个 chain 事件。
+  - 阿卷（`rel:juan`）：一起卷 / 提醒休息 / 不管 → `juan_balance`（counter `juan_rest`≥2，p10）/ `juan_burnout`（flag `juan_grind`，p20）/ `juan_stranger`（兜底 p99）。
+  - 老陈（`rel:chen`）：打游戏 / 鼓励转方向 / 不管 → `chen_designer`（flag `chen_direction`，p10）/ `chen_delay`（flag `chen_game`，p20）/ `chen_stranger`（兜底）。
+  - 小林（`rel:lin`）：分享实习信息 / 带社团 / 不管 → `lin_found`（any[flag `lin_info`, flag `lin_club`, rel≥5]，p10）/ `lin_dropout`（兜底 p99）。
+  - 结局按 priority 升序判定、命中 condition 或 `always` 即选中，与去向结局同构；`DEFAULT_REL_KEYS` 已含 `juan/chen/lin`，`effect.rel` 天然可用。
+- 新增两个专业的专属事件（各 8 个 chain 事件，`when.major` 门控）：
+  - `src/data/events/major_computer.json`：环境配置地狱、第一颗 Star、通宵 debug、黑客马拉松、Code Review、线上事故、PR 合并、毕设演示。
+  - `src/data/events/major_finance.json`：Excel 快捷键、PPT 美化到凌晨、财报分析、商赛路演、券商实习、模型崩了、实习报告、案例面试。
+- 新增 `src/data/bubbles.json`：
+  - 路人气泡 82 句，按场景 + 学年分组；外加 1 个全局 emo 分组 15 句（道心破碎时切换）。
+  - 主角内心 OS 22 句，按心态分档（low <35 / mid 35–64 / high ≥65）。
+- 新增 core 纯逻辑：
+  - `src/core/roommates.ts`：`resolveRoommateOutcomes(state, data)` → 每位室友命中一个结局，priority 升序、`always` 兜底。
+  - `src/core/bubbles.ts`：`moodTier`、`isEmo`（mood<20 或 flag `heartbroken`，与外观一致）、`pickPasserby`（按 scene/year/emo 过滤 + 4 级回退）、`pickInner`（按心态分档）；`seen` 用尽当前场景池子后清空重置，保证同种子可复现且一局内尽量不重复。
+  - `types.ts`：`GameEvent` 加 `speaker?`；新增 `Roommate*` / `Bubble*` 类型。
+  - `loadStory.ts` 导出 `roommateData` / `bubbleData`，`eventPool` 追加 28 个事件（12 室友 + 16 专业）。
+- UI：
+  - `ui/Dialog.ts` 新增 `setSpeaker(name, gender)`：头像块显示姓名末字，按玩家性别切底色（`--female`）；`hide()` 清空。
+  - 结局页 `ui/Screens.ts` 加室友去向区（`.ending-roommates`），`ui/index.ts` 在 `EVENT_START` 传 speaker、`GAME_ENDED` 传室友结果；`bus.ts` 的 `GameEndedPayload` 加 `roommates?`。
+- 新增 `src/game/Spawner.ts`（Phaser 画面层）：
+  - 构造时生成 `spawner-passerby` 剪影纹理；`enterScene` 清残留并安排首次气泡；`update` 在距下次事件 ≥480px 时按 2000～3000px 间隔生成遭遇（约 8～12 秒），32% 概率内心 OS，其余路人。
+  - 路人容器随距离滚动，玩家附近显示气泡 2.4s 后淡出；内心 OS 在玩家上方漂浮淡出；道心破碎时选词走 emo 分组。
+  - 接入 `RoadScene`：RNG 种子 `seed ^ 0xbabbb1e`，context 闭包取 `distance/state/scheduled/nextIndex/busy`；`enterScene`/`update`/`cleanup` 接线，`finishGame` 解析室友结局随 `GAME_ENDED` emit。
+- 校验与测试：
+  - `validate.ts` 加载并校验 roommates / 两个专业 / bubbles：数量（室友 12、专业 16、路人≥80、emo 存在、inner≥20 覆盖三档）、门控（专业事件都门控到本专业）、场景 / 学年 / 心态枚举合法、结局有 `always` 兜底；输出 0 错误。
+  - 新增 `scripts/test-roommates.ts`（21 项）与 `scripts/test-bubbles.ts`，均接入 `npm test`：室友每条分支可达 + 优先级 + 可复现；气泡数量 / 分档 / emo 切换 / 场景过滤 / 复现 / 去重。
+- 时长重新配平（新增 28 个 chain 事件，平均事件数 37→38，阅读 + 选择约 +40 秒）：
+  - 行走速度 180 → 250 px/s；
+  - `Spawner` 气泡间隔 1600～2400 → 2000～3000 px（同步缩放，保持 8～12 秒一次遭遇）；
+  - 1000 局时长回到 544～598 秒（9.07～9.96 分钟）。
+- 结局阈值调整记录：本阶段未改动结局阈值。
+- 1000 局 × 6 机器人结果（seed 20261129）：
+
+| 机器人 | 理想 Offer | 稳稳起步 | 慢就业 | 路还长 | 好结局 | 心碎 | HR 过筛 | 时长 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 随机型 | 27.4% | 20.7% | 30.6% | 21.3% | 48.1% | 0.4% | 76.9% | 9.34 分 |
+| 卷王型 | 52.7% | 37.4% | 1.4% | 8.5% | 90.1% | 0% | 98.8% | 9.07 分 |
+| 躺平型 | 5.2% | 0.7% | 64.1% | 30.0% | 5.9% | 0% | 33.1% | 9.08 分 |
+| 社交型 | 25.9% | 25.9% | 37.2% | 11.0% | 51.8% | 0% | 99.0% | 9.96 分 |
+| 恋爱型 | 45.2% | 39.0% | 4.7% | 11.1% | 84.2% | 18.5% | 81.3% | 9.29 分 |
+| 单身型 | 55.4% | 34.7% | 0.4% | 9.5% | 90.1% | 0% | 83.6% | 9.10 分 |
+
+- 目标检查：随机型四结局齐全、最大占比 30.6%（≤35%）；卷王主结局理想 Offer、躺平主结局慢就业；恋爱 / 单身好结局 84.2% / 90.1%（差 5.9%）；时长 544～598 秒，四项全部达成。
+- 室友线可达性（1000 局聚合）：阿卷 {balance, burnout, stranger}、老陈 {designer, delay, stranger}、小林 {found, dropout}，每位都走到 ≥2 种结局。
+- 浏览器冒烟：`npm run dev` 启动正常（VITE v8.4.0，localhost:5173）；本沙箱环境无法从自动化浏览器访问本机 loopback，运行时交互改用 12 套单元测试 + 1000 局模拟覆盖，`npm run build`（tsc + vite build）全绿。
+- 本阶段未做：阶段 11 的真实场景背景美术（跨阶段遗留，仍为 placeholder 纹理 + 场景色调）；医学 / 艺术专业、学长线、橘猫线、爸妈线（阶段 19）；结局报告、音效。

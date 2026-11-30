@@ -6,7 +6,7 @@ export const GAME_WIDTH = 640;
 export const GAME_HEIGHT = 360;
 
 /** 行走速度（像素 / 秒）与加减速（像素 / 秒²） */
-export const WALK_SPEED = 180;
+export const WALK_SPEED = 250;
 export const WALK_ACCELERATION = 360;
 export const WALK_DECELERATION = 480;
 

@@ -1,0 +1,290 @@
+{
+  "roommates": [
+    {
+      "id": "juan",
+      "name": "阿卷",
+      "outcomes": [
+        {
+          "id": "juan_balance",
+          "name": "两者都守住了",
+          "priority": 10,
+          "condition": { "counter": "juan_rest", "gte": 2 },
+          "text": "毕业聚餐上阿卷捧着体检报告笑：「多亏你总拽我去睡觉。」offer 拿到了，头发也还在。"
+        },
+        {
+          "id": "juan_burnout",
+          "name": "顶尖 offer，身体垮了",
+          "priority": 20,
+          "condition": { "flag": "juan_grind" },
+          "text": "阿卷签了那家装了整层楼的公司，入职前却在医院躺了一周。他说值得，你不太确定。"
+        },
+        {
+          "id": "juan_stranger",
+          "name": "渐渐少了联系",
+          "priority": 99,
+          "always": true,
+          "text": "阿卷换了城市，头像暗了下去。你偶尔在群里看见他的名字，却想不起上次聊到什么时候。"
+        }
+      ]
+    },
+    {
+      "id": "chen",
+      "name": "老陈",
+      "outcomes": [
+        {
+          "id": "chen_designer",
+          "name": "把爱好活成了方向",
+          "priority": 10,
+          "condition": { "flag": "chen_direction" },
+          "text": "老陈成了一家游戏工作室的策划，发布会那天他在群里发了张工牌，配文：「当年的通宵没白费。」"
+        },
+        {
+          "id": "chen_delay",
+          "name": "延毕了一年",
+          "priority": 20,
+          "condition": { "flag": "chen_game" },
+          "text": "老陈差两个学分没毕业，搬回宿舍再读一年。他说就当多打一年段位，语气挺轻松。"
+        },
+        {
+          "id": "chen_stranger",
+          "name": "头像再也没亮过",
+          "priority": 99,
+          "always": true,
+          "text": "老陈的游戏状态停在「离线」。你们最后一次开黑，是大二那年的一个雨夜。"
+        }
+      ]
+    },
+    {
+      "id": "lin",
+      "name": "小林",
+      "outcomes": [
+        {
+          "id": "lin_found",
+          "name": "他找到了自己的路",
+          "priority": 10,
+          "condition": {
+            "any": [
+              { "flag": "lin_info" },
+              { "flag": "lin_club" },
+              { "rel": "lin", "gte": 5 }
+            ]
+          },
+          "text": "毕业典礼后小林特意跑来谢你：「要是当初你没拉我那一把，我可能早就退学了。」他笑得很轻，却很稳。"
+        },
+        {
+          "id": "lin_dropout",
+          "name": "休学去打工了",
+          "priority": 99,
+          "always": true,
+          "text": "大二下学期小林办了休学，去南方的工厂打工。他在群里发了条消息说「先走一步」，之后再没出现。"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "juan_lights_out",
+      "type": "chain",
+      "category": "室友",
+      "title": "凌晨两点的台灯",
+      "speaker": "阿卷",
+      "text": "宿舍熄灯很久，阿卷的台灯还亮着，屏幕上是刷不完的题库。",
+      "when": { "year": [1], "term": "autumn", "scene": ["playground"] },
+      "require": { "flag": "met_roommates" },
+      "weight": 45,
+      "once": true,
+      "options": [
+        { "id": "grind", "text": "陪他一起卷", "feedback": "你也坐到了桌前，两个人谁也不先关灯。", "effect": { "flag": ["juan_grind"], "counter": { "stayUp": 1, "juan_rest": 0 }, "attrs": { "study": 4, "mood": -2 }, "rel": { "juan": 3 } } },
+        { "id": "rest", "text": "提醒他休息", "feedback": "你把他的灯按灭了：「命比绩点重要。」", "effect": { "counter": { "juan_rest": 1 }, "attrs": { "mood": 2 }, "rel": { "juan": 2 } } },
+        { "id": "ignore", "text": "戴上眼罩睡", "feedback": "你翻了个身，把光亮隔绝在梦里。", "effect": { "attrs": { "mood": 1 } } }
+      ]
+    },
+    {
+      "id": "juan_finals_push",
+      "type": "chain",
+      "category": "室友",
+      "title": "期末周的红牛",
+      "speaker": "阿卷",
+      "text": "阿卷桌上堆了五个空罐，眼睛红得像刚哭过。",
+      "when": { "year": [2], "term": "autumn", "scene": ["shopping_street"] },
+      "require": { "flag": "met_roommates" },
+      "weight": 45,
+      "once": true,
+      "options": [
+        { "id": "rest", "text": "拽他去睡觉", "feedback": "你收走了他的咖啡：「睡够了再卷，效率更高。」", "effect": { "counter": { "juan_rest": 1 }, "attrs": { "mood": 2 }, "rel": { "juan": 2 } } },
+        { "id": "grind", "text": "一起拼这一波", "feedback": "你们并肩熬到天亮，走廊的灯也跟着亮了一夜。", "effect": { "flag": ["juan_grind"], "counter": { "stayUp": 1 }, "attrs": { "study": 3, "mood": -2 }, "rel": { "juan": 2 } } },
+        { "id": "ignore", "text": "不打扰他", "feedback": "你轻手轻脚出了门，把安静留给了他。", "effect": { "attrs": { "exp": 1 } } }
+      ]
+    },
+    {
+      "id": "juan_intern_pale",
+      "type": "chain",
+      "category": "室友",
+      "title": "地铁站里的阿卷",
+      "speaker": "阿卷",
+      "text": "早高峰，你在地铁站看见阿卷，他脸色白得吓人，扶着柱子喘气。",
+      "when": { "year": [3], "term": "autumn", "scene": ["subway"] },
+      "require": { "flag": "met_roommates" },
+      "weight": 45,
+      "once": true,
+      "options": [
+        { "id": "rest", "text": "送他回去休息", "feedback": "你陪他请了假，一路上他没怎么说话，手一直捂着眼。", "effect": { "counter": { "juan_rest": 1 }, "flag": ["juan_cared"], "attrs": { "mood": 2 }, "rel": { "juan": 4 } } },
+        { "id": "grind", "text": "递瓶水继续赶路", "feedback": "你塞给他一瓶水，两个人各自挤进了人流。", "effect": { "flag": ["juan_grind"], "attrs": { "exp": 2, "mood": -1 }, "rel": { "juan": 1 } } },
+        { "id": "ignore", "text": "假装没看见", "feedback": "你转过头，耳机里的声音盖过了心里那点不安。", "effect": { "attrs": { "mood": -1 } } }
+      ]
+    },
+    {
+      "id": "juan_graduation",
+      "type": "chain",
+      "category": "室友",
+      "title": "阿卷的毕业",
+      "speaker": "阿卷",
+      "text": "拍毕业照那天，阿卷终于没带电脑，但包里还装着一本单词书。",
+      "when": { "year": [4], "term": "autumn", "scene": ["dorm"] },
+      "require": { "flag": "met_roommates" },
+      "weight": 45,
+      "once": true,
+      "options": [
+        { "id": "ask", "text": "问他身体怎样", "feedback": "他愣了一下，笑着说「还行，听你的，早睡了。」", "effect": { "counter": { "juan_rest": 1 }, "attrs": { "mood": 2 }, "rel": { "juan": 3 } } },
+        { "id": "photo", "text": "拉他一起合照", "feedback": "快门按下时他终于把单词书塞进了包里。", "effect": { "attrs": { "mood": 3 }, "rel": { "juan": 2 } } },
+        { "id": "leave", "text": "忙着收拾没顾上", "feedback": "你低头打包行李，没注意到他欲言又止。", "effect": { "attrs": { "exp": 1 } } }
+      ]
+    },
+    {
+      "id": "chen_game_night",
+      "type": "chain",
+      "category": "室友",
+      "title": "老陈的段位",
+      "speaker": "老陈",
+      "text": "社团招新那晚，老陈在宿舍开黑，语音里喊得整层楼都听得见。",
+      "when": { "year": [1], "term": "autumn", "scene": ["club_center"] },
+      "require": { "flag": "met_roommates" },
+      "weight": 45,
+      "once": true,
+      "options": [
+        { "id": "play", "text": "跟他排一局", "feedback": "你被他带着躺赢，第一次觉得打游戏也挺解压。", "effect": { "flag": ["chen_game"], "attrs": { "mood": 4 }, "rel": { "chen": 3 } } },
+        { "id": "direct", "text": "夸他打得真好", "feedback": "「那是，我闭着眼都能上大师。」他嘴上谦虚，尾巴翘到天上。", "effect": { "flag": ["chen_direction_seed"], "attrs": { "social": 2 }, "rel": { "chen": 2 } } },
+        { "id": "ignore", "text": "看书不理他", "feedback": "你把耳机戴上，世界安静了不少。", "effect": { "attrs": { "study": 2 } } }
+      ]
+    },
+    {
+      "id": "chen_turn_pro",
+      "type": "chain",
+      "category": "室友",
+      "title": "漫展上的老陈",
+      "speaker": "老陈",
+      "text": "漫展舞台边，老陈盯着人家的展台看了很久，忽然说他也想做这个。",
+      "when": { "year": [2], "term": "spring", "scene": ["comic_con"] },
+      "require": { "flag": "met_roommates" },
+      "weight": 45,
+      "once": true,
+      "options": [
+        { "id": "direct", "text": "鼓励他去试试", "feedback": "你帮他改了一版简历，投给了那家工作室。", "effect": { "flag": ["chen_direction"], "attrs": { "exp": 3, "social": 2 }, "rel": { "chen": 4 } } },
+        { "id": "play", "text": "先带我上大师再说", "feedback": "他哈哈一笑：「那必须的，走着。」", "effect": { "flag": ["chen_game"], "attrs": { "mood": 3 }, "rel": { "chen": 2 } } },
+        { "id": "ignore", "text": "觉得他在做梦", "feedback": "你没接话，他也没再提，眼神暗了一点。", "effect": { "rel": { "chen": -1 } } }
+      ]
+    },
+    {
+      "id": "chen_cast",
+      "type": "chain",
+      "category": "室友",
+      "title": "工作室的邀约",
+      "speaker": "老陈",
+      "text": "老陈收到了那家工作室的实习邀约，又纠结学分还差点没修够。",
+      "when": { "year": [3], "term": "autumn", "scene": ["rental"] },
+      "require": { "flag": "met_roommates" },
+      "weight": 45,
+      "once": true,
+      "options": [
+        { "id": "go", "text": "支持他先去实习", "feedback": "「学分可以补，机会不等人。」他听完拍了拍你肩膀。", "effect": { "flag": ["chen_direction", "chen_launched"], "attrs": { "exp": 4 }, "rel": { "chen": 3 } } },
+        { "id": "study", "text": "劝他先把学分补完", "feedback": "他想了想，点头说也对，先把眼前的牌打好。", "effect": { "attrs": { "study": 3 }, "rel": { "chen": 2 } } },
+        { "id": "ignore", "text": "你自己看着办", "feedback": "你忙着收拾东西，没给他一个明确的答案。", "effect": { "attrs": { "exp": 1 } } }
+      ]
+    },
+    {
+      "id": "chen_graduation",
+      "type": "chain",
+      "category": "室友",
+      "title": "老陈的毕业",
+      "speaker": "老陈",
+      "text": "毕业旅行的路上，老陈一路都在刷招聘软件，时不时傻笑。",
+      "when": { "year": [4], "term": "spring", "scene": ["landmark"] },
+      "require": { "flag": "met_roommates" },
+      "weight": 45,
+      "once": true,
+      "options": [
+        { "id": "ask", "text": "问他打算做什么", "feedback": "他把手机转过来给你看，眼里有光。", "effect": { "attrs": { "mood": 3 }, "rel": { "chen": 2 } } },
+        { "id": "play", "text": "开黑放松一下", "feedback": "你们在景区的民宿里打到半夜，像回到了大一。", "effect": { "flag": ["chen_game"], "attrs": { "mood": 4 }, "rel": { "chen": 3 } } },
+        { "id": "walk", "text": "自己去拍风景", "feedback": "你拍下了日落，回头他已经睡着了。", "effect": { "attrs": { "exp": 2 } } }
+      ]
+    },
+    {
+      "id": "lin_quiet_new",
+      "type": "chain",
+      "category": "室友",
+      "title": "寒假前的小林",
+      "speaker": "小林",
+      "text": "收拾行李时小林一直没说话，票买的是最便宜的慢车，要站二十个小时。",
+      "when": { "year": [1], "term": "winter", "scene": ["hometown"] },
+      "require": { "flag": "met_roommates" },
+      "weight": 45,
+      "once": true,
+      "options": [
+        { "id": "care", "text": "主动问他需不需要帮忙", "feedback": "他犹豫了一下，说了句谢谢，声音很小。", "effect": { "flag": ["lin_cared"], "attrs": { "mood": 2, "social": 2 }, "rel": { "lin": 4 } } },
+        { "id": "snack", "text": "塞给他一袋零食", "feedback": "他捧着那袋东西，攥了很久才收下。", "effect": { "money": -5, "attrs": { "mood": 3 }, "rel": { "lin": 3 } } },
+        { "id": "ignore", "text": "忙着赶自己的车", "feedback": "你拖着箱子先走了，没回头看他一眼。", "effect": { "attrs": { "mood": -1 } } }
+      ]
+    },
+    {
+      "id": "lin_invite_club",
+      "type": "chain",
+      "category": "室友",
+      "title": "便利店门口",
+      "speaker": "小林",
+      "text": "便利店里，小林一个人站在货架前，对比着两种泡面的价格。",
+      "when": { "year": [2], "term": "autumn", "scene": ["convenience_store"] },
+      "require": { "flag": "met_roommates" },
+      "weight": 45,
+      "once": true,
+      "options": [
+        { "id": "club", "text": "带他去社团看看", "feedback": "他本来想拒绝，被你拉着走了，回来时嘴角有点上扬。", "effect": { "flag": ["lin_club"], "attrs": { "social": 4 }, "rel": { "lin": 4 } } },
+        { "id": "info", "text": "分享勤工助学信息", "feedback": "你把学长发的招聘信息转给他，他认真存进了备忘录。", "effect": { "flag": ["lin_info"], "attrs": { "exp": 3, "social": 2 }, "rel": { "lin": 3 } } },
+        { "id": "ignore", "text": "各买各的", "feedback": "你结完账先走，他还在原地算那一块钱的差价。", "effect": { "attrs": { "mood": -1 } } }
+      ]
+    },
+    {
+      "id": "lin_share_info",
+      "type": "chain",
+      "category": "室友",
+      "title": "暑假的一条消息",
+      "speaker": "小林",
+      "text": "暑假你在群里看到学长招实习助理，待遇不错，要求不高。",
+      "when": { "year": [2], "term": "summer", "scene": ["summer_choice"] },
+      "require": { "flag": "met_roommates" },
+      "weight": 45,
+      "once": true,
+      "options": [
+        { "id": "info", "text": "转给小林", "feedback": "他秒回了一个「谢谢」，后来真的去面了。", "effect": { "flag": ["lin_info"], "attrs": { "exp": 2, "social": 2 }, "rel": { "lin": 3 } } },
+        { "id": "encourage", "text": "私聊鼓励他去投", "feedback": "你陪他改了一版简历，他说这是第一次有人帮他看这些。", "effect": { "attrs": { "exp": 3, "mood": 2 }, "rel": { "lin": 4 } } },
+        { "id": "ignore", "text": "自己留着这个机会", "feedback": "你想了想，还是没转发。", "effect": { "attrs": { "exp": 1 } } }
+      ]
+    },
+    {
+      "id": "lin_thanks",
+      "type": "chain",
+      "category": "室友",
+      "title": "礼堂后的小林",
+      "speaker": "小林",
+      "text": "毕业典礼散场，小林在礼堂后门等你，手里攥着一个有点旧的信封。",
+      "when": { "year": [4], "term": "spring", "scene": ["auditorium"] },
+      "require": { "flag": "met_roommates" },
+      "weight": 45,
+      "once": true,
+      "options": [
+        { "id": "talk", "text": "停下来听他说", "feedback": "他说得断断续续，你却一字一句都听进去了。", "effect": { "attrs": { "mood": 4 }, "rel": { "lin": 5 } } },
+        { "id": "hug", "text": "拍了拍他肩膀", "feedback": "你们没说太多话，但那一下比什么都重。", "effect": { "attrs": { "mood": 3, "social": 2 }, "rel": { "lin": 3 } } },
+        { "id": "leave", "text": "被人叫走了", "feedback": "你应了一声匆匆离开，没看见他把信封又塞回了口袋。", "effect": { "attrs": { "mood": -1 } } }
+      ]
+    }
+  ]
+}

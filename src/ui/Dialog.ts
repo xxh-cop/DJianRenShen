@@ -67,8 +67,24 @@ export class Dialog {
     this.stopTyping();
     this.visible = false;
     this.onDone = null;
+    this.setSpeaker(null, '');
     this.root.classList.add('hidden');
     this.textEl.textContent = '';
+  }
+
+  /**
+   * 设置说话人头像。name 为空时隐藏头像；
+   * 室友与主角同性别，头像底色按玩家性别切换。
+   */
+  setSpeaker(name: string | null, gender: string): void {
+    if (name) {
+      this.avatarEl.textContent = name.slice(-1);
+      this.avatarEl.classList.add('dialog-avatar--on');
+      this.avatarEl.classList.toggle('dialog-avatar--female', gender === 'female');
+    } else {
+      this.avatarEl.textContent = '';
+      this.avatarEl.classList.remove('dialog-avatar--on', 'dialog-avatar--female');
+    }
   }
 
   private open(text: string, autoAdvance: boolean, onDone: () => void): void {

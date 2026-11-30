@@ -1,0 +1,124 @@
+{
+  "events": [
+    {
+      "id": "cs_env_hell",
+      "type": "chain",
+      "category": "专业",
+      "title": "环境配置地狱",
+      "text": "第一次跑项目，npm install 报错三屏，红色信息一个比一个长。",
+      "when": { "year": [1], "term": "spring", "scene": ["teaching_building"], "major": "computer" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "search", "text": "搜报错一个个排", "feedback": "凌晨两点，终端终于绿了那一行。", "effect": { "attrs": { "skill": 5, "mood": -2 }, "flag": ["cs_env_done"] } },
+        { "id": "ask", "text": "去群里问学长", "feedback": "学长甩来一句「先看 README」，你有点脸红。", "effect": { "attrs": { "social": 3, "skill": 3 }, "flag": ["cs_env_done"] } },
+        { "id": "giveup", "text": "先放着不管", "feedback": "你合上电脑，决定明天再说。", "effect": { "attrs": { "mood": 2, "skill": -2 } } }
+      ]
+    },
+    {
+      "id": "cs_first_star",
+      "type": "chain",
+      "category": "专业",
+      "title": "第一颗 Star",
+      "text": "随手提交的小工具，早上醒来收到了人生第一颗 star。",
+      "when": { "year": [1], "term": "autumn", "scene": ["library"], "major": "computer" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "share", "text": "截图发到群里", "feedback": "室友发来一串「666」，你偷偷乐了很久。", "effect": { "attrs": { "mood": 5, "social": 2 }, "flag": ["cs_opensource"] } },
+        { "id": "polish", "text": "趁机把文档补全", "feedback": "你认真写了 README，像对待一份作品。", "effect": { "attrs": { "skill": 3, "exp": 2 }, "flag": ["cs_opensource"] } },
+        { "id": "calm", "text": "平静地关掉页面", "feedback": "一颗星而已，你告诉自己要低调。", "effect": { "attrs": { "mood": 2 } } }
+      ]
+    },
+    {
+      "id": "cs_debug_night",
+      "type": "chain",
+      "category": "专业",
+      "title": "一个 bug 的深夜",
+      "text": "食堂快关门了，你盯着那行报错，怀疑自己是不是不适合这行。",
+      "when": { "year": [1], "term": "autumn", "scene": ["canteen"], "major": "computer" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "trace", "text": "逐行打日志排查", "feedback": "原来是个拼错的变量名，你又气又笑。", "effect": { "attrs": { "skill": 4, "mood": -1 }, "counter": { "stayUp": 1 } } },
+        { "id": "rest", "text": "先去吃点东西", "feedback": "一碗热面下肚，思路忽然就通了。", "effect": { "attrs": { "mood": 3, "skill": 1 }, "money": -10 } },
+        { "id": "ask", "text": "把报错甩给同学", "feedback": "对方一眼看出问题，你记在了小本本上。", "effect": { "attrs": { "social": 2, "skill": 2 } } }
+      ]
+    },
+    {
+      "id": "cs_hackathon",
+      "type": "chain",
+      "category": "专业",
+      "title": "黑客马拉松",
+      "text": "48 小时不眠不休，队友的咖啡杯堆成了一座小山。",
+      "when": { "year": [2], "term": "spring", "scene": ["major_building"], "major": "computer" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "push", "text": "冲一把拿名次", "feedback": "最后十分钟改完 bug，演示时手心全是汗。", "effect": { "attrs": { "exp": 5, "skill": 3, "mood": -3 }, "flag": ["cs_hackathon"], "counter": { "stayUp": 2 } } },
+        { "id": "steady", "text": "稳扎稳打做完就行", "feedback": "没拿奖，但项目真的能跑，你很满足。", "effect": { "attrs": { "exp": 3, "skill": 2, "mood": 2 }, "flag": ["cs_hackathon"] } },
+        { "id": "sleep", "text": "困了先睡一觉", "feedback": "醒来队友已经把框架搭完了，你有点愧疚。", "effect": { "attrs": { "mood": 3, "exp": 1 } } }
+      ]
+    },
+    {
+      "id": "cs_code_review",
+      "type": "chain",
+      "category": "专业",
+      "title": "第一次 Code Review",
+      "text": "实习提的第一个 PR，被 review 了二十多条意见，几乎要重写。",
+      "when": { "year": [2], "term": "summer", "scene": ["summer_choice"], "major": "computer" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "learn", "text": "一条条改并做笔记", "feedback": "改到第三版，mentor 说「有点样子了」。", "effect": { "attrs": { "skill": 5, "exp": 3 }, "flag": ["cs_review_done"] } },
+        { "id": "discuss", "text": "找 mentor 当面聊", "feedback": "他讲了半小时设计思路，你记下了整整两页。", "effect": { "attrs": { "skill": 4, "social": 3 }, "flag": ["cs_review_done"] } },
+        { "id": "rush", "text": "随便改改先合并", "feedback": "代码是合进去了，你心里却不太踏实。", "effect": { "attrs": { "exp": 1, "skill": -1 } } }
+      ]
+    },
+    {
+      "id": "cs_online_accident",
+      "type": "chain",
+      "category": "专业",
+      "title": "线上告警",
+      "text": "早高峰地铁上，手机弹出告警：你昨天上线的那行代码把服务打挂了。",
+      "when": { "year": [3], "term": "autumn", "scene": ["subway"], "major": "computer" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "revert", "text": "立刻回滚并写复盘", "feedback": "十分钟止损，事后你把教训贴在了工位上。", "effect": { "attrs": { "exp": 5, "skill": 2, "mood": -2 }, "flag": ["cs_accident_handled"] } },
+        { "id": "hide", "text": "先假装没看见", "feedback": "告警越积越多，最后全组都知道是你。", "effect": { "attrs": { "mood": -5, "exp": 1 } } },
+        { "id": "ask", "text": "在群里求助同事", "feedback": "同事远程帮你定位，你欠了一顿饭。", "effect": { "attrs": { "social": 3, "exp": 3 }, "flag": ["cs_accident_handled"] } }
+      ]
+    },
+    {
+      "id": "cs_pr_merged",
+      "type": "chain",
+      "category": "专业",
+      "title": "被合并的 PR",
+      "text": "出租屋的小桌前，你看着那个绿色的 Merged，长舒了一口气。",
+      "when": { "year": [3], "term": "autumn", "scene": ["rental"], "major": "computer" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "celebrate", "text": "给自己加个鸡腿", "feedback": "你下楼买了夜宵，觉得这阵子没白熬。", "effect": { "attrs": { "mood": 4, "exp": 2 }, "money": -15, "flag": ["cs_pr_merged"] } },
+        { "id": "summarize", "text": "写篇技术总结", "feedback": "你把过程整理成博客，收获了几条评论。", "effect": { "attrs": { "exp": 4, "skill": 2 }, "flag": ["cs_pr_merged"] } },
+        { "id": "next", "text": "马上开下一个需求", "feedback": "你合上电脑又打开，像一台停不下来的机器。", "effect": { "attrs": { "exp": 2, "mood": -2 }, "counter": { "stayUp": 1 } } }
+      ]
+    },
+    {
+      "id": "cs_grad_demo",
+      "type": "chain",
+      "category": "专业",
+      "title": "毕设 Demo 日",
+      "text": "答辩现场，投影幕布上是你写了一整年的系统，你深吸一口气。",
+      "when": { "year": [4], "term": "spring", "scene": ["landmark"], "major": "computer" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "present", "text": "从容讲完整个设计", "feedback": "老师点头的那一刻，你知道这四年值了。", "effect": { "attrs": { "exp": 5, "social": 3, "mood": 4 }, "flag": ["cs_grad_done"] } },
+        { "id": "demo_fails", "text": "现场出 bug 临时修", "feedback": "你手抖着改完，演示惊险过关，后背全湿。", "effect": { "attrs": { "exp": 3, "skill": 3, "mood": -2 }, "flag": ["cs_grad_done"] } },
+        { "id": "nervous", "text": "太紧张讲得很快", "feedback": "你提前讲完了，老师追问时有点接不上。", "effect": { "attrs": { "exp": 2, "mood": -2 } } }
+      ]
+    }
+  ]
+}

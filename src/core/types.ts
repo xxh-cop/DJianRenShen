@@ -257,6 +257,8 @@ export interface GameEvent {
   category: string;
   title: LocalizedText;
   text: LocalizedText;
+  /** 说话人名字，用于对话框头像显示（如室友） */
+  speaker?: string;
   /** 内容来源（匿名说明或「原创」），参赛时用于说明出处 */
   source?: string;
   /** 结尾建议卡的复盘信息 */
@@ -279,4 +281,65 @@ export interface GameEvent {
   timeLimit?: number;
   timeoutOption?: string;
   options: EventOption[];
+}
+
+/* ------------------------------ 室友线 ------------------------------ */
+
+/** 室友的一种结局定义，与去向结局一样按 priority 判定 */
+export interface RoommateOutcome {
+  id: string;
+  name: string;
+  text: string;
+  /** 越小越优先；未命中条件时按 priority 升序找，首个 always 兜底 */
+  priority: number;
+  /** 命中条件；缺省配合 always 使用 */
+  condition?: Condition;
+  /** 是否无条件命中（兜底结局用） */
+  always?: boolean;
+}
+
+/** 一位室友的配置 */
+export interface RoommateDef {
+  /** 关系值键（对应 state.rel），如 juan / chen / lin */
+  id: string;
+  /** 显示名字（性别中立，男女玩家共用） */
+  name: string;
+  /** 结局候选，按 priority 升序判定 */
+  outcomes: RoommateOutcome[];
+}
+
+/** roommates.json 结构：室友结局配置 + 室友连锁事件 */
+export interface RoommateData {
+  roommates: RoommateDef[];
+  events: GameEvent[];
+}
+
+/** 一位室友毕业时的结局 */
+export interface RoommateResult {
+  id: string;
+  name: string;
+  outcome: RoommateOutcome;
+}
+
+/* ------------------------------ 路人气泡 / 内心 OS ------------------------------ */
+
+/** 路人气泡分组：按场景 / 学年 / emo 过滤 */
+export interface BubbleGroup {
+  scenes?: string[];
+  years?: number[];
+  /** 道心破碎（心态极低）时使用 */
+  emo?: boolean;
+  lines: string[];
+}
+
+/** 主角内心 OS 分组：按心态分档 */
+export interface InnerGroup {
+  tier: 'low' | 'mid' | 'high';
+  lines: string[];
+}
+
+/** bubbles.json 结构 */
+export interface BubbleData {
+  passersby: BubbleGroup[];
+  inner: InnerGroup[];
 }

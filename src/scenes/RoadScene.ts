@@ -31,13 +31,17 @@ import type { TimelineData } from '../core/timeline';
 import type { Change, GameEvent, GameState } from '../core/types';
 import {
   appearanceData,
+  bubbleData,
   endingDefs,
   eventPool,
   majorDefs,
+  roommateData,
   sceneDefs,
   timelineData,
   traitDefs,
 } from '../game/loadStory';
+import { resolveRoommateOutcomes } from '../core/roommates';
+import { Spawner } from '../game/Spawner';
 import { Player } from '../game/Player';
 import { preloadPlayer } from '../game/playerAssets';
 import { Transition } from '../game/Transition';
@@ -112,6 +116,7 @@ export class RoadScene extends Phaser.Scene {
   private turnTimer?: Phaser.Time.TimerEvent;
   private markers: Marker[] = [];
   private transition!: Transition;
+  private spawner!: Spawner;
   private spaceKey!: Phaser.Input.Keyboard.Key;
 
   constructor() {
@@ -229,6 +234,20 @@ export class RoadScene extends Phaser.Scene {
       this.enterScene(0, 0);
     }
 
+    this.spawner = new Spawner(
+      this,
+      new RNG((this.state.seed ^ 0xbabbb1e) >>> 0),
+      bubbleData,
+      {
+        distance: () => this.distance,
+        state: () => this.state,
+        scheduled: () => this.scheduled,
+        nextIndex: () => this.nextIndex,
+        busy: () => this.waiting || this.transition.isActive || this.finished,
+      },
+    );
+    this.spawner.enterScene(sceneStart(this.timeline, this.segmentIndex, this.sceneIndex));
+
     this.refreshAppearance();
     this.emitStateChanged([]);
     this.updateDebugText();
@@ -333,6 +352,7 @@ export class RoadScene extends Phaser.Scene {
     this.player.setMoving(this.speed > 1);
 
     this.updateMarkers();
+    this.spawner?.update(delta);
     this.updateDebugText();
   }
 
@@ -343,9 +363,10 @@ export class RoadScene extends Phaser.Scene {
     const scene = segment.scenes[sceneIndex];
     if (!scene) return;
 
+    const start = sceneStart(this.timeline, segmentIndex, sceneIndex);
     this.segmentIndex = segmentIndex;
     this.sceneIndex = sceneIndex;
-    this.sceneEnd = sceneStart(this.timeline, segmentIndex, sceneIndex) + scene.length;
+    this.sceneEnd = start + scene.length;
     this.nextIndex = 0;
     this.waiting = false;
     this.currentEventId = '';
@@ -364,7 +385,7 @@ export class RoadScene extends Phaser.Scene {
 
     this.scheduled = scheduleScene({
       scene,
-      sceneStart: sceneStart(this.timeline, segmentIndex, sceneIndex),
+      sceneStart: start,
       state: this.state,
       rng: new RNG(sceneSeed),
       events: eventPool,
@@ -372,6 +393,7 @@ export class RoadScene extends Phaser.Scene {
 
     this.applySceneTint(scene.scene);
     this.createMarkers();
+    this.spawner?.enterScene(start);
     this.saveProgress();
 
     const def = sceneDefs.find((item) => item.id === scene.scene);
@@ -560,9 +582,10 @@ export class RoadScene extends Phaser.Scene {
   private finishGame(): void {
     this.state.distance = this.distance;
     const ending = resolveEnding(this.state, endingDefs);
+    const roommates = resolveRoommateOutcomes(this.state, roommateData);
     console.log(`[ending] ${ending.id} ${ending.name}`);
     clearSave();
-    bus.emit(BUS.GAME_ENDED, { ending, state: cloneState(this.state) });
+    bus.emit(BUS.GAME_ENDED, { ending, state: cloneState(this.state), roommates });
   }
 
   private emitStateChanged(changes: Change[]): void {
@@ -726,6 +749,7 @@ export class RoadScene extends Phaser.Scene {
 
   private cleanup(): void {
     this.removeTouchInput();
+    this.spawner?.destroy();
     bus.off(BUS.EVENT_END, this.handleEventEnd);
     bus.off(BUS.EVENT_CHOICE, this.handleChoice);
     bus.off(BUS.MINIGAME_END, this.handleMinigameEnd);

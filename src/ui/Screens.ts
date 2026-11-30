@@ -3,7 +3,7 @@ import type { EndingDef } from '../core/endings';
 import { RNG } from '../core/rng';
 import { drawTrait } from '../core/setup';
 import type { TraitDef } from '../core/setup';
-import type { AttrKey, GameState, MajorKey } from '../core/types';
+import type { AttrKey, GameState, MajorKey, RoommateResult } from '../core/types';
 import { majorDefs, traitDefs } from '../game/loadStory';
 
 const NAMES = ['林小满', '陈知行', '苏一', '周予安', '许星河', '何佳', '程野', '叶知秋'];
@@ -100,6 +100,7 @@ export class Screens {
         <div class="ending-text"></div>
         <div class="ending-attrs"></div>
         <div class="ending-money"></div>
+        <div class="ending-roommates"></div>
         <button type="button" class="screen-btn primary" data-action="restart">再走一次</button>
       </div>
     `;
@@ -134,7 +135,7 @@ export class Screens {
     this.setupPanel.classList.remove('hidden');
   }
 
-  showEnding(ending: EndingDef, state: GameState): void {
+  showEnding(ending: EndingDef, state: GameState, roommates?: RoommateResult[]): void {
     this.hideAll();
     (this.endingPanel.querySelector('.ending-name') as HTMLElement).textContent = ending.name;
     (this.endingPanel.querySelector('.ending-text') as HTMLElement).textContent = ending.text;
@@ -148,6 +149,24 @@ export class Screens {
       attrs.appendChild(item);
     }
     (this.endingPanel.querySelector('.ending-money') as HTMLElement).textContent = `金钱 ${state.money}`;
+
+    const rmBox = this.endingPanel.querySelector('.ending-roommates') as HTMLElement;
+    rmBox.replaceChildren();
+    if (roommates && roommates.length > 0) {
+      const kicker = document.createElement('div');
+      kicker.className = 'ending-kicker';
+      kicker.style.marginTop = '14px';
+      kicker.textContent = '室友们后来怎样了';
+      rmBox.appendChild(kicker);
+      for (const rm of roommates) {
+        const card = document.createElement('div');
+        card.className = 'ending-roommate';
+        card.innerHTML =
+          `<div class="ending-roommate-name">${rm.name} · ${rm.outcome.name}</div>` +
+          `<div class="ending-roommate-text">${rm.outcome.text}</div>`;
+        rmBox.appendChild(card);
+      }
+    }
     this.endingPanel.classList.remove('hidden');
   }
 
