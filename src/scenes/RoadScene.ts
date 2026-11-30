@@ -448,8 +448,26 @@ export class RoadScene extends Phaser.Scene {
       const event = this.eventsById.get(item.eventId);
       const color = event?.type === 'fixed' ? MARKER_FIXED_COLOR : MARKER_RANDOM_COLOR;
       const view = this.add.container(0, PLAYER_FEET_Y).setDepth(4);
-      const body = this.add.rectangle(0, -28, 22, 40, color).setStrokeStyle(1, 0x1b1b24);
-      view.add(body);
+      // 做成路牌而不是色块，避免被误认成站着的角色
+      const pole = this.add.rectangle(0, 0, 2, 32, 0x1b1b24).setOrigin(0.5, 1);
+      const board = this.add.rectangle(0, -34, 20, 14, color).setStrokeStyle(1, 0x101018);
+      const tip = this.add
+        .text(0, -34, '!', {
+          fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+          fontSize: '10px',
+          color: '#101018',
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5);
+      view.add([pole, board, tip]);
+      this.tweens.add({
+        targets: view,
+        y: PLAYER_FEET_Y - 3,
+        duration: 900 + (this.markers.length % 3) * 90,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
       this.markers.push({ at: item.at, view });
     }
   }
@@ -808,6 +826,8 @@ export class RoadScene extends Phaser.Scene {
     height: number,
     draw: (context: CanvasRenderingContext2D) => void,
   ): void {
+    // 纹理是全局的：重开一局或从其它场景返回时，已存在的占位纹理直接复用。
+    if (this.textures.exists(key)) return;
     const texture = this.textures.createCanvas(key, width, height);
     if (!texture) {
       throw new Error(`无法创建纹理：${key}`);

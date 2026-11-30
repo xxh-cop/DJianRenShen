@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { LAYERS } from '../core/appearance';
 import type { Appearance, LayerName } from '../core/appearance';
-import { animationKey, ensurePlayerAnimations, textureKey } from './playerAssets';
+import { animationKey, ensurePlayerAnimations, ensurePlayerFallback, textureKey } from './playerAssets';
 
 type AnimState = 'walk' | 'idle';
 
@@ -25,6 +25,7 @@ export class Player {
   private gray = false;
 
   constructor(private readonly scene: Phaser.Scene, x: number, y: number) {
+    ensurePlayerFallback(scene);
     ensurePlayerAnimations(scene);
 
     this.container = scene.add.container(x, y).setDepth(5);
