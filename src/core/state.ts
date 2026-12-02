@@ -123,6 +123,7 @@ export function createBaseState(
     history: [],
     pending: [],
     titles: [],
+    newGamePlus: false,
   };
 }
 

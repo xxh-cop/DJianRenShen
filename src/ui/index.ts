@@ -144,9 +144,26 @@ export function mountUi(root: HTMLElement): void {
     const event = payload.event;
     choices.hide();
     dialog.setSpeaker(event.speaker ?? null, state?.gender ?? '');
+
+    // 判定某个选项是否为关键选项：effect 带 title / path / flag 的视为关键
+    const isKeyOption = (option: typeof event.options[number]): boolean => {
+      const e = option.effect;
+      if (!e) return false;
+      if (e.title) return true;
+      if (e.path != null && e.path.length > 0) return true;
+      if (e.flag && e.flag.length > 0) return true;
+      return false;
+    };
+
+    const newGamePlus = state?.newGamePlus === true;
+
     dialog.showEvent(textOf(event.title), textOf(event.text), () => {
       choices.show(
-        event.options.map((option) => ({ id: option.id, text: resolve(option.text) })),
+        event.options.map((option) => ({
+          id: option.id,
+          text: resolve(option.text),
+          dejaVu: newGamePlus && isKeyOption(option),
+        })),
         (optionId) => {
           bus.emit(BUS.EVENT_CHOICE, { eventId: event.id, optionId });
         },

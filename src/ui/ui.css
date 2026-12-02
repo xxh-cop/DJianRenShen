@@ -175,6 +175,7 @@
 }
 
 .choice {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -187,6 +188,21 @@
   cursor: pointer;
   background: rgba(18, 18, 28, 0.96);
   border: 2px solid #8a93a8;
+}
+
+.choice .dejavu-badge {
+  position: absolute;
+  top: -6px;
+  right: 4px;
+  font-size: 10px;
+  line-height: 1;
+  color: #b8bcc8;
+  padding: 2px 5px;
+  background: rgba(30, 34, 46, 0.95);
+  border: 1px solid #555c70;
+  border-radius: 3px;
+  letter-spacing: 1px;
+  pointer-events: none;
 }
 
 .choice:hover,

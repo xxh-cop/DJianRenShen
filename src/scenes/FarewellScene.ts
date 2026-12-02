@@ -10,6 +10,7 @@ import { cloneState } from '../core/state';
 import type { GameState } from '../core/types';
 import { Player } from '../game/Player';
 import { preloadPlayer } from '../game/playerAssets';
+import { setCleared } from '../game/save';
 import {
   appearanceData,
   endingDefs,
@@ -328,6 +329,10 @@ export class FarewellScene extends Phaser.Scene {
     const durationSeconds = Math.round(this.elapsed);
 
     console.log(`[farewell] ${ending.id} 送别 ${farewell.length} 人`);
+
+    // 通关标记：二周目前世记忆用
+    setCleared(ending.id);
+
     bus.emit(BUS.GAME_ENDED, {
       ending,
       state: cloneState(this.state),

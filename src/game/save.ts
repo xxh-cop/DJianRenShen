@@ -8,6 +8,9 @@ export const SAVE_KEY = 'dkey-life-save';
 /** 时间轴 / 状态结构调整后升版，旧存档自动作废 */
 export const SAVE_VERSION = 4;
 
+/** 通关标记 key：存 { ending, time }，用于二周目前世记忆 */
+export const CLEARED_KEY = 'dkey-life-cleared';
+
 export interface SaveData {
   version: number;
   state: GameState;
@@ -50,5 +53,36 @@ export function clearSave(): void {
     localStorage.removeItem(SAVE_KEY);
   } catch (error) {
     console.warn('[save] 清除存档失败', error);
+  }
+}
+
+/** 通关信息（二周目前世记忆用） */
+export interface ClearedInfo {
+  ending: string;
+  time: number;
+}
+
+/** 通关后写入 localStorage，供下一局判断是否为二周目 */
+export function setCleared(ending: string): void {
+  try {
+    const info: ClearedInfo = { ending, time: Date.now() };
+    localStorage.setItem(CLEARED_KEY, JSON.stringify(info));
+    console.log(`[save] 已记录通关：${ending}`);
+  } catch (error) {
+    console.warn('[save] 写入通关标记失败', error);
+  }
+}
+
+/** 读取通关信息，未通关或格式错误时返回 null */
+export function getCleared(): ClearedInfo | null {
+  try {
+    const raw = localStorage.getItem(CLEARED_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ClearedInfo>;
+    if (!parsed.ending || typeof parsed.time !== 'number') return null;
+    return parsed as ClearedInfo;
+  } catch (error) {
+    console.warn('[save] 读取通关标记失败，已忽略', error);
+    return null;
   }
 }

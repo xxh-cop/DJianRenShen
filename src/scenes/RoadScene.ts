@@ -41,7 +41,7 @@ import { Spawner } from '../game/Spawner';
 import { Player } from '../game/Player';
 import { preloadPlayer } from '../game/playerAssets';
 import { Transition } from '../game/Transition';
-import { clearSave, saveGame } from '../game/save';
+import { clearSave, getCleared, saveGame } from '../game/save';
 import type { SaveData } from '../game/save';
 
 const PLAYER_FEET_Y = 330;
@@ -225,11 +225,14 @@ export class RoadScene extends Phaser.Scene {
         name: setup.name,
         seed: setup.seed,
       });
+      // 二周目检测：之前通过任意结局 → 标记 newGamePlus
+      this.state.newGamePlus = getCleared() !== null;
       this.timeline = resolveTimeline(timelineData, this.state);
       this.enterScene(0, 0);
     } else {
       // 直接进入场景时的兜底
       this.state = createState('computer', '', '', '', Date.now() >>> 0);
+      this.state.newGamePlus = getCleared() !== null;
       this.timeline = resolveTimeline(timelineData, this.state);
       this.enterScene(0, 0);
     }

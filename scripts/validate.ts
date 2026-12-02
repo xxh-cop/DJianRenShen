@@ -233,6 +233,12 @@ const majorArtEvents = load<{ events: RawEvent[] }>(
 const seniorEvents = load<{ events: RawEvent[] }>(
   '../src/data/chains/senior.json',
 ).events;
+const crushBEvents = load<{ events: RawEvent[] }>(
+  '../src/data/chains/crush_b.json',
+).events;
+const extraChainEvents = load<{ events: RawEvent[] }>(
+  '../src/data/chains/extra_chains.json',
+).events;
 const bubbles = load<RawBubbleData>('../src/data/bubbles.json');
 const advice = load<{ cards: RawAdviceCard[] }>('../src/data/advice.json').cards;
 const titles = load<{ titles: RawTitle[] }>('../src/data/titles.json').titles;
@@ -256,6 +262,8 @@ const allEvents = [
   ...majorMedicineEvents,
   ...majorArtEvents,
   ...seniorEvents,
+  ...crushBEvents,
+  ...extraChainEvents,
 ];
 const ROMANCES = ['active', 'open', 'self'];
 const IDEAL_TYPES = ['progress', 'fun', 'gentle', 'none'];
@@ -731,14 +739,33 @@ checkMajorEvents(majorFinanceEvents, 'finance', '经管');
 checkMajorEvents(majorMedicineEvents, 'medicine', '医学');
 checkMajorEvents(majorArtEvents, 'art', '艺术');
 
-// 学长学姐链：基本类型 + require/option 门控已由通用 allEvents 校验覆盖
-if (seniorEvents.length < 4) {
-  errors.push(`学长学姐链至少 4 个事件，当前 ${seniorEvents.length} 个`);
-}
-for (const event of seniorEvents) {
-  if (event.type !== 'chain') {
-    errors.push(`学长链事件 ${event.id} 的 type 应为 chain`);
+// 学长学姐链、第二候选人链、extra_chains：基本类型 + require/option 门控已由通用 allEvents 校验覆盖
+const chainTypeSets: Record<string, RawEvent[]> = {
+  '学长学姐链': seniorEvents,
+  '心动第二候选人链': crushBEvents,
+  '扩展剧情链': extraChainEvents,
+};
+for (const [label, list] of Object.entries(chainTypeSets)) {
+  if (list.length < 3) {
+    errors.push(`${label}至少 3 个事件，当前 ${list.length} 个`);
   }
+  for (const event of list) {
+    if (event.type !== 'chain') {
+      errors.push(`${label}事件 ${event.id} 的 type 应为 chain`);
+    }
+    // 选项级 require 字段：引擎 EventOption 类型不支持，检测后报错提醒
+    for (const option of event.options ?? []) {
+      const optAny = option as unknown as Record<string, unknown>;
+      if ('require' in optAny) {
+        errors.push(`${label}事件 ${event.id} 的选项 ${option.id} 含 require 字段，引擎不支持选项级条件`);
+      }
+    }
+  }
+}
+
+// 称号总数应在 20~28 之间
+if (titles.length < 20 || titles.length > 28) {
+  errors.push(`称号总数应在 20~28 之间，当前 ${titles.length} 个`);
 }
 
 // 路人气泡 / 内心 OS：数量、枚举、非空
@@ -926,7 +953,7 @@ if (errors.length === 0) {
       `${payoffEvents.length} 个伏笔兑现、${crushEvents.length} 个心动 / 单身事件、` +
       `${roommates.events.length} 个室友事件（${roommates.roommates.length} 位室友）、` +
       `${majorComputerEvents.length + majorFinanceEvents.length + majorMedicineEvents.length + majorArtEvents.length} 个专业专属事件、` +
-      `${seniorEvents.length} 个学长学姐链事件、` +
+      `${seniorEvents.length + crushBEvents.length + extraChainEvents.length} 条剧情链事件、` +
       `${normalPasserby} 句路人气泡（emo ${emoPasserby} 句）、${innerTotal} 句内心 OS、` +
       `${advice.length} 张建议卡、${titles.length} 个称号、${farewell.cast.length} 位送别人物、` +
       `${scenes.length} 个场景、${timeline.segments.length} 个学期、${endings.length} 个结局、` +

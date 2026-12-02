@@ -1,6 +1,8 @@
 export interface ChoiceItem {
   id: string;
   text: string;
+  /** 二周目时在选项右上角显示「似曾相识」角标 */
+  dejaVu?: boolean;
 }
 
 export interface ChoiceOptions {
@@ -43,6 +45,14 @@ export class Choices {
       label.textContent = item.text;
 
       button.append(key, label);
+
+      if (item.dejaVu) {
+        const badge = document.createElement('span');
+        badge.className = 'dejavu-badge';
+        badge.textContent = '似曾相识';
+        button.appendChild(badge);
+      }
+
       button.addEventListener('click', (event) => {
         event.stopPropagation();
         this.pick(item.id);

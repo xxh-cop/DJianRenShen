@@ -79,6 +79,9 @@ export interface GameState {
   history: HistoryEntry[];
   pending: PendingEvent[];
   titles: string[];
+
+  /** 是否为二周目：通关后新开一局时为 true，用于显示「似曾相识」角标 */
+  newGamePlus?: boolean;
 }
 
 /* ------------------------------ 条件 ------------------------------ */

@@ -106,6 +106,62 @@
       "condition": { "money": true, "lte": 8 }
     },
     {
+      "id": "senior_paid_forward",
+      "name": "引路人",
+      "rarity": 5,
+      "desc": "你接过了学长递来的光，也照给了后面的人。",
+      "condition": { "flag": "senior_paid_forward" }
+    },
+    {
+      "id": "first_gen_win",
+      "name": "逆风翻盘",
+      "rarity": 5,
+      "desc": "从没人带自己摸索，到能教爸妈用手机挂号。",
+      "condition": { "all": [{ "flag": "first_gen_teach" }, { "attr": "mood", "gte": 60 }] }
+    },
+    {
+      "id": "med_student",
+      "name": "医学生",
+      "rarity": 4,
+      "desc": "人体结构被你翻烂，白大褂一穿就是五年。",
+      "condition": { "all": [{ "major": "medicine" }, { "flag": "med_fifth_year" }] }
+    },
+    {
+      "id": "art_labor",
+      "name": "艺术民工",
+      "rarity": 3,
+      "desc": "画稿堆成山，卡里只剩三位数，你还在接稿。",
+      "condition": { "all": [{ "major": "art" }, { "attr": "skill", "gte": 50 }, { "money": true, "lte": 10 }] }
+    },
+    {
+      "id": "parents_proud",
+      "name": "爸妈的骄傲",
+      "rarity": 3,
+      "desc": "电话打了很多通，沟通比沉默更能让人安心。",
+      "condition": { "all": [{ "counter": "parentsCall", "gte": 3 }, { "attr": "mood", "gte": 60 }] }
+    },
+    {
+      "id": "cat_slave",
+      "name": "猫奴",
+      "rarity": 2,
+      "desc": "你把食堂的橘猫喂圆了，它也记住了你。",
+      "condition": { "counter": "feedCat", "gte": 5 }
+    },
+    {
+      "id": "serial_refuser",
+      "name": "连续拒拒拒",
+      "rarity": 2,
+      "desc": "学长约了你三次，你三次都没去。",
+      "condition": { "counter": "seniorRefuse", "gte": 3 }
+    },
+    {
+      "id": "game_life",
+      "name": "打游戏人生",
+      "rarity": 3,
+      "desc": "熬夜开黑到天亮，你把游戏段位打上了大学成绩单。",
+      "condition": { "all": [{ "counter": "stayUp", "gte": 6 }, { "attr": "mood", "gte": 70 }] }
+    },
+    {
       "id": "graduate",
       "name": "准时毕业",
       "rarity": 1,
