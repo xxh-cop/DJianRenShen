@@ -1,0 +1,301 @@
+{
+  "events": [
+    {
+      "id": "crushC_meet",
+      "type": "chain",
+      "category": "心动",
+      "title": "比赛/办公室的 TA",
+      "text": "熬夜改方案时，旁边的人递来一杯热可可：「休息一下吧。」",
+      "when": { "year": [2, 3], "term": "autumn", "scene": ["competition_arena", "office"], "romance": ["active", "open"] },
+      "require": {
+        "all": [
+          { "not": { "flag": "crushA_met" } },
+          { "not": { "flag": "crushB_met" } },
+          { "any": [
+            { "idealType": "gentle" },
+            { "idealType": "none" }
+          ]}
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "timeLimit": 5,
+      "timeoutOption": "ignore",
+      "romanceWeight": { "active": 2, "open": 1, "self": 0 },
+      "options": [
+        { "id": "talk", "text": "道谢并搭话", "feedback": "{crush}笑了笑：「一起加油。」声音很暖。", "effect": { "rel": { "crushC": 6 }, "attrs": { "study": 2 }, "flag": ["crushC_met"] } },
+        { "id": "ignore", "text": "低头继续", "feedback": "你没抬头，热可可在旁边慢慢变凉。", "effect": { "flag": ["crushC_passed"] } },
+        { "id": "share", "text": "分TA一半", "feedback": "你们头凑在同一份方案上，距离很近。", "effect": { "rel": { "crushC": 3 }, "flag": ["crushC_met"] } }
+      ]
+    },
+    {
+      "id": "crushC_meet_friend",
+      "type": "chain",
+      "category": "友情",
+      "title": "比赛/办公室的 TA",
+      "text": "会议室里，旁边的人递来一包纸巾：「加油。」",
+      "when": { "year": [2, 3], "term": "autumn", "scene": ["competition_arena", "office"], "romance": "self" },
+      "require": {
+        "all": [
+          { "flag": "solo_route" },
+          { "not": { "flag": "crushA_met" } },
+          { "not": { "flag": "crushB_met" } }
+        ]
+      },
+      "weight": 30,
+      "once": true,
+      "options": [
+        { "id": "take", "text": "接过说谢谢", "feedback": "对方点了点头，继续忙自己的事。", "effect": { "attrs": { "social": 2 } } },
+        { "id": "continue", "text": "专注手头", "feedback": "你朝对方点点头，又低下头。", "effect": { "attrs": { "study": 2 } } },
+        { "id": "chat", "text": "寒暄两句", "feedback": "你们聊了聊项目，没再多说。", "effect": { "attrs": { "mood": 1 } } }
+      ]
+    },
+    {
+      "id": "crushC_note_match",
+      "type": "chain",
+      "category": "心动",
+      "title": "心跳",
+      "text": "你熬到崩溃，TA默默放下一杯热牛奶和一颗润喉糖。",
+      "when": { "year": [2, 3], "term": "autumn", "scene": ["competition_arena", "office"] },
+      "require": {
+        "all": [
+          { "flag": "crushC_met" },
+          { "idealType": "gentle" },
+          { "not": { "flag": "crushA_met" } },
+          { "not": { "flag": "crushB_met" } }
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "chat", "text": "停下来聊聊", "feedback": "你们聊到项目结束，天已经亮了。", "effect": { "rel": { "crushC": 4 }, "attrs": { "mood": 4 } } },
+        { "id": "grateful", "text": "认真道谢", "feedback": "你说了好几次谢谢，TA笑得特别温柔。", "effect": { "rel": { "crushC": 3 } } },
+        { "id": "share", "text": "分TA一口", "feedback": "你们在凌晨分喝一杯热牛奶，很暖。", "effect": { "rel": { "crushC": 5 }, "attrs": { "mood": 3 } } }
+      ]
+    },
+    {
+      "id": "crushC_note_mismatch",
+      "type": "chain",
+      "category": "心动",
+      "title": "差一点",
+      "text": "TA的关心很周到，但你心里没泛起涟漪。",
+      "when": { "year": [2, 3], "term": "autumn", "scene": ["competition_arena", "office"] },
+      "require": {
+        "all": [
+          { "flag": "crushC_met" },
+          { "not": { "idealType": "gentle" } },
+          { "not": { "flag": "crushA_met" } },
+          { "not": { "flag": "crushB_met" } }
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "friend", "text": "先做朋友", "feedback": "你们约好下次合作，相处得很舒服。", "effect": { "rel": { "crushC": 3 }, "flag": ["crushC_friend"] } },
+        { "id": "stay", "text": "再试试", "feedback": "你说不清哪里不对，但还想看看。", "effect": { "rel": { "crushC": 2 } } },
+        { "id": "distance", "text": "保持距离", "feedback": "你开始有意错开TA的时间。", "effect": { "rel": { "crushC": -1 } } }
+      ]
+    },
+    {
+      "id": "crushC_ask",
+      "type": "chain",
+      "category": "心动",
+      "title": "要不要一起",
+      "text": "项目结束那天，TA问：「以后还能一起出来吃饭吗？」",
+      "when": { "year": [2, 3], "term": "winter", "scene": ["canteen"] },
+      "require": {
+        "all": [
+          { "flag": "crushC_met" },
+          { "not": { "flag": "crushC_pursuing" } },
+          { "not": { "flag": "crushC_friend" } },
+          { "not": { "flag": "crushC_passed" } },
+          { "not": { "flag": "crushA_met" } },
+          { "not": { "flag": "crushB_met" } }
+        ]
+      },
+      "weight": 35,
+      "once": true,
+      "romanceWeight": { "active": 2, "open": 1, "self": 0 },
+      "options": [
+        { "id": "pursue", "text": "我想追你", "feedback": "你说得很认真，TA脸红了一下。", "effect": { "rel": { "crushC": 4 }, "flag": ["crushC_pursuing"] } },
+        { "id": "friend", "text": "先做朋友", "feedback": "你们说好以后常约饭。", "effect": { "rel": { "crushC": 3 }, "flag": ["crushC_friend"] } },
+        { "id": "pass", "text": "有点忙", "feedback": "你笑着岔开话题，TA没再提。", "effect": { "flag": ["crushC_passed"] } }
+      ]
+    },
+    {
+      "id": "crushC_milktea",
+      "type": "chain",
+      "category": "心动",
+      "title": "热可可",
+      "text": "加班到很晚，TA悄悄放下一杯热可可和纸巾。",
+      "when": { "year": [3], "term": "spring", "scene": ["office", "competition_arena"] },
+      "require": {
+        "all": [
+          { "flag": "crushC_pursuing" },
+          { "rel": "crushC", "gte": 10 },
+          { "not": { "flag": "crushA_met" } },
+          { "not": { "flag": "crushB_met" } }
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "romanceWeight": { "active": 2, "open": 1, "self": 0 },
+      "options": [
+        { "id": "thank", "text": "马上道谢", "feedback": "你追到楼梯间，TA笑着说「快去忙吧」。", "effect": { "rel": { "crushC": 2 }, "counter": { "simp": 3 }, "flag": ["crushC_milktea_done"] } },
+        { "id": "together", "text": "邀TA一起", "feedback": "你们在便利店门口坐了半小时，很安静。", "effect": { "rel": { "crushC": 6 }, "flag": ["crushC_milktea_done"] } },
+        { "id": "ignore", "text": "默默喝完", "feedback": "你没追出去，心里有点不是滋味。", "effect": { "rel": { "crushC": -3 }, "flag": ["crushC_milktea_done"] } }
+      ]
+    },
+    {
+      "id": "crushC_errand",
+      "type": "chain",
+      "category": "心动",
+      "title": "代劳",
+      "text": "你加班到深夜，发现桌上多了一份热乎的便当。",
+      "when": { "year": [3], "term": "autumn", "scene": ["office"] },
+      "require": {
+        "all": [
+          { "flag": "crushC_pursuing" },
+          { "flag": "crushC_milktea_done" },
+          { "not": { "flag": "crushA_met" } },
+          { "not": { "flag": "crushB_met" } }
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "romanceWeight": { "active": 2, "open": 1, "self": 0 },
+      "options": [
+        { "id": "bring", "text": "明天给TA带早饭", "feedback": "你排了二十分钟队，TA眼睛亮了。", "effect": { "rel": { "crushC": 3 }, "counter": { "simp": 2 }, "money": -8, "flag": ["crushC_errand_done"] } },
+        { "id": "share", "text": "留一半给TA", "feedback": "你们在加班间隙分吃一份便当，很暖。", "effect": { "rel": { "crushC": 5 }, "attrs": { "mood": 3 }, "flag": ["crushC_errand_done"] } },
+        { "id": "nothing", "text": "吃完继续忙", "feedback": "便当很好吃，你没顾上道谢。", "effect": { "rel": { "crushC": -1 }, "flag": ["crushC_errand_done"] } }
+      ]
+    },
+    {
+      "id": "crushC_birthday",
+      "type": "chain",
+      "category": "心动",
+      "title": "生日",
+      "text": "今天是{crush}生日，你想让TA感受到被人放在心上。",
+      "when": { "year": [3], "term": "spring", "scene": ["convenience_store", "rental"] },
+      "require": {
+        "all": [
+          { "flag": "crushC_pursuing" },
+          { "flag": "crushC_errand_done" },
+          { "not": { "flag": "crushA_met" } },
+          { "not": { "flag": "crushB_met" } }
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "romanceWeight": { "active": 2, "open": 1, "self": 0 },
+      "options": [
+        { "id": "cake", "text": "亲手做小蛋糕", "feedback": "蛋糕有点歪，但TA一口一口吃得很认真。", "effect": { "rel": { "crushC": 5 }, "counter": { "simp": 2 }, "flag": ["crushC_birthday_done"] } },
+        { "id": "care", "text": "送实用的礼物", "feedback": "你选了TA提过很多次的护手霜，TA很惊讶。", "effect": { "rel": { "crushC": 4 }, "counter": { "simp": 1 }, "flag": ["crushC_birthday_done"] } },
+        { "id": "message", "text": "只发祝福", "feedback": "消息很快收到回复，也只是祝福。", "effect": { "rel": { "crushC": 1 }, "flag": ["crushC_birthday_done"] } }
+      ]
+    },
+    {
+      "id": "crushC_fork_good",
+      "type": "chain",
+      "category": "心动",
+      "title": "分岔点",
+      "text": "降温那天，TA默默帮你把围巾系好：「那我们试试看吧。」",
+      "when": { "year": [3], "term": "spring", "scene": ["major_building"] },
+      "require": {
+        "all": [
+          { "flag": "crushC_pursuing" },
+          { "flag": "crushC_birthday_done" },
+          { "rel": "crushC", "gte": 27 },
+          { "counter": "simp", "lte": 5 },
+          { "not": { "flag": "crushA_met" } },
+          { "not": { "flag": "crushB_met" } }
+        ]
+      },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "lean", "text": "轻轻靠过去", "feedback": "你没说话，就那样站了一会儿，很暖。", "effect": { "rel": { "crushC": 8 }, "attrs": { "mood": 8, "skill": 2, "exp": 2 }, "flag": ["crushC_together"] } },
+        { "id": "hold", "text": "牵住TA的手", "feedback": "TA的手有点凉，却回握得很用力。", "effect": { "rel": { "crushC": 8 }, "attrs": { "mood": 7, "skill": 1, "exp": 2 }, "flag": ["crushC_together"] } },
+        { "id": "smile", "text": "笑着说好", "feedback": "你们并肩走回宿舍，风吹着围巾晃啊晃。", "effect": { "rel": { "crushC": 7 }, "attrs": { "mood": 6, "skill": 1 }, "flag": ["crushC_together"] } }
+      ]
+    },
+    {
+      "id": "crushC_fork_bad",
+      "type": "chain",
+      "category": "心动",
+      "title": "分岔点",
+      "text": "你撞见TA在照顾另一个人，那份温柔你从没收到过。",
+      "when": { "year": [3], "term": "spring", "scene": ["office"] },
+      "require": {
+        "all": [
+          { "flag": "crushC_pursuing" },
+          { "flag": "crushC_birthday_done" },
+          { "counter": "simp", "gte": 7 },
+          { "rel": "crushC", "lt": 27 },
+          { "not": { "flag": "crushA_met" } },
+          { "not": { "flag": "crushB_met" } }
+        ]
+      },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "freeze", "text": "愣在原地", "feedback": "你站了很久，手机屏幕一直亮着。", "effect": { "attrs": { "mood": -30 }, "flag": ["crushC_lost", "heartbroken"], "fx": "heartbreak", "schedule": { "event": "crush_recover_bbq", "year": 2, "term": "summer", "scene": "summer_choice" } } },
+        { "id": "leave", "text": "悄悄走开", "feedback": "你转身走了，脚步放得很轻。", "effect": { "attrs": { "mood": -28 }, "flag": ["crushC_lost", "heartbroken"], "fx": "heartbreak", "schedule": { "event": "crush_recover_bbq", "year": 2, "term": "summer", "scene": "summer_choice" } } },
+        { "id": "cry", "text": "找借口离开", "feedback": "你借口有事先走，在电梯里哭了出来。", "effect": { "attrs": { "mood": -25 }, "flag": ["crushC_lost", "heartbroken"], "fx": "heartbreak", "schedule": { "event": "crush_recover_bbq", "year": 2, "term": "summer", "scene": "summer_choice" } } }
+      ]
+    },
+    {
+      "id": "crushC_fork_mismatch",
+      "type": "chain",
+      "category": "心动",
+      "title": "分岔点",
+      "text": "TA对你很好，但那种好更像照顾朋友。",
+      "when": { "year": [3], "term": "spring", "scene": ["major_building"] },
+      "require": {
+        "all": [
+          { "flag": "crushC_pursuing" },
+          { "flag": "crushC_birthday_done" },
+          { "not": { "all": [
+            { "rel": "crushC", "gte": 27 },
+            { "counter": "simp", "lte": 5 }
+          ]} },
+          { "not": { "all": [
+            { "rel": "crushC", "lt": 27 },
+            { "counter": "simp", "gte": 7 }
+          ]} },
+          { "not": { "flag": "crushA_met" } },
+          { "not": { "flag": "crushB_met" } }
+        ]
+      },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "talk", "text": "好好谈一次", "feedback": "你们把话说开，反而都松了口气。", "effect": { "attrs": { "mood": 2 }, "rel": { "crushC": 2 }, "flag": ["crushC_split"] } },
+        { "id": "force", "text": "继续勉强", "feedback": "你们还在一起，但总觉得差一点。", "effect": { "attrs": { "mood": -6 }, "flag": ["crushC_stuck"] } },
+        { "id": "space", "text": "退回到朋友", "feedback": "你们减少了见面频率，慢慢回到同事。", "effect": { "attrs": { "mood": 1 }, "rel": { "crushC": 1 }, "flag": ["crushC_split"] } }
+      ]
+    },
+    {
+      "id": "crushC_final",
+      "type": "chain",
+      "category": "心动",
+      "title": "毕业去向",
+      "text": "毕业在即，你们第一次认真谈未来要往哪走。",
+      "when": { "year": [4], "term": "spring", "scene": ["landmark"] },
+      "require": {
+        "all": [
+          { "flag": "crushC_together" },
+          { "not": { "flag": "crushA_met" } },
+          { "not": { "flag": "crushB_met" } }
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "same", "text": "去同一座城市", "feedback": "你们在地图上圈了同一个点，手一直没松开。", "effect": { "attrs": { "mood": 6 }, "rel": { "crushC": 5 } } },
+        { "id": "apart", "text": "各自追梦", "feedback": "TA帮你整理好行李，说「我等你回来」。", "effect": { "attrs": { "mood": 2 }, "rel": { "crushC": 2 }, "flag": ["long_distance"] } },
+        { "id": "talk", "text": "好好聊一次", "feedback": "那一晚你们把害怕的事都说了出来。", "effect": { "attrs": { "mood": 5 }, "rel": { "crushC": 3 } } }
+      ]
+    }
+  ]
+}

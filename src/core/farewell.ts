@@ -60,28 +60,30 @@ export function crushName(state: GameState): string {
   return 'TA';
 }
 
-/** 心动线是否走到过「有来有往」的程度 */
+/** 心动线是否走到过「有来有往」的程度（覆盖 A/B/C 三候选人） */
 function hasCrush(state: GameState): boolean {
-  return (
-    state.flags.includes('crushA_met') ||
-    state.flags.includes('crushA_together') ||
-    state.flags.includes('crushA_friend') ||
-    state.flags.includes('crushA_pursuing') ||
-    state.flags.includes('crushA_lost')
+  const flags = state.flags;
+  const prefixes = ['crushA', 'crushB', 'crushC'];
+  return prefixes.some((p) =>
+    flags.includes(`${p}_met`) ||
+    flags.includes(`${p}_together`) ||
+    flags.includes(`${p}_friend`) ||
+    flags.includes(`${p}_pursuing`) ||
+    flags.includes(`${p}_lost`),
   );
 }
 
 /** 报告里的心动线 / 单身后日谈；没有感情线时返回 null */
 export function crushAfterstory(state: GameState, data: FarewellData): string | null {
-  if (state.flags.includes('crushA_together')) return data.crush.together;
-  if (state.flags.includes('crushA_friend')) return data.crush.friend;
-  if (state.flags.includes('crushA_pursuing')) return data.crush.pursuing;
-  if (
-    state.flags.includes('crushA_lost') ||
-    state.flags.includes('crushA_ignored') ||
-    state.flags.includes('crushA_passed')
-  ) {
-    return data.crush.missed;
+  const flags = state.flags;
+  const prefixes = ['crushC', 'crushB', 'crushA']; // C/B 优先于 A（更后相遇但更用心）
+  for (const p of prefixes) {
+    if (flags.includes(`${p}_together`)) return data.crush.together;
+    if (flags.includes(`${p}_friend`)) return data.crush.friend;
+    if (flags.includes(`${p}_pursuing`)) return data.crush.pursuing;
+    if (flags.includes(`${p}_lost`) || flags.includes(`${p}_ignored`) || flags.includes(`${p}_passed`)) {
+      return data.crush.missed;
+    }
   }
   return null;
 }
@@ -104,7 +106,15 @@ export function buildFarewellCast(state: GameState, data: FarewellData): Farewel
     });
   }
 
-  if (hasCrush(state) && (state.rel.crushA ?? 0) >= data.crush.threshold) {
+  // 心动候选人 A/B/C：取关系值最高、且 together/friend/pursuing/lost 过的那个
+  const relKeys = ['crushC', 'crushB', 'crushA'];
+  const crushFlagKey = relKeys.find((p) =>
+    state.flags.includes(`${p}_together`) ||
+    state.flags.includes(`${p}_friend`) ||
+    state.flags.includes(`${p}_pursuing`) ||
+    state.flags.includes(`${p}_lost`),
+  );
+  if (hasCrush(state) && crushFlagKey && (state.rel[crushFlagKey] ?? 0) >= data.crush.threshold) {
     result.push({
       id: 'crush',
       name: crushName(state),

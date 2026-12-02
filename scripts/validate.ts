@@ -236,6 +236,9 @@ const seniorEvents = load<{ events: RawEvent[] }>(
 const crushBEvents = load<{ events: RawEvent[] }>(
   '../src/data/chains/crush_b.json',
 ).events;
+const crushCEvents = load<{ events: RawEvent[] }>(
+  '../src/data/chains/crush_c.json',
+).events;
 const extraChainEvents = load<{ events: RawEvent[] }>(
   '../src/data/chains/extra_chains.json',
 ).events;
@@ -263,6 +266,7 @@ const allEvents = [
   ...majorArtEvents,
   ...seniorEvents,
   ...crushBEvents,
+  ...crushCEvents,
   ...extraChainEvents,
 ];
 const ROMANCES = ['active', 'open', 'self'];
@@ -743,6 +747,7 @@ checkMajorEvents(majorArtEvents, 'art', '艺术');
 const chainTypeSets: Record<string, RawEvent[]> = {
   '学长学姐链': seniorEvents,
   '心动第二候选人链': crushBEvents,
+  '心动第三候选人链': crushCEvents,
   '扩展剧情链': extraChainEvents,
 };
 for (const [label, list] of Object.entries(chainTypeSets)) {
@@ -953,7 +958,7 @@ if (errors.length === 0) {
       `${payoffEvents.length} 个伏笔兑现、${crushEvents.length} 个心动 / 单身事件、` +
       `${roommates.events.length} 个室友事件（${roommates.roommates.length} 位室友）、` +
       `${majorComputerEvents.length + majorFinanceEvents.length + majorMedicineEvents.length + majorArtEvents.length} 个专业专属事件、` +
-      `${seniorEvents.length + crushBEvents.length + extraChainEvents.length} 条剧情链事件、` +
+      `${seniorEvents.length + crushBEvents.length + crushCEvents.length + extraChainEvents.length} 条剧情链事件、` +
       `${normalPasserby} 句路人气泡（emo ${emoPasserby} 句）、${innerTotal} 句内心 OS、` +
       `${advice.length} 张建议卡、${titles.length} 个称号、${farewell.cast.length} 位送别人物、` +
       `${scenes.length} 个场景、${timeline.segments.length} 个学期、${endings.length} 个结局、` +

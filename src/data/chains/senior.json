@@ -11,7 +11,7 @@
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "accept", "text": "麻烦了谢谢", "feedback": "他帮你提了一路行李，顺手留了微信。", "effect": { "rel": { "senior": 6 }, "flag": ["senior_met"], "attrs": { "social": 2 } } },
+        { "id": "accept", "text": "麻烦了谢谢", "feedback": "他帮你提了一路行李，顺手留了微信。", "effect": { "rel": { "senior": 6 }, "flag": ["senior_met", "met_senior"], "attrs": { "social": 2 } } },
         { "id": "refuse", "text": "不用了谢谢", "feedback": "你自己扛着箱子上了六楼，没回头。", "effect": { "attrs": { "mood": -1 } } },
         { "id": "partial", "text": "帮我拿轻的", "feedback": "他扛了大箱子，聊了一路宿舍的事。", "effect": { "rel": { "senior": 2 }, "attrs": { "social": 1 } } }
       ]

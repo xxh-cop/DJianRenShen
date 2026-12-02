@@ -289,9 +289,10 @@ export class RoadScene extends Phaser.Scene {
     const isForwardHeld =
       this.forwardKey.isDown || this.rightKey.isDown || this.rightHalfTouches.size > 0;
 
-    // 学年越高走得越快；心态低时再乘一个减速
+    // 学年越高走得越快；心态低时再乘一个减速；医学专业临床医学 5 年制梗 → 加速 20% 控制时长
     const yearMul = YEAR_SPEED[this.state.year] ?? 1;
-    const baseSpeed = WALK_SPEED * yearMul * (this.appearance?.speedMul ?? 1);
+    const majorMul = this.state.major === 'medicine' ? 1.2 : 1;
+    const baseSpeed = WALK_SPEED * yearMul * majorMul * (this.appearance?.speedMul ?? 1);
     let targetSpeed =
       isForwardHeld && !this.waiting && !this.finished && !this.transition.isActive
         ? baseSpeed
