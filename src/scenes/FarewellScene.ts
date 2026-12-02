@@ -114,6 +114,33 @@ export class FarewellScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.removeTouchInput());
 
     bus.emit(BUS.UI_SCREEN, { screen: 'farewell' });
+
+    // 医学大五彩蛋：临床医学本科五年制，最后屏幕显示「大五，启动！」
+    if (this.state.flags.includes('med_fifth_year')) {
+      this.time.delayedCall(600, () => {
+        const banner = this.add
+          .text(GAME_WIDTH / 2, 170, '大五，启动！', {
+            fontFamily: FONT,
+            fontSize: '28px',
+            color: '#ffd76a',
+            stroke: '#101420',
+            strokeThickness: 6,
+            letterSpacing: 4,
+          })
+          .setOrigin(0.5)
+          .setDepth(10)
+          .setAlpha(0);
+        this.tweens.add({
+          targets: banner,
+          alpha: 1,
+          duration: 700,
+          hold: 1500,
+          onComplete: () => {
+            this.tweens.add({ targets: banner, alpha: 0, duration: 800, onComplete: () => banner.destroy() });
+          },
+        });
+      });
+    }
   }
 
   update(_time: number, delta: number): void {

@@ -28,6 +28,9 @@ import endingsRaw from '../data/endings.json';
 import interviewRaw from '../data/interview.json';
 import majorComputerRaw from '../data/events/major_computer.json';
 import majorFinanceRaw from '../data/events/major_finance.json';
+import majorMedicineRaw from '../data/events/major_medicine.json';
+import majorArtRaw from '../data/events/major_art.json';
+import seniorRaw from '../data/chains/senior.json';
 import requiredEventsRaw from '../data/events/required.json';
 import roommatesRaw from '../data/chains/roommates.json';
 import eventsRaw from '../data/events/test.json';
@@ -56,6 +59,9 @@ export const eventPool = [
   ...(roommatesRaw as unknown as RoommateData).events,
   ...(majorComputerRaw as unknown as { events: GameEvent[] }).events,
   ...(majorFinanceRaw as unknown as { events: GameEvent[] }).events,
+  ...(majorMedicineRaw as unknown as { events: GameEvent[] }).events,
+  ...(majorArtRaw as unknown as { events: GameEvent[] }).events,
+  ...(seniorRaw as unknown as { events: GameEvent[] }).events,
 ];
 export const sceneDefs = (scenesRaw as unknown as { scenes: SceneDef[] }).scenes;
 export const majorDefs = (majorsRaw as unknown as { majors: MajorDef[] }).majors;

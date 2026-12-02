@@ -1,0 +1,122 @@
+{
+  "events": [
+    {
+      "id": "senior_meet",
+      "type": "chain",
+      "category": "学长",
+      "title": "迎新的学长",
+      "speaker": "学长",
+      "text": "拖着两个大箱子在校门口转，一个学长主动过来搭话。",
+      "when": { "year": [1], "term": "autumn", "scene": ["school_gate", "dorm"] },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "accept", "text": "麻烦了谢谢", "feedback": "他帮你提了一路行李，顺手留了微信。", "effect": { "rel": { "senior": 6 }, "flag": ["senior_met"], "attrs": { "social": 2 } } },
+        { "id": "refuse", "text": "不用了谢谢", "feedback": "你自己扛着箱子上了六楼，没回头。", "effect": { "attrs": { "mood": -1 } } },
+        { "id": "partial", "text": "帮我拿轻的", "feedback": "他扛了大箱子，聊了一路宿舍的事。", "effect": { "rel": { "senior": 2 }, "attrs": { "social": 1 } } }
+      ]
+    },
+    {
+      "id": "senior_invite_1",
+      "type": "chain",
+      "category": "学长",
+      "title": "第一顿饭",
+      "speaker": "学长",
+      "text": "学长发消息：「有空一起吃顿饭？」",
+      "when": { "year": [1], "term": "autumn" },
+      "require": { "flag": "senior_met" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "go", "text": "好啊", "feedback": "他说：「别等完美了再行动，项目先跑起来再迭代。」", "effect": { "rel": { "senior": 4 }, "flag": ["senior_invited"], "counter": { "seniorInvited": 1 }, "attrs": { "exp": 2 } } },
+        { "id": "refuse", "text": "忙不去", "feedback": "他回了个表情，没再提。", "effect": { "counter": { "seniorRefuse": 1 } } },
+        { "id": "delay", "text": "改天吧", "feedback": "他说好，之后没再发。", "effect": { "counter": { "seniorRefuse": 1 } } }
+      ]
+    },
+    {
+      "id": "senior_invite_2",
+      "type": "chain",
+      "category": "学长",
+      "title": "又见面了",
+      "speaker": "学长",
+      "text": "学长又发消息：「上次之后怎么样？出来坐坐？」",
+      "when": { "year": [2], "term": "spring" },
+      "require": { "flag": "senior_invited" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "go", "text": "走啊", "feedback": "他说：「人脉不是攒手机号，是真正帮过对方一次。」", "effect": { "rel": { "senior": 4 }, "flag": ["senior_invited"], "counter": { "seniorInvited": 1 }, "attrs": { "social": 3 } } },
+        { "id": "refuse", "text": "有事", "feedback": "他说那下次再说。", "effect": { "counter": { "seniorRefuse": 1 } } },
+        { "id": "lazy", "text": "懒得出", "feedback": "他没再消息。", "effect": { "counter": { "seniorRefuse": 1 } } }
+      ]
+    },
+    {
+      "id": "senior_invite_3",
+      "type": "chain",
+      "category": "学长",
+      "title": "最后一次",
+      "speaker": "学长",
+      "text": "学长第三次约你：「最近有空吗？」",
+      "when": { "year": [2], "term": "autumn" },
+      "require": { "all": [{ "flag": "senior_invited" }, { "not": { "counter": "seniorRefuse", "gte": 3 } }] },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "go", "text": "好嘞", "feedback": "他说：「实习第一份打杂没关系，关键是能不能看到完整链路。」", "effect": { "rel": { "senior": 4 }, "flag": ["senior_invited"], "counter": { "seniorInvited": 1 }, "attrs": { "exp": 3 } } },
+        { "id": "refuse", "text": "真没空", "feedback": "他没再发。", "effect": { "counter": { "seniorRefuse": 1 } } },
+        { "id": "ditch", "text": "下次一定", "feedback": "他笑着没再催。", "effect": { "counter": { "seniorRefuse": 1 } } }
+      ]
+    },
+    {
+      "id": "senior_mentor_tip",
+      "type": "chain",
+      "category": "学长",
+      "title": "学长的忠告",
+      "speaker": "学长",
+      "text": "学长忽然说：「有件事一直想跟你提。」",
+      "when": { "year": [2], "term": "spring" },
+      "require": { "flag": "senior_invited" },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "listen", "text": "洗耳恭听", "feedback": "他把自己踩过的坑一一道来。", "effect": { "title": "领路人", "attrs": { "exp": 4, "study": 2 } } },
+        { "id": "half", "text": "嗯好", "feedback": "你没太往心里去。", "effect": { "attrs": { "exp": 1 } } },
+        { "id": "leave", "text": "有事要走", "feedback": "你打断了他的话，他没再说。", "effect": {} }
+      ]
+    },
+    {
+      "id": "senior_internal_refer",
+      "type": "chain",
+      "category": "学长",
+      "title": "大三的机会",
+      "speaker": "学长",
+      "text": "学长忽然发了一个内推链接：「这个你看看。」",
+      "when": { "year": [3], "term": "autumn" },
+      "require": { "all": [{ "flag": "senior_invited" }, { "path": "job" }] },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "apply", "text": "马上投", "feedback": "简历被直接内推给了主管。", "effect": { "flag": ["senior_referral"], "attrs": { "exp": 3 }, "money": 1000 } },
+        { "id": "check", "text": "先了解下", "feedback": "你仔细看了 JD，觉得还可以。", "effect": { "flag": ["senior_referral"], "attrs": { "exp": 1 } } },
+        { "id": "skip", "text": "我想考研", "feedback": "他说那也挺好。", "effect": {} }
+      ]
+    },
+    {
+      "id": "senior_pay_forward",
+      "type": "chain",
+      "category": "学长",
+      "title": "引路人",
+      "speaker": "学长",
+      "text": "又到迎新季，你看到一个新生拖着三个箱子在转。",
+      "when": { "year": [4], "term": "spring", "scene": ["school_gate"] },
+      "require": { "counter": "seniorInvited", "gte": 2 },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "help", "text": "我来帮你", "feedback": "你接过了一个箱子，像当年学长那样。", "effect": { "title": "引路人", "flag": ["senior_paid_forward"], "attrs": { "social": 3, "mood": 3 } } },
+        { "id": "wave", "text": "加油新生", "feedback": "你笑了笑走开。", "effect": { "attrs": { "mood": 1 } } },
+        { "id": "hurry", "text": "有事先走", "feedback": "你没停下来。", "effect": {} }
+      ]
+    }
+  ]
+}

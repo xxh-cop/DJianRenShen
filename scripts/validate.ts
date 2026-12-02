@@ -224,6 +224,15 @@ const majorComputerEvents = load<{ events: RawEvent[] }>(
 const majorFinanceEvents = load<{ events: RawEvent[] }>(
   '../src/data/events/major_finance.json',
 ).events;
+const majorMedicineEvents = load<{ events: RawEvent[] }>(
+  '../src/data/events/major_medicine.json',
+).events;
+const majorArtEvents = load<{ events: RawEvent[] }>(
+  '../src/data/events/major_art.json',
+).events;
+const seniorEvents = load<{ events: RawEvent[] }>(
+  '../src/data/chains/senior.json',
+).events;
 const bubbles = load<RawBubbleData>('../src/data/bubbles.json');
 const advice = load<{ cards: RawAdviceCard[] }>('../src/data/advice.json').cards;
 const titles = load<{ titles: RawTitle[] }>('../src/data/titles.json').titles;
@@ -244,6 +253,9 @@ const allEvents = [
   ...roommates.events,
   ...majorComputerEvents,
   ...majorFinanceEvents,
+  ...majorMedicineEvents,
+  ...majorArtEvents,
+  ...seniorEvents,
 ];
 const ROMANCES = ['active', 'open', 'self'];
 const IDEAL_TYPES = ['progress', 'fun', 'gentle', 'none'];
@@ -716,6 +728,18 @@ function checkMajorEvents(list: RawEvent[], major: string, label: string): void 
 }
 checkMajorEvents(majorComputerEvents, 'computer', '计算机');
 checkMajorEvents(majorFinanceEvents, 'finance', '经管');
+checkMajorEvents(majorMedicineEvents, 'medicine', '医学');
+checkMajorEvents(majorArtEvents, 'art', '艺术');
+
+// 学长学姐链：基本类型 + require/option 门控已由通用 allEvents 校验覆盖
+if (seniorEvents.length < 4) {
+  errors.push(`学长学姐链至少 4 个事件，当前 ${seniorEvents.length} 个`);
+}
+for (const event of seniorEvents) {
+  if (event.type !== 'chain') {
+    errors.push(`学长链事件 ${event.id} 的 type 应为 chain`);
+  }
+}
 
 // 路人气泡 / 内心 OS：数量、枚举、非空
 let normalPasserby = 0;
@@ -901,7 +925,8 @@ if (errors.length === 0) {
       `${campusEvents.length} 个校内事件、${cityEvents.length} 个校外事件、` +
       `${payoffEvents.length} 个伏笔兑现、${crushEvents.length} 个心动 / 单身事件、` +
       `${roommates.events.length} 个室友事件（${roommates.roommates.length} 位室友）、` +
-      `${majorComputerEvents.length + majorFinanceEvents.length} 个专业专属事件、` +
+      `${majorComputerEvents.length + majorFinanceEvents.length + majorMedicineEvents.length + majorArtEvents.length} 个专业专属事件、` +
+      `${seniorEvents.length} 个学长学姐链事件、` +
       `${normalPasserby} 句路人气泡（emo ${emoPasserby} 句）、${innerTotal} 句内心 OS、` +
       `${advice.length} 张建议卡、${titles.length} 个称号、${farewell.cast.length} 位送别人物、` +
       `${scenes.length} 个场景、${timeline.segments.length} 个学期、${endings.length} 个结局、` +
