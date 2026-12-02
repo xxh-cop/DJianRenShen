@@ -1,0 +1,289 @@
+{
+  "events": [
+    {
+      "id": "crushB_meet",
+      "type": "chain",
+      "category": "心动",
+      "title": "社团的 TA",
+      "text": "社团招新摊位前，TA递来一张报名表，笑起来眼睛弯弯的。",
+      "when": { "year": [1], "term": "autumn", "scene": ["club_center"], "romance": ["active", "open"] },
+      "require": {
+        "all": [
+          { "not": { "flag": "crushA_met" } },
+          { "any": [
+            { "idealType": "fun" },
+            { "idealType": "none" }
+          ]}
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "timeLimit": 5,
+      "timeoutOption": "ignore",
+      "romanceWeight": { "active": 2, "open": 1, "self": 0 },
+      "options": [
+        { "id": "join", "text": "报名加入", "feedback": "TA记下你的名字，说：「欢迎一起来玩。」", "effect": { "rel": { "crushB": 6 }, "attrs": { "social": 3 }, "flag": ["crushB_met"] } },
+        { "id": "ignore", "text": "笑笑走开", "feedback": "你没接过表格，摊位前很快围了别人。", "effect": { "flag": ["crushB_passed"] } },
+        { "id": "chat", "text": "先聊两句", "feedback": "你们聊了聊社团活动，报名表还是没填。", "effect": { "rel": { "crushB": 2 }, "flag": ["crushB_met"] } }
+      ]
+    },
+    {
+      "id": "crushB_meet_friend",
+      "type": "chain",
+      "category": "友情",
+      "title": "社团的 TA",
+      "text": "社团招新摊位前，有人递来一张报名表，笑容很友善。",
+      "when": { "year": [1], "term": "autumn", "scene": ["club_center"], "romance": "self" },
+      "require": {
+        "all": [
+          { "flag": "solo_route" },
+          { "not": { "flag": "crushA_met" } }
+        ]
+      },
+      "weight": 30,
+      "once": true,
+      "options": [
+        { "id": "take", "text": "接过报名表", "feedback": "你收进包里，之后再也没翻过。", "effect": { "attrs": { "social": 2 } } },
+        { "id": "walk", "text": "摆手离开", "feedback": "你径直走过，没多看一眼。", "effect": { "attrs": { "mood": 1 } } },
+        { "id": "look", "text": "驻足看看", "feedback": "摊位上贴了活动海报，你记住了万圣节派对。", "effect": { "attrs": { "mood": 2 } } }
+      ]
+    },
+    {
+      "id": "crushB_note_match",
+      "type": "chain",
+      "category": "心动",
+      "title": "心跳",
+      "text": "社团破冰游戏，TA被惩罚唱跑调的歌，你笑得最响。",
+      "when": { "year": [1], "term": "autumn", "scene": ["club_center"] },
+      "require": {
+        "all": [
+          { "flag": "crushB_met" },
+          { "idealType": "fun" },
+          { "not": { "flag": "crushA_met" } }
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "laugh", "text": "陪TA一起闹", "feedback": "你们被拍到同一张丑照，后来成了群头像。", "effect": { "rel": { "crushB": 4 }, "attrs": { "mood": 4, "social": 2 } } },
+        { "id": "help", "text": "帮TA解围", "feedback": "你接了下一首歌，两人站在台上笑个不停。", "effect": { "rel": { "crushB": 3 }, "attrs": { "social": 3 } } },
+        { "id": "watch", "text": "安静看着", "feedback": "你没上台，却把那一刻记了很久。", "effect": { "rel": { "crushB": 2 }, "attrs": { "mood": 2 } } }
+      ]
+    },
+    {
+      "id": "crushB_note_mismatch",
+      "type": "chain",
+      "category": "心动",
+      "title": "差一点",
+      "text": "社团活动聊了一晚上，你发现自己并不太想笑。",
+      "when": { "year": [1], "term": "autumn", "scene": ["club_center"] },
+      "require": {
+        "all": [
+          { "flag": "crushB_met" },
+          { "not": { "idealType": "fun" } },
+          { "not": { "flag": "crushA_met" } }
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "friend", "text": "先做朋友", "feedback": "你们约定好下次活动再见，气氛平平。", "effect": { "rel": { "crushB": 3 }, "flag": ["crushB_friend"] } },
+        { "id": "stay", "text": "再试试", "feedback": "你说不清哪里不对，但还想看看。", "effect": { "rel": { "crushB": 2 } } },
+        { "id": "leave", "text": "悄悄溜走", "feedback": "你借口有事提前走了，松了口气。", "effect": { "rel": { "crushB": -1 } } }
+      ]
+    },
+    {
+      "id": "crushB_ask",
+      "type": "chain",
+      "category": "心动",
+      "title": "要不要一起",
+      "text": "期末聚餐后，TA突然问：「寒假要不要一起去漫展？」",
+      "when": { "year": [1], "term": "spring", "scene": ["shopping_street"] },
+      "require": {
+        "all": [
+          { "flag": "crushB_met" },
+          { "not": { "flag": "crushB_pursuing" } },
+          { "not": { "flag": "crushB_friend" } },
+          { "not": { "flag": "crushB_passed" } },
+          { "not": { "flag": "crushA_met" } }
+        ]
+      },
+      "weight": 35,
+      "once": true,
+      "romanceWeight": { "active": 2, "open": 1, "self": 0 },
+      "options": [
+        { "id": "pursue", "text": "我想追你", "feedback": "你说得很认真，TA愣了一下，然后笑了。", "effect": { "rel": { "crushB": 4 }, "flag": ["crushB_pursuing"] } },
+        { "id": "friend", "text": "先做朋友", "feedback": "你们说好下学期一起报新社团。", "effect": { "rel": { "crushB": 3 }, "flag": ["crushB_friend"] } },
+        { "id": "pass", "text": "有点忙", "feedback": "你笑着岔开话题，TA没再提。", "effect": { "flag": ["crushB_passed"] } }
+      ]
+    },
+    {
+      "id": "crushB_milktea",
+      "type": "chain",
+      "category": "心动",
+      "title": "奶茶",
+      "text": "社团活动到很晚，TA趴在桌上：「好想喝奶茶啊……」",
+      "when": { "year": [1], "term": "summer", "scene": ["club_center"] },
+      "require": {
+        "all": [
+          { "flag": "crushB_pursuing" },
+          { "rel": "crushB", "gte": 10 },
+          { "not": { "flag": "crushA_met" } }
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "romanceWeight": { "active": 2, "open": 1, "self": 0 },
+      "options": [
+        { "id": "buy", "text": "马上去买", "feedback": "你跑了两条街，回来时珍珠已经沉底。", "effect": { "rel": { "crushB": 2 }, "counter": { "simp": 3 }, "money": -10, "flag": ["crushB_milktea_done"] } },
+        { "id": "together", "text": "一起去买", "feedback": "路上你们聊起童年喜欢的动画，奶茶反而没那么重要。", "effect": { "rel": { "crushB": 6 }, "flag": ["crushB_milktea_done"] } },
+        { "id": "ignore", "text": "假装没听见", "feedback": "你低头刷手机，气氛凉了下来。", "effect": { "rel": { "crushB": -3 }, "flag": ["crushB_milktea_done"] } }
+      ]
+    },
+    {
+      "id": "crushB_errand",
+      "type": "chain",
+      "category": "心动",
+      "title": "代劳",
+      "text": "社团招新大礼包堆在门口，TA一个人搬不动。",
+      "when": { "year": [2], "term": "autumn", "scene": ["club_center"] },
+      "require": {
+        "all": [
+          { "flag": "crushB_pursuing" },
+          { "flag": "crushB_milktea_done" },
+          { "not": { "flag": "crushA_met" } }
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "romanceWeight": { "active": 2, "open": 1, "self": 0 },
+      "options": [
+        { "id": "help", "text": "我都帮你搬", "feedback": "你扛着箱子跑上跑下，TA最后只说了声谢谢。", "effect": { "rel": { "crushB": 3 }, "counter": { "simp": 2 }, "flag": ["crushB_errand_done"] } },
+        { "id": "rest", "text": "先歇一会儿", "feedback": "你们坐在台阶上分吃一根冰棍，聊了很久。", "effect": { "rel": { "crushB": 5 }, "attrs": { "mood": 4 }, "flag": ["crushB_errand_done"] } },
+        { "id": "decline", "text": "我有事", "feedback": "你转身走了，心里有点过意不去。", "effect": { "rel": { "crushB": -2 }, "flag": ["crushB_errand_done"] } }
+      ]
+    },
+    {
+      "id": "crushB_birthday",
+      "type": "chain",
+      "category": "心动",
+      "title": "生日",
+      "text": "今天是{crush}生日，你准备得有点紧张。",
+      "when": { "year": [2], "term": "spring", "scene": ["shopping_street"] },
+      "require": {
+        "all": [
+          { "flag": "crushB_pursuing" },
+          { "flag": "crushB_errand_done" },
+          { "not": { "flag": "crushA_met" } }
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "romanceWeight": { "active": 2, "open": 1, "self": 0 },
+      "options": [
+        { "id": "spend", "text": "花半个月生活费", "feedback": "礼物很贵，TA礼貌地道了谢。", "effect": { "rel": { "crushB": 5 }, "counter": { "simp": 4 }, "money": -20, "flag": ["crushB_birthday_done"] } },
+        { "id": "handmake", "text": "亲手做的礼物", "feedback": "手工不算精致，但TA翻来覆去看了很久。", "effect": { "rel": { "crushB": 4 }, "counter": { "simp": 1 }, "flag": ["crushB_birthday_done"] } },
+        { "id": "message", "text": "只发祝福消息", "feedback": "消息很快收到回复，也只是祝福。", "effect": { "rel": { "crushB": 1 }, "flag": ["crushB_birthday_done"] } }
+      ]
+    },
+    {
+      "id": "crushB_fork_good",
+      "type": "chain",
+      "category": "心动",
+      "title": "分岔点",
+      "text": "TA看着你笑：「那我们试试看吧。」",
+      "when": { "year": [2], "term": "spring", "scene": ["club_center"] },
+      "require": {
+        "all": [
+          { "flag": "crushB_pursuing" },
+          { "flag": "crushB_birthday_done" },
+          { "rel": "crushB", "gte": 27 },
+          { "counter": "simp", "lte": 5 },
+          { "not": { "flag": "crushA_met" } }
+        ]
+      },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "hug", "text": "紧紧抱住TA", "feedback": "你没说话，抱了很久，TA也没松手。", "effect": { "rel": { "crushB": 8 }, "attrs": { "mood": 8, "skill": 2, "exp": 2 }, "flag": ["crushB_together"] } },
+        { "id": "say", "text": "轻声说我愿意", "feedback": "你们并肩走回宿舍，路灯把影子拉得很近。", "effect": { "rel": { "crushB": 8 }, "attrs": { "mood": 7, "skill": 1, "exp": 2 }, "flag": ["crushB_together"] } },
+        { "id": "laugh", "text": "笑而不语", "feedback": "你们都没再说话，但心里很清楚。", "effect": { "rel": { "crushB": 7 }, "attrs": { "mood": 6, "skill": 1 }, "flag": ["crushB_together"] } }
+      ]
+    },
+    {
+      "id": "crushB_fork_bad",
+      "type": "chain",
+      "category": "心动",
+      "title": "分岔点",
+      "text": "社团聚会上，TA和另一个人靠得很近，你突然笑不出来了。",
+      "when": { "year": [2], "term": "spring", "scene": ["club_center"] },
+      "require": {
+        "all": [
+          { "flag": "crushB_pursuing" },
+          { "flag": "crushB_birthday_done" },
+          { "counter": "simp", "gte": 7 },
+          { "rel": "crushB", "lt": 27 },
+          { "not": { "flag": "crushA_met" } }
+        ]
+      },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "freeze", "text": "愣在原地", "feedback": "你站了很久，手机屏幕一直亮着。", "effect": { "attrs": { "mood": -30 }, "flag": ["crushB_lost", "heartbroken"], "fx": "heartbreak", "schedule": { "event": "crush_recover_bbq", "year": 2, "term": "summer", "scene": "summer_choice" } } },
+        { "id": "leave", "text": "悄悄退场", "feedback": "你从侧门走了出去，没人注意到。", "effect": { "attrs": { "mood": -28 }, "flag": ["crushB_lost", "heartbroken"], "fx": "heartbreak", "schedule": { "event": "crush_recover_bbq", "year": 2, "term": "summer", "scene": "summer_choice" } } },
+        { "id": "drink", "text": "灌自己一杯", "feedback": "啤酒很苦，你一口一口喝到发懵。", "effect": { "attrs": { "mood": -25, "mood": -5 }, "flag": ["crushB_lost", "heartbroken"], "fx": "heartbreak", "schedule": { "event": "crush_recover_bbq", "year": 2, "term": "summer", "scene": "summer_choice" } } }
+      ]
+    },
+    {
+      "id": "crushB_fork_mismatch",
+      "type": "chain",
+      "category": "心动",
+      "title": "分岔点",
+      "text": "相处越久越清楚：你们笑点不再同步了。",
+      "when": { "year": [2], "term": "spring", "scene": ["club_center"] },
+      "require": {
+        "all": [
+          { "flag": "crushB_pursuing" },
+          { "flag": "crushB_birthday_done" },
+          { "not": { "all": [
+            { "rel": "crushB", "gte": 27 },
+            { "counter": "simp", "lte": 5 }
+          ]} },
+          { "not": { "all": [
+            { "rel": "crushB", "lt": 27 },
+            { "counter": "simp", "gte": 7 }
+          ]} },
+          { "not": { "flag": "crushA_met" } }
+        ]
+      },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "talk", "text": "好好谈一次", "feedback": "你们把话说开，反而都松了口气。", "effect": { "attrs": { "mood": 2 }, "rel": { "crushB": 2 }, "flag": ["crushB_split"] } },
+        { "id": "force", "text": "继续勉强", "feedback": "你们还在一起，但话越来越少。", "effect": { "attrs": { "mood": -6 }, "flag": ["crushB_stuck"] } },
+        { "id": "space", "text": "给彼此空间", "feedback": "你们减少了见面频率，慢慢回到普通朋友。", "effect": { "attrs": { "mood": 1 }, "rel": { "crushB": 1 }, "flag": ["crushB_split"] } }
+      ]
+    },
+    {
+      "id": "crushB_final",
+      "type": "chain",
+      "category": "心动",
+      "title": "毕业去向",
+      "text": "毕业去向不同，你们第一次认真谈未来。",
+      "when": { "year": [4], "term": "spring", "scene": ["landmark"] },
+      "require": {
+        "all": [
+          { "flag": "crushB_together" },
+          { "not": { "flag": "crushA_met" } }
+        ]
+      },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "same", "text": "去同一座城市", "feedback": "你们在地图上圈了同一个点。", "effect": { "attrs": { "mood": 6 }, "rel": { "crushB": 5 } } },
+        { "id": "apart", "text": "各自追梦", "feedback": "你们说好不互相拖住。", "effect": { "attrs": { "mood": 2 }, "rel": { "crushB": 2 }, "flag": ["long_distance"] } },
+        { "id": "talk", "text": "好好聊一次", "feedback": "那一晚你们把害怕的事都说了出来。", "effect": { "attrs": { "mood": 5 }, "rel": { "crushB": 3 } } }
+      ]
+    }
+  ]
+}

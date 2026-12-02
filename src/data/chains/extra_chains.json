@@ -1,0 +1,194 @@
+{
+  "events": [
+    {
+      "id": "cat_feed_first",
+      "type": "chain",
+      "category": "彩蛋",
+      "title": "食堂的橘猫",
+      "text": "食堂角落蹲着一只橘猫，盯着你手里的红烧排骨。",
+      "when": { "year": [1], "term": "autumn", "scene": ["canteen"] },
+      "weight": 30,
+      "once": true,
+      "options": [
+        { "id": "feed", "text": "分它一块", "feedback": "它蹲下来吃，吃完抬头看你，又多蹲了五分钟。", "effect": { "money": -1, "attrs": { "mood": 2 }, "counter": { "feedCat": 1 }, "flag": ["met_cat"] } },
+        { "id": "pet", "text": "伸手摸摸", "feedback": "它不躲，但也没蹭你，吃完就走了。", "effect": { "attrs": { "mood": 1 }, "counter": { "feedCat": 1 }, "flag": ["met_cat"] } },
+        { "id": "ignore", "text": "低头吃饭", "feedback": "它蹲了一会儿，自己走开了。", "effect": {} }
+      ]
+    },
+    {
+      "id": "cat_follow",
+      "type": "chain",
+      "category": "彩蛋",
+      "title": "它认识你了",
+      "text": "你从教学楼出来，那只橘猫正蹲在台阶上。",
+      "when": { "year": [2], "term": "spring", "scene": ["teaching_building"] },
+      "require": { "counter": "feedCat", "gte": 5 },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "walk", "text": "继续走", "feedback": "它蹲下来蹭了蹭你的腿，然后一路跟着你走了五十米。", "effect": { "attrs": { "mood": 3 }, "flag": ["cat_friend"], "counter": { "feedCat": 1 } } },
+        { "id": "stop", "text": "蹲下来", "feedback": "它立刻躺下把肚子翻给你，你摸了十分钟。", "effect": { "attrs": { "mood": 4 }, "flag": ["cat_friend"], "counter": { "feedCat": 1 } } },
+        { "id": "run", "text": "快步离开", "feedback": "你回头看了一眼，它还蹲在原地。", "effect": { "attrs": { "mood": 1 }, "counter": { "feedCat": 1 } } }
+      ]
+    },
+    {
+      "id": "cat_cry",
+      "type": "chain",
+      "category": "彩蛋",
+      "title": "橘猫不见了",
+      "text": "你在食堂找了一圈，那只橘猫今天没来。",
+      "when": { "year": [3], "term": "autumn", "scene": ["canteen"] },
+      "require": { "flag": "cat_friend" },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "worry", "text": "有点担心", "feedback": "你买了两根火腿肠放在角落，第二天它回来了。", "effect": { "money": -2, "attrs": { "mood": -1 }, "counter": { "feedCat": 1 } } },
+        { "id": "wait", "text": "再等等", "feedback": "你吃完饭要走，它忽然从花坛后面钻出来蹭你腿。", "effect": { "attrs": { "mood": 2 }, "counter": { "feedCat": 1 } } },
+        { "id": "forget", "text": "忙忘了", "feedback": "你赶去上课，一整天没想起这件事。", "effect": {} }
+      ]
+    },
+    {
+      "id": "cat_snack",
+      "type": "chain",
+      "category": "彩蛋",
+      "title": "最后一根",
+      "text": "毕业前最后一个春天，你特意绕去了食堂。",
+      "when": { "year": [4], "term": "spring", "scene": ["canteen"] },
+      "require": { "flag": "cat_friend" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "buy", "text": "买根火腿肠", "feedback": "它吃得很慢，你蹲在旁边看着，直到上课铃响。", "effect": { "money": -1, "attrs": { "mood": 3 }, "counter": { "feedCat": 1 } } },
+        { "id": "say", "text": "跟它说说话", "feedback": "它听不懂，但它把尾巴轻轻扫了扫你的手。", "effect": { "attrs": { "mood": 2 } } },
+        { "id": "snap", "text": "拍张照", "feedback": "你把照片存进手机，没再提过。", "effect": { "attrs": { "mood": 1 } } }
+      ]
+    },
+    {
+      "id": "parents_call_first",
+      "type": "chain",
+      "category": "家庭",
+      "title": "第一通电话",
+      "text": "爸妈打来电话，问你天冷了有没有加衣服。",
+      "when": { "year": [1], "term": "winter", "scene": ["hometown"] },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "answer", "text": "好好接", "feedback": "你说了二十分钟，把食堂的事讲了一遍。", "effect": { "flag": ["parents_call_done"], "counter": { "parentsCall": 1 }, "attrs": { "mood": 2, "social": 1 } } },
+        { "id": "hangup", "text": "有事先挂", "feedback": "你说在忙，其实只是想一个人待着。", "effect": { "flag": ["parents_call_done"], "counter": { "parentsCall": 1 }, "attrs": { "mood": -1 } } },
+        { "id": "later", "text": "稍后回拨", "feedback": "你回拨的时候，爸妈聊得比你还起劲。", "effect": { "flag": ["parents_call_done"], "counter": { "parentsCall": 1 }, "attrs": { "mood": 1 } } }
+      ]
+    },
+    {
+      "id": "parents_spring_festival_1",
+      "type": "chain",
+      "category": "家庭",
+      "title": "白发",
+      "text": "春节回家，你忽然注意到爸爸鬓角有几根白发。",
+      "when": { "year": [1], "term": "winter", "scene": ["hometown"] },
+      "require": { "flag": "parents_call_done" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "notice", "text": "什么都不说", "feedback": "你低头扒饭，心里忽然沉了一下。", "effect": { "attrs": { "mood": -1 } } },
+        { "id": "say", "text": "爸你白头发了", "feedback": "他笑了笑：「你都长大了，我能不白吗。」", "effect": { "attrs": { "mood": 1, "social": 1 }, "counter": { "parentsCall": 1 } } },
+        { "id": "ignore", "text": "假装没看见", "feedback": "你跟妈妈聊别的话题，没再多看爸爸。", "effect": {} }
+      ]
+    },
+    {
+      "id": "parents_spring_festival_2",
+      "type": "chain",
+      "category": "家庭",
+      "title": "更多白发",
+      "text": "又一个春节回家，爸妈的白发比你记得的更多了。",
+      "when": { "year": [3], "term": "winter", "scene": ["hometown"] },
+      "require": { "flag": "parents_call_done" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "sad", "text": "心里发酸", "feedback": "你没哭，但那一晚睡得很晚。", "effect": { "attrs": { "mood": -1 } } },
+        { "id": "help", "text": "帮他们染头发", "feedback": "染发膏味很大，妈妈说「不用不用，你瞎忙什么。」", "effect": { "attrs": { "mood": 2, "social": 2 }, "counter": { "parentsCall": 1 } } },
+        { "id": "talk", "text": "聊未来", "feedback": "你说了毕业想做什么，爸妈没说支持，也没说反对。", "effect": { "attrs": { "mood": 1 }, "counter": { "parentsCall": 1 }, "flag": ["parents_future_talk"] } }
+      ]
+    },
+    {
+      "id": "parents_conflict_open",
+      "type": "chain",
+      "category": "家庭",
+      "title": "分歧",
+      "text": "爸妈希望你考公或回省城，你想留在外面。",
+      "when": { "year": [3, 4], "term": ["autumn", "spring"], "scene": ["hometown"] },
+      "require": { "all": [{ "flag": "parents_call_done" }, { "not": { "path": "free" } }, { "counter": "parentsCall", "gte": 3 }] },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "communicate", "text": "好好沟通", "feedback": "你说了很多次心里话，爸妈慢慢松了口。", "effect": { "attrs": { "mood": 3, "social": 3 }, "counter": { "parentsCall": 1 }, "flag": ["parents_understood"] } },
+        { "id": "angry", "text": "发脾气", "feedback": "你摔了筷子，饭桌上很久没有人说话。", "effect": { "attrs": { "mood": -4 }, "flag": ["parents_conflict_bad"] } },
+        { "id": "silent", "text": "沉默", "feedback": "你没接话，话题很快转开了，爸妈没再提。", "effect": { "attrs": { "mood": -1 } } }
+      ]
+    },
+    {
+      "id": "parents_conflict_default",
+      "type": "chain",
+      "category": "家庭",
+      "title": "分歧",
+      "text": "爸妈希望你考公或回省城，你想留在外面。",
+      "when": { "year": [3, 4], "term": ["autumn", "spring"], "scene": ["hometown"] },
+      "require": { "all": [{ "flag": "parents_call_done" }, { "not": { "path": "free" } }, { "not": { "counter": "parentsCall", "gte": 3 } }] },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "communicate", "text": "好好沟通", "feedback": "你试着表达了自己的想法，但爸妈没完全听懂。", "effect": { "attrs": { "mood": 1, "social": 1 }, "counter": { "parentsCall": 1 } } },
+        { "id": "angry", "text": "发脾气", "feedback": "你摔了筷子，饭桌上很久没有人说话。", "effect": { "attrs": { "mood": -4 }, "flag": ["parents_conflict_bad"] } },
+        { "id": "silent", "text": "沉默", "feedback": "你没接话，话题很快转开了，爸妈没再提。", "effect": { "attrs": { "mood": -1 } } }
+      ]
+    },
+    {
+      "id": "first_gen_grant",
+      "type": "chain",
+      "category": "家庭",
+      "title": "助学金申请表",
+      "text": "你第一次申请助学金，对着表格不知道怎么填。",
+      "when": { "year": [1], "term": "autumn", "scene": ["teaching_building"] },
+      "require": { "flag": "first_gen" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "ask", "text": "问辅导员", "feedback": "辅导员帮你一项一项解释，申请表顺利交了上去。", "effect": { "flag": ["first_gen_grant"], "attrs": { "social": 2, "skill": 1 }, "money": 1000 } },
+        { "id": "guess", "text": "硬着填", "feedback": "你填了大概数字，不知道对不对，但表交上去了。", "effect": { "flag": ["first_gen_grant"], "attrs": { "study": 1 } } },
+        { "id": "skip", "text": "放弃申请", "feedback": "你把表格收进书包，没再提这件事。", "effect": { "attrs": { "mood": -1 } } }
+      ]
+    },
+    {
+      "id": "first_gen_office_first",
+      "type": "chain",
+      "category": "生活",
+      "title": "第一次进写字楼",
+      "text": "你穿着正装第一次走进写字楼，浑身不自在。",
+      "when": { "year": [3], "term": "autumn", "scene": ["subway", "office"] },
+      "require": { "flag": "first_gen" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "breathe", "text": "深吸一口气", "feedback": "你抬头挺胸进了电梯，告诉自己这只是开始。", "effect": { "flag": ["first_gen_office"], "attrs": { "mood": 2, "social": 2 } } },
+        { "id": "watch", "text": "先观察", "feedback": "你注意到每个人走路的姿势都不一样，慢慢放松了。", "effect": { "flag": ["first_gen_office"], "attrs": { "exp": 2, "skill": 1 } } },
+        { "id": "nervous", "text": "手心出汗", "feedback": "你攥紧了文件夹，直到面试开始才松开。", "effect": { "flag": ["first_gen_office"], "attrs": { "mood": -1 } } }
+      ]
+    },
+    {
+      "id": "first_gen_smartphone_teach",
+      "type": "chain",
+      "category": "家庭",
+      "title": "教爸妈用手机",
+      "text": "春节你教爸妈用手机挂号，他们学了又忘。",
+      "when": { "year": [3], "term": "winter", "scene": ["hometown"] },
+      "require": { "flag": "first_gen" },
+      "weight": 50,
+      "once": true,
+      "options": [
+        { "id": "patient", "text": "一步步教", "feedback": "你画了三张手写步骤图，爸妈终于记住了。", "effect": { "flag": ["first_gen_teach"], "attrs": { "mood": 3, "social": 2 } } },
+        { "id": "shortcut", "text": "设好快捷", "feedback": "你帮他们把流程简化成三个大图标，一学就会。", "effect": { "flag": ["first_gen_teach"], "attrs": { "skill": 1, "mood": 1 } } },
+        { "id": "impatient", "text": "有点不耐烦", "feedback": "你语气有点急，妈妈说「算了我自己慢慢看」。", "effect": { "attrs": { "mood": -2 }, "flag": ["first_gen_teach"] } }
+      ]
+    }
+  ]
+}
