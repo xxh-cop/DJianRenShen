@@ -42,9 +42,9 @@ export const BOT_NAMES: Record<BotKind, string> = {
   single: '单身型',
 };
 
-/** 预估时长参数：阅读 6 字/秒，每次选择 3 秒 */
+/** 预估时长参数：阅读 6 字/秒；每次选择平均思考 2 秒（无强制等待） */
 export const READING_CHARS_PER_SECOND = 6;
-export const CHOICE_SECONDS = 3;
+export const CHOICE_SECONDS = 2;
 /** 转场时长（秒），与 game/Transition.ts 保持一致 */
 export const TRANSITION_SECONDS = { scene: 0.25, semester: 1.2, train: 2.4 } as const;
 
@@ -305,7 +305,9 @@ export function simulateRun(input: SimulationInput): SimulationResult {
 
     // 行走时间按场景开始时的外观速度估算
     const speedMul = computeAppearance(state, input.appearance).speedMul;
-    const speed = WALK_SPEED * (YEAR_SPEED[state.year] ?? 1) * speedMul;
+    // 与 RoadScene 保持一致：医学专业学制梗，整体行走时长缩短约 20%。
+    const majorMul = state.major === 'medicine' ? 1.2 : 1;
+    const speed = WALK_SPEED * (YEAR_SPEED[state.year] ?? 1) * majorMul * speedMul;
     walkSeconds += scene.length / Math.max(1, speed);
     distance += scene.length;
 

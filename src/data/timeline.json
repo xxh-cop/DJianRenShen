@@ -23,7 +23,7 @@
       "season": "winter",
       "scenes": [
         { "scene": "train_station", "length": 750, "fixed": [], "slots": 0 },
-        { "scene": "hometown", "length": 750, "fixed": [{ "at": 350, "event": "spring_festival" }], "slots": 1 }
+        { "scene": "hometown", "length": 750, "fixed": [{ "at": 300, "event": "spring_festival" }, { "at": 700, "event": "parents_call_first" }], "slots": 1 }
       ]
     },
     {
@@ -64,7 +64,7 @@
       "speed": 1.0,
       "season": "winter",
       "scenes": [
-        { "scene": "hometown", "length": 750, "fixed": [], "slots": 0 }
+        { "scene": "hometown", "length": 750, "fixed": [{ "at": 350, "event": "parents_call_2" }], "slots": 0 }
       ]
     },
     {
@@ -117,7 +117,7 @@
       "speed": 1.0,
       "season": "winter",
       "scenes": [
-        { "scene": "hometown", "length": 750, "fixed": [], "slots": 0 }
+        { "scene": "hometown", "length": 750, "fixed": [{ "at": 350, "event": "parents_call_3" }], "slots": 0 }
       ]
     },
     {
@@ -180,7 +180,7 @@
       "speed": 1.0,
       "season": "winter",
       "scenes": [
-        { "scene": "hometown", "length": 750, "fixed": [], "slots": 0 },
+        { "scene": "hometown", "length": 750, "fixed": [], "slots": 1 },
         { "scene": "major_building", "length": 700, "fixed": [], "slots": 0 }
       ]
     },
@@ -200,7 +200,7 @@
       "speed": 1.0,
       "season": "summer",
       "scenes": [
-        { "scene": "train_station", "length": 750, "fixed": [{ "at": 350, "event": "departure" }], "slots": 0 }
+        { "scene": "train_station", "length": 750, "fixed": [{ "at": 350, "event": "departure" }], "slots": 1 }
       ]
     }
   ]

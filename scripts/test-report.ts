@@ -172,11 +172,11 @@ console.log('\n=== 送别长廊 ===');
   assert(JSON.stringify(cast) === JSON.stringify(same), '同状态送别语固定（可复现）');
 
   const flagged = buildFarewellCast(
-    makeState('computer', ['met_senior', 'met_cat'], {}, {}),
+    makeState('computer', ['met_senior', 'cat_friend'], {}, {}),
     farewellData,
   );
   assert(flagged.some((item) => item.id === 'senior'), '见过学长 → 学长与你说再见');
-  assert(flagged.some((item) => item.id === 'cat'), '遇见过橘猫 → 橘猫出现');
+  assert(flagged.some((item) => item.id === 'cat'), '喂熟橘猫 → 橘猫出现');
 }
 
 console.log('\n=== 报告数据 ===');

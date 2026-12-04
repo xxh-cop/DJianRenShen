@@ -19,33 +19,15 @@ import {
 } from '../src/core/simulation';
 import type { BotKind, SimulationResult } from '../src/core/simulation';
 import type { TimelineData } from '../src/core/timeline';
-import type { GameEvent, RoommateData } from '../src/core/types';
+import type { RoommateData } from '../src/core/types';
+import { eventPool } from '../src/game/loadStory';
 
 function load<T>(path: string): T {
   return JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
 }
 
 const timeline = load<TimelineData>('../src/data/timeline.json');
-const requiredEvents = load<{ events: GameEvent[] }>('../src/data/events/required.json').events;
-const testEvents = load<{ events: GameEvent[] }>('../src/data/events/test.json').events;
-const campusEvents = load<{ events: GameEvent[] }>('../src/data/events/campus.json').events;
-const cityEvents = load<{ events: GameEvent[] }>('../src/data/events/city.json').events;
-const payoffEvents = load<{ events: GameEvent[] }>('../src/data/events/payoff.json').events;
-const crushEvents = load<{ events: GameEvent[] }>('../src/data/chains/crush.json').events;
-const roommateEvents = load<{ events: GameEvent[] }>('../src/data/chains/roommates.json').events;
-const computerEvents = load<{ events: GameEvent[] }>('../src/data/events/major_computer.json').events;
-const financeEvents = load<{ events: GameEvent[] }>('../src/data/events/major_finance.json').events;
-const events = [
-  ...requiredEvents,
-  ...testEvents,
-  ...campusEvents,
-  ...cityEvents,
-  ...payoffEvents,
-  ...crushEvents,
-  ...roommateEvents,
-  ...computerEvents,
-  ...financeEvents,
-];
+const events = eventPool;
 const roommates = load<RoommateData>('../src/data/chains/roommates.json');
 const endings = load<{ endings: EndingDef[] }>('../src/data/endings.json').endings;
 const majors = load<{ majors: MajorDef[] }>('../src/data/majors.json').majors;

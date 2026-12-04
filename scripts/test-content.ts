@@ -33,8 +33,9 @@ const campusEvents = load<{ events: GameEvent[] }>('../src/data/events/campus.js
 const cityEvents = load<{ events: GameEvent[] }>('../src/data/events/city.json').events;
 const payoffEvents = load<{ events: GameEvent[] }>('../src/data/events/payoff.json').events;
 const crushEvents = load<{ events: GameEvent[] }>('../src/data/chains/crush.json').events;
+const extraEvents = load<{ events: GameEvent[] }>('../src/data/chains/extra_chains.json').events;
 const events = [...requiredEvents, ...testEvents, ...campusEvents, ...cityEvents, ...payoffEvents, ...crushEvents];
-const byId = new Map(events.map((event) => [event.id, event]));
+const byId = new Map([...events, ...extraEvents].map((event) => [event.id, event]));
 const cityIds = new Set(cityEvents.map((event) => event.id));
 const CATEGORIES = ['学习', '社交', '生活', '搞笑', '防坑', '求职'];
 
@@ -267,6 +268,77 @@ console.log('\n=== 随机三局：事件不同、每年都有校外事件 ===');
 
   const allRandom = new Set(runs.flatMap((item) => [...item.randomIds]));
   assert(allRandom.size >= 24, `三局合计遇到 ${allRandom.size} 个不同随机事件`);
+}
+
+console.log('\n=== 猫线 / 爸妈线：计数门槛与场景可达性 ===');
+{
+  const allStoryEvents = [...events, ...extraEvents];
+
+  // 逐段走完时间轴；遇到目标事件时选择指定选项，验证真实调度而非直接改计数器。
+  const walkTo = (targetIds: Set<string>, choiceByEvent: Record<string, string>) => {
+    const state = baseState();
+    state.path = 'job';
+    const seen: string[] = [];
+    const resolved = resolveTimeline(timeline, state);
+
+    for (const segment of resolved.segments) {
+      for (const scene of segment.scenes) {
+        state.year = segment.year;
+        state.term = segment.term as GameState['term'];
+        state.sceneId = scene.scene;
+        const scheduled = scheduleScene({ scene, sceneStart: 0, state, rng: new RNG(77), events: allStoryEvents });
+        for (const item of scheduled) {
+          const event = byId.get(item.eventId);
+          if (!event || !targetIds.has(event.id)) continue;
+          seen.push(event.id);
+          const optionId = choiceByEvent[event.id] ?? event.options[0].id;
+          choose(state, event.id, optionId);
+        }
+      }
+    }
+    return { state, seen };
+  };
+
+  const catTargets = new Set([
+    'cat_feed_first', 'cat_feed_2', 'cat_feed_3', 'cat_feed_4', 'cat_feed_5',
+    'cat_follow', 'cat_cry', 'cat_snack',
+  ]);
+  const catChoices: Record<string, string> = {
+    cat_feed_first: 'feed', cat_feed_2: 'feed', cat_feed_3: 'feed', cat_feed_4: 'feed', cat_feed_5: 'feed',
+    cat_follow: 'walk', cat_cry: 'wait', cat_snack: 'buy',
+  };
+  const fed = walkTo(catTargets, catChoices);
+  assert(fed.state.counters.feedCat >= 5, `持续喂食可累计至少 5 次（当前 ${fed.state.counters.feedCat}）`);
+  assert(fed.seen.includes('cat_follow'), '喂满 5 次后橘猫跟随事件可真实触发');
+  assert(fed.state.flags.includes('cat_friend'), '跟随之后写入 cat_friend');
+  assert(fed.seen.includes('cat_snack'), '橘猫后续可达毕业前最后一根事件');
+
+  const ignored = walkTo(new Set(['cat_feed_first', 'cat_follow']), { cat_feed_first: 'ignore' });
+  assert(!ignored.seen.includes('cat_follow'), '第一次忽略喂猫不会解锁跟随事件');
+
+  const parentTargets = new Set([
+    'parents_call_first', 'parents_call_2', 'parents_call_3',
+    'parents_conflict_open', 'parents_conflict_default',
+  ]);
+  const answered = walkTo(parentTargets, {
+    parents_call_first: 'answer',
+    parents_call_2: 'answer',
+    parents_call_3: 'answer',
+    parents_conflict_open: 'communicate',
+  });
+  assert(answered.state.counters.parentsCall === 3, `三次认真通话累计 3 次（当前 ${answered.state.counters.parentsCall}）`);
+  assert(answered.seen.includes('parents_conflict_open'), '通话 3 次后解锁开放版分歧');
+  assert(answered.state.flags.includes('parents_understood'), '好好沟通写入 parents_understood');
+
+  const hungUp = walkTo(parentTargets, {
+    parents_call_first: 'hangup',
+    parents_call_2: 'perfunctory',
+    parents_call_3: 'hangup',
+    parents_conflict_default: 'communicate',
+  });
+  assert(hungUp.state.counters.parentsCall === 0, '挂断 / 敷衍不增加有效沟通次数');
+  assert(hungUp.seen.includes('parents_conflict_default'), '通话不足时进入普通版分歧');
+  assert(!hungUp.seen.includes('parents_conflict_open'), '通话不足不会解锁开放版分歧');
 }
 
 if (failures === 0) {

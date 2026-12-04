@@ -57,7 +57,7 @@
       "role": "橘猫",
       "side": "right",
       "threshold": 2,
-      "orFlag": "met_cat",
+      "orFlag": "cat_friend",
       "lines": [
         "「喵。」",
         "它在你脚边绕了一圈，尾巴扫过你的裤脚。"

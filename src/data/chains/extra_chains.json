@@ -10,9 +10,73 @@
       "weight": 30,
       "once": true,
       "options": [
-        { "id": "feed", "text": "分它一块", "feedback": "它蹲下来吃，吃完抬头看你，又多蹲了五分钟。", "effect": { "money": -1, "attrs": { "mood": 2 }, "counter": { "feedCat": 1 }, "flag": ["met_cat"] } },
-        { "id": "pet", "text": "伸手摸摸", "feedback": "它不躲，但也没蹭你，吃完就走了。", "effect": { "attrs": { "mood": 1 }, "counter": { "feedCat": 1 }, "flag": ["met_cat"] } },
+        { "id": "feed", "text": "分它一块", "feedback": "它蹲下来吃，吃完抬头看你，又多蹲了五分钟。", "effect": { "money": -1, "attrs": { "mood": 2 }, "counter": { "feedCat": 1 }, "flag": ["met_cat"], "schedule": { "event": "cat_feed_2", "year": 1, "term": "spring", "scene": "shopping_street" } } },
+        { "id": "pet", "text": "伸手摸摸", "feedback": "它不躲，但也没蹭你，吃完就走了。", "effect": { "attrs": { "mood": 1 }, "flag": ["met_cat"] } },
         { "id": "ignore", "text": "低头吃饭", "feedback": "它蹲了一会儿，自己走开了。", "effect": {} }
+      ]
+    },
+    {
+      "id": "cat_feed_2",
+      "type": "chain",
+      "category": "彩蛋",
+      "title": "又遇见它",
+      "text": "商业街口，那只橘猫蹲在花坛边，好像认出了你。",
+      "when": { "year": [1], "term": "spring", "scene": ["shopping_street"] },
+      "require": { "flag": "met_cat" },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "feed", "text": "买根火腿肠", "feedback": "它跟着你走了几步，又蹲回花坛边。", "effect": { "money": -2, "attrs": { "mood": 2 }, "counter": { "feedCat": 1 }, "flag": ["cat_feed_2"], "schedule": { "event": "cat_feed_3", "year": 2, "term": "autumn", "scene": "shopping_street" } } },
+        { "id": "pet", "text": "摸摸它", "feedback": "它蹭了蹭你的手心，没有跟你走。", "effect": { "attrs": { "mood": 1 } } },
+        { "id": "leave", "text": "赶时间", "feedback": "你摆摆手，快步走向地铁站。", "effect": {} }
+      ]
+    },
+    {
+      "id": "cat_feed_3",
+      "type": "chain",
+      "category": "彩蛋",
+      "title": "校门口的等候",
+      "text": "大二秋天，你在校门口又看见那团橘色的影子。",
+      "when": { "year": [2], "term": "autumn", "scene": ["shopping_street"] },
+      "require": { "flag": "cat_feed_2" },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "feed", "text": "蹲下喂它", "feedback": "它吃得很急，尾巴却轻轻扫着你的鞋。", "effect": { "money": -2, "attrs": { "mood": 2 }, "counter": { "feedCat": 1 }, "flag": ["cat_feed_3"], "schedule": { "event": "cat_feed_4", "year": 2, "term": "spring", "scene": "major_building" } } },
+        { "id": "pet", "text": "打个招呼", "feedback": "它喵了一声，算是回应。", "effect": { "attrs": { "mood": 1 } } },
+        { "id": "leave", "text": "绕道走", "feedback": "你今天太忙，没有停下。", "effect": {} }
+      ]
+    },
+    {
+      "id": "cat_feed_4",
+      "type": "chain",
+      "category": "彩蛋",
+      "title": "教学楼外",
+      "text": "从专业楼出来，橘猫正趴在台阶上晒太阳。",
+      "when": { "year": [2], "term": "spring", "scene": ["major_building"] },
+      "require": { "flag": "cat_feed_3" },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "feed", "text": "分点面包", "feedback": "它伸了个懒腰，慢慢吃到你脚边。", "effect": { "money": -1, "attrs": { "mood": 2 }, "counter": { "feedCat": 1 }, "flag": ["cat_feed_4"], "schedule": { "event": "cat_feed_5", "year": 3, "term": "autumn", "scene": "subway" } } },
+        { "id": "pet", "text": "陪它坐会儿", "feedback": "你晒了五分钟太阳，心情好了一点。", "effect": { "attrs": { "mood": 1 } } },
+        { "id": "leave", "text": "去上自习", "feedback": "你起身离开，它继续趴着。", "effect": {} }
+      ]
+    },
+    {
+      "id": "cat_feed_5",
+      "type": "chain",
+      "category": "彩蛋",
+      "title": "第五次",
+      "text": "地铁口的风有点凉，橘猫缩在便利店旁边。",
+      "when": { "year": [3], "term": "autumn", "scene": ["subway"] },
+      "require": { "flag": "cat_feed_4" },
+      "weight": 40,
+      "once": true,
+      "options": [
+        { "id": "feed", "text": "开个罐头", "feedback": "它吃完后蹭了蹭你，第一次主动跟你走了一段。", "effect": { "money": -3, "attrs": { "mood": 3 }, "counter": { "feedCat": 1 }, "flag": ["cat_feed_5"], "schedule": { "event": "cat_follow", "year": 4, "term": "spring", "scene": "landmark" } } },
+        { "id": "pet", "text": "摸摸脑袋", "feedback": "它眯起眼睛，往你手边靠了靠。", "effect": { "attrs": { "mood": 1 } } },
+        { "id": "leave", "text": "走进地铁", "feedback": "你刷卡进站，回头时它已经缩回角落。", "effect": {} }
       ]
     },
     {
@@ -20,15 +84,15 @@
       "type": "chain",
       "category": "彩蛋",
       "title": "它认识你了",
-      "text": "你从教学楼出来，那只橘猫正蹲在台阶上。",
-      "when": { "year": [2], "term": "spring", "scene": ["teaching_building"] },
-      "require": { "counter": "feedCat", "gte": 5 },
+      "text": "毕业旅行路上，那只橘猫一直跟在你脚边。",
+      "when": { "year": [4], "term": "spring", "scene": ["landmark"] },
+      "require": { "flag": "cat_feed_5" },
       "weight": 40,
       "once": true,
       "options": [
-        { "id": "walk", "text": "继续走", "feedback": "它蹲下来蹭了蹭你的腿，然后一路跟着你走了五十米。", "effect": { "attrs": { "mood": 3 }, "flag": ["cat_friend"], "counter": { "feedCat": 1 } } },
-        { "id": "stop", "text": "蹲下来", "feedback": "它立刻躺下把肚子翻给你，你摸了十分钟。", "effect": { "attrs": { "mood": 4 }, "flag": ["cat_friend"], "counter": { "feedCat": 1 } } },
-        { "id": "run", "text": "快步离开", "feedback": "你回头看了一眼，它还蹲在原地。", "effect": { "attrs": { "mood": 1 }, "counter": { "feedCat": 1 } } }
+        { "id": "walk", "text": "继续走", "feedback": "它蹲下来蹭了蹭你的腿，然后一路跟着你走了五十米。", "effect": { "attrs": { "mood": 3 }, "flag": ["cat_friend"], "schedule": { "event": "cat_cry", "year": 4, "term": "spring", "scene": "auditorium" } } },
+        { "id": "stop", "text": "蹲下来", "feedback": "它立刻躺下把肚子翻给你，你摸了十分钟。", "effect": { "attrs": { "mood": 4 }, "flag": ["cat_friend"], "schedule": { "event": "cat_cry", "year": 4, "term": "spring", "scene": "auditorium" } } },
+        { "id": "run", "text": "快步离开", "feedback": "你回头看了一眼，它还蹲在原地。", "effect": { "attrs": { "mood": 1 } } }
       ]
     },
     {
@@ -36,15 +100,15 @@
       "type": "chain",
       "category": "彩蛋",
       "title": "橘猫不见了",
-      "text": "你在食堂找了一圈，那只橘猫今天没来。",
-      "when": { "year": [3], "term": "autumn", "scene": ["canteen"] },
+      "text": "毕业典礼结束，你在礼堂外找了一圈，橘猫没来。",
+      "when": { "year": [4], "term": "spring", "scene": ["auditorium"] },
       "require": { "flag": "cat_friend" },
       "weight": 40,
       "once": true,
       "options": [
-        { "id": "worry", "text": "有点担心", "feedback": "你买了两根火腿肠放在角落，第二天它回来了。", "effect": { "money": -2, "attrs": { "mood": -1 }, "counter": { "feedCat": 1 } } },
-        { "id": "wait", "text": "再等等", "feedback": "你吃完饭要走，它忽然从花坛后面钻出来蹭你腿。", "effect": { "attrs": { "mood": 2 }, "counter": { "feedCat": 1 } } },
-        { "id": "forget", "text": "忙忘了", "feedback": "你赶去上课，一整天没想起这件事。", "effect": {} }
+        { "id": "worry", "text": "有点担心", "feedback": "你放了些猫粮在角落，第二天它又回来了。", "effect": { "money": -2, "attrs": { "mood": -1 }, "schedule": { "event": "cat_snack", "year": 4, "term": "summer", "scene": "train_station" } } },
+        { "id": "wait", "text": "再等等", "feedback": "你正要走，它忽然从花坛后面钻出来蹭你腿。", "effect": { "attrs": { "mood": 2 }, "schedule": { "event": "cat_snack", "year": 4, "term": "summer", "scene": "train_station" } } },
+        { "id": "forget", "text": "忙忘了", "feedback": "你赶去办事，一整天没想起这件事。", "effect": {} }
       ]
     },
     {
@@ -52,8 +116,8 @@
       "type": "chain",
       "category": "彩蛋",
       "title": "最后一根",
-      "text": "毕业前最后一个春天，你特意绕去了食堂。",
-      "when": { "year": [4], "term": "spring", "scene": ["canteen"] },
+      "text": "临行前，你在火车站外又看见那团熟悉的橘色。",
+      "when": { "year": [4], "term": "summer", "scene": ["train_station"] },
       "require": { "flag": "cat_friend" },
       "weight": 50,
       "once": true,
@@ -68,46 +132,44 @@
       "type": "chain",
       "category": "家庭",
       "title": "第一通电话",
-      "text": "爸妈打来电话，问你天冷了有没有加衣服。",
+      "text": "爸妈来电，问你有没有加衣服。",
       "when": { "year": [1], "term": "winter", "scene": ["hometown"] },
       "weight": 40,
       "once": true,
       "options": [
-        { "id": "answer", "text": "好好接", "feedback": "你说了二十分钟，把食堂的事讲了一遍。", "effect": { "flag": ["parents_call_done"], "counter": { "parentsCall": 1 }, "attrs": { "mood": 2, "social": 1 } } },
-        { "id": "hangup", "text": "有事先挂", "feedback": "你说在忙，其实只是想一个人待着。", "effect": { "flag": ["parents_call_done"], "counter": { "parentsCall": 1 }, "attrs": { "mood": -1 } } },
-        { "id": "later", "text": "稍后回拨", "feedback": "你回拨的时候，爸妈聊得比你还起劲。", "effect": { "flag": ["parents_call_done"], "counter": { "parentsCall": 1 }, "attrs": { "mood": 1 } } }
+        { "id": "answer", "text": "好好接", "feedback": "你聊了二十分钟，讲了食堂的事。", "effect": { "flag": ["parents_call_done"], "counter": { "parentsCall": 1 }, "attrs": { "mood": 2, "social": 1 } } },
+        { "id": "hangup", "text": "有事先挂", "feedback": "你说在忙，其实想一个人待着。", "effect": { "attrs": { "mood": -1 } } },
+        { "id": "later", "text": "稍后回拨", "feedback": "回拨时，爸妈聊得很起劲。", "effect": { "flag": ["parents_call_done"], "counter": { "parentsCall": 1 }, "attrs": { "mood": 1 } } }
       ]
     },
     {
-      "id": "parents_spring_festival_1",
+      "id": "parents_call_2",
       "type": "chain",
       "category": "家庭",
-      "title": "白发",
-      "text": "春节回家，你忽然注意到爸爸鬓角有几根白发。",
-      "when": { "year": [1], "term": "winter", "scene": ["hometown"] },
-      "require": { "flag": "parents_call_done" },
+      "title": "第二通电话",
+      "text": "大二春节，爸妈问你钱够不够花。",
+      "when": { "year": [2], "term": "winter", "scene": ["hometown"] },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "notice", "text": "什么都不说", "feedback": "你低头扒饭，心里忽然沉了一下。", "effect": { "attrs": { "mood": -1 } } },
-        { "id": "say", "text": "爸你白头发了", "feedback": "他笑了笑：「你都长大了，我能不白吗。」", "effect": { "attrs": { "mood": 1, "social": 1 }, "counter": { "parentsCall": 1 } } },
-        { "id": "ignore", "text": "假装没看见", "feedback": "你跟妈妈聊别的话题，没再多看爸爸。", "effect": {} }
+        { "id": "answer", "text": "认真聊聊", "feedback": "你说了迷茫，爸妈让你照顾好自己。", "effect": { "flag": ["parents_call_done"], "counter": { "parentsCall": 1 }, "attrs": { "mood": 2, "social": 1 } } },
+        { "id": "perfunctory", "text": "应付两句", "feedback": "你说都挺好，匆匆挂了电话。", "effect": { "attrs": { "mood": -1 } } },
+        { "id": "later", "text": "稍后回拨", "feedback": "晚上回电，妈妈又叮嘱你添衣。", "effect": { "flag": ["parents_call_done"], "counter": { "parentsCall": 1 }, "attrs": { "mood": 1 } } }
       ]
     },
     {
-      "id": "parents_spring_festival_2",
+      "id": "parents_call_3",
       "type": "chain",
       "category": "家庭",
-      "title": "更多白发",
-      "text": "又一个春节回家，爸妈的白发比你记得的更多了。",
+      "title": "第三通电话",
+      "text": "视频里，爸妈的鬓角更白了。",
       "when": { "year": [3], "term": "winter", "scene": ["hometown"] },
-      "require": { "flag": "parents_call_done" },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "sad", "text": "心里发酸", "feedback": "你没哭，但那一晚睡得很晚。", "effect": { "attrs": { "mood": -1 } } },
-        { "id": "help", "text": "帮他们染头发", "feedback": "染发膏味很大，妈妈说「不用不用，你瞎忙什么。」", "effect": { "attrs": { "mood": 2, "social": 2 }, "counter": { "parentsCall": 1 } } },
-        { "id": "talk", "text": "聊未来", "feedback": "你说了毕业想做什么，爸妈没说支持，也没说反对。", "effect": { "attrs": { "mood": 1 }, "counter": { "parentsCall": 1 }, "flag": ["parents_future_talk"] } }
+        { "id": "answer", "text": "问问家里", "feedback": "你第一次问起爸妈的身体。", "effect": { "flag": ["parents_call_done"], "counter": { "parentsCall": 1 }, "attrs": { "mood": 2, "social": 2 } } },
+        { "id": "future", "text": "聊聊未来", "feedback": "你说了毕业打算，爸妈没有反对。", "effect": { "flag": ["parents_call_done", "parents_future_talk"], "counter": { "parentsCall": 1 }, "attrs": { "mood": 1 } } },
+        { "id": "hangup", "text": "匆匆挂断", "feedback": "你说还要复习，心里有点不是滋味。", "effect": { "attrs": { "mood": -1 } } }
       ]
     },
     {
@@ -116,12 +178,12 @@
       "category": "家庭",
       "title": "分歧",
       "text": "爸妈希望你考公或回省城，你想留在外面。",
-      "when": { "year": [3, 4], "term": ["autumn", "spring"], "scene": ["hometown"] },
-      "require": { "all": [{ "flag": "parents_call_done" }, { "not": { "path": "free" } }, { "counter": "parentsCall", "gte": 3 }] },
+      "when": { "year": [4], "term": "winter", "scene": ["hometown"] },
+      "require": { "counter": "parentsCall", "gte": 3 },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "communicate", "text": "好好沟通", "feedback": "你说了很多次心里话，爸妈慢慢松了口。", "effect": { "attrs": { "mood": 3, "social": 3 }, "counter": { "parentsCall": 1 }, "flag": ["parents_understood"] } },
+        { "id": "communicate", "text": "好好沟通", "feedback": "你说了很多次心里话，爸妈慢慢松了口。", "effect": { "attrs": { "mood": 3, "social": 3 }, "flag": ["parents_understood"] } },
         { "id": "angry", "text": "发脾气", "feedback": "你摔了筷子，饭桌上很久没有人说话。", "effect": { "attrs": { "mood": -4 }, "flag": ["parents_conflict_bad"] } },
         { "id": "silent", "text": "沉默", "feedback": "你没接话，话题很快转开了，爸妈没再提。", "effect": { "attrs": { "mood": -1 } } }
       ]
@@ -132,12 +194,12 @@
       "category": "家庭",
       "title": "分歧",
       "text": "爸妈希望你考公或回省城，你想留在外面。",
-      "when": { "year": [3, 4], "term": ["autumn", "spring"], "scene": ["hometown"] },
-      "require": { "all": [{ "flag": "parents_call_done" }, { "not": { "path": "free" } }, { "not": { "counter": "parentsCall", "gte": 3 } }] },
+      "when": { "year": [4], "term": "winter", "scene": ["hometown"] },
+      "require": { "all": [{ "not": { "path": "free" } }, { "not": { "counter": "parentsCall", "gte": 3 } }] },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "communicate", "text": "好好沟通", "feedback": "你试着表达了自己的想法，但爸妈没完全听懂。", "effect": { "attrs": { "mood": 1, "social": 1 }, "counter": { "parentsCall": 1 } } },
+        { "id": "communicate", "text": "好好沟通", "feedback": "你试着表达了自己的想法，但爸妈没完全听懂。", "effect": { "attrs": { "mood": 1, "social": 1 } } },
         { "id": "angry", "text": "发脾气", "feedback": "你摔了筷子，饭桌上很久没有人说话。", "effect": { "attrs": { "mood": -4 }, "flag": ["parents_conflict_bad"] } },
         { "id": "silent", "text": "沉默", "feedback": "你没接话，话题很快转开了，爸妈没再提。", "effect": { "attrs": { "mood": -1 } } }
       ]

@@ -31,7 +31,7 @@ const DEFAULT_COUNTER_KEYS = [
   'stayUp',
   'skip',
   'feedCat',
-  'callParents',
+  'parentsCall',
   'pressA',
   'simp',
 ];
