@@ -3,6 +3,7 @@
  * 纯逻辑，不依赖 Phaser 与 DOM。
  */
 import { check } from './conditions';
+import type { SceneryTime, SceneryWeather } from './sceneryTypes';
 import type { Condition, GameState, Term } from './types';
 
 /** 时间轴里的一个场景 */
@@ -17,6 +18,46 @@ export interface TimelineSceneData {
   slots: number;
   /** 出现条件：例如只在某个 path 下进入这个场景 */
   when?: Condition;
+  /** 从上一场景进入本场景的方式；缺省由同学期 / 跨学期推导 */
+  link?: 'walk' | 'train' | 'subway' | 'timeskip';
+  /** 连续衔接的过渡距离（300～600px），仅 walk 使用 */
+  transitionLength?: number;
+  /** 名场面 id；同 id 的多个条目合成一个名场面（如毕业夜的礼堂外 + 站台） */
+  vista?: string;
+  /** 名场面形态：walk 正常行走，cutscene 自动前进且不显示主角 */
+  vistaKind?: 'walk' | 'cutscene';
+  /** 场景级行走速度倍率，默认 1；名场面用 0.8 */
+  speed?: number;
+  /** 保留字段：相机缩放，恒为 1（整数倍放大下非整数 zoom 会让像素列宽不均） */
+  zoom?: number;
+  /** 0～1：视差拉远强度，由渲染层换算成视差系数变化 */
+  pullback?: number;
+  /** 音乐提示，预留给阶段 25 */
+  musicCue?: string;
+  /** 快速模式：本场景随机 / 伏笔事件只允许这些 id；缺省沿用完整事件池。 */
+  pool?: string[];
+  /** 完整模式：只限制普通 random 事件；连锁 / 伏笔 / 固定事件不受影响。空数组表示不刷普通随机。 */
+  randomPool?: string[];
+  /** 快速精选：覆盖事件原 when 的学年 / 学期 / 场景条件；require 仍照常检查。 */
+  allowWhen?: boolean;
+  /** 场景级时段覆盖 */
+  time?: SceneryTime;
+  /** 场景级天气覆盖 */
+  weather?: SceneryWeather;
+}
+
+/** 名场面里的一个时间轴条目 */
+export interface VistaEntry {
+  segmentIndex: number;
+  sceneIndex: number;
+  year: number;
+  scene: TimelineSceneData;
+}
+
+/** 同一个名场面 id 的所有条目 */
+export interface VistaGroup {
+  id: string;
+  entries: VistaEntry[];
 }
 
 /** 一个学期片段 */
@@ -25,8 +66,10 @@ export interface TimelineSegmentData {
   term: Term;
   /** 行走速度倍率，预留 */
   speed: number;
-  /** 季节标识，留给背景层 */
+  /** 季节标识，映射到春夏秋冬 */
   season: string;
+  /** 可选：该学期的场景时段；sceneArt.time 优先级更高 */
+  time?: SceneryTime;
   scenes: TimelineSceneData[];
 }
 
@@ -128,7 +171,18 @@ export function locate(timeline: TimelineData, distance: number): TimelinePositi
   return last;
 }
 
-/** 下一个场景的位置；已经是最后一个时返回 null */
+/** 进入目标场景的衔接方式；旧时间轴缺省为同学期步行、跨学期时间跳跃。 */
+export function sceneLink(
+  timeline: TimelineData,
+  segmentIndex: number,
+  sceneIndex: number,
+): 'walk' | 'train' | 'subway' | 'timeskip' {
+  const target = timeline.segments[segmentIndex]?.scenes[sceneIndex];
+  if (target?.link) return target.link;
+  if (sceneIndex > 0) return 'walk';
+  return 'timeskip';
+}
+
 export function nextSceneRef(
   timeline: TimelineData,
   segmentIndex: number,
@@ -143,4 +197,32 @@ export function nextSceneRef(
     return { segmentIndex: segmentIndex + 1, sceneIndex: 0 };
   }
   return null;
+}
+
+/** 按名场面 id 汇总条目；同 id 的多个条目按时间轴顺序排列。 */
+export function vistaGroups(timeline: TimelineData): VistaGroup[] {
+  const groups = new Map<string, VistaGroup>();
+  for (const [segmentIndex, segment] of timeline.segments.entries()) {
+    for (const [sceneIndex, scene] of segment.scenes.entries()) {
+      if (!scene.vista) continue;
+      const group = groups.get(scene.vista) ?? { id: scene.vista, entries: [] };
+      group.entries.push({ segmentIndex, sceneIndex, year: segment.year, scene });
+      groups.set(scene.vista, group);
+    }
+  }
+  return [...groups.values()];
+}
+
+/**
+ * 按场景 id 查找时间轴条目时优先取非名场面条目：
+ * 名场面条目没有事件与空位，伏笔 / 校验不能落到它身上。
+ */
+export function findSceneEntry(
+  timeline: TimelineData,
+  segmentIndex: number,
+  sceneId: string,
+): TimelineSceneData | undefined {
+  const scenes = timeline.segments[segmentIndex]?.scenes ?? [];
+  return scenes.find((scene) => scene.scene === sceneId && !scene.vista)
+    ?? scenes.find((scene) => scene.scene === sceneId);
 }

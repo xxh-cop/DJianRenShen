@@ -4,6 +4,7 @@
  */
 import { RNG } from './rng';
 import { applyModifier, createBaseState } from './state';
+import type { GameMode } from './mode';
 import type { AttrKey, GameState, MajorKey } from './types';
 
 export interface MajorDef {
@@ -29,6 +30,7 @@ export interface SetupInput {
   gender: string;
   name: string;
   seed: number;
+  mode?: GameMode;
 }
 
 /** 用种子抽一支开局签，同一个种子结果固定 */
@@ -51,6 +53,8 @@ export function createSetupState(input: SetupInput): GameState {
 
   applyModifier(state, { attrs: input.major.attrs, money: input.major.money });
   applyModifier(state, { attrs: input.trait.attrs, money: input.trait.money });
+
+  state.mode = input.mode ?? 'full';
 
   for (const flag of input.trait.flags ?? []) {
     if (!state.flags.includes(flag)) {

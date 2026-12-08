@@ -21,11 +21,16 @@ export const YEAR_SPEED: Record<number, number> = {
 /** 角色固定在屏幕左侧约 30% 处 */
 export const PLAYER_SCREEN_X = Math.round(GAME_WIDTH * 0.3);
 
-/** 天空、远景、地面的视差系数 */
+/** L0～L5 视差系数；与 core/sceneryTypes 保持一致。 */
 export const PARALLAX = {
-  sky: 0.05,
-  distant: 0.3,
+  sky: 0.02,
+  skyline: 0.15,
+  buildings: 0.5,
+  props: 0.85,
   ground: 1,
+  foreground: 1.25,
+  /** 旧调用别名，阶段 23 前逐步移除 */
+  distant: 0.15,
 } as const;
 
 /** 画布背景色 */

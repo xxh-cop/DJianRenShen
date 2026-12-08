@@ -25,7 +25,7 @@
       "id": "clear_mind",
       "name": "人间清醒",
       "rarity": 4,
-      "desc": "四年过去，你依然知道自己为什么出发。",
+      "desc": "课表、社团和睡眠，你慢慢排出了自己的顺序。",
       "condition": { "attr": "mood", "gte": 75 }
     },
     {
@@ -46,7 +46,7 @@
       "id": "free_soul",
       "name": "自由的灵魂",
       "rarity": 3,
-      "desc": "你把大学过成了自己的样子，而不是别人的期待。",
+      "desc": "你的周末清单里，有课、有朋友，也有留给自己的时间。",
       "condition": { "romance": "self" }
     },
     {
@@ -65,7 +65,7 @@
     },
     {
       "id": "in_love",
-      "name": "恋爱脑",
+      "name": "认真喜欢",
       "rarity": 3,
       "desc": "你把喜欢说出口，也认真经营了一段关系。",
       "condition": { "flag": "crushA_together" }
@@ -81,7 +81,7 @@
       "id": "missed",
       "name": "错过的人",
       "rarity": 3,
-      "desc": "有些人只是路过，但你记得那时的自己。",
+      "desc": "聊天记录停在那里，你没有再发出那条消息。",
       "condition": { "flag": "crushA_ignored" }
     },
     {
@@ -109,12 +109,12 @@
       "id": "senior_paid_forward",
       "name": "引路人",
       "rarity": 5,
-      "desc": "你接过了学长递来的光，也照给了后面的人。",
+      "desc": "你把学长给过的资料和建议，又转给了下一届同学。",
       "condition": { "flag": "senior_paid_forward" }
     },
     {
       "id": "first_gen_win",
-      "name": "逆风翻盘",
+      "name": "渐渐上手",
       "rarity": 5,
       "desc": "从没人带自己摸索，到能教爸妈用手机挂号。",
       "condition": { "all": [{ "flag": "first_gen_teach" }, { "attr": "mood", "gte": 60 }] }
@@ -128,16 +128,16 @@
     },
     {
       "id": "art_labor",
-      "name": "艺术民工",
+      "name": "改稿日常",
       "rarity": 3,
-      "desc": "画稿堆成山，卡里只剩三位数，你还在接稿。",
+      "desc": "画稿存了一版又一版，你把修改意见逐条标进图层。",
       "condition": { "all": [{ "major": "art" }, { "attr": "skill", "gte": 50 }, { "money": true, "lte": 10 }] }
     },
     {
       "id": "parents_proud",
       "name": "爸妈的骄傲",
       "rarity": 3,
-      "desc": "电话打了很多通，沟通比沉默更能让人安心。",
+      "desc": "电话里，你们开始聊课程、饭菜和家里最近的琐事。",
       "condition": { "all": [{ "counter": "parentsCall", "gte": 3 }, { "attr": "mood", "gte": 60 }] }
     },
     {
@@ -160,6 +160,26 @@
       "rarity": 3,
       "desc": "熬夜开黑到天亮，你把游戏段位打上了大学成绩单。",
       "condition": { "all": [{ "counter": "stayUp", "gte": 6 }, { "attr": "mood", "gte": 70 }] }
+    },
+    {
+      "id": "hexagon",
+      "name": "六边形大学生",
+      "rarity": 5,
+      "desc": "成绩在线，心态稳定，身体也没有被大学生活掏空。",
+      "condition": {
+        "all": [
+          { "attr": "study", "gte": 70 },
+          { "attr": "mood", "gte": 60 },
+          { "counter": "exercise", "gte": 3 }
+        ]
+      }
+    },
+    {
+      "id": "unexpected",
+      "name": "意料之外",
+      "rarity": 3,
+      "desc": "你原本只想先做好自己，却在某个普通的下午注意到了一个人。",
+      "condition": { "flag": "crush_unexpected" }
     },
     {
       "id": "graduate",

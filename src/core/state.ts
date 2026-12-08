@@ -34,6 +34,9 @@ const DEFAULT_COUNTER_KEYS = [
   'parentsCall',
   'pressA',
   'simp',
+  'exercise',
+  'talk',
+  'examPrep',
 ];
 
 export type Modifier = {

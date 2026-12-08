@@ -1,5 +1,6 @@
 import type { EndingDef } from './core/endings';
 import type { FarewellCastResult } from './core/farewell';
+import type { GameMode } from './core/mode';
 import type { MinigameResult } from './core/minigames';
 import type { InterviewOutcome, InterviewRoundView } from './core/interview';
 import type { FictionalResume, OwnResume } from './core/resume';
@@ -38,18 +39,24 @@ export const BUS = {
   SETUP_CONFIRM: 'setup:confirm',
   GAME_ENDED: 'game:ended',
   GAME_RESTART: 'game:restart',
+  /** 报告页重开：只清当前模式，保留另一模式的存档 */
+  GAME_RESTART_MODE: 'game:restart-mode',
+  QUICK_TO_FULL: 'game:quick-to-full',
 } as const;
 
 /** 当前该显示哪个界面层页面 */
-export type ScreenName = 'title' | 'setup' | 'game' | 'farewell' | 'ending';
+export type ScreenName = 'title' | 'setup' | 'game' | 'preview' | 'farewell' | 'ending';
 
 export interface UiScreenPayload {
   screen: ScreenName;
   hasSave?: boolean;
+  hasQuickSave?: boolean;
+  gameMode?: GameMode;
 }
 
 export interface GameStartPayload {
   mode: 'new' | 'continue';
+  gameMode?: GameMode;
 }
 
 /** 设置页确认：场景据此生成初始状态 */
@@ -59,6 +66,7 @@ export interface SetupConfirmPayload {
   gender: string;
   name: string;
   seed: number;
+  gameMode?: GameMode;
 }
 
 export interface GameEndedPayload {
@@ -68,8 +76,10 @@ export interface GameEndedPayload {
   roommates?: RoommateResult[];
   /** 送别长廊里出现的人与他们的送别语 */
   farewell?: FarewellCastResult[];
-  /** 本局有效时长（秒），用于报告与试玩码 */
+  /** 前段有效时长（秒）；报告阅读时间在离开报告后补记 */
   durationSeconds?: number;
+  gameMode?: GameMode;
+  timing?: import('./core/duration').DurationSummary;
 }
 
 /** 事件开始：画面层停下，UI 层据此打开对话框 */
@@ -85,12 +95,15 @@ export interface EventStartPayload {
 export interface EventChoicePayload {
   eventId: string;
   optionId: string;
+  /** 序章显式跳过：仍执行选项效果，但不显示选择反馈 */
+  skipFeedback?: boolean;
 }
 
 /** 选择反馈文字，交给对话框逐字显示 */
 export interface EventFeedbackPayload {
   eventId: string;
   text: string;
+  skipFeedback?: boolean;
 }
 
 /** 事件结束：玩家看完反馈后，画面层恢复前进 */
@@ -203,6 +216,8 @@ export interface GameEvents {
   'setup:confirm': SetupConfirmPayload;
   'game:ended': GameEndedPayload;
   'game:restart': Record<string, never>;
+  'game:restart-mode': { gameMode: GameMode };
+  'game:quick-to-full': Record<string, never>;
 }
 
 /** 极简类型化事件总线，无第三方依赖 */

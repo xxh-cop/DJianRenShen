@@ -1,46 +1,60 @@
 /**
- * 路人气泡 / 主角内心 OS 生成器。
- * 在事件之间按距离生成路人剪影，玩家经过时头顶冒一句话；
- * 偶尔在玩家头顶冒出一句内心 OS。道心破碎（心态极低）时气泡切 emo 版。
- * 选词用 core/rng 且本局尽量不重复，保证同种子可复现。
+ * 路人 / 固定 NPC 生成器。
+ * 确定性布局来自 core/characters；运行时只渲染玩家附近的实例并按行为移动。
+ * 路人气泡继续由 bubbles.json 选词，但挂在具体 NPC 头上并跟随移动。
  */
 import Phaser from 'phaser';
-import { GAME_WIDTH, PLAYER_SCREEN_X } from '../config';
+import { PLAYER_SCREEN_X } from '../config';
 import { pickInner, pickPasserby } from '../core/bubbles';
 import { RNG } from '../core/rng';
+import {
+  buildNpcSpawns,
+  npcGray,
+  visibleRandomNpcs,
+} from '../core/characters';
+import type { NpcBehavior, NpcSpawn, ResolvedNpcProfile } from '../core/characters';
 import type { ScheduledEvent } from '../core/scheduler';
 import type { BubbleData, GameState } from '../core/types';
+import { NpcView } from './characters/NpcView';
+import { preloadCharacters } from './characters/characterAssets';
 
-/** 与 RoadScene 保持一致：角色脚底的屏幕 y */
 const FEET_Y = 330;
-const PASSER_TEX = 'spawner-passerby';
-/** 两次气泡遭遇的间隔距离（像素），约合 8～12 秒（WALK_SPEED = 250） */
+/** 两次气泡遭遇的间隔距离（像素），约合 8～12 秒。 */
 const GAP_MIN = 2000;
 const GAP_MAX = 3000;
-/** 路人生成在玩家前方多远（屏幕右侧外） */
-const SPAWN_AHEAD = 660;
-/** 离下个事件点这么近时不冒气泡，避免和事件重叠 */
 const NEAR_EVENT = 480;
-const BUBBLE_HOLD_MS = 2400;
-const PASSER_TINTS = [0x2a2a3a, 0x333352, 0x243a3a, 0x3a2a3a, 0x2a3a2a];
 const FONT = '"Microsoft YaHei", "PingFang SC", sans-serif';
+
+export interface SpawnerSceneContext {
+  sceneId: string;
+  sceneStart: number;
+  length: number;
+  year: number;
+  season: import('../core/sceneryTypes').ScenerySeason;
+  weather: import('../core/sceneryTypes').SceneryWeather;
+  term?: string;
+  profile: ResolvedNpcProfile;
+  seed: number;
+}
 
 export interface SpawnerContext {
   distance: () => number;
   state: () => GameState;
   scheduled: () => ScheduledEvent[];
   nextIndex: () => number;
-  /** 玩家停下 / 转场 / 结束时为 true，不生成新气泡 */
   busy: () => boolean;
+  /** 主角是否在移动，用于跑步 / 跟随类动画 */
+  moving?: () => boolean;
 }
 
-interface Passer {
-  container: Phaser.GameObjects.Container;
-  sprite: Phaser.GameObjects.Image;
-  bubble: Phaser.GameObjects.Text;
-  worldAt: number;
-  shown: boolean;
+interface ActiveNpc {
+  spawn: NpcSpawn;
+  view: NpcView;
+  /** 行为位移后的额外世界坐标偏移 */
+  offset: number;
   phase: number;
+  shown: boolean;
+  bubbleAt?: number;
 }
 
 export class Spawner {
@@ -51,51 +65,63 @@ export class Spawner {
   private nextBubbleAt = 700;
   private readonly seenPasserby = new Set<string>();
   private readonly seenInner = new Set<string>();
-  private passers: Passer[] = [];
+  private npcs: ActiveNpc[] = [];
+  /** 离屏 NPC 不销毁，按外观复用；destroy 时统一释放。 */
+  private readonly pool: NpcView[] = [];
+  private layout: NpcSpawn[] = [];
+  private sceneStart = 0;
   private activeInner: Phaser.GameObjects.Text | null = null;
+  private elapsed = 0;
 
   constructor(scene: Phaser.Scene, rng: RNG, data: BubbleData, ctx: SpawnerContext) {
     this.scene = scene;
     this.rng = rng;
     this.data = data;
     this.ctx = ctx;
-    this.ensureTexture();
+    preloadCharacters(scene);
   }
 
-  private ensureTexture(): void {
-    if (this.scene.textures.exists(PASSER_TEX)) return;
-    const g = this.scene.make.graphics({ x: 0, y: 0 }, false);
-    g.fillStyle(0xffffff, 1);
-    g.fillRect(4, 0, 4, 4); // 头
-    g.fillRect(3, 4, 6, 10); // 身
-    g.fillRect(3, 14, 2, 8); // 左腿
-    g.fillRect(7, 14, 2, 8); // 右腿
-    g.generateTexture(PASSER_TEX, 12, 24);
-    g.destroy();
-  }
-
-  /** 进入新场景：清掉上一场景残留，安排本场景第一次气泡 */
-  enterScene(sceneStart: number): void {
-    this.clearPassers();
+  /** 进入新场景：重建确定性 NPC 布局并清理上一场景对象。 */
+  enterScene(start: number, context?: SpawnerSceneContext): void {
+    this.clearNpcs();
     this.clearInner();
-    if (this.nextBubbleAt < sceneStart + 300) {
-      this.nextBubbleAt = sceneStart + this.rng.int(600, 1200);
+    this.sceneStart = context?.sceneStart ?? start;
+    if (context) {
+      this.layout = buildNpcSpawns({
+        sceneId: context.sceneId,
+        seed: context.seed,
+        length: context.length,
+        year: context.year,
+        season: context.season,
+        weather: context.weather,
+        term: context.term,
+        profile: {
+          density: context.profile.density,
+          behaviors: context.profile.behaviors,
+          extras: context.profile.extras,
+          fixed: context.profile.fixed,
+        },
+      });
+    }
+    if (this.nextBubbleAt < start + 300) {
+      this.nextBubbleAt = start + this.rng.int(600, 1200);
     }
   }
 
   update(deltaMs: number): void {
     const distance = this.ctx.distance();
-    this.updatePassers(distance, deltaMs);
+    const dt = Math.min(deltaMs, 50) / 1000;
+    this.elapsed += dt;
+    this.updateNpcs(distance, dt);
     if (this.ctx.busy()) return;
     if (distance < this.nextBubbleAt) return;
 
     const upcoming = this.nextUpcomingEvent();
     if (upcoming && upcoming.at - distance < NEAR_EVENT) {
-      // 紧挨着事件点：把气泡推到事件之后
       this.nextBubbleAt = upcoming.at + this.rng.int(500, 900);
       return;
     }
-    this.spawnEncounter(distance);
+    this.spawnEncounter();
     this.nextBubbleAt = distance + this.rng.int(GAP_MIN, GAP_MAX);
   }
 
@@ -109,9 +135,8 @@ export class Spawner {
     return null;
   }
 
-  private spawnEncounter(distance: number): void {
+  private spawnEncounter(): void {
     const state = this.ctx.state();
-    // 约三分之一概率是内心 OS，其余是路人气泡
     if (this.activeInner === null && this.rng.next() < 0.32) {
       const line = pickInner(state, this.rng, this.data, this.seenInner);
       if (line) {
@@ -120,66 +145,127 @@ export class Spawner {
       }
     }
     const line = pickPasserby(state, this.rng, this.data, this.seenPasserby);
-    if (line) this.spawnPasser(distance, line);
+    if (!line) return;
+    // 优先把气泡挂到屏幕内最近的路人；没有时仍生成一个路人。
+    const candidate = this.npcs
+      .filter((npc) => npc.spawn.kind === 'random' && npc.view.container.x > PLAYER_SCREEN_X - 80)
+      .sort((a, b) => Math.abs(a.view.container.x - PLAYER_SCREEN_X) - Math.abs(b.view.container.x - PLAYER_SCREEN_X))[0];
+    if (candidate) {
+      candidate.view.showBubble(line);
+      candidate.shown = true;
+    }
   }
 
-  private spawnPasser(distance: number, line: string): void {
-    const worldAt = distance + SPAWN_AHEAD;
-    const x = worldAt - distance + PLAYER_SCREEN_X;
-    const container = this.scene.add.container(x, FEET_Y).setDepth(4);
-    const tint = PASSER_TINTS[this.rng.int(0, PASSER_TINTS.length - 1)];
-    const sprite = this.scene.add.image(0, 0, PASSER_TEX).setOrigin(0.5, 1).setTint(tint);
-    const bubble = this.scene.add
-      .text(0, -48, line, {
-        fontFamily: FONT,
-        fontSize: '11px',
-        color: '#ffffff',
-        backgroundColor: '#252533',
-        stroke: '#000000',
-        strokeThickness: 3,
-        padding: { x: 6, y: 3 },
-      })
-      .setOrigin(0.5, 1)
-      .setAlpha(0);
-    container.add([sprite, bubble]);
-    this.passers.push({
-      container,
-      sprite,
-      bubble,
-      worldAt,
-      shown: false,
-      phase: this.rng.next() * Math.PI * 2,
-    });
+  private updateNpcs(distance: number, dt: number): void {
+    if (this.layout.length === 0) return;
+    const state = this.ctx.state();
+    const gray = npcGray(state);
+    // 布局使用场景局部坐标，ctx.distance() 是全局累计距离。
+    const localDistance = Math.max(0, distance - this.sceneStart);
+
+    const random = visibleRandomNpcs(this.layout, localDistance);
+    const fixed = this.layout.filter((npc) => npc.kind === 'fixed'
+      && npc.worldX > localDistance - 500 && npc.worldX < localDistance + 900);
+    const wanted = new Map<string, NpcSpawn>();
+    for (const spawn of [...random, ...fixed]) wanted.set(spawn.id, spawn);
+
+    for (const active of [...this.npcs]) {
+      if (!wanted.has(active.spawn.id)) {
+        this.releaseNpc(active);
+      }
+    }
+    for (const spawn of wanted.values()) {
+      if (!this.npcs.some((npc) => npc.spawn.id === spawn.id)) {
+        const view = this.acquireNpc(spawn);
+        view.setGray(gray);
+        const active: ActiveNpc = {
+          spawn, view, offset: 0, phase: this.rng.next() * Math.PI * 2, shown: false,
+        };
+        this.npcs.push(active);
+        if (spawn.bubble) {
+          view.scheduleBubble(spawn.bubble, 500 + this.rng.int(0, 500));
+        }
+      }
+    }
+
+    const moving = this.ctx.moving?.() ?? true;
+    for (const npc of this.npcs) {
+      const behavior = npc.spawn.behavior;
+      const speed = this.behaviorSpeed(behavior, moving);
+      npc.offset += speed * dt;
+      if (behavior === 'run') {
+        // 操场往返：在 ±90px 内折返。
+        if (Math.abs(npc.offset) > 90) npc.phase += Math.PI;
+        npc.offset = Math.max(-90, Math.min(90, npc.offset));
+      }
+      npc.view.worldX = npc.spawn.worldX + npc.offset;
+      const alive = npc.view.updatePosition(localDistance);
+      if (!alive) {
+        this.releaseNpc(npc);
+        continue;
+      }
+      npc.view.setGray(gray);
+      this.applyBehavior(npc, dt);
+
+      if (!npc.shown && npc.view.container.x <= PLAYER_SCREEN_X + 96 && npc.view.container.x >= PLAYER_SCREEN_X - 170) {
+        npc.shown = true;
+      }
+    }
   }
 
-  private updatePassers(distance: number, deltaMs: number): void {
-    const dt = deltaMs / 1000;
-    const t = this.scene.time.now;
-    for (const p of this.passers) {
-      // 路人迎面走来：世界坐标缓慢左移
-      p.worldAt -= 24 * dt;
-      const x = p.worldAt - distance + PLAYER_SCREEN_X;
-      p.container.x = Math.round(x);
-      p.sprite.y = Math.round(Math.sin(t * 0.008 + p.phase) * 1.5);
-      if (!p.shown && x <= PLAYER_SCREEN_X + 96 && x >= PLAYER_SCREEN_X - 170) {
-        p.shown = true;
-        this.scene.tweens.add({ targets: p.bubble, alpha: 1, duration: 180 });
-        this.scene.time.delayedCall(BUBBLE_HOLD_MS, () => {
-          if (p.bubble.active) {
-            this.scene.tweens.add({ targets: p.bubble, alpha: 0, duration: 450 });
-          }
-        });
-      }
+  /** 行为相对玩家的世界速度（px/s）；正数表示与玩家同向。 */
+  private behaviorSpeed(behavior: NpcBehavior, moving: boolean): number {
+    switch (behavior) {
+      case 'walk_toward': return -46;
+      case 'walk_along': return moving ? 26 : 0;
+      case 'bike': return 150;
+      case 'drag_luggage': return -18;
+      case 'run': return moving ? 55 : 20;
+      default: return 0;
     }
-    const keep: Passer[] = [];
-    for (const p of this.passers) {
-      if (p.container.x < -140 || p.worldAt < distance - 200) {
-        p.container.destroy();
-      } else {
-        keep.push(p);
-      }
+  }
+
+  private applyBehavior(npc: ActiveNpc, dt: number): void {
+    const behavior = npc.spawn.behavior;
+    const view = npc.view;
+    switch (behavior) {
+      case 'walk_toward':
+        view.play('walk');
+        view.setFacing(-1);
+        break;
+      case 'walk_along':
+        view.play('walk');
+        view.setFacing(1);
+        break;
+      case 'bike':
+        view.play('bike');
+        view.setFacing(1);
+        break;
+      case 'drag_luggage':
+        view.play('walk');
+        view.setFacing(-1);
+        break;
+      case 'run':
+        view.play('run');
+        view.setFacing(npc.offset >= 90 ? -1 : npc.offset <= -90 ? 1 : view.sprite.scaleX >= 0 ? 1 : -1);
+        npc.phase += dt * 1.6;
+        break;
+      case 'sit_read':
+      case 'sit_phone':
+        view.play('sit');
+        view.setFacing(npc.spawn.facing);
+        break;
+      case 'queue':
+        view.play('idle');
+        view.setFacing(1);
+        view.sprite.y = Math.round(Math.sin(this.elapsed * 2 + npc.phase) * 0.6);
+        break;
+      case 'chat_pair':
+        view.play('idle');
+        view.setFacing(npc.spawn.facing);
+        view.sprite.y = Math.round(Math.sin(this.elapsed * 2.4 + npc.phase) * 0.8);
+        break;
     }
-    this.passers = keep;
   }
 
   private showInner(line: string): void {
@@ -210,9 +296,32 @@ export class Spawner {
     });
   }
 
-  private clearPassers(): void {
-    for (const p of this.passers) p.container.destroy();
-    this.passers = [];
+  private acquireNpc(spawn: NpcSpawn): NpcView {
+    const index = this.pool.findIndex((view) => view.container.getData('lookId') === spawn.lookId);
+    if (index >= 0) {
+      const [view] = this.pool.splice(index, 1);
+      view.prepare(spawn);
+      view.container.setActive(true);
+      return view;
+    }
+    return new NpcView(this.scene, spawn, FEET_Y);
+  }
+
+  private releaseNpc(active: ActiveNpc, destroying = false): void {
+    const view = active.view;
+    this.npcs = this.npcs.filter((item) => item !== active);
+    // Phaser 关闭场景时可能已先销毁显示对象；不能再访问 sprite.anims。
+    if (!view.container?.active || !view.sprite?.active) return;
+    view.sprite.anims.stop();
+    view.cancelBubbles();
+    view.container.setVisible(false);
+    view.container.setActive(false);
+    if (!destroying) this.pool.push(view);
+  }
+
+  private clearNpcs(destroying = false): void {
+    for (const npc of [...this.npcs]) this.releaseNpc(npc, destroying);
+    this.npcs = [];
   }
 
   private clearInner(): void {
@@ -222,11 +331,20 @@ export class Spawner {
     }
   }
 
+  /** 调试 / 预览：当前可见 NPC 数与行为列表。 */
+  getStats(): { count: number; behaviors: string[] } {
+    return {
+      count: this.npcs.length,
+      behaviors: [...new Set(this.npcs.map((npc) => npc.spawn.behavior))],
+    };
+  }
+
   destroy(): void {
-    this.clearPassers();
+    this.clearNpcs(true);
+    for (const view of this.pool) {
+      if (view.container?.active) view.destroy();
+    }
+    this.pool.length = 0;
     this.clearInner();
   }
 }
-
-// 防止 GAME_WIDTH 未使用告警（用于可读性，未来扩展气泡宽度时会用到）
-void GAME_WIDTH;

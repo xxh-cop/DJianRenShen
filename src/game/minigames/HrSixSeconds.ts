@@ -23,6 +23,8 @@ export class HrSixSeconds extends Phaser.Scene {
 
   init(data: MinigameLaunchData): void {
     this.launchData = data;
+    this.done = false;
+    this.fallback = undefined;
   }
 
   create(): void {

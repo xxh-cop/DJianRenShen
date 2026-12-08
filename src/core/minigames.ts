@@ -50,15 +50,15 @@ export const MINIGAME_DEFS: Record<MinigameId, MinigameDef> = {
   headwind: {
     id: 'headwind',
     title: '期末逆风',
-    instruction: '按住 D 顶风前进！',
-    durationMs: 7000,
+    instruction: '连续点按 D / 右半屏，稳住节奏冲进考场！',
+    durationMs: 10000,
     variant: 'final',
   },
   headwind_exam: {
     id: 'headwind_exam',
-    title: '考前逆风',
-    instruction: '按住 D 顶风前进！',
-    durationMs: 7000,
+    title: '考场逆风',
+    instruction: '连续点按 D / 右半屏，别被风推回去！',
+    durationMs: 12000,
     variant: 'exam',
   },
   hr_six: {
@@ -84,17 +84,208 @@ export const COURSE_GRAB = {
   freezeMs: 500,
 } as const;
 
+/**
+ * 逆风的单位是「进度点 / 秒」。
+ * 一次有效点击提供 tapImpulse 的前冲，风每秒持续把人往回推 wind；
+ * 因此稳定节奏 r（次/秒）下的净速度 = r * tapImpulse - wind。
+ * 参数推导见 docs/balance/headwind.md。
+ */
 export const HEADWIND = {
-  durationMs: MINIGAME_DEFS.headwind.durationMs,
-  distance: 300,
+  distance: 100,
   startProgress: 40,
-  playerSpeed: 95,
-  baseWind: 60,
-  studyFactor: 0.5,
-  stayUpFactor: 6,
-  minWind: 20,
-  maxWind: 85,
+  tapImpulse: 3.6,
+  /** 风阻上限：即使学业很低、熬夜很多，也不能超过理论可完成的 9 次/秒 */
+  maxWind: 20,
+  minWind: 6,
+  /** 稳态及格所需净速度：(100 - 40) / 10s = 6/s */
+  targetNetSpeed: 6,
+  stayUpThreshold: 3,
+  sleepyWindowMs: 600,
+  /** exercise≥3 时犯困时长 ×0.5，且出现次数减少 */
+  fitExercise: 3,
+  fitSleepyMul: 0.5,
 } as const;
+
+export interface HeadwindSpec {
+  variant: 'final' | 'exam';
+  durationMs: number;
+  wind: number;
+  /** 完成所需的参考点击频率（次/秒，含犯困补偿） */
+  requiredTapsPerSecond: number;
+  sleepyWindows: Array<{ startMs: number; endMs: number }>;
+}
+
+/** 学业与备考计数共同决定风阻；exercise 只缩短犯困窗口，不直接降低风力。 */
+export function headwindWind(state: GameState, variant: MinigameVariant = 'final'): number {
+  const study = state.attrs.study;
+  const stayUp = state.counters.stayUp ?? 0;
+  const exercise = state.counters.exercise ?? 0;
+  if (variant === 'exam') {
+    const prep = state.counters.examPrep ?? 0;
+    return clamp(
+      Math.round(17 - study * 0.07 + stayUp * 0.9 - prep * 1.5),
+      6,
+      21,
+    );
+  }
+  return clamp(
+    Math.round(15.5 - study * 0.075 + stayUp * 1.6 - Math.min(exercise, 5) * 0.25),
+    HEADWIND.minWind,
+    HEADWIND.maxWind,
+  );
+}
+
+/**
+ * 由属性反推设计目标频率：
+ * 学业 30 / 熬夜 3 → 约 7 次/秒；学业 70 / 熬夜 0 → 约 4.5 次/秒；
+ * 所有人都被限制在 9 次/秒以内。
+ */
+export function headwindTargetTapsPerSecond(
+  state: GameState,
+  variant: MinigameVariant = 'final',
+): number {
+  const wind = headwindWind(state, variant);
+  const duration = variant === 'exam' ? 12 : 10;
+  const remaining = HEADWIND.distance - HEADWIND.startProgress;
+  const base = (remaining / duration + wind) / HEADWIND.tapImpulse;
+  // 犯困会吞掉一部分点击时间；按犯困总时长补偿，最多 +0.65 次/秒。
+  const sleepySeconds = headwindSleepyCount(state, variant) * 0.6 * (state.counters.exercise >= 3 ? 0.5 : 1);
+  const compensation = Math.min(0.65, (sleepySeconds / duration) * base);
+  return clamp(Math.round((base + compensation) * 10) / 10, 3.2, 9);
+}
+
+export function headwindSleepyCount(state: GameState, variant: MinigameVariant = 'final'): number {
+  const stayUp = state.counters.stayUp ?? 0;
+  if (stayUp < HEADWIND.stayUpThreshold) return 0;
+  const base = stayUp >= 6 ? (variant === 'exam' ? 4 : 3) : variant === 'exam' ? 3 : 2;
+  return Math.max(1, base - (state.counters.exercise >= HEADWIND.fitExercise ? 1 : 0));
+}
+
+/** 用传入 RNG 生成犯困窗口；core 模拟与画面共用同一序列，保证可复现。 */
+export function createHeadwindSpec(
+  state: GameState,
+  variant: 'final' | 'exam',
+  rng: RNG,
+): HeadwindSpec {
+  const durationMs = variant === 'exam' ? 12000 : 10000;
+  const count = headwindSleepyCount(state, variant);
+  const windowMs = Math.round(
+    HEADWIND.sleepyWindowMs * (state.counters.exercise >= HEADWIND.fitExercise ? HEADWIND.fitSleepyMul : 1),
+  );
+  const windows: Array<{ startMs: number; endMs: number }> = [];
+  const usableStart = 1300;
+  const usableEnd = durationMs - 900;
+  const cell = (usableEnd - usableStart) / Math.max(1, count);
+  for (let index = 0; index < count; index++) {
+    const cellStart = usableStart + cell * index;
+    const latestStart = cellStart + cell - windowMs;
+    const startMs = Math.round(
+      rng.int(Math.round(cellStart), Math.max(Math.round(cellStart), Math.round(latestStart))),
+    );
+    windows.push({ startMs, endMs: startMs + windowMs });
+  }
+  return {
+    variant,
+    durationMs,
+    wind: headwindWind(state, variant),
+    requiredTapsPerSecond: headwindTargetTapsPerSecond(state, variant),
+    sleepyWindows: windows,
+  };
+}
+
+/** 当前时刻是否处于犯困窗口（毫秒）。 */
+export function isHeadwindSleepyAt(spec: HeadwindSpec, elapsedMs: number): boolean {
+  return spec.sleepyWindows.some((window) => elapsedMs >= window.startMs && elapsedMs < window.endMs);
+}
+
+export interface HeadwindRunState {
+  progress: number;
+  elapsedMs: number;
+  taps: number;
+  validTaps: number;
+  rejectedSleepyTaps: number;
+  status: 'running' | 'pass' | 'fail';
+}
+
+export function createHeadwindRun(): HeadwindRunState {
+  return {
+    progress: HEADWIND.startProgress,
+    elapsedMs: 0,
+    taps: 0,
+    validTaps: 0,
+    rejectedSleepyTaps: 0,
+    status: 'running',
+  };
+}
+
+/**
+ * 推进一帧。只使用 delta，不依赖帧率。
+ * 回到 0、超时未到 100 均为 fail；到 100 立即 pass。
+ */
+export function advanceHeadwind(
+  run: HeadwindRunState,
+  spec: HeadwindSpec,
+  deltaMs: number,
+): HeadwindRunState {
+  if (run.status !== 'running') return run;
+  // 风阻按真实 delta 积分，低帧率下速度也一致；切后台导致的超大 delta
+  // 会如实结算为被风吹回 / 超时，不做帧率相关的截断。
+  const dt = Math.max(0, deltaMs) / 1000;
+  run.elapsedMs += deltaMs;
+  run.progress = clamp(run.progress - spec.wind * dt, 0, HEADWIND.distance);
+  if (run.progress <= 0) {
+    run.progress = 0;
+    run.status = 'fail';
+    return run;
+  }
+  if (run.progress >= HEADWIND.distance) {
+    run.progress = HEADWIND.distance;
+    run.status = 'pass';
+    return run;
+  }
+  if (run.elapsedMs >= spec.durationMs) {
+    run.status = run.progress >= HEADWIND.distance ? 'pass' : 'fail';
+  }
+  return run;
+}
+
+/**
+ * 一次有效点击。键盘 repeat=false 与右半屏 pointerdown 才调用；
+ * 犯困时点击记录为无效，不提供前冲。
+ */
+export function tapHeadwind(run: HeadwindRunState, spec: HeadwindSpec, atMs: number): boolean {
+  if (run.status !== 'running') return false;
+  run.taps += 1;
+  if (isHeadwindSleepyAt(spec, atMs)) {
+    run.rejectedSleepyTaps += 1;
+    return false;
+  }
+  run.validTaps += 1;
+  run.progress = Math.min(HEADWIND.distance, run.progress + HEADWIND.tapImpulse);
+  if (run.progress >= HEADWIND.distance) run.status = 'pass';
+  return true;
+}
+
+/**
+ * 模拟用通过率：把「属性 → 稳定节奏」折成一次概率判定。
+ * discipline 是机器人策略的自律系数（卷王 1.28、躺平 0.70），
+ * 只影响估算，不参与真实小游戏。
+ */
+export function headwindPassChance(
+  state: GameState,
+  variant: MinigameVariant = 'final',
+  discipline = 1,
+): number {
+  const study = state.attrs.study;
+  const mood = state.attrs.mood;
+  const stayUp = Math.min(8, state.counters.stayUp ?? 0);
+  const exercise = Math.min(5, state.counters.exercise ?? 0);
+  const focus = clamp(0.58 + study * 0.002 + mood * 0.0015 + exercise * 0.03 - stayUp * 0.025, 0.35, 0.95);
+  const sustainableTaps = 8.6 * focus * (0.9 + discipline * 0.1);
+  const required = headwindTargetTapsPerSecond(state, variant);
+  const margin = sustainableTaps - required;
+  return clamp(0.68 + 0.16 * margin + (discipline - 1) * 0.55, 0.05, 0.99);
+}
 
 export function isMinigameId(value: string): value is MinigameId {
   return (
@@ -147,23 +338,6 @@ export function courseGrabResult(outcome: CourseGrabOutcome): MinigameResult {
     feedback: '系统转圈到最后一秒，你什么都没抢到。',
     effect: { attrs: { mood: -4, study: -1 }, flag: ['course_none'] },
   };
-}
-
-/** 期末逆风：学业越高、熬夜越少，风越小 */
-export function headwindWind(state: GameState, variant: MinigameVariant = 'final'): number {
-  const study = state.attrs.study;
-  const exp = state.attrs.exp;
-  const stayUp = state.counters.stayUp ?? 0;
-  if (variant === 'exam') {
-    return Math.round(clamp(55 - study * 0.45 - exp * 0.15 + stayUp * 4, 15, 80));
-  }
-  return Math.round(
-    clamp(
-      HEADWIND.baseWind - study * HEADWIND.studyFactor + stayUp * HEADWIND.stayUpFactor,
-      HEADWIND.minWind,
-      HEADWIND.maxWind,
-    ),
-  );
 }
 
 export function headwindResult(
@@ -240,6 +414,7 @@ export function simulateMinigame(
   rng: RNG,
   resumes?: ResumeData,
   interview?: InterviewData,
+  discipline = 1,
 ): MinigameResult {
   if (id === 'hr_six') {
     if (!resumes) throw new Error('simulateMinigame: hr_six 需要简历数据');
@@ -269,9 +444,8 @@ export function simulateMinigame(
   }
 
   const variant: MinigameVariant = id === 'headwind_exam' ? 'exam' : 'final';
-  const wind = headwindWind(state, variant);
-  const passRate = clamp((HEADWIND.playerSpeed - wind - 10) / 45, 0.05, 0.95);
+  const passRate = headwindPassChance(state, variant, discipline);
   const pass = rng.next() < passRate;
-  const progress = pass ? HEADWIND.distance : Math.round(HEADWIND.startProgress + 40);
+  const progress = pass ? HEADWIND.distance : Math.round(HEADWIND.startProgress + 12);
   return headwindResult(pass, variant, progress);
 }

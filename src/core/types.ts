@@ -4,6 +4,8 @@
  * 字段名一律英文，显示给玩家的文字由 UI 层负责翻译。
  */
 
+import type { GameMode } from './mode';
+
 /** 五维属性键 */
 export type AttrKey = 'study' | 'skill' | 'exp' | 'social' | 'mood';
 
@@ -82,6 +84,8 @@ export interface GameState {
 
   /** 是否为二周目：通关后新开一局时为 true，用于显示「似曾相识」角标 */
   newGamePlus?: boolean;
+  /** 游玩模式；旧存档缺省为 full */
+  mode?: GameMode;
 }
 
 /* ------------------------------ 条件 ------------------------------ */
@@ -262,6 +266,8 @@ export interface GameEvent {
   text: LocalizedText;
   /** 说话人名字，用于对话框头像显示（如室友） */
   speaker?: string;
+  /** 对话头像表情；缺省 calm */
+  mood?: 'calm' | 'smile' | 'awkward' | 'sad';
   /** 内容来源（匿名说明或「原创」），参赛时用于说明出处 */
   source?: string;
   /** 结尾建议卡的复盘信息 */
@@ -283,6 +289,18 @@ export interface GameEvent {
   /** 选项限时（秒），超时自动采用 timeoutOption */
   timeLimit?: number;
   timeoutOption?: string;
+  /** 可选的叙事界面；缺省使用普通对话框 */
+  frame?: 'groupchat' | 'call' | 'checklist' | 'wall';
+  /** 序章等可直接跳过的事件；跳过仍走第一个选项的既有效果 */
+  skippable?: boolean;
+  /** 群聊消息，逐条出现 */
+  chat?: Array<{ from: string; text: string }>;
+  /** 来电界面：来电人、未接通提示、接通后的对白 */
+  call?: { caller: string; summary?: string; lines: string[] };
+  /** 待办清单：已完成项会被划掉，remaining 用来表现划不完的部分 */
+  checklist?: { title?: string; items: Array<{ text: string; done?: boolean }>; remaining?: string };
+  /** 校园墙：匿名帖标题、正文与标签 */
+  wall?: { author?: string; title: string; posts?: string[]; tag?: string };
   options: EventOption[];
 }
 

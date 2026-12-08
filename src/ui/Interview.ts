@@ -6,6 +6,7 @@
  */
 import type { InterviewOutcome } from '../core/interview';
 import type { InterviewAnswerPayload, InterviewStartPayload } from '../bus';
+import { audio } from '../game/Audio';
 
 export interface InterviewHandlers {
   onAnswer: (answer: InterviewAnswerPayload) => void;
@@ -180,6 +181,7 @@ export class Interview {
   private paintTension(): void {
     if (!this.round) return;
     const value = this.tensionNow();
+    if (value >= (this.round.slipAt ?? 70) && Date.now() % 1600 < 40) audio.playSfx('interview_tension');
     const slipAt = this.round.slipAt;
     const fill = this.stage.querySelector<HTMLElement>('.iv-tension-fill');
     if (fill) {

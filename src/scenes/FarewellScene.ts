@@ -3,13 +3,22 @@ import { bus, BUS } from '../bus';
 import { GAME_WIDTH, PLAYER_SCREEN_X } from '../config';
 import { computeAppearance } from '../core/appearance';
 import { resolveEnding } from '../core/endings';
-import { buildFarewellCast } from '../core/farewell';
+import { buildFarewellCast, farewellCastPositions } from '../core/farewell';
 import type { FarewellCastResult } from '../core/farewell';
 import { resolveRoommateOutcomes } from '../core/roommates';
 import { cloneState } from '../core/state';
 import type { GameState } from '../core/types';
 import { Player } from '../game/Player';
 import { preloadPlayer } from '../game/playerAssets';
+import { createCharacterSprite } from '../game/characters/NpcView';
+import { preloadCharacters } from '../game/characters/characterAssets';
+import { Cat } from '../game/characters/Cat';
+import { characterAssetId, crushStyleGender, selectedCrushCharacterId } from '../core/characters';
+import { normalizeGameMode } from '../core/mode';
+import type { GameMode } from '../core/mode';
+import { DurationTracker, emptyDurationSummary } from '../core/duration';
+import type { DurationSummary } from '../core/duration';
+import { drawStation } from '../game/stationView';
 import { setCleared } from '../game/save';
 import {
   appearanceData,
@@ -48,6 +57,9 @@ export class FarewellScene extends Phaser.Scene {
   private finished = false;
   private departed = false;
   private cast: CastView[] = [];
+  private activeBubble: CastView | null = null;
+  private gameMode: GameMode = 'full';
+  private timing!: DurationTracker;
 
   private player!: Player;
   private train!: Phaser.GameObjects.Container;
@@ -60,18 +72,27 @@ export class FarewellScene extends Phaser.Scene {
     super('FarewellScene');
   }
 
-  init(data: FarewellBootData): void {
+  init(data: FarewellBootData & { gameMode?: GameMode; timing?: DurationSummary }): void {
     this.state = data.state;
     this.elapsed = data.durationSeconds ?? 0;
+    this.gameMode = normalizeGameMode(data.gameMode ?? data.state.mode);
+    this.timing = DurationTracker.fromSummary(
+      data.timing ?? emptyDurationSummary(this.gameMode, data.durationSeconds),
+    );
+    this.timing.setSpan({ category: 'farewell' });
+    this.timing.start();
     this.distance = 0;
     this.speed = 0;
     this.finished = false;
     this.departed = false;
     this.cast = [];
+    this.activeBubble = null;
+    this.rightHalfTouches.clear();
   }
 
   preload(): void {
     preloadPlayer(this);
+    preloadCharacters(this);
   }
 
   create(): void {
@@ -102,6 +123,7 @@ export class FarewellScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(8);
+    hint.setText('按住 D / 右半屏走向列车 · 空格或双指轻点跳过');
     this.tweens.add({ targets: hint, alpha: 0.35, duration: 900, yoyo: true, repeat: -1 });
 
     const keyboard = this.input.keyboard;
@@ -110,11 +132,23 @@ export class FarewellScene extends Phaser.Scene {
     this.rightKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
     this.spaceKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
 
-    this.input.on('pointerdown', () => this.skip());
+    // 鼠标 / 点击跳过；触屏的 pointerdown 与“右半屏按住前进”冲突，
+    // 触屏改用双指轻点跳过（见 handleTouch）。
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      const native = pointer.event as MouseEvent | TouchEvent;
+      const isTouch = 'touches' in native || pointer.wasTouch;
+      if (!isTouch) this.skip();
+    });
     this.bindTouchInput();
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.removeTouchInput());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.removeTouchInput();
+      this.cleanupTiming();
+    });
 
     bus.emit(BUS.UI_SCREEN, { screen: 'farewell' });
+    document.addEventListener('visibilitychange', this.handleVisibility);
+    window.addEventListener('blur', this.handleWindowBlur);
+    window.addEventListener('focus', this.handleWindowFocus);
 
     // 医学大五彩蛋：临床医学本科五年制，最后屏幕显示「大五，启动！」
     if (this.state.flags.includes('med_fifth_year')) {
@@ -166,73 +200,37 @@ export class FarewellScene extends Phaser.Scene {
   }
 
   private buildStation(): void {
-    this.cameras.main.setBackgroundColor('#10141f');
-
-    // 黄昏天空
-    this.add.rectangle(0, 0, GAME_WIDTH, 190, 0x2b3350).setOrigin(0);
-    this.add.rectangle(0, 120, GAME_WIDTH, 90, 0x4a3f55).setOrigin(0);
-    this.add.rectangle(0, 196, GAME_WIDTH, 46, 0x8a5a55).setOrigin(0).setAlpha(0.55);
-
-    // 站台顶棚与立柱
-    this.add.rectangle(0, 52, GAME_WIDTH, 12, 0x1b2233).setOrigin(0);
-    for (const x of [40, 200, 360, 520]) {
-      this.add.rectangle(x, 64, 10, 250, 0x232a3c).setOrigin(0);
-      this.add.rectangle(x - 4, 64, 18, 6, 0x3a4460).setOrigin(0);
-    }
-    this.add.rectangle(0, 58, GAME_WIDTH, 3, 0x3a4460).setOrigin(0);
-
-    // 站台地面与铁轨
-    this.add.rectangle(0, 308, GAME_WIDTH, 34, 0x3b3b46).setOrigin(0);
-    this.add.rectangle(0, 308, GAME_WIDTH, 4, 0x55536a).setOrigin(0);
-    this.add.rectangle(0, 342, GAME_WIDTH, 18, 0x22222c).setOrigin(0);
-    for (let x = 0; x < GAME_WIDTH; x += 28) {
-      this.add.rectangle(x + 6, 342, 14, 4, 0x4a4a55).setOrigin(0);
-    }
-
-    // 停在右侧的列车（出发时整体向右滑出）
-    this.train = this.add.container(0, 0).setDepth(2);
-    const body = this.add.rectangle(548, 206, 620, 132, 0x2f3b57).setOrigin(0);
-    const stripe = this.add.rectangle(548, 250, 620, 16, 0x4d7bd1).setOrigin(0);
-    const roof = this.add.rectangle(548, 200, 620, 10, 0x1f2740).setOrigin(0);
-    this.train.add([body, stripe, roof]);
-    for (let i = 0; i < 5; i++) {
-      const window = this.add.rectangle(576 + i * 116, 222, 82, 20, 0xf0d79a).setOrigin(0);
-      window.setAlpha(0.85);
-      this.train.add(window);
-    }
-    this.train.add(
-      this.add
-        .text(612, 300, 'K 2026 · 毕业专列', {
-          fontFamily: FONT,
-          fontSize: '11px',
-          color: '#cfd6e6',
-        })
-        .setOrigin(0, 0.5),
-    );
+    this.train = drawStation(this, { dusk: true, trainLabel: 'K 2026 · 毕业专列' }).train;
   }
 
   private buildCast(castData: FarewellCastResult[]): void {
-    const start = 300;
-    const end = farewellData.length - 40;
-    const step = castData.length > 1 ? (end - start) / (castData.length - 1) : 0;
+    const positions = farewellCastPositions(farewellData.length, castData.length);
 
     castData.forEach((data, index) => {
-      const worldX = start + index * step;
+      const worldX = positions[index] ?? 300;
       const feetY = data.side === 'left' ? LEFT_FEET_Y : RIGHT_FEET_Y;
       const container = this.add.container(worldX, feetY).setDepth(data.side === 'left' ? 6 : 3);
       const isCat = data.id === 'cat';
-      const tint = data.side === 'left' ? 0x39405a : 0x2e3448;
+      const isParents = data.id === 'parents';
 
       if (isCat) {
-        container.add(this.add.ellipse(0, -10, 16, 16, tint));
-        container.add(this.add.circle(6, -20, 5, tint));
-        container.add(this.add.rectangle(-4, -5, 3, 8, tint));
-        container.add(this.add.rectangle(4, -5, 3, 8, tint));
+        const cat = new Cat(this, 0, 0, false);
+        container.add(cat.sprite);
+      } else if (isParents) {
+        const father = createCharacterSprite(this, characterAssetId('father', this.state.gender, 4));
+        const mother = createCharacterSprite(this, characterAssetId('mother', this.state.gender, 4));
+        father.setPosition(-15, 0);
+        mother.setPosition(15, 0);
+        container.add([father, mother]);
       } else {
-        container.add(this.add.rectangle(0, -22, 18, 30, tint).setOrigin(0.5, 0.5));
-        container.add(this.add.circle(0, -46, 8, tint));
-        container.add(this.add.rectangle(-5, -12, 5, 14, tint).setOrigin(0.5, 0.5));
-        container.add(this.add.rectangle(5, -12, 5, 14, tint).setOrigin(0.5, 0.5));
+        const characterId = data.id === 'crush'
+          ? selectedCrushCharacterId(this.state.flags) ?? 'crush_a'
+          : data.id === 'first_gen' ? 'father' : data.id;
+        const appearanceGender = characterId.startsWith('crush_')
+          ? (crushStyleGender(this.state.flags) ?? this.state.gender)
+          : this.state.gender;
+        const lookId = characterAssetId(characterId, appearanceGender, 4);
+        container.add(createCharacterSprite(this, lookId));
       }
 
       const name = this.add
@@ -283,10 +281,23 @@ export class FarewellScene extends Phaser.Scene {
 
       if (!view.shown && Math.abs(x - PLAYER_SCREEN_X) <= 76) {
         view.shown = true;
+        // 站位间距约 91px，触发窗口可能同时覆盖两人：先收起上一句，避免气泡叠在一起。
+        if (this.activeBubble && this.activeBubble !== view) {
+          this.tweens.killTweensOf(this.activeBubble.bubble);
+          this.activeBubble.bubble.setAlpha(0);
+        }
+        this.activeBubble = view;
         this.tweens.add({ targets: view.bubble, alpha: 1, duration: 180 });
         this.time.delayedCall(2800, () => {
           if (view.bubble.active) {
-            this.tweens.add({ targets: view.bubble, alpha: 0, duration: 500 });
+            this.tweens.add({
+              targets: view.bubble,
+              alpha: 0,
+              duration: 500,
+              onComplete: () => {
+                if (this.activeBubble === view) this.activeBubble = null;
+              },
+            });
           }
         });
       }
@@ -305,6 +316,12 @@ export class FarewellScene extends Phaser.Scene {
     this.departed = true;
     this.speed = 0;
     this.player.setMoving(false);
+    // 离开阶段不再保留送别气泡。
+    for (const view of this.cast) {
+      this.tweens.killTweensOf(view.bubble);
+      view.bubble.setAlpha(0);
+    }
+    this.activeBubble = null;
 
     // 列车开动，站台上的人逐渐模糊
     this.tweens.add({
@@ -326,7 +343,7 @@ export class FarewellScene extends Phaser.Scene {
     const ending = resolveEnding(this.state, endingDefs);
     const roommates = resolveRoommateOutcomes(this.state, roommateData);
     const farewell = this.cast.map((view) => view.data);
-    const durationSeconds = Math.round(this.elapsed);
+    const durationSeconds = this.timing.totalSeconds;
 
     console.log(`[farewell] ${ending.id} 送别 ${farewell.length} 人`);
 
@@ -339,16 +356,30 @@ export class FarewellScene extends Phaser.Scene {
       roommates,
       farewell,
       durationSeconds,
+      gameMode: this.gameMode,
+      timing: this.timing.snapshot(),
     });
+  }
+
+  /** 画布在窗口中可能居中并留黑边，半屏必须按画布实际矩形计算。 */
+  private screenMidpoint(): number {
+    const canvas = this.game.canvas;
+    const rect = canvas.getBoundingClientRect();
+    return rect.left + rect.width / 2;
   }
 
   private readonly handleTouch = (event: TouchEvent): void => {
     event.preventDefault();
     const isEnding = event.type === 'touchend' || event.type === 'touchcancel';
+    if (!isEnding && event.touches.length >= 2 && !this.departed) {
+      this.skip();
+      return;
+    }
+    const midpoint = this.screenMidpoint();
     for (const touch of Array.from(event.changedTouches)) {
       if (isEnding) {
         this.rightHalfTouches.delete(touch.identifier);
-      } else if (touch.clientX >= window.innerWidth / 2) {
+      } else if (touch.clientX >= midpoint) {
         this.rightHalfTouches.add(touch.identifier);
       } else {
         this.rightHalfTouches.delete(touch.identifier);
@@ -376,4 +407,27 @@ export class FarewellScene extends Phaser.Scene {
     window.removeEventListener('blur', this.clearTouches);
     this.clearTouches();
   }
+
+  private readonly handleVisibility = (): void => {
+    if (document.hidden) this.timing.setActive(false, 'hidden');
+    else if (!this.finished) this.timing.setActive(true);
+  };
+
+  private readonly handleWindowBlur = (): void => {
+    if (!document.hidden) {
+      this.timing.setActive(false, 'inactive');
+      this.clearTouches();
+    }
+  };
+
+  private readonly handleWindowFocus = (): void => {
+    if (!document.hidden && !this.finished) this.timing.setActive(true);
+  };
+
+  private readonly cleanupTiming = (): void => {
+    document.removeEventListener('visibilitychange', this.handleVisibility);
+    window.removeEventListener('blur', this.handleWindowBlur);
+    window.removeEventListener('focus', this.handleWindowFocus);
+    if (!this.finished) this.timing.pause('inactive');
+  };
 }

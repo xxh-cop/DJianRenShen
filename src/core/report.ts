@@ -58,6 +58,8 @@ export interface ReportModel {
   share: ShareReport;
   playCode: string;
   durationSeconds: number;
+  /** 快速报告只保留去向 / 三建议卡 / 分享卡 */
+  quick: boolean;
 }
 
 export interface BuildReportInput {
@@ -75,6 +77,7 @@ export interface BuildReportInput {
   crushAfterstory: AfterstoryItem | null;
   singleAfterstory: string;
   durationSeconds: number;
+  quick?: boolean;
 }
 
 function textOf(value: LocalizedText | undefined, state: GameState): string {
@@ -154,6 +157,33 @@ function buildAfterstory(
   return items;
 }
 
+/** 报告关闭、阅读时间结算后，用最终总秒数重编码同一个 DK1 试玩码。 */
+export function reportPlayCodeForDuration(input: BuildReportInput, durationSeconds: number): string {
+  const { state } = input;
+  const replays = pickReplays(state, input.events);
+  const keyEvents = input.events
+    .filter((event) => event.key)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((event) => ({ id: event.id, choices: event.options.map((option) => option.id) }));
+  return encodePlayCode(
+    {
+      major: state.major,
+      endingId: input.ending.id,
+      titleId: mainTitle(resolveTitles(state, input.titles))?.id ?? '',
+      durationSeconds,
+      choices: replays.map((item) => ({
+        eventId: item.eventId,
+        choiceId: state.history.find((entry) => entry.event === item.eventId)?.choice ?? '',
+      })),
+    },
+    {
+      endingIds: input.endings.map((item) => item.id),
+      titleIds: input.titles.map((item) => item.id),
+      keyEvents,
+    },
+  );
+}
+
 /** 组装报告数据；同输入结果固定，方便测试与分享 */
 export function buildReport(input: BuildReportInput): ReportModel {
   const { state, ending, reportData } = input;
@@ -198,7 +228,8 @@ export function buildReport(input: BuildReportInput): ReportModel {
       input.singleAfterstory,
     ),
     replays,
-    advice,
+    advice: input.quick ? advice.slice(0, 3) : advice,
+    quick: input.quick ?? false,
     smallTasks: pickSmallTasks(reportData.smallTasks, state.seed),
     titles,
     mainTitle: main?.name ?? '准时毕业',

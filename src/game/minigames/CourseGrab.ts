@@ -6,6 +6,7 @@ import {
   courseGrabResult,
 } from '../../core/minigames';
 import { MinigameScene } from './MinigameScene';
+import { audio } from '../Audio';
 
 const FONT = '"Microsoft YaHei", "PingFang SC", sans-serif';
 const COURSES = [
@@ -144,6 +145,7 @@ export class CourseGrab extends MinigameScene {
   private readonly handleTap = (): void => {
     if (!this.running || this.frozen || this.ended) return;
     this.taps += 1;
+    audio.playSfx('course_click');
     this.countText.setText(`${this.taps} 次`);
     this.progressFill.width = Math.min(496, (this.taps / COURSE_GRAB.goodTaps) * 496);
     this.progressFill.setFillStyle(this.taps >= COURSE_GRAB.goodTaps ? 0x8fe08a : 0x7ad0ff);
@@ -159,6 +161,7 @@ export class CourseGrab extends MinigameScene {
   private freeze(): void {
     if (!this.running || this.frozen || this.ended) return;
     this.frozen = true;
+    audio.playSfx('system_stuck');
     this.freezeLayer.setVisible(true);
     this.cameras.main.shake(260, 0.009);
     this.time.delayedCall(COURSE_GRAB.freezeMs, () => {

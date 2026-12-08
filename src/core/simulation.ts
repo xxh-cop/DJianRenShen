@@ -22,13 +22,16 @@ import type { InterviewData } from './interview';
 import { RNG } from './rng';
 import type { ResumeData } from './resume';
 import { scheduleScene } from './scheduler';
+import { scheduleStickyRecovery, setupOpeningStory } from './storySetup';
 import { createSetupState } from './setup';
 import type { MajorDef, TraitDef } from './setup';
 import { resolveLocalized } from './text';
-import { nextSceneRef, resolveTimeline, sceneStart } from './timeline';
+import { nextSceneRef, resolveTimeline, sceneLink, sceneStart } from './timeline';
 import type { TimelineData } from './timeline';
 import type { EventOption, GameEvent, GameState } from './types';
 import { WALK_SPEED, YEAR_SPEED } from '../config';
+import { MODE_CONFIG } from './mode';
+import type { GameMode } from './mode';
 
 export const BOTS = ['random', 'juan', 'lie', 'social', 'romance', 'single'] as const;
 export type BotKind = (typeof BOTS)[number];
@@ -42,11 +45,11 @@ export const BOT_NAMES: Record<BotKind, string> = {
   single: '单身型',
 };
 
-/** 预估时长参数：阅读 6 字/秒；每次选择平均思考 2 秒（无强制等待） */
-export const READING_CHARS_PER_SECOND = 6;
-export const CHOICE_SECONDS = 2;
+/** 预估时长参数：阶段 26 节奏优化后按 12 字/秒、平均选择 1 秒估算。 */
+export const READING_CHARS_PER_SECOND = 12;
+export const CHOICE_SECONDS = 1;
 /** 转场时长（秒），与 game/Transition.ts 保持一致 */
-export const TRANSITION_SECONDS = { scene: 0.25, semester: 1.2, train: 2.4 } as const;
+export const TRANSITION_SECONDS = { scene: 0.25, semester: 0.9, train: 1.6 } as const;
 
 /** 好结局：理想 Offer 与稳稳起步 */
 export const GOOD_ENDINGS = ['ideal_offer', 'steady_start'];
@@ -56,11 +59,22 @@ export const GOOD_ENDINGS = ['ideal_offer', 'steady_start'];
  * 这里映射到已有标签：卷 = 学习 / 求职 / 赚钱，躺 = 偷懒 / 独处 / 生活 / 搞笑。
  */
 const BOT_TAG_WEIGHTS: Record<Exclude<BotKind, 'random'>, Record<string, number>> = {
-  juan: { 学习: 5, 求职: 4, 赚钱: 2, 防坑: 1, 社交: 1, 生活: 0.5, 搞笑: 0.2, 偷懒: -3, 独处: -2 },
-  lie: { 偷懒: 5, 独处: 4, 生活: 3, 搞笑: 2, 社交: 1, 学习: -2, 求职: -2, 赚钱: -1, 防坑: 0 },
-  social: { 社交: 5, 生活: 2, 搞笑: 1, 求职: 1, 学习: 0.5, 独处: 0.5, 偷懒: 0, 恋爱: 1 },
-  romance: { 恋爱: 6, 生活: 1, 学习: 1, 求职: 1, 社交: 0.5, 独处: 0, 偷懒: 0 },
-  single: { 独处: 4, 学习: 3, 求职: 2, 赚钱: 2, 生活: 2, 社交: 1, 恋爱: -5, 偷懒: 0 },
+  // 「自律」偏好规律作息与运动，不等于选择熬夜硬卷。
+  juan: { 学习: 4, 自律: 5, 求职: 4, 赚钱: 2, 防坑: 1, 社交: 1, 生活: 1.5, 搞笑: 0.2, 偷懒: -3, 独处: -2 },
+  lie: { 偷懒: 5, 独处: 4, 生活: 3, 搞笑: 2, 自律: -2, 社交: 1, 学习: -2, 求职: -2, 赚钱: -1, 防坑: 0 },
+  social: { 社交: 5, 生活: 2, 自律: 1, 搞笑: 1, 求职: 1, 学习: 0.5, 独处: 0.5, 偷懒: 0, 恋爱: 1 },
+  romance: { 恋爱: 6, 生活: 1, 学习: 1, 求职: 1, 自律: 0.5, 社交: 0.5, 独处: 0, 偷懒: 0 },
+  single: { 独处: 4, 学习: 3, 自律: 2, 求职: 2, 赚钱: 2, 生活: 2, 社交: 1, 恋爱: -5, 偷懒: 0 },
+};
+
+/** 仅用于把真人操作折算成模拟通过率；不影响实际小游戏规则。 */
+const BOT_DISCIPLINE: Record<BotKind, number> = {
+  random: 1,
+  juan: 1.28,
+  lie: 0.7,
+  social: 1.02,
+  romance: 0.98,
+  single: 1.06,
 };
 
 /**
@@ -73,7 +87,7 @@ const OPTION_TAG_OVERRIDES: Record<string, Record<string, string[]>> = {
   military_training: { stand: ['学习'], move: ['搞笑'], report: ['偷懒'] },
   club_fair: { join: ['社交'], take: ['生活'], leave: ['偷懒'] },
   course_grabbing: { refresh: ['学习'], fallback: ['生活'], wait: ['偷懒'] },
-  first_final: { allnight: ['学习'], focus: ['学习'], sleep: ['偷懒'] },
+  first_final: { allnight: ['学习'], focus: ['自律', '学习'], sleep: ['偷懒'] },
   spring_festival: { honest: ['社交'], good: ['社交'], quiet: ['独处'] },
   major_harder: { library: ['学习'], team: ['社交'], later: ['偷懒'] },
   cet_exam: { push: ['学习'], reading: ['学习'], giveup: ['偷懒'] },
@@ -100,13 +114,21 @@ const OPTION_TAG_OVERRIDES: Record<string, Record<string, string[]>> = {
   crush_note_match: { chat: ['恋爱', '社交'], back: ['独处'] },
   crush_note_mismatch: { friend: ['社交'], more: ['恋爱'] },
   crush_ask: { pursue: ['恋爱'], friend: ['社交'], pass: ['独处'] },
-  crush_milktea: { buy: ['恋爱'], together: ['恋爱'], ignore: ['独处'] },
-  crush_errand: { help: ['恋爱'], study: ['学习', '恋爱'], decline: ['独处'] },
-  crush_birthday: { spend: ['恋爱'], handmake: ['恋爱'], message: ['独处'] },
+  crushA_quiz: { serious: ['学习', '恋爱'], tea: ['恋爱', '生活'], solo: ['独处'] },
+  crushA_rank_gap: { talk: ['社交', '恋爱'], hide: ['独处'], cold: ['恋爱'] },
+  crushA_meal: { together: ['恋爱', '生活'], treat: ['恋爱'], rest: ['独处'] },
+  crushA_unexpected: { admit: ['恋爱'], friend: ['社交'], skip: ['学习'] },
+  crushA_confess: { accept: ['恋爱'], reject: ['社交'], wait: ['生活'] },
+  crushA_confess_wait: { accept: ['恋爱'], reject: ['社交'] },
   crush_fork_mismatch: { talk: ['社交'], force: ['恋爱'] },
   crush_recover_bbq: { eat: ['生活', '社交'], refuse: ['独处'] },
   crush_recover_cat: { pet: ['生活'], feed: ['生活'] },
   crush_final: { same: ['恋爱'], apart: ['独处'], talk: ['社交'] },
+  juan_morning_run: { join: ['自律', '生活'], later: ['生活'], sleep: ['偷懒'] },
+  juan_plan: { copy: ['自律', '学习'], praise: ['社交'], ignore: ['独处'] },
+  juan_phone: { supper: ['社交', '自律'], message: ['社交'], ignore: ['独处'] },
+  juan_subway_pale: { hospital: ['社交', '自律'], water: ['生活'], ignore: ['独处'] },
+  juan_graduation: { photo: ['社交', '自律'], ask: ['社交'], leave: ['独处'] },
   solo_relatives: { fine: ['独处'], wait: ['独处'], down: ['独处'] },
   solo_valentine: { buy: ['生活'], walk: ['独处'], photo: ['生活'] },
   solo_roommate: { bless: ['社交'], fine: ['独处'], off: ['独处'] },
@@ -127,6 +149,11 @@ function chooseOption(bot: BotKind, event: GameEvent, rng: RNG): EventOption {
   if (avoidRomance) {
     const nonRomance = event.options.filter((option) => !tagsOf(event, option).includes('恋爱'));
     if (nonRomance.length > 0) candidates = nonRomance;
+  }
+  // 单身型尊重拒绝：被表白时不在「答应」和「拖延」之间反复横跳。
+  if (bot === 'single' && /^crush[ABC]_confess$/.test(event.id)) {
+    const reject = event.options.find((option) => option.id === 'reject');
+    if (reject) return reject;
   }
 
   if (bot === 'random') {
@@ -156,6 +183,42 @@ function readingChars(text: string): number {
   return [...text].filter((char) => /[\u4e00-\u9fa5A-Za-z0-9]/.test(char)).length;
 }
 
+/** 与 NarrativeFrame 实际显示的内容保持一致，避免只统计事件正文而漏掉聊天 / 清单。 */
+function eventReadingText(event: GameEvent, state: GameState, optionId = ''): string {
+  const parts: string[] = [];
+  const add = (value: Parameters<typeof resolveLocalized>[0] | undefined): void => {
+    if (value !== undefined) parts.push(fillText(resolveLocalized(value, state), state));
+  };
+  if (!event.frame) {
+    add(event.title);
+    add(event.text);
+  } else if (event.frame === 'wall') {
+    if (event.wall) {
+      add(event.wall.title);
+      for (const post of event.wall.posts ?? []) add(post);
+    } else {
+      add(event.text);
+    }
+  } else {
+    add(event.title);
+    add(event.text);
+    if (event.frame === 'groupchat') {
+      for (const line of event.chat ?? []) add(line.text);
+    } else if (event.frame === 'call') {
+      if (event.call) {
+        const answered = ['answer', 'future', 'communicate'].includes(optionId);
+        if (answered) for (const line of event.call.lines) add(line);
+        else add(event.call.summary ?? '来电中，尚未接听');
+      }
+    } else if (event.frame === 'checklist' && event.checklist) {
+      add(event.checklist.title);
+      for (const item of event.checklist.items) add(item.text);
+      add(event.checklist.remaining);
+    }
+  }
+  return parts.join('');
+}
+
 export interface SimulationInput {
   timeline: TimelineData;
   events: GameEvent[];
@@ -173,6 +236,11 @@ export interface SimulationInput {
   seed: number;
   /** 收集事件与选项序列，用于固定种子回放比对 */
   collectSequence?: boolean;
+  gameMode?: GameMode;
+  /** 阅读速度（字/秒），默认 8；只影响时长估算，不影响剧情结果。 */
+  readingCharsPerSecond?: number;
+  /** 平均每次选择耗时，默认 1.2 秒。 */
+  choiceSeconds?: number;
 }
 
 export interface SimulationResult {
@@ -203,6 +271,17 @@ export interface SimulationResult {
   interviewScore: number;
   /** 室友毕业去向：室友 id → 结局 id */
   roommateOutcomes: Record<string, string>;
+  /** 逆风小游戏：期末 / 考场的成功次数与总次数 */
+  headwind: {
+    final: { passed: number; played: number };
+    exam: { passed: number; played: number };
+  };
+  /** 本局关键计数，用于检查自律路线是否真的成立 */
+  counters: Record<string, number>;
+  /** 实际经过的名场面 id（去重，按首次出现） */
+  vistas: string[];
+  /** 实际触发的小游戏 id（去重） */
+  minigames: string[];
   distance: number;
   duration: {
     walkSeconds: number;
@@ -210,9 +289,23 @@ export interface SimulationResult {
     choiceSeconds: number;
     transitionSeconds: number;
     minigameSeconds: number;
+    /** 名场面占用的行走秒数（报表用，已包含在 walkSeconds 里） */
+    vistaSeconds: number;
+    farewellSeconds: number;
+    reportSeconds: number;
+    /** 不含送别 / 报告的旧口径，便于和历史数据比较 */
+    gameplaySeconds: number;
     totalSeconds: number;
+    /** 学年 → 该学年行走 / 阅读 / 选择 / 小游戏 / 转场秒数 */
+    byYear: Record<string, number>;
+    /** 事件 id → 正文、反馈、选择与该事件小游戏的预估秒数 */
+    byEvent: Record<string, number>;
   };
   sequence?: string[];
+  /** 事件 id → 本局触发次数；用于出现率与精简分析 */
+  eventCounts?: Record<string, number>;
+  /** 事件 id → 选项 id → 本局选择次数 */
+  optionCounts?: Record<string, Record<string, number>>;
 }
 
 function locateScene(
@@ -236,6 +329,10 @@ export function simulateRun(input: SimulationInput): SimulationResult {
     throw new Error('simulateRun: majors / traits 不能为空');
   }
 
+  const gameMode = input.gameMode ?? 'full';
+  const modeConfig = MODE_CONFIG[gameMode];
+  const readingSpeed = input.readingCharsPerSecond ?? READING_CHARS_PER_SECOND;
+  const choiceTime = input.choiceSeconds ?? CHOICE_SECONDS;
   const setupRng = new RNG(input.seed ^ 0x51ed270b);
   const major = setupRng.pick(input.majors);
   const trait = setupRng.pick(input.traits);
@@ -246,8 +343,10 @@ export function simulateRun(input: SimulationInput): SimulationResult {
     gender,
     name: '模拟',
     seed: input.seed,
+    mode: gameMode,
   });
 
+  setupOpeningStory(state);
   const eventsById = new Map(input.events.map((event) => [event.id, event]));
   let timeline = resolveTimeline(input.timeline, state);
 
@@ -257,20 +356,37 @@ export function simulateRun(input: SimulationInput): SimulationResult {
   let previousTerm = timeline.segments[0]?.term ?? '';
 
   let walkSeconds = 0;
+  let vistaSeconds = 0;
   let readSeconds = 0;
   let choiceSeconds = 0;
   let transitionSeconds = 0;
   let minigameSeconds = 0;
   let eventCount = 0;
   let minigameCount = 0;
+  const vistaIds: string[] = [];
+  const minigameIds: string[] = [];
   let hrPassed = false;
   let hrScore = 0;
   let interviewScore = 0;
   let interviewAttended = false;
   let distance = 0;
+  const headwind = {
+    final: { passed: 0, played: 0 },
+    exam: { passed: 0, played: 0 },
+  };
   let heartbroken = false;
   const sequence: string[] = [];
+  const eventCounts: Record<string, number> = {};
+  const optionCounts: Record<string, Record<string, number>> = {};
   const yearEndAttrs: Record<number, GameState['attrs']> = {};
+  const durationByYear: Record<string, number> = {};
+  const durationByEvent: Record<string, number> = {};
+  const addDuration = (year: number, eventId: string, seconds: number): void => {
+    if (!Number.isFinite(seconds) || seconds <= 0) return;
+    const yearKey = String(year);
+    durationByYear[yearKey] = (durationByYear[yearKey] ?? 0) + seconds;
+    if (eventId) durationByEvent[eventId] = (durationByEvent[eventId] ?? 0) + seconds;
+  };
 
   const choiceRng = new RNG(input.seed ^ 0x2545f491);
   let firstScene = true;
@@ -291,15 +407,26 @@ export function simulateRun(input: SimulationInput): SimulationResult {
     state.sceneId = scene.scene;
     state.sceneIndex = sceneIndex;
     state.distance = distance;
+    if (segment.year === 4 && segment.term === 'autumn' && scene.scene === 'dorm') {
+      const recovery = scheduleStickyRecovery(state);
+      if (recovery) state.pending.push(recovery);
+    }
 
     if (!firstScene) {
-      if (segment.term === 'winter' || segment.term === 'summer') {
-        transitionSeconds += TRANSITION_SECONDS.train;
+      let transition = 0;
+      // cutscene 型名场面自带过场（车窗视角等），不再叠加过场秒数。
+      if (scene.vistaKind === 'cutscene') {
+        // 跳过过场
+      } else if (segment.term === 'winter' || segment.term === 'summer') {
+        transition = TRANSITION_SECONDS.train;
       } else if (segment.year !== previousYear || segment.term !== previousTerm) {
-        transitionSeconds += TRANSITION_SECONDS.semester;
-      } else {
-        transitionSeconds += TRANSITION_SECONDS.scene;
+        transition = TRANSITION_SECONDS.semester;
+      } else if (sceneLink(timeline, segmentIndex, sceneIndex) !== 'walk') {
+        // walk 衔接在 RoadScene 里不播路牌，模拟也不应计入。
+        transition = TRANSITION_SECONDS.scene;
       }
+      transitionSeconds += transition;
+      addDuration(previousYear, '', transition);
     }
     firstScene = false;
 
@@ -307,8 +434,14 @@ export function simulateRun(input: SimulationInput): SimulationResult {
     const speedMul = computeAppearance(state, input.appearance).speedMul;
     // 与 RoadScene 保持一致：医学专业学制梗，整体行走时长缩短约 20%。
     const majorMul = state.major === 'medicine' ? 1.2 : 1;
-    const speed = WALK_SPEED * (YEAR_SPEED[state.year] ?? 1) * majorMul * speedMul;
-    walkSeconds += scene.length / Math.max(1, speed);
+    const speed = WALK_SPEED * (YEAR_SPEED[state.year] ?? 1) * majorMul * speedMul * (scene.speed ?? 1) * modeConfig.walkSpeedMul;
+    const sceneWalkSeconds = scene.length / Math.max(1, speed);
+    walkSeconds += sceneWalkSeconds;
+    addDuration(segment.year, `walk:${scene.scene}${scene.vista ? `:${scene.vista}` : ''}`, sceneWalkSeconds);
+    if (scene.vista) {
+      vistaSeconds += sceneWalkSeconds;
+      if (!vistaIds.includes(scene.vista)) vistaIds.push(scene.vista);
+    }
     distance += scene.length;
 
     const sceneSeed =
@@ -330,12 +463,15 @@ export function simulateRun(input: SimulationInput): SimulationResult {
 
       const option = chooseOption(input.bot, event, choiceRng);
       eventCount += 1;
+      eventCounts[event.id] = (eventCounts[event.id] ?? 0) + 1;
+      optionCounts[event.id] = optionCounts[event.id] ?? {};
+      optionCounts[event.id][option.id] = (optionCounts[event.id][option.id] ?? 0) + 1;
 
-      const title = fillText(resolveLocalized(event.title, state), state);
-      const body = fillText(resolveLocalized(event.text, state), state);
       const feedback = fillText(resolveLocalized(option.feedback, state), state);
-      readSeconds += readingChars(`${title}${body}${feedback}`) / READING_CHARS_PER_SECOND;
-      choiceSeconds += CHOICE_SECONDS;
+      const eventReadSeconds = readingChars(eventReadingText(event, state, option.id) + feedback) / readingSpeed;
+      readSeconds += eventReadSeconds;
+      choiceSeconds += choiceTime;
+      addDuration(state.year, event.id, eventReadSeconds + choiceTime);
 
       if (input.collectSequence) sequence.push(`${event.id}:${option.id}`);
 
@@ -357,9 +493,16 @@ export function simulateRun(input: SimulationInput): SimulationResult {
           choiceRng,
           input.resumes,
           input.interview,
+          BOT_DISCIPLINE[input.bot],
         );
         apply(minigame.effect, state);
         minigameCount += 1;
+        if (!minigameIds.includes(id)) minigameIds.push(id);
+        if (id === 'headwind' || id === 'headwind_exam') {
+          const bucket = id === 'headwind_exam' ? headwind.exam : headwind.final;
+          bucket.played += 1;
+          if (minigame.outcome === 'pass') bucket.passed += 1;
+        }
         if (id === 'hr_six') {
           hrPassed = minigame.outcome === 'pass';
           hrScore = minigame.score;
@@ -368,11 +511,14 @@ export function simulateRun(input: SimulationInput): SimulationResult {
           interviewScore = minigame.score;
           interviewAttended = true;
         }
-        readSeconds += readingChars(minigame.feedback) / READING_CHARS_PER_SECOND;
-        minigameSeconds +=
-          (MINIGAME_INSTRUCTION_MS + minigameDef(id).durationMs + MINIGAME_RESULT_MS) / 1000;
-        if (id === 'hr_six') minigameSeconds += HR_RESULT_READ_SECONDS;
-        if (id === 'interview') minigameSeconds += INTERVIEW_RESULT_READ_SECONDS;
+        const minigameRead = readingChars(minigame.feedback) / readingSpeed;
+        readSeconds += minigameRead;
+        const minigameFixed =
+          (MINIGAME_INSTRUCTION_MS + minigameDef(id).durationMs + MINIGAME_RESULT_MS) / 1000
+          + (id === 'hr_six' ? HR_RESULT_READ_SECONDS : 0)
+          + (id === 'interview' ? INTERVIEW_RESULT_READ_SECONDS : 0);
+        minigameSeconds += minigameFixed;
+        addDuration(state.year, event.id, minigameRead + minigameFixed);
       }
       if (state.flags.includes('heartbroken')) heartbroken = true;
 
@@ -436,6 +582,10 @@ export function simulateRun(input: SimulationInput): SimulationResult {
     interviewAttended,
     interviewScore,
     roommateOutcomes,
+    headwind,
+    counters: { ...state.counters },
+    vistas: vistaIds,
+    minigames: minigameIds,
     distance,
     duration: {
       walkSeconds,
@@ -443,9 +593,17 @@ export function simulateRun(input: SimulationInput): SimulationResult {
       choiceSeconds,
       transitionSeconds,
       minigameSeconds,
-      totalSeconds:
-        walkSeconds + readSeconds + choiceSeconds + transitionSeconds + minigameSeconds,
+      vistaSeconds,
+      farewellSeconds: modeConfig.farewellSeconds,
+      reportSeconds: modeConfig.reportSeconds,
+      gameplaySeconds: walkSeconds + readSeconds + choiceSeconds + transitionSeconds + minigameSeconds,
+      totalSeconds: walkSeconds + readSeconds + choiceSeconds + transitionSeconds + minigameSeconds
+        + modeConfig.farewellSeconds + modeConfig.reportSeconds,
+      byYear: durationByYear,
+      byEvent: durationByEvent,
     },
     sequence: input.collectSequence ? sequence : undefined,
+    eventCounts: input.collectSequence ? eventCounts : undefined,
+    optionCounts: input.collectSequence ? optionCounts : undefined,
   };
 }

@@ -10,9 +10,9 @@
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "careful", "text": "凑近仔细观察", "feedback": "你认真辨认每一根神经线，老师说这才是学医的样子。", "effect": { "attrs": { "study": 5, "skill": 3, "mood": -1 }, "flag": ["med_autopsy_done"] } },
+        { "id": "careful", "text": "凑近仔细观察", "feedback": "你顺着神经走向辨认，老师在旁边补充了两句。", "effect": { "attrs": { "study": 5, "skill": 3, "mood": -1 }, "flag": ["med_autopsy_done"] } },
         { "id": "nervous", "text": "有点不敢上手", "feedback": "师兄拍了拍你的肩，「过两周就不怕了」。", "effect": { "attrs": { "study": 2, "mood": -2 } } },
-        { "id": "vomit", "text": "忍不住跑出去吐", "feedback": "在走廊缓了十分钟，你暗下决心要习惯这一切。", "effect": { "attrs": { "mood": -4, "study": -1 } } }
+        { "id": "vomit", "text": "忍不住跑出去吐", "feedback": "你在走廊坐了十分钟，再回教室时脚步慢了些。", "effect": { "attrs": { "mood": -4, "study": -1 } } }
       ]
     },
     {
@@ -27,7 +27,7 @@
       "options": [
         { "id": "allnight", "text": "硬撑通宵背完", "feedback": "天亮时合上笔记，你眼睛干涩但心里踏实。", "effect": { "attrs": { "study": 6, "mood": -2 }, "counter": { "stayUp": 1 } } },
         { "id": "group", "text": "和室友分工互考", "feedback": "四个人分了重点，效率翻了倍，还互相打气。", "effect": { "attrs": { "study": 4, "social": 3, "mood": 2 } } },
-        { "id": "giveup", "text": "随缘先睡了", "feedback": "梦里全是三羧酸循环，醒来慌得一批。", "effect": { "attrs": { "mood": -1, "study": -2 } } }
+        { "id": "giveup", "text": "随缘先睡了", "feedback": "梦里还在背代谢通路，醒来时离考试只剩一小时。", "effect": { "attrs": { "mood": -1, "study": -2 } } }
       ]
     },
     {
@@ -41,8 +41,8 @@
       "once": true,
       "options": [
         { "id": "ask", "text": "认真问诊记录", "feedback": "你问得细，患者配合，老师夸你有耐心。", "effect": { "attrs": { "skill": 4, "exp": 3, "social": 2 }, "flag": ["med_clinic_shadow"] } },
-        { "id": "nervous", "text": "紧张得问不出话", "feedback": "老师接过问诊，说「下次别紧张」。", "effect": { "attrs": { "exp": 1, "mood": -2 } } },
-        { "id": "observe", "text": "先看老师怎么问", "feedback": "你默默记下问诊流程，心里有了底。", "effect": { "attrs": { "exp": 2, "skill": 2 }, "flag": ["med_clinic_shadow"] } }
+        { "id": "nervous", "text": "紧张得问不出话", "feedback": "老师接过问题，问诊结束后让你再练一遍开场白。", "effect": { "attrs": { "exp": 1, "mood": -2 } } },
+        { "id": "observe", "text": "先看老师怎么问", "feedback": "你把问诊顺序记在本子上，轮到你时照着问。", "effect": { "attrs": { "exp": 2, "skill": 2 }, "flag": ["med_clinic_shadow"] } }
       ]
     },
     {
@@ -70,7 +70,7 @@
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "active", "text": "主动帮忙跑腿", "feedback": "你跑前跑后，护士姐姐都记住了你的名字。", "effect": { "attrs": { "exp": 5, "social": 4, "mood": 2 }, "flag": ["med_intern"] } },
+        { "id": "active", "text": "主动帮忙跑腿", "feedback": "你帮着送病历、带路，护士站老师记住了你的名字。", "effect": { "attrs": { "exp": 5, "social": 4, "mood": 2 }, "flag": ["med_intern"] } },
         { "id": "observe", "text": "安静站旁边看", "feedback": "你默默观察每一个细节，记了满满一本笔记。", "effect": { "attrs": { "exp": 4, "skill": 2 }, "flag": ["med_intern"] } },
         { "id": "escape", "text": "趁隙回宿舍躺平", "feedback": "两周见习只去了三次，你有点心虚。", "effect": { "attrs": { "mood": 3, "exp": -2 } } }
       ]
@@ -80,14 +80,14 @@
       "type": "chain",
       "category": "专业",
       "title": "第一次值班",
-      "text": "出租屋手机突然震了——科里说3床病人血压骤降，你第一次遇到。",
-      "when": { "year": [3], "term": "autumn", "scene": ["rental"], "major": "medicine" },
+      "text": "值班手机突然震动，护士说 3 床血压下降，带教让你先过去看看。",
+      "when": { "year": [3], "term": "autumn", "scene": ["office", "study_room", "rental"], "major": "medicine" },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "calm", "text": "冷静处理并叫上级", "feedback": "你先测体征建通路，上级赶到时一切井然。", "effect": { "attrs": { "exp": 6, "skill": 3, "mood": -2 }, "flag": ["med_oncall"], "counter": { "stayUp": 1 } } },
-        { "id": "panic", "text": "慌得打错医嘱", "feedback": "上级及时纠正，你后背全是冷汗。", "effect": { "attrs": { "exp": 2, "mood": -5 } } },
-        { "id": "hide", "text": "装没听见继续睡", "feedback": "事后被带教批评，觉得自己不配当医生。", "effect": { "attrs": { "mood": -6, "exp": -2 } } }
+        { "id": "calm", "text": "先报告再准备", "feedback": "你先报患者情况并做好准备，上级赶到后接手处理。", "effect": { "attrs": { "exp": 6, "skill": 3, "mood": -2 }, "flag": ["med_oncall"], "counter": { "stayUp": 1 } } },
+        { "id": "panic", "text": "慌得说错步骤", "feedback": "带教及时纠正，你后背全是冷汗。", "effect": { "attrs": { "exp": 2, "mood": -5 } } },
+        { "id": "hide", "text": "装没听见继续睡", "feedback": "事后带教让你复盘漏接电话的事，你低着头没辩解。", "effect": { "attrs": { "mood": -6, "exp": -2 } } }
       ]
     },
     {
@@ -95,14 +95,14 @@
       "type": "chain",
       "category": "专业",
       "title": "病历书写被骂",
-      "text": "上级医师把你写的病历甩在桌上：「这也能叫病历？重写！」你脸发烫。",
-      "when": { "year": [3], "term": "autumn", "scene": ["rental"], "major": "medicine" },
+      "text": "上级医师把病历放回桌上，指出几处漏项，让你重写。",
+      "when": { "year": [3], "term": "autumn", "scene": ["office", "study_room", "rental"], "major": "medicine" },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "revise", "text": "当晚重写到凌晨", "feedback": "你对照指南一条条改，病历终于是合格的了。", "effect": { "attrs": { "skill": 5, "exp": 3, "mood": -1 }, "counter": { "stayUp": 1 } } },
-        { "id": "ask", "text": "请教怎么写才规范", "feedback": "上级坐下来逐条讲解，你又惭愧又感激。", "effect": { "attrs": { "skill": 4, "social": 2, "exp": 2 } } },
-        { "id": "complain", "text": "心里暗暗吐槽", "feedback": "你心里不服，但还是草草改了一遍交上去。", "effect": { "attrs": { "skill": 1, "mood": -2 } } }
+        { "id": "revise", "text": "当晚重写到凌晨", "feedback": "你对照指南补齐漏项，第二版被退回的地方少了。", "effect": { "attrs": { "skill": 5, "exp": 3, "mood": -1 }, "counter": { "stayUp": 1 } } },
+        { "id": "ask", "text": "请教怎么写才规范", "feedback": "上级坐下逐条讲修改依据，你把要点记满一页。", "effect": { "attrs": { "skill": 4, "social": 2, "exp": 2 } } },
+        { "id": "complain", "text": "皱着眉改", "feedback": "你皱着眉改完两处，把文档发回去，没再说话。", "effect": { "attrs": { "skill": 1, "mood": -2 } } }
       ]
     },
     {

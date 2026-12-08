@@ -78,11 +78,33 @@ export class Hud {
     this.termEl.textContent = `${yearText} · ${TERM_LABEL[term] ?? ''}`;
   }
 
+  private readonly shownValues = new Map<AttrKey, number>();
+
   update(state: GameState): void {
     for (const [key, item] of this.bars) {
       const value = state.attrs[key];
+      const previous = this.shownValues.get(key);
       item.fill.style.width = `${value}%`;
-      item.value.textContent = String(value);
+      if (previous !== undefined && previous !== value) {
+        const direction = value > previous ? 'up' : 'down';
+        item.value.classList.remove('bump-up', 'bump-down');
+        // 强制重排以重新触发颜色动画。
+        void item.value.offsetWidth;
+        item.value.classList.add(`bump-${direction}`);
+        window.setTimeout(() => item.value.classList.remove(`bump-${direction}`), 520);
+        const started = performance.now();
+        const from = previous;
+        const tick = (now: number): void => {
+          const p = Math.min(1, (now - started) / 360);
+          const shown = Math.round(from + (value - from) * p);
+          item.value.textContent = String(shown);
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      } else {
+        item.value.textContent = String(value);
+      }
+      this.shownValues.set(key, value);
     }
     this.moneyEl.textContent = `¥ ${state.money}`;
   }

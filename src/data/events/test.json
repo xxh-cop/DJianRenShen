@@ -1,32 +1,58 @@
 {
   "events": [
     {
-      "id": "canteen_auntie",
-      "type": "random",
-      "category": "搞笑",
-      "title": "食堂阿姨",
-      "text": "打菜阿姨手一顿，抬头问你要不要多来一勺。",
-      "when": { "scene": ["canteen"] },
-      "require": { "attr": "social", "gte": 20 },
-      "weight": 5,
-      "once": true,
-      "options": [
-        { "id": "smile", "text": "笑着道谢", "feedback": "阿姨笑得眼睛都弯了，勺子又往下压了压。", "effect": { "attrs": { "social": 3, "mood": 2 } } },
-        { "id": "leave", "text": "摆摆手走开", "feedback": "你端着餐盘走开，有点后悔没开口。", "effect": { "attrs": { "mood": -1 } } }
-      ]
-    },
-    {
       "id": "dorm_lights_out",
       "type": "random",
       "category": "日常",
       "title": "断电时刻",
-      "text": "十一点断电，桌上的作业还剩一半。",
-      "when": { "scene": ["dorm"] },
+      "text": "十一点断电，宿舍群里还在问谁有台灯。",
+      "frame": "groupchat",
+      "chat": [
+        {
+          "from": "chen",
+          "text": "谁还有充电宝？"
+        },
+        {
+          "from": "lin",
+          "text": "我有个小台灯。"
+        },
+        {
+          "from": "juan",
+          "text": "先把保存按了。"
+        }
+      ],
+      "when": {
+        "scene": [
+          "dorm"
+        ]
+      },
       "weight": 4,
       "once": true,
       "options": [
-        { "id": "stay_up", "text": "开台灯继续", "feedback": "作业赶完了，人也熬空了。", "effect": { "attrs": { "study": 4, "mood": -3 }, "counter": { "stayUp": 1 } } },
-        { "id": "sleep", "text": "明天再说", "feedback": "你关灯躺下，第二天精神不错。", "effect": { "attrs": { "mood": 3 } } }
+        {
+          "id": "stay_up",
+          "text": "开台灯继续",
+          "feedback": "作业保存好时，已经过了一点。",
+          "effect": {
+            "attrs": {
+              "study": 4,
+              "mood": -3
+            },
+            "counter": {
+              "stayUp": 1
+            }
+          }
+        },
+        {
+          "id": "sleep",
+          "text": "明天再说",
+          "feedback": "你关灯躺下，第二天精神不错。",
+          "effect": {
+            "attrs": {
+              "mood": 3
+            }
+          }
+        }
       ]
     },
     {
@@ -35,25 +61,36 @@
       "category": "学习",
       "title": "图书馆抢座",
       "text": "你刚坐下，一个抱书的同学在旁边站了很久。",
-      "when": { "scene": ["library", "study_room"] },
+      "when": {
+        "scene": [
+          "library",
+          "study_room"
+        ]
+      },
       "weight": 4,
       "options": [
-        { "id": "offer", "text": "把座让给他", "feedback": "同学连声道谢，你们成了自习搭子。", "effect": { "attrs": { "social": 4, "study": -2 } } },
-        { "id": "ignore", "text": "继续看书", "feedback": "书看进去了，旁边的人默默走开。", "effect": { "attrs": { "study": 2, "social": -2 } } }
-      ]
-    },
-    {
-      "id": "dorm_night_chat",
-      "type": "random",
-      "category": "宿舍",
-      "title": "熄灯以后",
-      "text": "熄灯了，室友们聊起各自对大学的打算。",
-      "when": { "scene": ["dorm"] },
-      "weight": 3,
-      "once": true,
-      "options": [
-        { "id": "join", "text": "加入夜聊", "feedback": "你说出自己的打算，得到几句真心建议。", "effect": { "attrs": { "social": 4, "mood": 3 } } },
-        { "id": "earphone", "text": "戴上耳机", "feedback": "音乐盖过聊天声，你早早睡着了。", "effect": { "attrs": { "mood": -2, "exp": 2 } } }
+        {
+          "id": "offer",
+          "text": "把座让给他",
+          "feedback": "他连声道谢，第二天给你留了座。",
+          "effect": {
+            "attrs": {
+              "social": 4,
+              "study": -2
+            }
+          }
+        },
+        {
+          "id": "ignore",
+          "text": "继续看书",
+          "feedback": "书看进去了，旁边的人默默走开。",
+          "effect": {
+            "attrs": {
+              "study": 2,
+              "social": -2
+            }
+          }
+        }
       ]
     },
     {
@@ -61,14 +98,41 @@
       "type": "random",
       "category": "状态",
       "title": "情绪低潮",
-      "text": "连着几天提不起劲，你开始怀疑自己选错了。",
-      "trigger": { "attr": "mood", "lt": 20 },
-      "require": { "not": { "flag": "heartbroken" } },
+      "text": "衣服泡在盆里两天，你看着屏幕，什么也不想做。",
+      "trigger": {
+        "attr": "mood",
+        "lt": 20
+      },
+      "require": {
+        "not": {
+          "flag": "heartbroken"
+        }
+      },
       "weight": 6,
       "once": true,
       "options": [
-        { "id": "talk", "text": "找朋友聊聊", "feedback": "说出口之后，压着的气松了一些。", "effect": { "attrs": { "mood": 6, "social": 3 } } },
-        { "id": "alone", "text": "自己扛过去", "feedback": "你一个人走回宿舍，路灯把影子拉得很长。", "effect": { "attrs": { "mood": -2, "skill": 2 } } }
+        {
+          "id": "talk",
+          "text": "找朋友聊聊",
+          "feedback": "你说了最近的状态，朋友陪你去吃了碗面。",
+          "effect": {
+            "attrs": {
+              "mood": 6,
+              "social": 3
+            }
+          }
+        },
+        {
+          "id": "alone",
+          "text": "一个人待着",
+          "feedback": "你一个人走回宿舍，路灯把影子拉得很长。",
+          "effect": {
+            "attrs": {
+              "mood": -2,
+              "skill": 2
+            }
+          }
+        }
       ]
     },
     {
@@ -77,12 +141,37 @@
       "category": "人际",
       "title": "学长内推",
       "text": "学长说那边项目缺人，问你有没有兴趣。",
-      "require": { "attr": "social", "gte": 40 },
+      "require": {
+        "attr": "social",
+        "gte": 40
+      },
       "weight": 3,
       "once": true,
       "options": [
-        { "id": "listen", "text": "认真问清楚", "feedback": "学长把联系方式推给你，说随时找他。", "effect": { "attrs": { "exp": 4, "social": 3 }, "flag": ["met_senior"] } },
-        { "id": "brush", "text": "敷衍两句", "feedback": "学长点点头，没再多说。", "effect": { "attrs": { "social": -3 } } }
+        {
+          "id": "listen",
+          "text": "认真问清楚",
+          "feedback": "学长把联系方式推给你，说随时找他。",
+          "effect": {
+            "attrs": {
+              "exp": 4,
+              "social": 3
+            },
+            "flag": [
+              "met_senior"
+            ]
+          }
+        },
+        {
+          "id": "brush",
+          "text": "敷衍两句",
+          "feedback": "学长点点头，没再多说。",
+          "effect": {
+            "attrs": {
+              "social": -3
+            }
+          }
+        }
       ]
     },
     {
@@ -94,8 +183,28 @@
       "chainFrom": "dorm_lights_out",
       "weight": 4,
       "options": [
-        { "id": "order", "text": "一起点", "feedback": "烧烤的香味飘满走廊，那晚聊到很晚。", "effect": { "money": -20, "attrs": { "mood": 5, "social": 3 } } },
-        { "id": "hold", "text": "忍住不吃", "feedback": "你翻了个身，假装已经睡着。", "effect": { "attrs": { "mood": -1 } } }
+        {
+          "id": "order",
+          "text": "一起点",
+          "feedback": "烧烤的香味飘满走廊，那晚聊到很晚。",
+          "effect": {
+            "money": -20,
+            "attrs": {
+              "mood": 5,
+              "social": 3
+            }
+          }
+        },
+        {
+          "id": "hold",
+          "text": "忍住不吃",
+          "feedback": "你翻了个身，假装已经睡着。",
+          "effect": {
+            "attrs": {
+              "mood": -1
+            }
+          }
+        }
       ]
     },
     {
@@ -104,11 +213,38 @@
       "category": "搞笑",
       "title": "没带伞",
       "text": "走出教学楼才发现下起了雨，而你没带伞。",
-      "when": { "scene": ["teaching_building", "major_building"] },
+      "when": {
+        "scene": [
+          "teaching_building",
+          "major_building"
+        ]
+      },
       "weight": 2,
       "options": [
-        { "id": "run", "text": "顶着书包跑", "feedback": "你冲进雨里，笑得像个傻子。", "effect": { "attrs": { "exp": 3, "mood": -2 } } },
-        { "id": "wait", "text": "等雨小一点", "feedback": "雨停之前，你把明天的课预习了一遍。", "effect": { "attrs": { "study": 2 } } }
+        {
+          "id": "run",
+          "text": "顶着书包跑",
+          "feedback": "你顶着书包跑进雨里，鞋很快湿透了。",
+          "effect": {
+            "counter": {
+              "exercise": 1
+            },
+            "attrs": {
+              "exp": 3,
+              "mood": -1
+            }
+          }
+        },
+        {
+          "id": "wait",
+          "text": "等雨小一点",
+          "feedback": "雨停之前，你把明天的课预习了一遍。",
+          "effect": {
+            "attrs": {
+              "study": 2
+            }
+          }
+        }
       ]
     }
   ]

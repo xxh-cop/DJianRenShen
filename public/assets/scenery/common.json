@@ -1,0 +1,2473 @@
+{
+  "frames": {
+    "landmark_train_station": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 118,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 118,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 118,
+        "h": 116
+      }
+    },
+    "landmark_train_station_glow": {
+      "frame": {
+        "x": 122,
+        "y": 2,
+        "w": 118,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 118,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 118,
+        "h": 116
+      }
+    },
+    "landmark_school_gate": {
+      "frame": {
+        "x": 242,
+        "y": 2,
+        "w": 128,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 156
+      }
+    },
+    "landmark_school_gate_glow": {
+      "frame": {
+        "x": 372,
+        "y": 2,
+        "w": 128,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 156
+      }
+    },
+    "landmark_dorm": {
+      "frame": {
+        "x": 502,
+        "y": 2,
+        "w": 133,
+        "h": 196
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 133,
+        "h": 196
+      },
+      "sourceSize": {
+        "w": 133,
+        "h": 196
+      }
+    },
+    "landmark_dorm_glow": {
+      "frame": {
+        "x": 637,
+        "y": 2,
+        "w": 133,
+        "h": 196
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 133,
+        "h": 196
+      },
+      "sourceSize": {
+        "w": 133,
+        "h": 196
+      }
+    },
+    "landmark_library": {
+      "frame": {
+        "x": 772,
+        "y": 2,
+        "w": 130,
+        "h": 236
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 130,
+        "h": 236
+      },
+      "sourceSize": {
+        "w": 130,
+        "h": 236
+      }
+    },
+    "landmark_library_glow": {
+      "frame": {
+        "x": 904,
+        "y": 2,
+        "w": 130,
+        "h": 236
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 130,
+        "h": 236
+      },
+      "sourceSize": {
+        "w": 130,
+        "h": 236
+      }
+    },
+    "landmark_canteen": {
+      "frame": {
+        "x": 1036,
+        "y": 2,
+        "w": 133,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 133,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 133,
+        "h": 116
+      }
+    },
+    "landmark_canteen_glow": {
+      "frame": {
+        "x": 1171,
+        "y": 2,
+        "w": 133,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 133,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 133,
+        "h": 116
+      }
+    },
+    "landmark_teaching_main": {
+      "frame": {
+        "x": 1306,
+        "y": 2,
+        "w": 118,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 118,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 118,
+        "h": 156
+      }
+    },
+    "landmark_teaching_main_glow": {
+      "frame": {
+        "x": 1426,
+        "y": 2,
+        "w": 118,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 118,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 118,
+        "h": 156
+      }
+    },
+    "landmark_auditorium": {
+      "frame": {
+        "x": 1546,
+        "y": 2,
+        "w": 138,
+        "h": 196
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 138,
+        "h": 196
+      },
+      "sourceSize": {
+        "w": 138,
+        "h": 196
+      }
+    },
+    "landmark_auditorium_glow": {
+      "frame": {
+        "x": 1686,
+        "y": 2,
+        "w": 138,
+        "h": 196
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 138,
+        "h": 196
+      },
+      "sourceSize": {
+        "w": 138,
+        "h": 196
+      }
+    },
+    "landmark_playground_stage": {
+      "frame": {
+        "x": 1826,
+        "y": 2,
+        "w": 143,
+        "h": 236
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 143,
+        "h": 236
+      },
+      "sourceSize": {
+        "w": 143,
+        "h": 236
+      }
+    },
+    "landmark_playground_stage_glow": {
+      "frame": {
+        "x": 2,
+        "y": 240,
+        "w": 143,
+        "h": 236
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 143,
+        "h": 236
+      },
+      "sourceSize": {
+        "w": 143,
+        "h": 236
+      }
+    },
+    "landmark_office": {
+      "frame": {
+        "x": 147,
+        "y": 240,
+        "w": 142,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 116
+      }
+    },
+    "landmark_office_glow": {
+      "frame": {
+        "x": 291,
+        "y": 240,
+        "w": 142,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 116
+      }
+    },
+    "landmark_subway": {
+      "frame": {
+        "x": 435,
+        "y": 240,
+        "w": 145,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 156
+      }
+    },
+    "landmark_subway_glow": {
+      "frame": {
+        "x": 582,
+        "y": 240,
+        "w": 145,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 156
+      }
+    },
+    "landmark_convenience_store": {
+      "frame": {
+        "x": 729,
+        "y": 240,
+        "w": 126,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 126,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 126,
+        "h": 116
+      }
+    },
+    "landmark_convenience_store_glow": {
+      "frame": {
+        "x": 857,
+        "y": 240,
+        "w": 126,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 126,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 126,
+        "h": 116
+      }
+    },
+    "landmark_shopping_arch": {
+      "frame": {
+        "x": 985,
+        "y": 240,
+        "w": 127,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 127,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 127,
+        "h": 156
+      }
+    },
+    "landmark_shopping_arch_glow": {
+      "frame": {
+        "x": 1114,
+        "y": 240,
+        "w": 127,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 127,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 127,
+        "h": 156
+      }
+    },
+    "landmark_club_center": {
+      "frame": {
+        "x": 1243,
+        "y": 240,
+        "w": 132,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 132,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 116
+      }
+    },
+    "landmark_club_center_glow": {
+      "frame": {
+        "x": 1377,
+        "y": 240,
+        "w": 132,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 132,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 116
+      }
+    },
+    "landmark_hometown": {
+      "frame": {
+        "x": 1511,
+        "y": 240,
+        "w": 134,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 134,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 134,
+        "h": 116
+      }
+    },
+    "landmark_hometown_glow": {
+      "frame": {
+        "x": 1647,
+        "y": 240,
+        "w": 134,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 134,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 134,
+        "h": 116
+      }
+    },
+    "landmark_summer_choice": {
+      "frame": {
+        "x": 1783,
+        "y": 240,
+        "w": 123,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 123,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 123,
+        "h": 156
+      }
+    },
+    "landmark_summer_choice_glow": {
+      "frame": {
+        "x": 1908,
+        "y": 240,
+        "w": 123,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 123,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 123,
+        "h": 156
+      }
+    },
+    "landmark_major_building": {
+      "frame": {
+        "x": 2,
+        "y": 478,
+        "w": 137,
+        "h": 236
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 137,
+        "h": 236
+      },
+      "sourceSize": {
+        "w": 137,
+        "h": 236
+      }
+    },
+    "landmark_major_building_glow": {
+      "frame": {
+        "x": 141,
+        "y": 478,
+        "w": 137,
+        "h": 236
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 137,
+        "h": 236
+      },
+      "sourceSize": {
+        "w": 137,
+        "h": 236
+      }
+    },
+    "landmark_exam_hall": {
+      "frame": {
+        "x": 280,
+        "y": 478,
+        "w": 116,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 116,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 116,
+        "h": 116
+      }
+    },
+    "landmark_exam_hall_glow": {
+      "frame": {
+        "x": 398,
+        "y": 478,
+        "w": 116,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 116,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 116,
+        "h": 116
+      }
+    },
+    "landmark_competition_arena": {
+      "frame": {
+        "x": 516,
+        "y": 478,
+        "w": 123,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 123,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 123,
+        "h": 156
+      }
+    },
+    "landmark_competition_arena_glow": {
+      "frame": {
+        "x": 641,
+        "y": 478,
+        "w": 123,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 123,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 123,
+        "h": 156
+      }
+    },
+    "landmark_comic_con": {
+      "frame": {
+        "x": 766,
+        "y": 478,
+        "w": 137,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 137,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 137,
+        "h": 76
+      }
+    },
+    "landmark_comic_con_glow": {
+      "frame": {
+        "x": 905,
+        "y": 478,
+        "w": 137,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 137,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 137,
+        "h": 76
+      }
+    },
+    "landmark_study_room": {
+      "frame": {
+        "x": 1044,
+        "y": 478,
+        "w": 133,
+        "h": 236
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 133,
+        "h": 236
+      },
+      "sourceSize": {
+        "w": 133,
+        "h": 236
+      }
+    },
+    "landmark_study_room_glow": {
+      "frame": {
+        "x": 1179,
+        "y": 478,
+        "w": 133,
+        "h": 236
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 133,
+        "h": 236
+      },
+      "sourceSize": {
+        "w": 133,
+        "h": 236
+      }
+    },
+    "landmark_rental": {
+      "frame": {
+        "x": 1314,
+        "y": 478,
+        "w": 121,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 121,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 121,
+        "h": 116
+      }
+    },
+    "landmark_rental_glow": {
+      "frame": {
+        "x": 1437,
+        "y": 478,
+        "w": 121,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 121,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 121,
+        "h": 116
+      }
+    },
+    "landmark_job_fair": {
+      "frame": {
+        "x": 1560,
+        "y": 478,
+        "w": 115,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 115,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 115,
+        "h": 76
+      }
+    },
+    "landmark_job_fair_glow": {
+      "frame": {
+        "x": 1677,
+        "y": 478,
+        "w": 115,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 115,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 115,
+        "h": 76
+      }
+    },
+    "landmark_interview_building": {
+      "frame": {
+        "x": 1794,
+        "y": 478,
+        "w": 132,
+        "h": 196
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 132,
+        "h": 196
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 196
+      }
+    },
+    "landmark_interview_building_glow": {
+      "frame": {
+        "x": 2,
+        "y": 716,
+        "w": 132,
+        "h": 196
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 132,
+        "h": 196
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 196
+      }
+    },
+    "landmark_scenic": {
+      "frame": {
+        "x": 136,
+        "y": 716,
+        "w": 145,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 116
+      }
+    },
+    "landmark_scenic_glow": {
+      "frame": {
+        "x": 283,
+        "y": 716,
+        "w": 145,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 116
+      }
+    },
+    "lamp_campus": {
+      "frame": {
+        "x": 430,
+        "y": 716,
+        "w": 64,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 90
+      }
+    },
+    "lamp_campus_glow": {
+      "frame": {
+        "x": 496,
+        "y": 716,
+        "w": 64,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 90
+      }
+    },
+    "lamp_city": {
+      "frame": {
+        "x": 562,
+        "y": 716,
+        "w": 64,
+        "h": 94
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 94
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 94
+      }
+    },
+    "lamp_city_glow": {
+      "frame": {
+        "x": 628,
+        "y": 716,
+        "w": 64,
+        "h": 94
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 94
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 94
+      }
+    },
+    "lamp_old": {
+      "frame": {
+        "x": 694,
+        "y": 716,
+        "w": 64,
+        "h": 84
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 84
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 84
+      }
+    },
+    "lamp_old_glow": {
+      "frame": {
+        "x": 760,
+        "y": 716,
+        "w": 64,
+        "h": 84
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 84
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 84
+      }
+    },
+    "tree_ginkgo.spring": {
+      "frame": {
+        "x": 826,
+        "y": 716,
+        "w": 74,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 112
+      }
+    },
+    "tree_ginkgo.summer": {
+      "frame": {
+        "x": 902,
+        "y": 716,
+        "w": 74,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 112
+      }
+    },
+    "tree_ginkgo.autumn": {
+      "frame": {
+        "x": 978,
+        "y": 716,
+        "w": 74,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 112
+      }
+    },
+    "tree_ginkgo.winter": {
+      "frame": {
+        "x": 1054,
+        "y": 716,
+        "w": 74,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 112
+      }
+    },
+    "tree_plane.spring": {
+      "frame": {
+        "x": 1130,
+        "y": 716,
+        "w": 74,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 112
+      }
+    },
+    "tree_plane.summer": {
+      "frame": {
+        "x": 1206,
+        "y": 716,
+        "w": 74,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 112
+      }
+    },
+    "tree_plane.autumn": {
+      "frame": {
+        "x": 1282,
+        "y": 716,
+        "w": 74,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 112
+      }
+    },
+    "tree_plane.winter": {
+      "frame": {
+        "x": 1358,
+        "y": 716,
+        "w": 74,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 112
+      }
+    },
+    "tree_camphor.spring": {
+      "frame": {
+        "x": 1434,
+        "y": 716,
+        "w": 74,
+        "h": 122
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 122
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 122
+      }
+    },
+    "tree_camphor.summer": {
+      "frame": {
+        "x": 1510,
+        "y": 716,
+        "w": 74,
+        "h": 122
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 122
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 122
+      }
+    },
+    "tree_camphor.autumn": {
+      "frame": {
+        "x": 1586,
+        "y": 716,
+        "w": 74,
+        "h": 122
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 122
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 122
+      }
+    },
+    "tree_camphor.winter": {
+      "frame": {
+        "x": 1662,
+        "y": 716,
+        "w": 74,
+        "h": 122
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 122
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 122
+      }
+    },
+    "tree_cherry.spring": {
+      "frame": {
+        "x": 1738,
+        "y": 716,
+        "w": 74,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 112
+      }
+    },
+    "tree_cherry.summer": {
+      "frame": {
+        "x": 1814,
+        "y": 716,
+        "w": 74,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 112
+      }
+    },
+    "tree_cherry.autumn": {
+      "frame": {
+        "x": 1890,
+        "y": 716,
+        "w": 74,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 112
+      }
+    },
+    "tree_cherry.winter": {
+      "frame": {
+        "x": 1966,
+        "y": 716,
+        "w": 74,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 112
+      }
+    },
+    "tree_bare.spring": {
+      "frame": {
+        "x": 2,
+        "y": 914,
+        "w": 74,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 128
+      }
+    },
+    "tree_bare.summer": {
+      "frame": {
+        "x": 78,
+        "y": 914,
+        "w": 74,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 128
+      }
+    },
+    "tree_bare.autumn": {
+      "frame": {
+        "x": 154,
+        "y": 914,
+        "w": 74,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 128
+      }
+    },
+    "tree_bare.winter": {
+      "frame": {
+        "x": 230,
+        "y": 914,
+        "w": 74,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 128
+      }
+    },
+    "bench": {
+      "frame": {
+        "x": 306,
+        "y": 914,
+        "w": 60,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 54
+      }
+    },
+    "bike": {
+      "frame": {
+        "x": 368,
+        "y": 914,
+        "w": 64,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 52
+      }
+    },
+    "bike_shed": {
+      "frame": {
+        "x": 434,
+        "y": 914,
+        "w": 92,
+        "h": 74
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 92,
+        "h": 74
+      },
+      "sourceSize": {
+        "w": 92,
+        "h": 74
+      }
+    },
+    "shared_bike": {
+      "frame": {
+        "x": 528,
+        "y": 914,
+        "w": 60,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 54
+      }
+    },
+    "trash_can": {
+      "frame": {
+        "x": 590,
+        "y": 914,
+        "w": 42,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 54
+      }
+    },
+    "fire_hydrant": {
+      "frame": {
+        "x": 634,
+        "y": 914,
+        "w": 42,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 52
+      }
+    },
+    "notice_board": {
+      "frame": {
+        "x": 678,
+        "y": 914,
+        "w": 58,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 58,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 58,
+        "h": 72
+      }
+    },
+    "parcel_locker": {
+      "frame": {
+        "x": 738,
+        "y": 914,
+        "w": 48,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 76
+      }
+    },
+    "food_locker": {
+      "frame": {
+        "x": 788,
+        "y": 914,
+        "w": 48,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 76
+      }
+    },
+    "vending_machine": {
+      "frame": {
+        "x": 838,
+        "y": 914,
+        "w": 48,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 76
+      }
+    },
+    "campus_sign": {
+      "frame": {
+        "x": 888,
+        "y": 914,
+        "w": 58,
+        "h": 78
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 58,
+        "h": 78
+      },
+      "sourceSize": {
+        "w": 58,
+        "h": 78
+      }
+    },
+    "map_board": {
+      "frame": {
+        "x": 948,
+        "y": 914,
+        "w": 58,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 58,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 58,
+        "h": 76
+      }
+    },
+    "water_dispenser": {
+      "frame": {
+        "x": 1008,
+        "y": 914,
+        "w": 46,
+        "h": 74
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 46,
+        "h": 74
+      },
+      "sourceSize": {
+        "w": 46,
+        "h": 74
+      }
+    },
+    "bollard": {
+      "frame": {
+        "x": 1056,
+        "y": 914,
+        "w": 36,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 36,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 36,
+        "h": 64
+      }
+    },
+    "planter": {
+      "frame": {
+        "x": 1094,
+        "y": 914,
+        "w": 50,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 50,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 50,
+        "h": 56
+      }
+    },
+    "food_cart": {
+      "frame": {
+        "x": 1146,
+        "y": 914,
+        "w": 68,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 68,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 68,
+        "h": 72
+      }
+    },
+    "bike_rack": {
+      "frame": {
+        "x": 1216,
+        "y": 914,
+        "w": 66,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 66,
+        "h": 58
+      },
+      "sourceSize": {
+        "w": 66,
+        "h": 58
+      }
+    },
+    "shared_scooter": {
+      "frame": {
+        "x": 1284,
+        "y": 914,
+        "w": 60,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 58
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 58
+      }
+    },
+    "recycling_bin": {
+      "frame": {
+        "x": 1346,
+        "y": 914,
+        "w": 52,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 56
+      }
+    },
+    "power_pole": {
+      "frame": {
+        "x": 1400,
+        "y": 914,
+        "w": 42,
+        "h": 108
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 108
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 108
+      }
+    },
+    "traffic_light": {
+      "frame": {
+        "x": 1444,
+        "y": 914,
+        "w": 40,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 98
+      }
+    },
+    "bus_sign": {
+      "frame": {
+        "x": 1486,
+        "y": 914,
+        "w": 42,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 98
+      }
+    },
+    "flowerbed": {
+      "frame": {
+        "x": 1530,
+        "y": 914,
+        "w": 64,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 52
+      }
+    },
+    "railing": {
+      "frame": {
+        "x": 1596,
+        "y": 914,
+        "w": 68,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 68,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 68,
+        "h": 56
+      }
+    },
+    "hedge": {
+      "frame": {
+        "x": 1666,
+        "y": 914,
+        "w": 66,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 66,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 66,
+        "h": 52
+      }
+    },
+    "street_sign": {
+      "frame": {
+        "x": 1734,
+        "y": 914,
+        "w": 50,
+        "h": 94
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 50,
+        "h": 94
+      },
+      "sourceSize": {
+        "w": 50,
+        "h": 94
+      }
+    },
+    "zebra_crossing": {
+      "frame": {
+        "x": 1786,
+        "y": 914,
+        "w": 96,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 48
+      }
+    },
+    "flag_f0": {
+      "frame": {
+        "x": 1884,
+        "y": 914,
+        "w": 40,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 96
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 96
+      }
+    },
+    "flag_f1": {
+      "frame": {
+        "x": 1926,
+        "y": 914,
+        "w": 40,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 96
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 96
+      }
+    },
+    "flag_f2": {
+      "frame": {
+        "x": 1968,
+        "y": 914,
+        "w": 40,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 96
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 96
+      }
+    },
+    "laundry_f0": {
+      "frame": {
+        "x": 2,
+        "y": 1044,
+        "w": 64,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 56
+      }
+    },
+    "laundry_f1": {
+      "frame": {
+        "x": 68,
+        "y": 1044,
+        "w": 64,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 56
+      }
+    },
+    "neon_sign_f0": {
+      "frame": {
+        "x": 134,
+        "y": 1044,
+        "w": 56,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 64
+      }
+    },
+    "neon_sign_f1": {
+      "frame": {
+        "x": 192,
+        "y": 1044,
+        "w": 56,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 64
+      }
+    },
+    "kite_f0": {
+      "frame": {
+        "x": 250,
+        "y": 1044,
+        "w": 48,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 64
+      }
+    },
+    "kite_f1": {
+      "frame": {
+        "x": 300,
+        "y": 1044,
+        "w": 48,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 64
+      }
+    },
+    "train_car_f0": {
+      "frame": {
+        "x": 350,
+        "y": 1044,
+        "w": 64,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 48
+      }
+    },
+    "train_car_f1": {
+      "frame": {
+        "x": 416,
+        "y": 1044,
+        "w": 64,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 48
+      }
+    },
+    "skyline_campus_low": {
+      "frame": {
+        "x": 482,
+        "y": 1044,
+        "w": 220,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 220,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 220,
+        "h": 90
+      }
+    },
+    "skyline_city_mid": {
+      "frame": {
+        "x": 704,
+        "y": 1044,
+        "w": 220,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 220,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 220,
+        "h": 90
+      }
+    },
+    "skyline_old_town": {
+      "frame": {
+        "x": 926,
+        "y": 1044,
+        "w": 220,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 220,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 220,
+        "h": 90
+      }
+    },
+    "skyline_station": {
+      "frame": {
+        "x": 1148,
+        "y": 1044,
+        "w": 220,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 220,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 220,
+        "h": 90
+      }
+    },
+    "ground_campus_path": {
+      "frame": {
+        "x": 1370,
+        "y": 1044,
+        "w": 128,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 90
+      }
+    },
+    "ground_city_road": {
+      "frame": {
+        "x": 1500,
+        "y": 1044,
+        "w": 128,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 90
+      }
+    },
+    "ground_old_street": {
+      "frame": {
+        "x": 1630,
+        "y": 1044,
+        "w": 128,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 90
+      }
+    },
+    "ground_station": {
+      "frame": {
+        "x": 1760,
+        "y": 1044,
+        "w": 128,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 90
+      }
+    },
+    "ground_grass": {
+      "frame": {
+        "x": 1890,
+        "y": 1044,
+        "w": 128,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 90
+      }
+    },
+    "ground_snow": {
+      "frame": {
+        "x": 2,
+        "y": 1136,
+        "w": 128,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 90
+      }
+    },
+    "ground_leaves": {
+      "frame": {
+        "x": 132,
+        "y": 1136,
+        "w": 128,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 90
+      }
+    }
+  },
+  "meta": {
+    "app": "dkey-life-art",
+    "image": "common.png",
+    "size": {
+      "w": 2048,
+      "h": 1228
+    },
+    "scale": "1"
+  }
+}

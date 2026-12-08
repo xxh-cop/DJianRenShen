@@ -3,7 +3,9 @@ dist
 
 # 本地 IDE / 工具目录
 .idea/
+.trae/
 .trae-html-share-packages/
+.npm-cache/
 
 *.local
 .DS_Store

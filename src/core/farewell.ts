@@ -46,6 +46,19 @@ export interface FarewellCastResult {
   afterstory?: string;
 }
 
+/**
+ * 送别者在站台上的世界坐标：从 300 开始等分到终点前 40px。
+ * 空阵容返回空数组；单人固定在起点 300。坐标始终位于 [0, length)。
+ */
+export function farewellCastPositions(length: number, count: number, start = 300, endPadding = 40): number[] {
+  if (count <= 0) return [];
+  const safeLength = Math.max(1, length);
+  const safeStart = Math.max(0, Math.min(start, safeLength - 1));
+  const end = Math.max(safeStart, safeLength - Math.max(0, endPadding));
+  const step = count > 1 ? (end - safeStart) / (count - 1) : 0;
+  return Array.from({ length: count }, (_, index) => Math.round(safeStart + index * step));
+}
+
 /** 用种子和 id 确定性地取一句，保证同一局可复现 */
 function pickLine(lines: string[], seed: number, id: string): string {
   if (lines.length === 0) return '';
@@ -79,6 +92,7 @@ export function crushAfterstory(state: GameState, data: FarewellData): string | 
   const prefixes = ['crushC', 'crushB', 'crushA']; // C/B 优先于 A（更后相遇但更用心）
   for (const p of prefixes) {
     if (flags.includes(`${p}_together`)) return data.crush.together;
+    if (flags.includes(`${p}_rejected`)) return data.crush.friend;
     if (flags.includes(`${p}_friend`)) return data.crush.friend;
     if (flags.includes(`${p}_pursuing`)) return data.crush.pursuing;
     if (flags.includes(`${p}_lost`) || flags.includes(`${p}_ignored`) || flags.includes(`${p}_passed`)) {

@@ -3,6 +3,7 @@
  * 验证三位室友各自的结局分支可达，且按 priority 正确判定。
  */
 import { readFileSync } from 'node:fs';
+import { apply } from '../src/core/effects';
 import { resolveRoommateOutcomes } from '../src/core/roommates';
 import { createBaseState } from '../src/core/state';
 import type { GameState, RoommateData } from '../src/core/types';
@@ -52,21 +53,73 @@ console.log('\n=== 室友线结构 ===');
   }
 }
 
-console.log('\n=== 阿卷（卷王）===');
+console.log('\n=== 阿卷（节奏与透支）===');
 {
   assert(
-    outcomeId(makeState([], { juan_rest: 2 }), 'juan') === 'juan_balance',
-    '多次提醒休息 → 两者都守住了',
+    outcomeId(makeState([], { juan_run: 2 }), 'juan') === 'juan_balance',
+    '晨跑≥2 且没有透支 → 两样都守住了',
   );
   assert(
-    outcomeId(makeState(['juan_grind'], { juan_rest: 0 }), 'juan') === 'juan_burnout',
-    '一起卷、没怎么提醒 → 顶尖 offer 但身体垮了',
+    outcomeId(makeState(['juan_overdraft', 'juan_care'], { juan_run: 2 }), 'juan') === 'juan_recovered',
+    '透支后有人关心 → 调整回来（优先级 20）',
   );
   assert(
-    outcomeId(makeState(['juan_grind'], { juan_rest: 2 }), 'juan') === 'juan_balance',
-    '既一起卷又提醒休息 → 平衡结局优先（priority 更高）',
+    outcomeId(makeState(['juan_overdraft'], { juan_run: 2 }), 'juan') === 'juan_burnout',
+    '透支且没有关心 → 拿到 offer 但身体先垮',
+  );
+  assert(
+    outcomeId(makeState(['juan_overdraft', 'juan_care']), 'juan') === 'juan_recovered',
+    '没有两次晨跑时，透支恢复仍走 recovered',
+  );
+  assert(
+    outcomeId(makeState([], { juan_run: 1 }), 'juan') === 'juan_stranger',
+    '晨跑不足两次、也没有透支 → 兜底',
   );
   assert(outcomeId(makeState(), 'juan') === 'juan_stranger', '无任何标记 → 兜底：渐渐少了联系');
+
+  // 从真实事件效果走一遍四条路线，而不是只构造结局输入。
+  const events = data.events;
+  const choose = (state: GameState, eventId: string, optionId: string) => {
+    const event = events.find((item) => item.id === eventId);
+    const option = event?.options.find((item) => item.id === optionId);
+    if (!event || !option) throw new Error(`缺少 ${eventId}.${optionId}`);
+    return apply(option.effect ?? {}, state);
+  };
+  for (const optionId of ['supper', 'message', 'ignore'] as const) {
+    const phoneState = makeState();
+    choose(phoneState, 'juan_phone', optionId);
+    if (optionId === 'ignore') {
+      assert(phoneState.flags.includes('juan_overdraft'), '阳台电话「当没听见」写入 juan_overdraft');
+      assert(!phoneState.flags.includes('juan_care'), '没接住电话时不写 juan_care');
+    } else {
+      assert(!phoneState.flags.includes('juan_overdraft'), `阳台电话选择 ${optionId} 及时关心，不写入透支`);
+      assert(phoneState.flags.includes('juan_care'), `阳台电话选择 ${optionId} 写入 juan_care`);
+    }
+  }
+
+  const route = (phone: 'supper' | 'message' | 'ignore' | 'skip', hospital: 'hospital' | 'water' | 'ignore', graduation = 'photo') => {
+    const state = makeState(['met_roommates']);
+    choose(state, 'juan_morning_run', 'join');
+    choose(state, 'juan_plan', 'copy');
+    if (phone !== 'skip') choose(state, 'juan_phone', phone);
+    choose(state, 'juan_subway_pale', hospital);
+    choose(state, 'juan_graduation', graduation);
+    return state;
+  };
+  assert(outcomeId(route('supper', 'hospital'), 'juan') === 'juan_balance', '真实事件：当晚关心避免透支，且晨跑≥2 → 两样都守住');
+  assert(outcomeId(route('message', 'water'), 'juan') === 'juan_balance', '真实事件：发消息关心也能避免透支并走最好结局');
+  assert(outcomeId(route('ignore', 'hospital'), 'juan') === 'juan_recovered', '真实事件：电话没接住、地铁站陪同就医 → 恢复');
+  assert(outcomeId(route('ignore', 'ignore'), 'juan') === 'juan_burnout', '真实事件：两次都没接住 → 身体先垮');
+  assert(outcomeId(route('skip', 'hospital', 'leave'), 'juan') === 'juan_balance', '未进入电话透支且晨跑≥2 → 两样都守住');
+
+  const unfit = makeState();
+  unfit.attrs.mood = 50;
+  apply({ attrs: { mood: -4 } }, unfit);
+  const fit = makeState();
+  fit.attrs.mood = 50;
+  fit.counters.exercise = 3;
+  apply({ attrs: { mood: -4 } }, fit);
+  assert(unfit.attrs.mood === 46 && fit.attrs.mood === 48, 'exercise≥3 时心态下降幅度减半');
 }
 
 console.log('\n=== 老陈（游戏高手）===');
@@ -103,8 +156,8 @@ console.log('\n=== 小林（内向困难）===');
 
 console.log('\n=== 可复现性 ===');
 {
-  const a = resolveRoommateOutcomes(makeState(['juan_grind']), data);
-  const b = resolveRoommateOutcomes(makeState(['juan_grind']), data);
+  const a = resolveRoommateOutcomes(makeState(['juan_overdraft']), data);
+  const b = resolveRoommateOutcomes(makeState(['juan_overdraft']), data);
   assert(
     a.every((r, i) => r.outcome.id === b[i].outcome.id),
     '同样输入 → 同样结局（确定性）',

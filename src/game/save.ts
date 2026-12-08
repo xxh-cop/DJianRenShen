@@ -1,12 +1,16 @@
 /**
  * localStorage 存档。属于浏览器层，所有读写都用 try/catch 包住。
- * 存档带版本号，版本不一致时自动作废。
+ * 存档带版本号，版本不一致时自动作废；完整 / 快速模式使用独立 key。
  */
+import { normalizeGameMode, MODE_CONFIG } from '../core/mode';
+import type { GameMode } from '../core/mode';
+import type { DurationSummary } from '../core/duration';
 import type { GameState } from '../core/types';
 
-export const SAVE_KEY = 'dkey-life-save';
-/** 时间轴 / 状态结构调整后升版，旧存档自动作废 */
-export const SAVE_VERSION = 4;
+export const SAVE_KEY = MODE_CONFIG.full.saveKey;
+export const QUICK_SAVE_KEY = MODE_CONFIG.quick.saveKey;
+/** 时间轴 / 状态结构调整后升版，旧版本自动作废 */
+export const SAVE_VERSION = 7;
 
 /** 通关标记 key：存 { ending, time }，用于二周目前世记忆 */
 export const CLEARED_KEY = 'dkey-life-cleared';
@@ -18,29 +22,41 @@ export interface SaveData {
   sceneIndex: number;
   /** 已游玩的有效秒数，继续游戏时累加，用于结局报告与试玩码 */
   elapsed: number;
+  /** 与 state.mode 一致；旧存档缺省 full */
+  mode?: GameMode;
+  /** 分段计时；v7 旧存档可能没有，继续时以 elapsed 作为总量起点 */
+  timing?: DurationSummary;
 }
 
 export type SavePayload = Omit<SaveData, 'version'>;
 
 export function saveGame(payload: SavePayload): void {
   try {
-    const data: SaveData = { version: SAVE_VERSION, ...payload };
-    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    const mode = normalizeGameMode(payload.mode ?? payload.state.mode);
+    const data: SaveData = { version: SAVE_VERSION, ...payload, mode };
+    data.state.mode = mode;
+    localStorage.setItem(MODE_CONFIG[mode].saveKey, JSON.stringify(data));
   } catch (error) {
     console.warn('[save] 写入存档失败', error);
   }
 }
 
-export function loadGame(): SaveData | null {
+export function loadGame(mode: unknown = 'full'): SaveData | null {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const expected = normalizeGameMode(mode);
+    // 无参数调用保持旧行为：完整模式。标题页需要分别检查两种模式。
+    const raw = localStorage.getItem(MODE_CONFIG[expected].saveKey);
     if (!raw) return null;
 
     const parsed = JSON.parse(raw) as Partial<SaveData>;
     if (parsed.version !== SAVE_VERSION || !parsed.state) {
-      localStorage.removeItem(SAVE_KEY);
+      localStorage.removeItem(MODE_CONFIG[expected].saveKey);
       return null;
     }
+    const storedMode = normalizeGameMode(parsed.mode ?? parsed.state.mode);
+    if (storedMode !== expected) return null;
+    parsed.mode = storedMode;
+    parsed.state.mode = storedMode;
     return parsed as SaveData;
   } catch (error) {
     console.warn('[save] 读取存档失败，已忽略', error);
@@ -48,9 +64,9 @@ export function loadGame(): SaveData | null {
   }
 }
 
-export function clearSave(): void {
+export function clearSave(mode: unknown = 'full'): void {
   try {
-    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(MODE_CONFIG[normalizeGameMode(mode)].saveKey);
   } catch (error) {
     console.warn('[save] 清除存档失败', error);
   }
@@ -82,7 +98,7 @@ export function getCleared(): ClearedInfo | null {
     if (!parsed.ending || typeof parsed.time !== 'number') return null;
     return parsed as ClearedInfo;
   } catch (error) {
-    console.warn('[save] 读取通关标记失败，已忽略', error);
+    console.warn('[save] 读取通关标记失败', error);
     return null;
   }
 }

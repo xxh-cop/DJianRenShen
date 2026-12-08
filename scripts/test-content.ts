@@ -34,8 +34,9 @@ const cityEvents = load<{ events: GameEvent[] }>('../src/data/events/city.json')
 const payoffEvents = load<{ events: GameEvent[] }>('../src/data/events/payoff.json').events;
 const crushEvents = load<{ events: GameEvent[] }>('../src/data/chains/crush.json').events;
 const extraEvents = load<{ events: GameEvent[] }>('../src/data/chains/extra_chains.json').events;
+const seniorEvents = load<{ events: GameEvent[] }>('../src/data/chains/senior.json').events;
 const events = [...requiredEvents, ...testEvents, ...campusEvents, ...cityEvents, ...payoffEvents, ...crushEvents];
-const byId = new Map([...events, ...extraEvents].map((event) => [event.id, event]));
+const byId = new Map([...events, ...extraEvents, ...seniorEvents].map((event) => [event.id, event]));
 const cityIds = new Set(cityEvents.map((event) => event.id));
 const CATEGORIES = ['学习', '社交', '生活', '搞笑', '防坑', '求职'];
 
@@ -65,8 +66,8 @@ function sceneAt(state: GameState, year: number, term: string, sceneId: string) 
 
 console.log('\n=== 事件数量与来源 ===');
 {
-  assert(campusEvents.length === 20, `校内事件 20 个（当前 ${campusEvents.length}）`);
-  assert(cityEvents.length === 15, `校外事件 15 个（当前 ${cityEvents.length}）`);
+  assert(campusEvents.length >= 15, `校内事件精简后 ≥15 个（当前 ${campusEvents.length}）`);
+  assert(cityEvents.length >= 10, `校外事件精简后 ≥10 个（当前 ${cityEvents.length}）`);
 
   let missingSource = 0;
   let badCategory = 0;
@@ -105,6 +106,17 @@ console.log('\n=== 防坑事件 ===');
       `${item.id} 识破时写入 spot_scam / ${item.spotFlag}`,
     );
   }
+}
+
+console.log('\n=== 学长内推奖励 ===');
+{
+  const state = baseState();
+  state.money = 20;
+  const expBefore = state.attrs.exp;
+  choose(state, 'senior_internal_refer', 'apply');
+  assert(state.money === 20, '马上投只推进内推，不凭空发放 1000 元');
+  assert(state.flags.includes('senior_referral'), '马上投仍写入 senior_referral');
+  assert(state.attrs.exp === expBefore + 3, '马上投仍保留经历 +3');
 }
 
 console.log('\n=== 三个伏笔在之后兑现 ===');
@@ -211,7 +223,7 @@ console.log('\n=== 每个共享事件都有可出现的场景 ===');
       unreachable += 1;
     }
   }
-  assert(unreachable === 0, '35 个共享事件都能在带空位的时间轴场景中出现');
+  assert(unreachable === 0, `${campusEvents.length + cityEvents.length} 个共享事件都能在带空位的时间轴场景中出现`);
 }
 
 console.log('\n=== 随机三局：事件不同、每年都有校外事件 ===');
@@ -267,12 +279,16 @@ console.log('\n=== 随机三局：事件不同、每年都有校外事件 ===');
   }
 
   const allRandom = new Set(runs.flatMap((item) => [...item.randomIds]));
-  assert(allRandom.size >= 24, `三局合计遇到 ${allRandom.size} 个不同随机事件`);
+  assert(allRandom.size >= 20, `精简后三局合计遇到 ${allRandom.size} 个不同随机事件`);
 }
 
 console.log('\n=== 猫线 / 爸妈线：计数门槛与场景可达性 ===');
 {
   const allStoryEvents = [...events, ...extraEvents];
+  // 只保留目标链，避免其他随机事件占用空位或改变计数器，隔离验证门槛。
+  const isolatedEvents = allStoryEvents.filter((event) =>
+    event.id.startsWith('cat_') || event.id.startsWith('parents_'),
+  );
 
   // 逐段走完时间轴；遇到目标事件时选择指定选项，验证真实调度而非直接改计数器。
   const walkTo = (targetIds: Set<string>, choiceByEvent: Record<string, string>) => {
@@ -286,7 +302,7 @@ console.log('\n=== 猫线 / 爸妈线：计数门槛与场景可达性 ===');
         state.year = segment.year;
         state.term = segment.term as GameState['term'];
         state.sceneId = scene.scene;
-        const scheduled = scheduleScene({ scene, sceneStart: 0, state, rng: new RNG(77), events: allStoryEvents });
+        const scheduled = scheduleScene({ scene, sceneStart: 0, state, rng: new RNG(77), events: isolatedEvents });
         for (const item of scheduled) {
           const event = byId.get(item.eventId);
           if (!event || !targetIds.has(event.id)) continue;

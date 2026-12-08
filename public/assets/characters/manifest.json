@@ -1,0 +1,383 @@
+{
+  "version": 1,
+  "frameWidth": 32,
+  "frameHeight": 48,
+  "framesPerLook": 12,
+  "animations": {
+    "walk": [
+      0,
+      5
+    ],
+    "idle": [
+      6,
+      7
+    ],
+    "sit": [
+      8,
+      9
+    ],
+    "bike": [
+      10,
+      11
+    ]
+  },
+  "npcs": {
+    "texture": "npcs",
+    "rows": {
+      "npc_short_sleeve_0": 0,
+      "npc_short_sleeve_1": 1,
+      "npc_short_sleeve_2": 2,
+      "npc_short_sleeve_3": 3,
+      "npc_short_sleeve_4": 4,
+      "npc_short_sleeve_5": 5,
+      "npc_short_sleeve_6": 6,
+      "npc_short_sleeve_7": 7,
+      "npc_short_sleeve_8": 8,
+      "npc_short_sleeve_9": 9,
+      "npc_shirt_0": 10,
+      "npc_shirt_1": 11,
+      "npc_shirt_2": 12,
+      "npc_shirt_3": 13,
+      "npc_shirt_4": 14,
+      "npc_shirt_5": 15,
+      "npc_shirt_6": 16,
+      "npc_shirt_7": 17,
+      "npc_shirt_8": 18,
+      "npc_shirt_9": 19,
+      "npc_sport_0": 20,
+      "npc_sport_1": 21,
+      "npc_sport_2": 22,
+      "npc_sport_3": 23,
+      "npc_sport_4": 24,
+      "npc_sport_5": 25,
+      "npc_sport_6": 26,
+      "npc_sport_7": 27,
+      "npc_sport_8": 28,
+      "npc_sport_9": 29,
+      "npc_hoodie_0": 30,
+      "npc_hoodie_1": 31,
+      "npc_hoodie_2": 32,
+      "npc_hoodie_3": 33,
+      "npc_hoodie_4": 34,
+      "npc_hoodie_5": 35,
+      "npc_hoodie_6": 36,
+      "npc_hoodie_7": 37,
+      "npc_hoodie_8": 38,
+      "npc_hoodie_9": 39,
+      "npc_jacket_0": 40,
+      "npc_jacket_1": 41,
+      "npc_jacket_2": 42,
+      "npc_jacket_3": 43,
+      "npc_jacket_4": 44,
+      "npc_jacket_5": 45,
+      "npc_jacket_6": 46,
+      "npc_jacket_7": 47,
+      "npc_jacket_8": 48,
+      "npc_jacket_9": 49,
+      "npc_down_coat_0": 50,
+      "npc_down_coat_1": 51,
+      "npc_down_coat_2": 52,
+      "npc_down_coat_3": 53,
+      "npc_down_coat_4": 54,
+      "npc_down_coat_5": 55,
+      "npc_down_coat_6": 56,
+      "npc_down_coat_7": 57,
+      "npc_down_coat_8": 58,
+      "npc_down_coat_9": 59,
+      "npc_intern_shirt_0": 60,
+      "npc_intern_shirt_1": 61,
+      "npc_intern_shirt_2": 62,
+      "npc_intern_shirt_3": 63,
+      "npc_intern_shirt_4": 64,
+      "npc_intern_shirt_5": 65,
+      "npc_intern_shirt_6": 66,
+      "npc_intern_shirt_7": 67,
+      "npc_intern_shirt_8": 68,
+      "npc_intern_shirt_9": 69,
+      "npc_gown_0": 70,
+      "npc_gown_1": 71,
+      "npc_gown_2": 72,
+      "npc_gown_3": 73,
+      "npc_gown_4": 74,
+      "npc_gown_5": 75,
+      "npc_gown_6": 76,
+      "npc_gown_7": 77,
+      "npc_gown_8": 78,
+      "npc_gown_9": 79
+    },
+    "pages": [
+      "npcs_0.png",
+      "npcs_1.png",
+      "npcs_2.png"
+    ]
+  },
+  "characters": {
+    "texture": "characters",
+    "rows": {
+      "juan": 0,
+      "juan_y4": 1,
+      "chen": 2,
+      "chen_y4": 3,
+      "lin_f": 4,
+      "lin_m": 5,
+      "lin_f_y4": 6,
+      "lin_m_y4": 7,
+      "senior": 8,
+      "senior_f": 9,
+      "crush_a": 10,
+      "crush_a_m": 11,
+      "crush_b": 12,
+      "crush_b_m": 13,
+      "crush_c": 14,
+      "crush_c_m": 15,
+      "father": 16,
+      "father_gray1": 17,
+      "father_gray2": 18,
+      "mother": 19,
+      "mother_gray1": 20,
+      "mother_gray2": 21,
+      "canteen_aunt": 22,
+      "dorm_keeper": 23,
+      "guard": 24,
+      "librarian": 25,
+      "clerk": 26,
+      "delivery_rider": 27,
+      "hr_recruiter": 28,
+      "exam_proctor": 29,
+      "train_conductor": 30
+    },
+    "pages": [
+      "characters_0.png"
+    ]
+  },
+  "portraits": {
+    "size": 64,
+    "entries": {
+      "juan": {
+        "file": "juan-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "juan_y4": {
+        "file": "juan_y4-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "chen": {
+        "file": "chen-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "chen_y4": {
+        "file": "chen_y4-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "lin_f": {
+        "file": "lin_f-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "lin_m": {
+        "file": "lin_m-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "lin_f_y4": {
+        "file": "lin_f_y4-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "lin_m_y4": {
+        "file": "lin_m_y4-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "senior": {
+        "file": "senior-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "senior_f": {
+        "file": "senior_f-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "crush_a": {
+        "file": "crush_a-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "crush_a_m": {
+        "file": "crush_a_m-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "crush_b": {
+        "file": "crush_b-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "crush_b_m": {
+        "file": "crush_b_m-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "crush_c": {
+        "file": "crush_c-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "crush_c_m": {
+        "file": "crush_c_m-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "father": {
+        "file": "father-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "father_gray1": {
+        "file": "father_gray1-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "father_gray2": {
+        "file": "father_gray2-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "mother": {
+        "file": "mother-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "mother_gray1": {
+        "file": "mother_gray1-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      },
+      "mother_gray2": {
+        "file": "mother_gray2-*.png",
+        "moods": [
+          "calm",
+          "smile",
+          "awkward",
+          "sad"
+        ]
+      }
+    }
+  },
+  "cat": {
+    "texture": "cat.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "animations": {
+      "walk": [
+        0,
+        3
+      ],
+      "sit": [
+        4,
+        5
+      ],
+      "lie": [
+        6,
+        7
+      ],
+      "rub": [
+        8,
+        9
+      ],
+      "follow": [
+        10,
+        13
+      ]
+    }
+  }
+}

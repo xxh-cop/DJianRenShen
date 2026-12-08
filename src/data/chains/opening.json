@@ -1,0 +1,240 @@
+{
+  "events": [
+    {
+      "id": "intro_train_station",
+      "type": "chain",
+      "category": "序章",
+      "title": "毕业站台",
+      "text": "脚边放着一只旧行李箱。",
+      "frame": "groupchat",
+      "skippable": true,
+      "chat": [
+        { "from": "system", "text": "开往南方的列车开始检票。" },
+        { "from": "chen", "text": "钥匙交了，走前看下柜子。" },
+        { "from": "lin", "text": "合影传群里了。" },
+        { "from": "juan", "text": "到了说一声。" },
+        { "from": "narrator", "text": "四年前，也是在这里。" }
+      ],
+      "when": { "year": 1, "term": "autumn", "scene": ["train_station"] },
+      "require": { "not": { "flag": "intro_seen" } },
+      "weight": 1000,
+      "once": true,
+      "source": "原创（开学站台）",
+      "options": [
+        {
+          "id": "open_chat",
+          "text": "回一句「知道了」",
+          "feedback": "你锁上手机，广播开始提醒检票。",
+          "effect": { "flag": ["intro_seen"] }
+        },
+        {
+          "id": "look_around",
+          "text": "看看站台",
+          "feedback": "你抬头看了一眼顶棚，柱子还是原来的位置。",
+          "effect": { "flag": ["intro_seen"] }
+        }
+      ]
+    },
+    {
+      "id": "sticky_first_night",
+      "type": "chain",
+      "category": "宿舍",
+      "title": "书桌抽屉",
+      "text": "整理书桌时，你翻出一张泛黄的便利贴。这学期想做点什么？",
+      "when": { "year": 1, "term": "autumn", "scene": ["dorm"] },
+      "weight": 1000,
+      "once": true,
+      "source": "原创（开学愿望）",
+      "options": [
+        {
+          "id": "swim",
+          "text": "学会游泳",
+          "feedback": "你写下「游泳」，把它贴在桌角。",
+          "effect": { "flag": ["sticky_chosen", "wish_swim"] }
+        },
+        {
+          "id": "music",
+          "text": "去一次音乐节",
+          "feedback": "你写下「音乐节」，又圈了一遍。",
+          "effect": { "flag": ["sticky_chosen", "wish_music"] }
+        },
+        {
+          "id": "scholarship",
+          "text": "拿一次奖学金",
+          "feedback": "你写下「奖学金」，把纸贴正了一点。",
+          "effect": { "flag": ["sticky_chosen", "wish_scholarship"] }
+        },
+        {
+          "id": "none",
+          "text": "先不写了",
+          "feedback": "你把便利贴放回抽屉，关上书桌。",
+          "effect": { "flag": ["sticky_chosen", "wish_none"] }
+        }
+      ],
+      "maxOptions": 4
+    },
+    {
+      "id": "wish_swim_done",
+      "type": "chain",
+      "category": "生活",
+      "title": "第一次换气",
+      "text": "体育课结束，你终于能从泳池这头游到那头。",
+      "when": { "year": [1, 2], "term": ["spring", "summer"], "scene": ["playground", "summer_choice"] },
+      "require": { "all": [{ "flag": "wish_swim" }, { "not": { "flag": "wish_swim_done" } }] },
+      "weight": 70,
+      "once": true,
+      "source": "原创（游泳课）",
+      "options": [
+        {
+          "id": "done",
+          "text": "记住这种感觉",
+          "feedback": "你趴在池边喘气，觉得这趟没白来。",
+          "effect": { "flag": ["wish_swim_done"], "counter": { "exercise": 1 }, "attrs": { "mood": 3 } }
+        },
+        {
+          "id": "next",
+          "text": "下周再来",
+          "feedback": "你把泳镜收好，约了室友下次一起。",
+          "effect": { "flag": ["wish_swim_done"], "attrs": { "mood": 2 } }
+        }
+      ]
+    },
+    {
+      "id": "wish_music_done",
+      "type": "chain",
+      "category": "生活",
+      "title": "音乐节散场",
+      "text": "乐队唱到最后一首，全场打开了手机灯。你站在人群后面，也跟着哼。",
+      "when": { "year": [1, 2, 3], "term": ["spring", "summer"], "scene": ["shopping_street", "summer_choice", "landmark"] },
+      "require": { "all": [{ "flag": "wish_music" }, { "not": { "flag": "wish_music_done" } }] },
+      "weight": 70,
+      "once": true,
+      "source": "原创（音乐节）",
+      "options": [
+        {
+          "id": "stay",
+          "text": "听完再走",
+          "feedback": "散场时耳朵嗡嗡响，你把节目单折好放进包里。",
+          "effect": { "flag": ["wish_music_done"], "money": -20, "attrs": { "mood": 5 } }
+        },
+        {
+          "id": "early",
+          "text": "提前一站离开",
+          "feedback": "你挤上末班公交，旋律还在脑子里转。",
+          "effect": { "flag": ["wish_music_done"], "money": -10, "attrs": { "mood": 3 } }
+        }
+      ]
+    },
+    {
+      "id": "wish_scholarship_done",
+      "type": "chain",
+      "category": "学习",
+      "title": "名单里的名字",
+      "text": "奖学金公示贴在楼下。你从头看到尾，在中间找到了自己的名字。",
+      "when": { "year": [2, 3], "term": ["autumn", "spring"], "scene": ["teaching_building", "major_building", "library"] },
+      "require": {
+        "all": [
+          { "flag": "wish_scholarship" },
+          { "not": { "flag": "wish_scholarship_done" } },
+          { "attr": "study", "gte": 55 }
+        ]
+      },
+      "weight": 70,
+      "once": true,
+      "source": "原创（奖学金公示）",
+      "options": [
+        {
+          "id": "check",
+          "text": "再看一遍",
+          "feedback": "你确认了学号，给家里发了张照片。",
+          "effect": { "flag": ["wish_scholarship_done"], "money": 30, "attrs": { "mood": 4 } }
+        },
+        {
+          "id": "quiet",
+          "text": "悄悄离开",
+          "feedback": "你买了瓶水，走去图书馆，脚步比平时快一点。",
+          "effect": { "flag": ["wish_scholarship_done"], "attrs": { "mood": 3, "study": 1 } }
+        }
+      ]
+    },
+    {
+      "id": "sticky_recover_swim",
+      "type": "chain",
+      "category": "毕业",
+      "title": "抽屉里的便利贴",
+      "text": "收拾宿舍时，你翻到那张写着「游泳」的纸。边角卷了，字还认得出来。",
+      "when": { "year": 4, "term": "autumn", "scene": ["dorm"] },
+      "require": { "flag": "wish_swim_done" },
+      "weight": 200,
+      "once": true,
+      "source": "原创（便利贴回收）",
+      "options": [
+        { "id": "keep", "text": "夹进毕业册", "feedback": "你把纸压平，放进了书包夹层。", "effect": { "attrs": { "mood": 2 } } },
+        { "id": "toss", "text": "扔进纸箱", "feedback": "纸落进杂物堆，和旧课表放在一起。", "effect": { "attrs": { "mood": 1 } } }
+      ]
+    },
+    {
+      "id": "sticky_recover_music",
+      "type": "chain",
+      "category": "毕业",
+      "title": "抽屉里的便利贴",
+      "text": "「音乐节」三个字旁边，还留着你当时画的圈。节目单就压在下面。",
+      "when": { "year": 4, "term": "autumn", "scene": ["dorm"] },
+      "require": { "flag": "wish_music_done" },
+      "weight": 200,
+      "once": true,
+      "source": "原创（便利贴回收）",
+      "options": [
+        { "id": "keep", "text": "和节目单放一起", "feedback": "两张纸叠在一起，边角正好对齐。", "effect": { "attrs": { "mood": 2 } } },
+        { "id": "toss", "text": "一起收进纸箱", "feedback": "你把它们放进装杂物的盒子，封好胶带。", "effect": { "attrs": { "mood": 1 } } }
+      ]
+    },
+    {
+      "id": "sticky_recover_scholarship",
+      "type": "chain",
+      "category": "毕业",
+      "title": "抽屉里的便利贴",
+      "text": "「奖学金」旁边多了一道浅浅的划痕。那张公示照片还在手机相册里。",
+      "when": { "year": 4, "term": "autumn", "scene": ["dorm"] },
+      "require": { "flag": "wish_scholarship_done" },
+      "weight": 200,
+      "once": true,
+      "source": "原创（便利贴回收）",
+      "options": [
+        { "id": "keep", "text": "把它揭下来", "feedback": "胶已经干了，你慢慢揭，还是破了一点。", "effect": { "attrs": { "mood": 2 } } },
+        { "id": "toss", "text": "留在抽屉里", "feedback": "你关上抽屉，让它留在原来的位置。", "effect": { "attrs": { "mood": 1 } } }
+      ]
+    },
+    {
+      "id": "sticky_recover_missed",
+      "type": "chain",
+      "category": "毕业",
+      "title": "抽屉里的便利贴",
+      "text": "你翻到那张便利贴。上面的愿望没做成，胶也早就不粘了。",
+      "when": { "year": 4, "term": "autumn", "scene": ["dorm"] },
+      "weight": 200,
+      "once": true,
+      "source": "原创（便利贴回收）",
+      "options": [
+        { "id": "keep", "text": "夹进书里", "feedback": "你把它夹进一本旧教材，没有再写新的。", "effect": { "attrs": { "mood": 1 } } },
+        { "id": "toss", "text": "放进杂物箱", "feedback": "便利贴落进箱子，和几根充电线混在一起。", "effect": {} }
+      ]
+    },
+    {
+      "id": "sticky_recover_none",
+      "type": "chain",
+      "category": "毕业",
+      "title": "空着的那张",
+      "text": "抽屉里有张空白便利贴。你当时没写，现在也没想补。",
+      "when": { "year": 4, "term": "autumn", "scene": ["dorm"] },
+      "require": { "flag": "wish_none" },
+      "weight": 200,
+      "once": true,
+      "source": "原创（便利贴回收）",
+      "options": [
+        { "id": "write", "text": "现在写点什么", "feedback": "你想了想，最后只写了今天的日期。", "effect": { "attrs": { "mood": 1 } } },
+        { "id": "leave", "text": "让它空着", "feedback": "你把纸放回抽屉，继续收拾行李。", "effect": {} }
+      ]
+    }
+  ]
+}

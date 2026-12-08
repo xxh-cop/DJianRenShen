@@ -33,6 +33,9 @@ export class Interview extends Phaser.Scene {
 
   init(data: MinigameLaunchData): void {
     this.launchData = data;
+    this.done = false;
+    this.outcome = null;
+    this.fallback = undefined;
   }
 
   create(): void {

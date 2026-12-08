@@ -1,4 +1,5 @@
 import { bus, BUS } from '../bus';
+import { crushStyleGender, portraitPath, speakerToCharacter } from '../core/characters';
 import { resolveLocalized } from '../core/text';
 import type { Change, GameState, LocalizedText } from '../core/types';
 import { Choices } from './Choices';
@@ -6,6 +7,7 @@ import { Dialog } from './Dialog';
 import { HrSix } from './HrSix';
 import { Hud } from './Hud';
 import { Interview } from './Interview';
+import { NarrativeFrame } from './NarrativeFrame';
 import { Report } from './Report';
 import { Screens } from './Screens';
 import { Toast } from './Toast';
@@ -38,6 +40,7 @@ export function mountUi(root: HTMLElement): void {
   const toast = new Toast(root, hud);
   const dialog = new Dialog(root);
   const choices = new Choices(root);
+  const narrative = new NarrativeFrame(root, (text) => textOf(text));
   const screens = new Screens(root);
   const report = new Report(root);
   const hr = new HrSix(root);
@@ -47,17 +50,20 @@ export function mountUi(root: HTMLElement): void {
     onDone: () => bus.emit(BUS.INTERVIEW_DONE, { eventId: interviewEventId }),
   });
 
-  bus.on(BUS.UI_SCREEN, ({ screen, hasSave }) => {
+  bus.on(BUS.UI_SCREEN, (payload) => {
+    const { screen, hasSave } = payload;
     hud.setVisible(screen === 'game');
     if (screen !== 'ending') report.hide();
     if (screen !== 'game') {
+      // preview 与 title / setup 一样只显示自身画布，不保留游戏 HUD。
       dialog.hide();
       choices.hide();
+      narrative.hide();
       hr.hide();
       interview.hide();
     }
-    if (screen === 'title') screens.showTitle(Boolean(hasSave));
-    else if (screen === 'setup') screens.showSetup();
+    if (screen === 'title') screens.showTitle(Boolean(hasSave), Boolean(payload.hasQuickSave));
+    else if (screen === 'setup') screens.showSetup(payload.gameMode);
     else screens.hideAll();
   });
 
@@ -65,6 +71,7 @@ export function mountUi(root: HTMLElement): void {
     hud.setVisible(false);
     dialog.hide();
     choices.hide();
+    narrative.hide();
     hr.hide();
     interview.hide();
     screens.hideAll();
@@ -94,6 +101,7 @@ export function mountUi(root: HTMLElement): void {
     state = payload.state;
     lastChanges = payload.changes;
     hud.update(payload.state);
+    toast.titles(payload.state.titles ?? []);
     if (payload.changes.length > 0) {
       toast.show(payload.changes);
     }
@@ -106,6 +114,7 @@ export function mountUi(root: HTMLElement): void {
   bus.on(BUS.MINIGAME_START, () => {
     dialog.hide();
     choices.hide();
+    narrative.hide();
   });
 
   bus.on(BUS.HR_START, (payload) => {
@@ -142,8 +151,17 @@ export function mountUi(root: HTMLElement): void {
 
   bus.on(BUS.EVENT_START, (payload) => {
     const event = payload.event;
+    dialog.setGameMode(state?.mode === 'quick' ? 'quick' : 'full');
     choices.hide();
-    dialog.setSpeaker(event.speaker ?? null, state?.gender ?? '');
+    narrative.hide();
+    const speakerId = speakerToCharacter(event.speaker, state ?? null);
+    const portraitGender = speakerId?.startsWith('crush_')
+      ? (crushStyleGender(state?.flags) ?? state?.gender ?? 'female')
+      : state?.gender ?? '';
+    const portraitUrl = speakerId && state
+      ? portraitPath(speakerId, portraitGender, event.mood ?? 'calm', state.year)
+      : null;
+    dialog.setSpeaker(event.speaker ?? null, state?.gender ?? '', portraitUrl);
 
     // 判定某个选项是否为关键选项：effect 带 title / path / flag 的视为关键
     const isKeyOption = (option: typeof event.options[number]): boolean => {
@@ -157,22 +175,32 @@ export function mountUi(root: HTMLElement): void {
 
     const newGamePlus = state?.newGamePlus === true;
 
+    const choiceItems = event.options.map((option) => ({
+      id: option.id,
+      text: resolve(option.text),
+      dejaVu: newGamePlus && isKeyOption(option),
+    }));
+    const choiceOptions = { timeLimit: event.timeLimit, timeoutOptionId: event.timeoutOption };
+    const pick = (optionId: string, skipFeedback = false) =>
+      bus.emit(BUS.EVENT_CHOICE, { eventId: event.id, optionId, skipFeedback });
+
+    if (event.frame) {
+      dialog.hide();
+      narrative.show(event, choiceItems, pick, choiceOptions);
+      return;
+    }
+
     dialog.showEvent(textOf(event.title), textOf(event.text), () => {
-      choices.show(
-        event.options.map((option) => ({
-          id: option.id,
-          text: resolve(option.text),
-          dejaVu: newGamePlus && isKeyOption(option),
-        })),
-        (optionId) => {
-          bus.emit(BUS.EVENT_CHOICE, { eventId: event.id, optionId });
-        },
-        { timeLimit: event.timeLimit, timeoutOptionId: event.timeoutOption },
-      );
+      choices.show(choiceItems, pick, choiceOptions);
     });
   });
 
   bus.on(BUS.EVENT_FEEDBACK, (payload) => {
+    narrative.hide();
+    if (payload.skipFeedback) {
+      bus.emit(BUS.EVENT_END, { eventId: payload.eventId });
+      return;
+    }
     dialog.showFeedback(resolve(payload.text || summarize(lastChanges)), () => {
       dialog.hide();
       bus.emit(BUS.EVENT_END, { eventId: payload.eventId });

@@ -7,8 +7,8 @@ import type { RNG } from './rng';
 import type { GameEvent, GameState } from './types';
 import type { TimelineSceneData } from './timeline';
 
-/** 两个事件之间至少间隔的行走距离：约 3 秒 × 基础速度 120 px/s */
-export const MIN_EVENT_GAP = 360;
+/** 两个事件之间的最小行走距离；阶段 26 场景缩短后由 360px 等比调整为 270px。 */
+export const MIN_EVENT_GAP = 270;
 
 /** 调度结果：at 为该事件在全局距离上的坐标 */
 export interface ScheduledEvent {
@@ -22,7 +22,7 @@ interface Entry {
 }
 
 /** 感情态度会调整相遇类事件的权重 */
-function romanceMultiplier(event: GameEvent, state: GameState): number {
+export function romanceMultiplier(event: GameEvent, state: GameState): number {
   const table = event.romanceWeight;
   if (!table || !state.romance) return 1;
   return table[state.romance] ?? 1;
@@ -86,10 +86,18 @@ export function scheduleScene(params: {
     }
   }
 
+  const allowedPool = scene.pool ? new Set(scene.pool) : null;
+  const allowedRandomPool = scene.randomPool ? new Set(scene.randomPool) : null;
+  const isPoolAllowed = (event: GameEvent): boolean => !allowedPool || allowedPool.has(event.id);
+  const isRandomAllowed = (event: GameEvent): boolean =>
+    !allowedRandomPool || event.type !== 'random' || allowedRandomPool.has(event.id);
+
   const isEligible = (event: GameEvent, respectCategory: boolean): boolean => {
+    if (!isPoolAllowed(event)) return false;
+    if (!isRandomAllowed(event)) return false;
     if (used.has(event.id)) return false;
     if (event.once && state.seenEvents.includes(event.id)) return false;
-    if (event.when && !check(event.when, state, rng)) return false;
+    if (event.when && !scene.allowWhen && !check(event.when, state, rng)) return false;
     if (event.require && !check(event.require, state, rng)) return false;
     if (respectCategory && event.category === state.lastEventCategory) return false;
     return true;
@@ -102,12 +110,11 @@ export function scheduleScene(params: {
     let picked: GameEvent | undefined;
 
     // 1. 到期的伏笔
-    const dueIndex = state.pending.findIndex(
-      (pending) =>
-        pending.year === state.year &&
-        pending.term === state.term &&
-        pending.scene === scene.scene,
-    );
+    const dueIndex = state.pending.findIndex((pending) => {
+      if (pending.year !== state.year || pending.term !== state.term || pending.scene !== scene.scene) return false;
+      const event = byId.get(pending.event);
+      return Boolean(event && isPoolAllowed(event));
+    });
     if (dueIndex >= 0) {
       const [due] = state.pending.splice(dueIndex, 1);
       const event = byId.get(due.event);

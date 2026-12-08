@@ -4,6 +4,7 @@
  */
 import { RNG } from '../src/core/rng';
 import { createState, serializeState, deserializeState, cloneState, ATTR_MAX, ATTR_MIN } from '../src/core/state';
+import { SAVE_VERSION } from '../src/game/save';
 import { check } from '../src/core/conditions';
 import { apply } from '../src/core/effects';
 import type { Condition, Effect, GameState } from '../src/core/types';
@@ -178,6 +179,32 @@ section('序列化 / 反序列化');
   assert(serializeState(restored) === json, '反序列化后内容一致');
   assert(restored.distance === 1234, 'distance 保留');
   assert(restored.path === 'study', 'path 保留');
+  assert(SAVE_VERSION === 7, '场景内容阶段插入名场面条目后存档版本为 7（旧场景索引作废）');
+  const migrated = deserializeState(json);
+  assert(typeof migrated.counters.exercise === 'number' && typeof migrated.counters.talk === 'number', '反序列化会补齐 exercise / talk 等新计数');
+
+  // 模拟缺少阶段 20 新字段的 v5 存档：不提升版本，也不因 undefined 崩溃。
+  const legacy = JSON.parse(json) as Record<string, unknown>;
+  delete legacy.newGamePlus;
+  delete legacy.titles;
+  legacy.counters = { stayUp: 2 };
+  legacy.flags = ['juan_care'];
+  const restoredLegacy = deserializeState(JSON.stringify(legacy));
+  assert(restoredLegacy.counters.exercise === 0 && restoredLegacy.counters.talk === 0, '旧 v5 存档缺失的计数补为 0');
+  assert(restoredLegacy.counters.stayUp === 2, '旧存档已有计数保留');
+  assert(Array.isArray(restoredLegacy.titles) && restoredLegacy.newGamePlus === false, '旧存档缺失的数组 / 布尔字段有默认值');
+  assert(restoredLegacy.flags.includes('juan_care'), '旧室友标记继续保留');
+
+  // v6 的 sceneIndex 基于插入名场面之前的顺序，不能当作 v7 继续。
+  const storage = new Map<string, string>();
+  (globalThis as unknown as { localStorage: Storage }).localStorage = {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+    removeItem: (key: string) => storage.delete(key),
+  } as Storage;
+  const { loadGame, SAVE_KEY } = await import('../src/game/save');
+  storage.set(SAVE_KEY, JSON.stringify({ version: 6, state: restored, segmentIndex: 0, sceneIndex: 7, elapsed: 100 }));
+  assert(loadGame() === null && !storage.has(SAVE_KEY), 'v6 场景索引存档被作废并清除');
 }
 
 /* -------------------- 汇总 -------------------- */

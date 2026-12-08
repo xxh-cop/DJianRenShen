@@ -1,12 +1,13 @@
 import type Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 
-export type TransitionKind = 'semester' | 'scene' | 'train';
+export type TransitionKind = 'semester' | 'scene' | 'train' | 'subway';
 
 const KIND_DURATION: Record<TransitionKind, number> = {
-  semester: 1200,
+  semester: 900,
   scene: 250,
-  train: 2400,
+  train: 1600,
+  subway: 1600,
 };
 
 /**
@@ -34,7 +35,8 @@ export class Transition {
     this.container = this.scene.add.container(0, 0).setDepth(50);
 
     if (kind === 'semester') this.buildSemester(label);
-    else if (kind === 'train') this.buildTrain(label);
+    else if (kind === 'train') this.buildTrain(label, '况且况且……');
+    else if (kind === 'subway') this.buildTrain(label, '下一站，开往……');
     else this.buildScene(label);
 
     const blocker = this.scene.add
@@ -124,7 +126,7 @@ export class Transition {
     );
   }
 
-  private buildTrain(label: string): void {
+  private buildTrain(label: string, caption: string): void {
     if (!this.container) return;
     const c = this.container;
 
@@ -149,7 +151,7 @@ export class Transition {
 
     c.add(
       this.scene.add
-        .text(GAME_WIDTH / 2, 130, '况且况且……', {
+        .text(GAME_WIDTH / 2, 130, caption, {
           fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
           fontSize: '26px',
           color: '#f2f5ff',

@@ -7,8 +7,14 @@ export class SetupScene extends Phaser.Scene {
     super('SetupScene');
   }
 
+  init(data: { gameMode?: 'full' | 'quick' }): void {
+    this.gameMode = data?.gameMode ?? 'full';
+  }
+
+  private gameMode: 'full' | 'quick' = 'full';
+
   create(): void {
     this.cameras.main.setBackgroundColor('#121624');
-    bus.emit(BUS.UI_SCREEN, { screen: 'setup' });
+    bus.emit(BUS.UI_SCREEN, { screen: 'setup', gameMode: this.gameMode });
   }
 }

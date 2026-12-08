@@ -17,11 +17,26 @@ function offsetWithin(element: HTMLElement, ancestor: HTMLElement): { x: number;
 /** 属性变化飘字：从对应的属性条 / 金钱位置浮起 */
 export class Toast {
   private readonly layer: HTMLDivElement;
+  private readonly seenTitles = new Set<string>();
 
   constructor(parent: HTMLElement, private readonly hud: Hud) {
     this.layer = document.createElement('div');
     this.layer.className = 'toast-layer';
     parent.appendChild(this.layer);
+  }
+
+  /** 称号只在新获得时高光；初次同步已有称号不重播。 */
+  titles(titles: string[]): void {
+    for (const title of titles) {
+      if (this.seenTitles.has(title)) continue;
+      this.seenTitles.add(title);
+      if (this.seenTitles.size === 1) continue;
+      const node = document.createElement('div');
+      node.className = 'title-toast';
+      node.textContent = `获得称号 · ${title}`;
+      this.layer.parentElement?.appendChild(node);
+      window.setTimeout(() => node.remove(), 1900);
+    }
   }
 
   show(changes: Change[]): void {

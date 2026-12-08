@@ -14,6 +14,7 @@ import type { ResumeData } from '../core/resume';
 import type { MajorDef, TraitDef } from '../core/setup';
 import type { TimelineData } from '../core/timeline';
 import type { GameEvent } from '../core/types';
+import type { SceneArtData } from '../core/sceneryTypes';
 import adviceRaw from '../data/advice.json';
 import appearanceRaw from '../data/appearance.json';
 import bubblesRaw from '../data/bubbles.json';
@@ -34,13 +35,16 @@ import seniorRaw from '../data/chains/senior.json';
 import crushBRaw from '../data/chains/crush_b.json';
 import crushCRaw from '../data/chains/crush_c.json';
 import extraChainsRaw from '../data/chains/extra_chains.json';
+import openingRaw from '../data/chains/opening.json';
 import requiredEventsRaw from '../data/events/required.json';
 import roommatesRaw from '../data/chains/roommates.json';
 import eventsRaw from '../data/events/test.json';
 import majorsRaw from '../data/majors.json';
 import resumesRaw from '../data/resumes.json';
 import scenesRaw from '../data/scenes.json';
+import sceneArtRaw from '../data/sceneArt.json';
 import timelineRaw from '../data/timeline.json';
+import timelineQuickRaw from '../data/timeline_quick.json';
 import traitsRaw from '../data/traits.json';
 
 /** 场景定义：背景暂时用占位颜色 */
@@ -52,6 +56,10 @@ export interface SceneDef {
 }
 
 export const timelineData = timelineRaw as unknown as TimelineData;
+export const timelineQuickData = timelineQuickRaw as unknown as TimelineData;
+export function timelineForMode(mode: unknown): TimelineData {
+  return mode === 'quick' ? timelineQuickData : timelineData;
+}
 export const eventPool = [
   ...(requiredEventsRaw as unknown as { events: GameEvent[] }).events,
   ...(eventsRaw as unknown as { events: GameEvent[] }).events,
@@ -68,8 +76,10 @@ export const eventPool = [
   ...(crushBRaw as unknown as { events: GameEvent[] }).events,
   ...(crushCRaw as unknown as { events: GameEvent[] }).events,
   ...(extraChainsRaw as unknown as { events: GameEvent[] }).events,
+  ...(openingRaw as unknown as { events: GameEvent[] }).events,
 ];
 export const sceneDefs = (scenesRaw as unknown as { scenes: SceneDef[] }).scenes;
+export const sceneArtData = sceneArtRaw as unknown as SceneArtData;
 export const majorDefs = (majorsRaw as unknown as { majors: MajorDef[] }).majors;
 export const traitDefs = (traitsRaw as unknown as { traits: TraitDef[] }).traits;
 export const endingDefs = (endingsRaw as unknown as { endings: EndingDef[] }).endings;

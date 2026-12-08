@@ -5,14 +5,14 @@
       "type": "chain",
       "category": "专业",
       "title": "第一张草图被批",
-      "text": "教授把你的草图推到一边：「构图太空，你在想什么？」全班的目光都过来了。",
+      "text": "教授把草图推回来，指着左半边：「这里为什么空着？」周围同学看了过来。",
       "when": { "year": [1], "term": "autumn", "scene": ["teaching_building"], "major": "art" },
       "weight": 50,
       "once": true,
       "options": [
         { "id": "listen", "text": "认真记下意见改", "feedback": "下一张草图教授多看了两眼，你松了口气。", "effect": { "attrs": { "skill": 5, "mood": -1, "study": 2 }, "flag": ["art_critique"] } },
-        { "id": "defend", "text": "当场解释设计思路", "feedback": "你站着讲了三分钟，教授没说话，但也没再批评。", "effect": { "attrs": { "social": 3, "mood": -2, "skill": 1 } } },
-        { "id": "crumple", "text": "下课揉掉重画", "feedback": "垃圾桶里多了一团纸，你决定今晚跟构图死磕。", "effect": { "attrs": { "mood": -3, "skill": -1 } } }
+        { "id": "defend", "text": "当场解释设计思路", "feedback": "你指着构图讲了三分钟，教授听完，让你先坐下。", "effect": { "attrs": { "social": 3, "mood": -2, "skill": 1 } } },
+        { "id": "crumple", "text": "下课揉掉重画", "feedback": "你把纸团扔进垃圾桶，重新打开参考图画线。", "effect": { "attrs": { "mood": -3, "skill": -1 } } }
       ]
     },
     {
@@ -25,9 +25,9 @@
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "push", "text": "咬牙熬完通宵", "feedback": "天刚亮，第一版首页终于能看了，眼睛酸到不行。", "effect": { "attrs": { "skill": 5, "mood": -3 }, "counter": { "stayUp": 2 }, "flag": ["art_portfolio_start"] } },
+        { "id": "push", "text": "咬牙熬完通宵", "feedback": "天刚亮，第一版首页终于成形，你揉了揉发酸的眼睛。", "effect": { "attrs": { "skill": 5, "mood": -3 }, "counter": { "stayUp": 2 }, "flag": ["art_portfolio_start"] } },
         { "id": "rest", "text": "先去睡两小时", "feedback": "醒来思路反而清晰，半小时搞定了封面。", "effect": { "attrs": { "mood": 3, "skill": 1 } } },
-        { "id": "copy", "text": "抄 Dribbble", "feedback": "抄得太明显自己看着心虚，但确实比之前好看。", "effect": { "attrs": { "skill": 2, "mood": -1 }, "flag": ["art_portfolio_start"] } }
+        { "id": "copy", "text": "照搬参考图", "feedback": "页面好看了些，但几段构图是照搬的，你看着有些心虚。", "effect": { "attrs": { "skill": 2, "mood": -1 }, "flag": ["art_portfolio_start"] } }
       ]
     },
     {
@@ -35,14 +35,14 @@
       "type": "chain",
       "category": "专业",
       "title": "第一次参赛",
-      "text": "学院设计大赛收稿日，Procreate 里还缺最后一笔阴影，deadline 只剩半小时。",
+      "text": "学院设计大赛收稿日，Procreate 里还缺最后一笔阴影，截稿只剩半小时。",
       "when": { "year": [1], "term": "spring", "scene": ["teaching_building"], "major": "art" },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "rush", "text": "冲一把完整交稿", "feedback": "你压着点发过去，心跳快得像刚跑完八百米。", "effect": { "attrs": { "exp": 4, "skill": 2, "mood": -1 }, "counter": { "stayUp": 1 }, "flag": ["art_contest_entered"] } },
-        { "id": "simplify", "text": "删繁就简先交", "feedback": "去掉三层细节，画面反而干净了，意外的好看。", "effect": { "attrs": { "skill": 3, "exp": 1 }, "flag": ["art_contest_entered"] } },
-        { "id": "quit", "text": "放弃这次机会", "feedback": "你关了文件，告诉自己下次好好准备，但心里有点空。", "effect": { "attrs": { "mood": -2 } } }
+        { "id": "rush", "text": "冲一把完整交稿", "feedback": "你压着点发出文件，在裤子上擦了擦手心的汗。", "effect": { "attrs": { "exp": 4, "skill": 2, "mood": -1 }, "counter": { "stayUp": 1 }, "flag": ["art_contest_entered"] } },
+        { "id": "simplify", "text": "删繁就简先交", "feedback": "删掉三层细节后，画面干净下来，你提前交了稿。", "effect": { "attrs": { "skill": 3, "exp": 1 }, "flag": ["art_contest_entered"] } },
+        { "id": "quit", "text": "放弃这次机会", "feedback": "你关掉文件，把平板扣在桌上，半天没再打开。", "effect": { "attrs": { "mood": -2 } } }
       ]
     },
     {
@@ -55,7 +55,7 @@
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "compromise", "text": "各做一版投票", "feedback": "三版方案摆出来，大家眼睛一亮，原来可以这样。", "effect": { "attrs": { "social": 4, "skill": 2, "exp": 2 }, "flag": ["art_group_done"] } },
+        { "id": "compromise", "text": "各做一版投票", "feedback": "三版方案摆在桌上，你们逐条对比，选定了一版配色。", "effect": { "attrs": { "social": 4, "skill": 2, "exp": 2 }, "flag": ["art_group_done"] } },
         { "id": "lead", "text": "定一个方向拍板", "feedback": "你坚持走极简，结果被导师夸「调性统一」。", "effect": { "attrs": { "social": 2, "skill": 3 }, "flag": ["art_group_done"] } },
         { "id": "argue", "text": "继续吵到深夜", "feedback": "最后还是用了 B 方案，但你跟组员冷战了一周。", "effect": { "attrs": { "social": -2, "mood": -3, "skill": 1 } } }
       ]
@@ -65,28 +65,28 @@
       "type": "chain",
       "category": "专业",
       "title": "接第一个外包",
-      "text": "暑期实习群里有人发 logo 设计需求，出价 800，你心跳加速点开了私信。",
+      "text": "暑期实习群里有人发 logo 需求，出价 800，你点开私信，又检查了一遍作品。",
       "when": { "year": [2], "term": "summer", "scene": ["summer_choice"], "major": "art" },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "accept", "text": "立刻接下开干", "feedback": "改了五版才过，钱到账的那一刻你差点跳起来。", "effect": { "attrs": { "exp": 5, "skill": 3, "mood": 2 }, "money": 10, "flag": ["art_client_first"] } },
-        { "id": "raise", "text": "跟对方提了价", "feedback": "对方砍到 600，你纠结了一下还是接了，没赚多少但涨了经验。", "effect": { "attrs": { "exp": 4, "skill": 2 }, "money": 6, "flag": ["art_client_first"] } },
-        { "id": "decline", "text": "怕做砸婉拒了", "feedback": "之后再没遇到这么合适的，你偶尔会后悔。", "effect": { "attrs": { "mood": -1 } } }
+        { "id": "accept", "text": "立刻接下开干", "feedback": "改了五版才定稿，你盯着到账通知看了两遍。", "effect": { "attrs": { "exp": 5, "skill": 3, "mood": 2 }, "money": 10, "flag": ["art_client_first"] } },
+        { "id": "raise", "text": "跟对方提了价", "feedback": "对方砍到 600，你接下这单，把修改要求逐条存进文档。", "effect": { "attrs": { "exp": 4, "skill": 2 }, "money": 6, "flag": ["art_client_first"] } },
+        { "id": "decline", "text": "怕做砸婉拒了", "feedback": "你婉拒了对方，继续翻群里的下一条消息。", "effect": { "attrs": { "mood": -1 } } }
       ]
     },
     {
       "id": "art_client_revisions",
       "type": "chain",
       "category": "专业",
-      "title": "甲方改稿第 N 版",
-      "text": "地铁上收到消息：「再改改，第一版那个蓝其实挺好看的」，你盯着手机差点骂人。",
+      "title": "甲方又要改稿",
+      "text": "地铁上收到消息：「再改改，第一版那个蓝其实挺好看的」，你盯着屏幕，拇指停在输入框上。",
       "when": { "year": [3], "term": "autumn", "scene": ["subway"], "major": "art" },
       "weight": 50,
       "once": true,
       "options": [
         { "id": "comply", "text": "按他说的改回去", "feedback": "你改回了初稿的蓝，心想早这样不就完了。", "effect": { "attrs": { "exp": 3, "mood": -4 }, "counter": { "stayUp": 1 }, "flag": ["art_client_toughened"] } },
-        { "id": "push", "text": "打电话跟他沟通", "feedback": "你讲了半小时色彩心理学，对方终于不再乱提意见。", "effect": { "attrs": { "social": 4, "exp": 3, "skill": 2 }, "flag": ["art_client_toughened"] } },
+        { "id": "push", "text": "打电话跟他沟通", "feedback": "你在电话里对了半小时需求，把要改的三点记下来。", "effect": { "attrs": { "social": 4, "exp": 3, "skill": 2 }, "flag": ["art_client_toughened"] } },
         { "id": "snap", "text": "直接甩一句不改了", "feedback": "甲方愣了一下，最后还是付了尾款，但没有下次了。", "effect": { "attrs": { "mood": 3, "social": -3 } } }
       ]
     },
@@ -100,9 +100,9 @@
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "solo", "text": "一个人硬扛到底", "feedback": "周四凌晨全部装完，开幕那天你站在展厅中央热泪盈眶。", "effect": { "attrs": { "exp": 5, "skill": 3, "mood": -2 }, "counter": { "stayUp": 2 }, "flag": ["art_exhibit"] } },
+        { "id": "solo", "text": "一个人硬扛到底", "feedback": "周四凌晨全部装完，开幕那天你站在展厅角落，没怎么说话。", "effect": { "attrs": { "exp": 5, "skill": 3, "mood": -2 }, "counter": { "stayUp": 2 }, "flag": ["art_exhibit"] } },
         { "id": "team", "text": "拉同学帮忙", "feedback": "三个朋友带了奶茶过来，下午就搞定了，你欠了一顿火锅。", "effect": { "attrs": { "social": 4, "exp": 3 }, "money": -20, "flag": ["art_exhibit"] } },
-        { "id": "scale", "text": "砍掉两幅精简", "feedback": "展馆空荡荡的，你看着稀稀落落的墙觉得自己不够拼。", "effect": { "attrs": { "exp": 1, "mood": -3 } } }
+        { "id": "scale", "text": "砍掉两幅精简", "feedback": "展馆空出两面墙，你从自己的展位前走了两个来回。", "effect": { "attrs": { "exp": 1, "mood": -3 } } }
       ]
     },
     {
@@ -110,14 +110,14 @@
       "type": "chain",
       "category": "专业",
       "title": "作品集投递",
-      "text": "春招季，你把作品集导出成 PDF，手指悬在发送键上，选自由职业还是进公司？",
+      "text": "春招季，你把作品集导出成 PDF，手指停在发送键上。",
       "when": { "year": [4], "term": "spring", "scene": ["landmark"], "major": "art" },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "freelance", "text": "先做自由职业", "feedback": "你关掉招聘网站，在朋友圈发了作品集链接，等一个未知的机会。", "effect": { "attrs": { "exp": 4, "mood": 2, "skill": 2 }, "flag": ["art_freelance", "art_portfolio_done"] } },
-        { "id": "company", "text": "投大厂设计岗", "feedback": "你把简历发了三份，当天就收到了第一笔面试通知。", "effect": { "attrs": { "social": 3, "exp": 3, "mood": 2 }, "flag": ["art_portfolio_done"] } },
-        { "id": "hesitate", "text": "再观望一阵", "feedback": "你合上电脑，觉得自己还没准备好，时间悄悄溜走了。", "effect": { "attrs": { "mood": -2, "exp": -1 } } }
+        { "id": "freelance", "text": "先做自由职业", "feedback": "你关掉招聘网站，把作品集链接发进朋友圈，又刷新了一次邮箱。", "effect": { "attrs": { "exp": 4, "mood": 2, "skill": 2 }, "flag": ["art_freelance", "art_portfolio_done"] } },
+        { "id": "company", "text": "投大厂设计岗", "feedback": "你把简历投给三家公司，当天收到一个面试邀请。", "effect": { "attrs": { "social": 3, "exp": 3, "mood": 2 }, "flag": ["art_portfolio_done"] } },
+        { "id": "hesitate", "text": "再观望一阵", "feedback": "你关掉投递页面，简历停在桌面，整个下午没有再打开。", "effect": { "attrs": { "mood": -2, "exp": -1 } } }
       ]
     }
   ]

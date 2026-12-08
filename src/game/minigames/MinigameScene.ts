@@ -50,6 +50,12 @@ export abstract class MinigameScene extends Phaser.Scene {
 
   init(data: MinigameLaunchData): void {
     this.launchData = data;
+    this.running = false;
+    this.finished = false;
+    this.result = null;
+    this.changes = [];
+    this.resultAt = 0;
+    this.exiting = false;
   }
 
   create(): void {

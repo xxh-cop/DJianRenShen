@@ -22,7 +22,7 @@
       "type": "payoff",
       "category": "社交",
       "title": "那笔钱",
-      "text": "在便利店遇见室友，他拎着泡面，看见你就想绕。",
+      "text": "在便利店遇见室友，他提着袋子，绕到了货架另一头。",
       "when": { "year": [2], "term": "autumn", "scene": ["convenience_store"] },
       "require": { "flag": "lent_roommate" },
       "weight": 1,
@@ -48,7 +48,7 @@
       "options": [
         { "id": "send", "text": "发简历过去", "tags": ["求职"], "feedback": "他帮你把简历递给了组长，还补了一句「人靠谱」。", "effect": { "attrs": { "exp": 5, "skill": 3 }, "flag": ["referred"] } },
         { "id": "jd", "text": "先要岗位说明", "tags": ["求职"], "feedback": "你对着岗位要求改了一版简历，心里更有底。", "effect": { "attrs": { "exp": 3, "skill": 2 }, "flag": ["referred"] } },
-        { "id": "decline", "text": "婉拒，另有打算", "tags": ["生活"], "feedback": "你谢过他的好意，继续走自己的路。", "effect": { "attrs": { "mood": 2 } } }
+        { "id": "decline", "text": "婉拒，另有打算", "tags": ["生活"], "feedback": "你谢过他，说已经有了别的安排。", "effect": { "attrs": { "mood": 2 } } }
       ]
     }
   ]

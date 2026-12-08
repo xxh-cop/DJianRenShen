@@ -45,6 +45,10 @@ export class TitleScene extends Phaser.Scene {
 
     sky.setDepth(0);
 
-    bus.emit(BUS.UI_SCREEN, { screen: 'title', hasSave: Boolean(loadGame()) });
+    bus.emit(BUS.UI_SCREEN, {
+      screen: 'title',
+      hasSave: Boolean(loadGame('full')),
+      hasQuickSave: Boolean(loadGame('quick')),
+    });
   }
 }

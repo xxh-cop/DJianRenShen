@@ -85,9 +85,17 @@ console.log('\n=== 头发 / 衣服 ===');
     '计算机学业 ≥ 70 发际线后移两级',
   );
   assert(
-    computeAppearance(stateWith({ study: 75 }, { major: 'medicine' }), data).layers.hair ===
+    computeAppearance(stateWith({ study: 90, mood: 80 }, { major: 'medicine' }), data).layers.hair ===
       'short',
     '非计算机专业不掉发',
+  );
+  assert(
+    computeAppearance(stateWith({ study: 90, mood: 80 }), data).layers.face === 'normal',
+    '学业高本身不产生黑眼圈',
+  );
+  assert(
+    computeAppearance(stateWith({ mood: 70 }, { stayUp: 5 }), data).layers.face === 'dark_circles',
+    '熬夜≥5 即使心态不差也有黑眼圈',
   );
   assert(
     computeAppearance(stateWith({}, { stayUp: 5 }), data).layers.hair === 'messy',

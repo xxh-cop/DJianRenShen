@@ -2,11 +2,17 @@
  * 剧情数据校验：npm run validate
  * 数据正确时退出码 0，有错误时逐条打印并退出 1。
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createBaseState } from '../src/core/state';
 import { resolveTimeline } from '../src/core/timeline';
 import type { TimelineData } from '../src/core/timeline';
-import type { Condition, GameState, LocalizedText } from '../src/core/types';
+import type { Condition, GameEvent, GameState, LocalizedText } from '../src/core/types';
+import { lintText } from './lint-text';
+import { loadArtValidationData, validateScenery } from './validate-scenery';
+import { CHARACTER_DEFS, FIXED_NPC_DEFS, NPC_LOOK_COUNT, OUTFITS, npcLookId, speakerToCharacter } from '../src/core/characters';
+import { MUSIC_CUES, SFX_KEYS } from '../src/core/audio';
+import quickTimelineRaw from '../src/data/timeline_quick.json';
+import { validateQuickTimeline } from '../src/core/quickValidation';
 
 interface RawOption {
   id: string;
@@ -31,6 +37,12 @@ interface RawEvent {
   timeLimit?: number;
   timeoutOption?: string;
   romanceWeight?: Record<string, number>;
+  frame?: 'groupchat' | 'call' | 'checklist' | 'wall';
+  skippable?: boolean;
+  chat?: Array<{ from: string; text: string }>;
+  call?: { caller: string; summary?: string; lines: string[] };
+  checklist?: { title?: string; items: Array<{ text: string; done?: boolean }>; remaining?: string };
+  wall?: { author?: string; title: string; posts?: string[]; tag?: string };
   source?: string;
   key?: { replay?: string; ifNot?: string };
 }
@@ -44,6 +56,8 @@ interface RawTimelineScene {
   fixed: { at: number; event: string }[];
   slots?: number;
   when?: Condition;
+  link?: 'walk' | 'train' | 'subway' | 'timeskip';
+  transitionLength?: number;
 }
 
 interface RawSegment {
@@ -215,8 +229,8 @@ const endings = load<{ endings: { id: string; priority: number; always?: boolean
 ).endings;
 const resumes = load<RawResumeData>('../src/data/resumes.json');
 const interview = load<RawInterviewData>('../src/data/interview.json');
-const majors = load<{ majors: { id: string }[] }>('../src/data/majors.json').majors;
-const traits = load<{ traits: { id: string }[] }>('../src/data/traits.json').traits;
+const majors = load<{ majors: { id: string; attrs?: Record<string, number>; money?: number }[] }>('../src/data/majors.json').majors;
+const traits = load<{ traits: { id: string; attrs?: Record<string, number>; money?: number; flags?: string[] }[] }>('../src/data/traits.json').traits;
 const roommates = load<RawRoommateData>('../src/data/chains/roommates.json');
 const majorComputerEvents = load<{ events: RawEvent[] }>(
   '../src/data/events/major_computer.json',
@@ -241,6 +255,9 @@ const crushCEvents = load<{ events: RawEvent[] }>(
 ).events;
 const extraChainEvents = load<{ events: RawEvent[] }>(
   '../src/data/chains/extra_chains.json',
+).events;
+const openingEvents = load<{ events: RawEvent[] }>(
+  '../src/data/chains/opening.json',
 ).events;
 const bubbles = load<RawBubbleData>('../src/data/bubbles.json');
 const advice = load<{ cards: RawAdviceCard[] }>('../src/data/advice.json').cards;
@@ -268,6 +285,7 @@ const allEvents = [
   ...crushBEvents,
   ...crushCEvents,
   ...extraChainEvents,
+  ...openingEvents,
 ];
 const ROMANCES = ['active', 'open', 'self'];
 const IDEAL_TYPES = ['progress', 'fun', 'gentle', 'none'];
@@ -345,11 +363,11 @@ function textLength(value: LocalizedText | undefined): { max: number; text: stri
 if (requiredEvents.length !== 18) {
   errors.push(`必经事件应为 18 个，当前 ${requiredEvents.length} 个`);
 }
-if (campusEvents.length !== 20) {
-  errors.push(`校内共享事件应为 20 个，当前 ${campusEvents.length} 个`);
+if (campusEvents.length < 15 || campusEvents.length > 20) {
+  errors.push(`校内共享事件应保留 15～20 个，当前 ${campusEvents.length} 个`);
 }
-if (cityEvents.length !== 15) {
-  errors.push(`校外共享事件应为 15 个，当前 ${cityEvents.length} 个`);
+if (cityEvents.length < 10 || cityEvents.length > 15) {
+  errors.push(`校外共享事件应保留 10～15 个，当前 ${cityEvents.length} 个`);
 }
 if (payoffEvents.length < 3) {
   errors.push(`伏笔兑现事件至少 3 个，当前 ${payoffEvents.length} 个`);
@@ -451,6 +469,36 @@ for (const event of allEvents) {
   if (body.max > 60) {
     errors.push(`事件 ${event.id} 正文最多 ${body.max} 字，超过 60 字`);
   }
+
+  if (event.skippable && (!event.frame || event.id !== 'intro_train_station')) {
+    errors.push(`事件 ${event.id} 的 skippable 目前只允许用于序章叙事框架`);
+  }
+
+  if (event.frame) {
+    if (!['groupchat', 'call', 'checklist', 'wall'].includes(event.frame)) {
+      errors.push(`事件 ${event.id} 的 frame 不合法：${event.frame}`);
+    }
+    if (event.frame === 'groupchat' && (!event.chat || event.chat.length < 2)) {
+      errors.push(`群聊事件 ${event.id} 至少需要 2 条 chat 消息`);
+    }
+    if (event.frame === 'call' && (!event.call || !event.call.caller || event.call.lines.length === 0)) {
+      errors.push(`来电事件 ${event.id} 缺少 caller 或 lines`);
+    }
+    if (event.frame === 'checklist' && (!event.checklist || event.checklist.items.length < 3)) {
+      errors.push(`待办事件 ${event.id} 至少需要 3 个清单项`);
+    }
+    if (event.frame === 'wall' && (!event.wall || !event.wall.title)) {
+      errors.push(`校园墙事件 ${event.id} 缺少 wall.title`);
+    }
+  }
+}
+
+const frameCounts: Record<string, number> = { groupchat: 0, call: 0, checklist: 0, wall: 0 };
+for (const event of allEvents) {
+  if (event.frame) frameCounts[event.frame] += 1;
+}
+for (const [frame, count] of Object.entries(frameCounts)) {
+  if (count < 3) errors.push(`叙事框架 ${frame} 至少需要 3 个事件，当前 ${count} 个`);
 }
 
 for (const segment of timeline.segments) {
@@ -475,6 +523,40 @@ for (const segment of timeline.segments) {
   }
 }
 
+// 快速时间轴：共享事件数据，检查引用、关键内容与连锁前置可达性。
+const quickTimeline = quickTimelineRaw as unknown as TimelineData;
+const quickEventById = new Map(allEvents.map((event) => [event.id, event as unknown as GameEvent]));
+const quickRequired = [
+  'intro_train_station', 'meet_roommates', 'sticky_first_night', 'crush_talk',
+  'first_final', 'spring_festival', 'choose_path', 'hr_six_seconds', 'graduation', 'departure',
+];
+errors.push(...validateQuickTimeline(quickTimeline, {
+  sceneIds,
+  events: allEvents as unknown as GameEvent[],
+  requiredEventIds: quickRequired,
+  // 专业与性格加成叠加；每个组合都是合法开局，不能只用零属性状态检查阈值。
+  initialModifiers: majors.flatMap((major) => traits.map((trait) => ({
+    attrs: { ...major.attrs, ...Object.fromEntries(Object.entries(trait.attrs ?? {}).map(([key, value]) => [key, (major.attrs?.[key] ?? 0) + value])) },
+    money: (major.money ?? 0) + (trait.money ?? 0),
+    flags: trait.flags,
+  }))),
+}));
+const quickFixedIds = new Set(quickTimeline.segments.flatMap((segment) => segment.scenes.flatMap((scene) => scene.fixed.map((fixed) => fixed.event))));
+const quickPoolIds = new Set(quickTimeline.segments.flatMap((segment) => segment.scenes.flatMap((scene) => scene.pool ?? [])));
+const quickVistas = quickTimeline.segments.flatMap((segment) => segment.scenes.map((scene) => scene.vista).filter(Boolean));
+if (new Set(quickVistas).size < 3) errors.push(`快速模式至少需要 3 个不同名场面，当前 ${new Set(quickVistas).size}`);
+const quickMinigames = new Set<string>();
+for (const id of [...quickFixedIds, ...quickPoolIds]) {
+  const event = quickEventById.get(id);
+  if (!event) continue;
+  for (const option of event.options ?? []) {
+    const minigame = option.effect?.minigame;
+    if (typeof minigame === 'string') quickMinigames.add(minigame);
+  }
+}
+if (!quickMinigames.has('hr_six')) errors.push('快速模式缺少 HR 的 6 秒');
+if (quickMinigames.size < 2) errors.push('快速模式除 HR 外还需要至少一个小游戏');
+
 // 伏笔：检查 schedule 指向的事件、学年学期场景与空位
 for (const event of allEvents) {
   for (const option of event.options ?? []) {
@@ -487,7 +569,10 @@ for (const event of allEvents) {
     const segment = timeline.segments.find(
       (item) => item.year === schedule.year && item.term === schedule.term,
     );
-    const scene = segment?.scenes.find((item) => item.scene === schedule.scene);
+    // 名场面条目没有事件与空位，按场景 id 查找时必须优先取普通条目。
+    const segmentScenes = (segment?.scenes ?? []) as Array<{ scene: string; slots?: number; vista?: string }>;
+    const scene = segmentScenes.find((item) => item.scene === schedule.scene && !item.vista)
+      ?? segmentScenes.find((item) => item.scene === schedule.scene);
     if (!scene) {
       errors.push(
         `事件 ${event.id} 的伏笔目标不存在：${schedule.year}-${schedule.term} ${schedule.scene}`,
@@ -710,11 +795,12 @@ for (const rm of roommates.roommates) {
     if (oc.condition) checkCondition(oc.condition, `室友${rm.name}结局${oc.id}`);
   }
   if (!hasAlways) errors.push(`室友 ${rm.id} 缺少兜底结局（always: true）`);
-  // 每位室友 3~4 个连锁节点（id 等于室友 id 或以 `<id>_` 开头）
+  // 阿卷为 5 个节点（晨跑 / 计划 / 电话 / 地铁站 / 毕业照），其余室友 3~4 个。
   const prefix = `${rm.id}_`;
   const nodes = roommates.events.filter((e) => e.id === rm.id || e.id.startsWith(prefix));
-  if (nodes.length < 3 || nodes.length > 4) {
-    errors.push(`室友 ${rm.name}（${rm.id}）应有 3~4 个节点，当前 ${nodes.length} 个`);
+  const [minNodes, maxNodes] = rm.id === 'juan' ? [5, 5] : [3, 4];
+  if (nodes.length < minNodes || nodes.length > maxNodes) {
+    errors.push(`室友 ${rm.name}（${rm.id}）应有 ${minNodes}~${maxNodes} 个节点，当前 ${nodes.length} 个`);
   }
 }
 
@@ -749,6 +835,7 @@ const chainTypeSets: Record<string, RawEvent[]> = {
   '心动第二候选人链': crushBEvents,
   '心动第三候选人链': crushCEvents,
   '扩展剧情链': extraChainEvents,
+  '序章与便利贴': openingEvents,
 };
 for (const [label, list] of Object.entries(chainTypeSets)) {
   if (list.length < 3) {
@@ -898,6 +985,96 @@ if (!titles.some((title) => title.always)) {
   errors.push('称号缺少兜底项（always: true）');
 }
 
+// 本轮新增的标记 / 计数：既要有事件生产，也要有条件或 core 逻辑消费。
+const trackedFlags = new Set<string>(['juan_overdraft', 'juan_care', 'crush_unexpected']);
+const trackedCounters = new Set<string>(['exercise', 'talk', 'examPrep', 'juan_run']);
+const crushFlagSuffixes: Record<string, string[]> = {
+  A: ['quiz_done', 'rank_done', 'other_choice', 'confess_done', 'confess_pending', 'confess_choice', 'rejected'],
+  B: ['prepare_done', 'conflict_done', 'story_done', 'other_choice', 'confess_done', 'confess_pending', 'rejected'],
+  C: ['project_done', 'conflict_done', 'story_done', 'other_choice', 'confess_done', 'confess_pending', 'rejected'],
+};
+for (const who of ['A', 'B', 'C']) {
+  trackedCounters.add(`crush${who}_friendly`);
+  for (const suffix of crushFlagSuffixes[who]) trackedFlags.add(`crush${who}_${suffix}`);
+}
+const producedFlags = new Set<string>();
+const producedCounters = new Set<string>();
+for (const event of allEvents) {
+  for (const option of event.options ?? []) {
+    const effect = option.effect as
+      | { flag?: unknown; counter?: Record<string, number> }
+      | undefined;
+    if (Array.isArray(effect?.flag)) {
+      for (const flag of effect.flag) producedFlags.add(String(flag));
+    }
+    if (effect?.counter && typeof effect.counter === 'object') {
+      for (const [counter, delta] of Object.entries(effect.counter)) {
+        if (typeof delta === 'number' && delta !== 0) producedCounters.add(counter);
+      }
+    }
+  }
+}
+const consumedFlags = new Set<string>();
+const consumedCounters = new Set<string>();
+function collectConditionConsumers(cond: Condition | undefined): void {
+  if (!cond || typeof cond !== 'object') return;
+  const record = cond as Record<string, unknown>;
+  if (typeof record.flag === 'string') consumedFlags.add(record.flag);
+  if (typeof record.counter === 'string') consumedCounters.add(record.counter);
+  if (Array.isArray(record.all)) for (const item of record.all) collectConditionConsumers(item as Condition);
+  if (Array.isArray(record.any)) for (const item of record.any) collectConditionConsumers(item as Condition);
+  if (record.not) collectConditionConsumers(record.not as Condition);
+}
+for (const event of allEvents) {
+  collectConditionConsumers(event.when);
+  collectConditionConsumers(event.require);
+  collectConditionConsumers(event.trigger);
+}
+for (const rm of roommates.roommates) {
+  for (const outcome of rm.outcomes) collectConditionConsumers(outcome.condition);
+}
+for (const title of titles) collectConditionConsumers(title.condition);
+for (const card of advice) collectConditionConsumers(card.condition);
+for (const id of [
+  'intro_seen',
+  'sticky_chosen',
+  'wish_swim',
+  'wish_music',
+  'wish_scholarship',
+  'wish_none',
+  'wish_swim_done',
+  'wish_music_done',
+  'wish_scholarship_done',
+]) {
+  if (!producedFlags.has(id)) errors.push(`伏笔标记 ${id} 没有任何事件生产`);
+  if (!consumedFlags.has(id) && id !== 'sticky_chosen') errors.push(`伏笔标记 ${id} 没有任何条件消费`);
+}
+for (const rule of load<{ rules: { when?: Condition }[] }>('../src/data/appearance.json').rules) {
+  collectConditionConsumers(rule.when);
+}
+for (const ending of load<{ endings: { condition?: Condition }[] }>('../src/data/endings.json').endings) {
+  collectConditionConsumers(ending.condition);
+}
+// 这些由 core 直接读取，不在 JSON 条件里出现。
+const coreConsumedFlags = new Set<string>([
+  'crushA_rejected',
+  'crushB_rejected',
+  'crushC_rejected',
+]);
+const coreConsumedCounters = new Set<string>(['examPrep']);
+for (const flag of trackedFlags) {
+  if (!producedFlags.has(flag)) errors.push(`新标记 ${flag} 没有任何事件生产`);
+  if (!consumedFlags.has(flag) && !coreConsumedFlags.has(flag)) {
+    errors.push(`新标记 ${flag} 没有任何条件消费`);
+  }
+}
+for (const counter of trackedCounters) {
+  if (!producedCounters.has(counter)) errors.push(`新计数 ${counter} 没有任何事件生产`);
+  if (!consumedCounters.has(counter) && !coreConsumedCounters.has(counter)) {
+    errors.push(`新计数 ${counter} 没有任何条件消费`);
+  }
+}
+
 // 报告文案：四个专业的「三年后」、金句与三件小事
 for (const major of ['computer', 'finance', 'medicine', 'art']) {
   if (!report.threeYears[major] || report.threeYears[major].length < 30) {
@@ -951,6 +1128,108 @@ for (const list of [majors, traits]) {
   }
 }
 
+const artInput = loadArtValidationData();
+const artErrors = validateScenery(artInput);
+errors.push(...artErrors);
+
+// 角色资源：mood 合法、说话人可映射、manifest 帧与头像齐全。
+const characterManifestPath = new URL('../public/assets/characters/manifest.json', import.meta.url);
+const characterManifest = JSON.parse(readFileSync(characterManifestPath, 'utf8')) as {
+  npcs: { rows: Record<string, number> };
+  characters: { rows: Record<string, number> };
+  portraits: { entries: Record<string, { moods: string[] }> };
+  cat: { animations: Record<string, [number, number]> };
+};
+const allCharacterEvents = allEvents;
+const validMoods = ['calm', 'smile', 'awkward', 'sad'];
+for (const event of allCharacterEvents) {
+  if (event.mood && !validMoods.includes(event.mood)) errors.push(`事件 ${event.id} 的 mood 非法：${event.mood}`);
+  if (event.speaker && !speakerToCharacter(event.speaker, null) && !event.speaker.includes('TA')) {
+    // 室友 / 学长等可直接映射；未知说话人允许文字头像兜底，不报错。
+    console.warn(`[角色] 说话人暂无专属头像，使用文字兜底：${event.speaker}`);
+  }
+}
+// 所有实际会用到的头像变体都必须有 4 表情，包含大四换装与父母白发。
+const expectedPortraits = [
+  ...Object.keys(CHARACTER_DEFS).filter((id) => CHARACTER_DEFS[id].portrait).flatMap((id) => {
+    const variants = [id];
+    if (id === 'juan' || id === 'chen') variants.push(`${id}_y4`);
+    if (id === 'lin') return ['lin_f', 'lin_m', 'lin_f_y4', 'lin_m_y4'];
+    if (id === 'senior') variants.push('senior_f');
+    if (id.startsWith('crush_')) variants.push(`${id}_m`);
+    if (id === 'father' || id === 'mother') variants.push(`${id}_gray1`, `${id}_gray2`);
+    return [...new Set(variants)];
+  }),
+];
+for (const id of expectedPortraits) {
+  const entry = characterManifest.portraits.entries[id];
+  if (!entry) {
+    errors.push(`角色 ${id} 缺少头像配置`);
+    continue;
+  }
+  for (const mood of validMoods) {
+    if (!entry.moods.includes(mood)) errors.push(`角色 ${id} 缺少 ${mood} 表情`);
+    const file = new URL(`../public/assets/characters/portraits/${id}-${mood}.png`, import.meta.url);
+    if (!existsSync(file)) errors.push(`角色头像文件不存在：${id}-${mood}.png`);
+  }
+  const walkRow = characterManifest.characters.rows[id];
+  if (walkRow === undefined) errors.push(`角色 ${id} 缺少行走图`);
+}
+for (const animation of ['walk', 'sit', 'lie', 'rub', 'follow']) {
+  if (!characterManifest.cat.animations[animation]) errors.push(`橘猫缺少动画：${animation}`);
+}
+for (const id of Object.keys(FIXED_NPC_DEFS)) {
+  if (characterManifest.characters.rows[id] === undefined) errors.push(`固定 NPC ${id} 缺少行走图`);
+}
+for (const outfit of OUTFITS) {
+  for (let slot = 0; slot < NPC_LOOK_COUNT; slot++) {
+    const id = npcLookId(outfit, slot);
+    if (characterManifest.npcs.rows[id] === undefined) errors.push(`路人外观 ${id} 缺少图集行`);
+  }
+}
+
+// 音频数据与文件：8 首音乐、24 场景环境音、全部 SFX。
+const audioConfig = load<{
+  music: Record<string, { file: string }>;
+  ambience: Record<string, { cue: string }>;
+  weather: Record<string, { cue: string }>;
+  sfx: Record<string, { file: string }>;
+}>('../src/data/audio.json');
+for (const cue of MUSIC_CUES) {
+  if (!audioConfig.music[cue]) errors.push(`audio.json 缺少音乐：${cue}`);
+}
+for (const scene of scenes) {
+  if (!audioConfig.ambience[scene.id]) errors.push(`audio.json 缺少场景环境音：${scene.id}`);
+}
+for (const key of SFX_KEYS) {
+  if (!audioConfig.sfx[key]) errors.push(`audio.json 缺少音效：${key}`);
+}
+const audioManifest = load<{
+  music: Record<string, unknown>;
+  ambience: Record<string, unknown>;
+  sfx: Record<string, unknown>;
+}>('../public/assets/audio/manifest.json');
+for (const cue of MUSIC_CUES) {
+  if (!audioManifest.music[cue]) errors.push(`音频 manifest 缺少音乐：${cue}`);
+}
+for (const key of SFX_KEYS) {
+  if (!audioManifest.sfx[key]) errors.push(`音频 manifest 缺少音效：${key}`);
+}
+for (const [id, config] of Object.entries(audioConfig.ambience)) {
+  if (!audioManifest.ambience[config.cue]) errors.push(`场景 ${id} 的环境音文件缺失：${config.cue}`);
+}
+for (const [weather, config] of Object.entries(audioConfig.weather)) {
+  if (!audioManifest.ambience[config.cue]) errors.push(`天气 ${weather} 的环境音文件缺失：${config.cue}`);
+}
+
+const textLint = lintText();
+for (const issue of textLint.issues) {
+  if (issue.severity === 'error') errors.push(`[文案] ${issue.file} ${issue.at}：${issue.message}`);
+}
+if (textLint.warnings > 0) {
+  console.warn(`⚠ 文案重复句警告 ${textLint.warnings} 条（不阻断校验，详见 npm run lint:text）`);
+}
+
 if (errors.length === 0) {
   console.log(
     `✅ 数据校验通过：${requiredEvents.length} 个必经事件、${randomEvents.length} 个旧随机事件、` +
@@ -958,10 +1237,11 @@ if (errors.length === 0) {
       `${payoffEvents.length} 个伏笔兑现、${crushEvents.length} 个心动 / 单身事件、` +
       `${roommates.events.length} 个室友事件（${roommates.roommates.length} 位室友）、` +
       `${majorComputerEvents.length + majorFinanceEvents.length + majorMedicineEvents.length + majorArtEvents.length} 个专业专属事件、` +
-      `${seniorEvents.length + crushBEvents.length + crushCEvents.length + extraChainEvents.length} 条剧情链事件、` +
+      `${seniorEvents.length + crushBEvents.length + crushCEvents.length + extraChainEvents.length + openingEvents.length} 条剧情链事件、` +
+      `${frameCounts.groupchat + frameCounts.call + frameCounts.checklist + frameCounts.wall} 个叙事框架事件、` +
       `${normalPasserby} 句路人气泡（emo ${emoPasserby} 句）、${innerTotal} 句内心 OS、` +
       `${advice.length} 张建议卡、${titles.length} 个称号、${farewell.cast.length} 位送别人物、` +
-      `${scenes.length} 个场景、${timeline.segments.length} 个学期、${endings.length} 个结局、` +
+      `${scenes.length} 个场景美术配置（${artInput.manifest ? Object.keys(artInput.manifest.frames).length : 0} 个图集帧）、${timeline.segments.length} 个学期、${endings.length} 个结局、` +
       `${resumes.fictional.length} 份虚构简历、${interview.questions.length} 道面试题`,
   );
   process.exit(0);

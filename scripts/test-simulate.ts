@@ -11,6 +11,8 @@ import { BOTS, simulateRun } from '../src/core/simulation';
 import type { BotKind, SimulationInput } from '../src/core/simulation';
 import type { TimelineData } from '../src/core/timeline';
 import type { GameEvent } from '../src/core/types';
+import { parseSimulateArgs, simulationCsvName, simulationJsonName } from './simulateArgs';
+import { distribution } from '../src/core/stats';
 
 function load<T>(path: string): T {
   return JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
@@ -80,6 +82,20 @@ const signatures = new Set(
   }),
 );
 check('六个机器人的选择序列互不相同', signatures.size === BOTS.length);
+
+console.log('\n=== 模式参数、输出与统计 ===');
+{
+  check('默认仍是 full，兼容旧命令', JSON.stringify(parseSimulateArgs([]).modes) === JSON.stringify(['full']));
+  check('--mode=quick 只跑快速', JSON.stringify(parseSimulateArgs(['--mode=quick']).modes) === JSON.stringify(['quick']));
+  check('--mode=both 依次跑完整与快速', JSON.stringify(parseSimulateArgs(['--mode=both']).modes) === JSON.stringify(['full', 'quick']));
+  let invalid = false;
+  try { parseSimulateArgs(['--mode=turbo']); } catch { invalid = true; }
+  check('非法模式明确报错', invalid);
+  check('模式输出文件互不覆盖', simulationJsonName('full') === 'simulation.json' && simulationJsonName('quick') === 'simulation.quick.json' && simulationCsvName('quick') === 'summary.quick.csv');
+  const values = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000];
+  const d = distribution(values);
+  check('分布均值与 P90 可由结果数组独立复算', d.mean === 550 && d.p50 === 550 && d.p90 === 910 && d.min === 100 && d.max === 1000);
+}
 
 if (failed > 0) {
   console.error(`\n${failed} 项固定种子回放测试失败`);

@@ -1,3 +1,5 @@
+import { audio } from '../game/Audio';
+
 export interface ChoiceItem {
   id: string;
   text: string;
@@ -19,6 +21,7 @@ export class Choices {
   private visible = false;
   private timerId: number | null = null;
   private deadline = 0;
+  private selected = 0;
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -53,8 +56,14 @@ export class Choices {
         button.appendChild(badge);
       }
 
+      button.addEventListener('mouseenter', () => {
+        this.selected = index;
+        this.refreshSelection();
+        audio.playSfx('choice_hover');
+      });
       button.addEventListener('click', (event) => {
         event.stopPropagation();
+        audio.playSfx('choice_confirm');
         this.pick(item.id);
       });
       this.root.appendChild(button);
@@ -64,6 +73,8 @@ export class Choices {
       this.startTimer(options.timeLimit, options.timeoutOptionId);
     }
 
+    this.selected = 0;
+    this.refreshSelection();
     this.root.classList.remove('hidden');
     this.visible = true;
     window.addEventListener('keydown', this.handleKey);
@@ -115,12 +126,39 @@ export class Choices {
     done?.(optionId);
   }
 
+  private refreshSelection(): void {
+    this.root.querySelectorAll<HTMLButtonElement>('.choice').forEach((button, index) => {
+      button.classList.toggle('selected', index === this.selected);
+    });
+  }
+
   private readonly handleKey = (event: KeyboardEvent): void => {
     if (!this.visible) return;
-    const index = ['1', '2', '3', '4'].indexOf(event.key);
-    if (index < 0 || index >= this.items.length) return;
-    event.preventDefault();
-    event.stopPropagation();
-    this.pick(this.items[index].id);
+    const numberIndex = ['1', '2', '3', '4'].indexOf(event.key);
+    if (numberIndex >= 0 && numberIndex < this.items.length) {
+      event.preventDefault();
+      event.stopPropagation();
+      audio.playSfx('choice_confirm');
+      this.pick(this.items[numberIndex].id);
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      event.stopPropagation();
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      this.selected = (this.selected + delta + this.items.length) % this.items.length;
+      this.refreshSelection();
+      audio.playSfx('choice_hover');
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      event.stopPropagation();
+      const item = this.items[this.selected];
+      if (item) {
+        audio.playSfx('choice_confirm');
+        this.pick(item.id);
+      }
+    }
   };
 }

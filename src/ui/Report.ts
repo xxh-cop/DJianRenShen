@@ -6,9 +6,13 @@ import { bus, BUS } from '../bus';
 import type { GameEndedPayload } from '../bus';
 import type { AdviceCategory } from '../core/advice';
 import { crushAfterstory, crushName } from '../core/farewell';
-import { buildReport } from '../core/report';
+import { buildReport, reportPlayCodeForDuration } from '../core/report';
+import { DurationTracker, emptyDurationSummary } from '../core/duration';
+import { normalizeGameMode } from '../core/mode';
+import { publishRunRecord } from '../core/runRecord';
 import type { ReportModel } from '../core/report';
 import { loadAtlas, unlockAtlas } from '../game/atlas';
+import { audio } from '../game/Audio';
 import {
   adviceCards,
   endingDefs,
@@ -50,6 +54,26 @@ export class Report {
   private readonly nextBtn: HTMLButtonElement;
   private readonly allBtn: HTMLButtonElement;
   private readonly restartBtn: HTMLButtonElement;
+  private readonly fullFromQuickBtn: HTMLButtonElement;
+  private timing: DurationTracker | null = null;
+  private latestPayload: GameEndedPayload | null = null;
+  private reportInput: Parameters<typeof buildReport>[0] | null = null;
+  private codeEl: HTMLElement | null = null;
+  private readonly onVisibility = (): void => {
+    if (!this.timing || this.layer.classList.contains('hidden')) return;
+    if (document.hidden) this.timing.setActive(false, 'hidden');
+    else if (document.hasFocus()) this.timing.setActive(true);
+  };
+  private readonly onBlur = (): void => {
+    if (this.timing && !this.layer.classList.contains('hidden') && !document.hidden) {
+      this.timing.setActive(false, 'inactive');
+    }
+  };
+  private readonly onFocus = (): void => {
+    if (this.timing && !this.layer.classList.contains('hidden') && !document.hidden) {
+      this.timing.setActive(true);
+    }
+  };
   private readonly shareCard = new ShareCard();
 
   private sections: Section[] = [];
@@ -91,16 +115,38 @@ export class Report {
     this.restartBtn.type = 'button';
     this.restartBtn.className = 'report-btn hidden';
     this.restartBtn.textContent = '再走一次';
-    this.restartBtn.addEventListener('click', () => bus.emit(BUS.GAME_RESTART, {}));
+    this.restartBtn.addEventListener('click', () => {
+      const mode = this.timing?.mode ?? normalizeGameMode(this.latestPayload?.gameMode);
+      this.finishTiming();
+      bus.emit(BUS.GAME_RESTART_MODE, { gameMode: mode });
+    });
 
-    foot.append(this.nextBtn, this.allBtn, this.restartBtn);
+    this.fullFromQuickBtn = document.createElement('button');
+    this.fullFromQuickBtn.type = 'button';
+    this.fullFromQuickBtn.className = 'report-btn primary hidden';
+    this.fullFromQuickBtn.textContent = '想看完整四年？开始完整模式';
+    this.fullFromQuickBtn.addEventListener('click', () => {
+      this.finishTiming();
+      bus.emit(BUS.QUICK_TO_FULL, {});
+    });
+
+    document.addEventListener('visibilitychange', this.onVisibility);
+    window.addEventListener('blur', this.onBlur);
+    window.addEventListener('focus', this.onFocus);
+    foot.append(this.nextBtn, this.allBtn, this.restartBtn, this.fullFromQuickBtn);
     this.layer.append(top, this.scroll, foot);
     parent.appendChild(this.layer);
   }
 
   show(payload: GameEndedPayload): void {
+    const mode = normalizeGameMode(payload.gameMode ?? payload.state.mode);
+    this.timing = DurationTracker.fromSummary(
+      payload.timing ?? emptyDurationSummary(mode, payload.durationSeconds ?? 0),
+    );
+    this.timing.startReport();
+    if (!document.hasFocus() || document.hidden) this.timing.setActive(false, document.hidden ? 'hidden' : 'inactive');
     const crushText = crushAfterstory(payload.state, farewellData);
-    const model = buildReport({
+    const input: Parameters<typeof buildReport>[0] = {
       state: payload.state,
       ending: payload.ending,
       endings: endingDefs,
@@ -115,9 +161,14 @@ export class Report {
         ? { name: crushName(payload.state), role: '心动的人', text: crushText }
         : null,
       singleAfterstory: farewellData.single,
-      durationSeconds: payload.durationSeconds ?? 0,
-    });
+      durationSeconds: payload.timing?.totalSeconds ?? payload.durationSeconds ?? 0,
+      quick: mode === 'quick',
+    };
+    this.reportInput = input;
+    this.codeEl = null;
+    const model = buildReport(input);
     this.model = model;
+    this.latestPayload = payload;
     const atlas = unlockAtlas(payload.ending.id, model.titles.map((title) => title.name));
 
     this.titleEl.textContent = model.mainTitle;
@@ -129,22 +180,70 @@ export class Report {
     this.sections = this.buildSections(model, atlas);
     this.revealed = 0;
     this.nextBtn.classList.remove('hidden');
-    this.allBtn.classList.remove('hidden');
-    this.restartBtn.classList.add('hidden');
+    this.allBtn.classList.toggle('hidden', mode === 'quick');
+    this.fullFromQuickBtn.classList.add('hidden');
     this.layer.classList.remove('hidden');
     this.scroll.scrollTop = 0;
-    this.revealNext();
+    if (mode === 'quick') {
+      // 快速报告不做逐段展开动画：去向、建议与分享入口一次呈现。
+      this.revealAll();
+      this.nextBtn.classList.add('hidden');
+    } else {
+      this.revealNext();
+    }
   }
 
   hide(): void {
+    if (!this.layer.classList.contains('hidden')) this.finishTiming();
     this.layer.classList.add('hidden');
+  }
+
+  private finishTiming(): void {
+    if (!this.timing || !this.model) return;
+    this.timing.finishReport();
+    const summary = this.timing.snapshot();
+    const payload = this.latestPayload;
+    const finalPlayCode = this.reportInput
+      ? reportPlayCodeForDuration(this.reportInput, summary.totalSeconds)
+      : this.model.playCode;
+    if (this.codeEl) this.codeEl.textContent = finalPlayCode;
+    this.model.playCode = finalPlayCode;
+    publishRunRecord({
+      mode: summary.mode,
+      playCode: finalPlayCode,
+      endingId: this.model.ending.id,
+      titleId: this.model.titles[0]?.id,
+      seed: this.model.share.seed,
+      major: payload?.state.major ?? '',
+      durationSeconds: summary.totalSeconds,
+      timing: summary,
+      history: (payload?.state.history ?? []).map((entry) => ({
+        year: entry.year,
+        term: entry.term,
+        scene: entry.scene,
+        event: entry.event,
+        choice: entry.choice,
+      })),
+      vistaIds: Object.keys(summary.vistas),
+      minigameIds: Object.keys(summary.minigames),
+      updatedAt: new Date().toISOString(),
+    });
+    console.log(`[duration] ${JSON.stringify(summary)}`);
+    this.timing = null;
   }
 
   private buildSections(
     model: ReportModel,
     atlas: ReturnType<typeof loadAtlas>,
   ): Section[] {
-    const sections: Section[] = [
+    if (model.quick) {
+      return [
+        this.section('你的去向', () => this.renderEnding(model)),
+        this.section('三张建议卡', () => this.renderAdvice(model)),
+        this.section('分享卡', () => this.renderShare(model)),
+      ];
+    }
+    return [
       this.section('你的去向', () => this.renderEnding(model)),
       this.section('后日谈', () => this.renderAfterstory(model)),
       this.section('人生回放', () => this.renderReplays(model)),
@@ -153,7 +252,6 @@ export class Report {
       this.section('分享卡', () => this.renderShare(model)),
       this.section('图鉴', () => this.renderAtlas(atlas, model)),
     ];
-    return sections;
   }
 
   private section(title: string, render: () => HTMLElement): Section {
@@ -226,6 +324,7 @@ export class Report {
     this.nextBtn.classList.add('hidden');
     this.allBtn.classList.add('hidden');
     this.restartBtn.classList.remove('hidden');
+    this.fullFromQuickBtn.classList.toggle('hidden', !this.model?.quick);
   }
 
   /* ------------------------------ 各段内容 ------------------------------ */
@@ -367,6 +466,7 @@ export class Report {
     void this.shareCard
       .render(model.share)
       .then((url) => {
+        audio.playSfx('share_card');
         holder.replaceChildren();
         const img = document.createElement('img');
         img.src = url;
@@ -387,6 +487,7 @@ export class Report {
     const code = document.createElement('code');
     code.className = 'report-code';
     code.textContent = model.playCode;
+    this.codeEl = code;
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.className = 'report-btn';

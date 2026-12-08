@@ -7,9 +7,39 @@
       "title": "宿舍卧谈",
       "text": "室友忽然问：「大学想谈恋爱吗？」",
       "options": [
-        { "id": "active", "text": "想，遇到就主动", "feedback": "你说得坦荡，室友笑着起哄。", "effect": { "romance": "active", "flag": ["crush_enabled"] } },
-        { "id": "open", "text": "随缘吧", "feedback": "你耸耸肩，心里其实也没底。", "effect": { "romance": "open", "flag": ["crush_enabled"] } },
-        { "id": "self", "text": "先顾好自己", "feedback": "屋里安静了一下，没人再追问。", "effect": { "romance": "self", "flag": ["solo_route"] } }
+        {
+          "id": "active",
+          "text": "想，遇到就主动",
+          "feedback": "你说得坦荡，室友笑着起哄。",
+          "effect": {
+            "romance": "active",
+            "flag": [
+              "crush_enabled"
+            ]
+          }
+        },
+        {
+          "id": "open",
+          "text": "随缘吧",
+          "feedback": "你耸耸肩，心里其实也没底。",
+          "effect": {
+            "romance": "open",
+            "flag": [
+              "crush_enabled"
+            ]
+          }
+        },
+        {
+          "id": "self",
+          "text": "先顾好自己",
+          "feedback": "屋里安静了一下，没人再追问。",
+          "effect": {
+            "romance": "self",
+            "flag": [
+              "solo_route"
+            ]
+          }
+        }
       ]
     },
     {
@@ -18,14 +48,39 @@
       "category": "宿舍",
       "title": "你会喜欢谁",
       "text": "室友更好奇：你会更容易对谁心动？",
-      "when": { "romance": ["active", "open"] },
-      "require": { "flag": "crush_enabled" },
+      "require": {
+        "flag": "crush_enabled"
+      },
       "weight": 30,
       "once": true,
-      "romanceWeight": { "active": 2, "open": 1, "self": 0 },
+      "romanceWeight": {
+        "active": 3,
+        "open": 2,
+        "self": 1
+      },
       "options": [
-        { "id": "female", "text": "小美", "feedback": "你脑海里浮现出一个模糊的身影。", "effect": { "flag": ["crush_female", "crush_style_set"] } },
-        { "id": "male", "text": "小帅", "feedback": "你脑海里浮现出一个模糊的身影。", "effect": { "flag": ["crush_male", "crush_style_set"] } }
+        {
+          "id": "female",
+          "text": "小美",
+          "feedback": "室友开始回忆班里有没有叫这个名字的人。",
+          "effect": {
+            "flag": [
+              "crush_female",
+              "crush_style_set"
+            ]
+          }
+        },
+        {
+          "id": "male",
+          "text": "小帅",
+          "feedback": "老陈接了句：「这不就是个统称吗？」",
+          "effect": {
+            "flag": [
+              "crush_male",
+              "crush_style_set"
+            ]
+          }
+        }
       ]
     },
     {
@@ -34,16 +89,50 @@
       "category": "宿舍",
       "title": "理想型",
       "text": "你更容易对哪种人心动？",
-      "when": { "romance": ["active", "open"] },
-      "require": { "flag": "crush_style_set" },
+      "require": {
+        "flag": "crush_style_set"
+      },
       "weight": 30,
       "once": true,
       "maxOptions": 4,
+      "romanceWeight": {
+        "active": 3,
+        "open": 2,
+        "self": 1
+      },
       "options": [
-        { "id": "progress", "text": "能一起进步", "feedback": "你喜欢并肩往前走的感觉。", "effect": { "idealType": "progress" } },
-        { "id": "fun", "text": "有趣放松", "feedback": "开心这件事，对你很重要。", "effect": { "idealType": "fun" } },
-        { "id": "gentle", "text": "温柔会照顾人", "feedback": "你想被稳稳地接住。", "effect": { "idealType": "gentle" } },
-        { "id": "none", "text": "还没想过", "feedback": "你决定等遇见了再说。", "effect": { "idealType": "none" } }
+        {
+          "id": "progress",
+          "text": "能一起进步",
+          "feedback": "你喜欢并肩往前走的感觉。",
+          "effect": {
+            "idealType": "progress"
+          }
+        },
+        {
+          "id": "fun",
+          "text": "有趣放松",
+          "feedback": "开心这件事，对你很重要。",
+          "effect": {
+            "idealType": "fun"
+          }
+        },
+        {
+          "id": "gentle",
+          "text": "温柔会照顾人",
+          "feedback": "你想被稳稳地接住。",
+          "effect": {
+            "idealType": "gentle"
+          }
+        },
+        {
+          "id": "none",
+          "text": "还没想过",
+          "feedback": "你决定等遇见了再说。",
+          "effect": {
+            "idealType": "none"
+          }
+        }
       ]
     },
     {
@@ -52,16 +141,69 @@
       "category": "心动",
       "title": "图书馆的 TA",
       "text": "前排的人笔掉了，正好滚到你脚边。",
-      "when": { "year": [1], "term": "autumn", "scene": ["library"], "romance": ["active", "open"] },
-      "require": { "flag": "crush_style_set" },
+      "when": {
+        "year": [
+          1
+        ],
+        "term": "autumn",
+        "scene": [
+          "library"
+        ]
+      },
+      "require": {
+        "all": [
+          {
+            "not": {
+              "flag": "crushA_met"
+            }
+          },
+          {
+            "not": {
+              "flag": "crushA_passed"
+            }
+          }
+        ]
+      },
       "weight": 40,
       "once": true,
       "timeLimit": 5,
       "timeoutOption": "ignore",
-      "romanceWeight": { "active": 2, "open": 1, "self": 0 },
+      "romanceWeight": {
+        "active": 3,
+        "open": 2,
+        "self": 1
+      },
       "options": [
-        { "id": "talk", "text": "捡起并搭话", "feedback": "{crush}说了声谢谢，声音很轻。", "effect": { "rel": { "crushA": 6 }, "attrs": { "study": 3 }, "flag": ["crushA_met"] } },
-        { "id": "ignore", "text": "低头走开", "feedback": "笔留在原地，你也没回头。", "effect": { "flag": ["crushA_ignored", "crushA_passed"] } }
+        {
+          "id": "talk",
+          "text": "捡起并搭话",
+          "feedback": "{crush}说了声谢谢，声音很轻。",
+          "effect": {
+            "rel": {
+              "crushA": 6
+            },
+            "attrs": {
+              "study": 3
+            },
+            "counter": {
+              "crushA_friendly": 1
+            },
+            "flag": [
+              "crushA_met"
+            ]
+          }
+        },
+        {
+          "id": "ignore",
+          "text": "低头走开",
+          "feedback": "笔留在原地，你也没回头。",
+          "effect": {
+            "flag": [
+              "crushA_ignored",
+              "crushA_passed"
+            ]
+          }
+        }
       ]
     },
     {
@@ -70,28 +212,126 @@
       "category": "友情",
       "title": "图书馆的 TA",
       "text": "前排的人笔掉了，滚到你脚边，对方有点不好意思。",
-      "when": { "year": [1], "term": "autumn", "scene": ["library"], "romance": "self" },
-      "require": { "flag": "solo_route" },
-      "weight": 30,
+      "when": {
+        "year": [
+          1
+        ],
+        "term": "autumn",
+        "scene": [
+          "library"
+        ]
+      },
+      "require": {
+        "all": [
+          {
+            "not": {
+              "flag": "crushA_met"
+            }
+          },
+          {
+            "not": {
+              "flag": "crushA_passed"
+            }
+          }
+        ]
+      },
+      "weight": 40,
       "once": true,
+      "romanceWeight": {
+        "active": 3,
+        "open": 2,
+        "self": 1
+      },
       "options": [
-        { "id": "help", "text": "捡起来递回去", "feedback": "对方道了谢，你们没再多聊。", "effect": { "attrs": { "social": 2 } } },
-        { "id": "book", "text": "继续看书", "feedback": "书页翻过去，你很快忘了这件事。", "effect": { "attrs": { "study": 2 } } }
+        {
+          "id": "help",
+          "text": "捡起来递回去",
+          "feedback": "对方道了谢。你注意到TA的书里夹着三张不同颜色的便签。",
+          "effect": {
+            "attrs": {
+              "social": 2
+            },
+            "rel": {
+              "crushA": 3
+            },
+            "counter": {
+              "crushA_friendly": 1
+            },
+            "flag": [
+              "crushA_met",
+              "crushA_friend"
+            ]
+          }
+        },
+        {
+          "id": "book",
+          "text": "继续看书",
+          "feedback": "书页翻过去，你很快忘了这件事。",
+          "effect": {
+            "attrs": {
+              "study": 2
+            },
+            "flag": [
+              "crushA_passed"
+            ]
+          }
+        }
       ]
     },
     {
       "id": "crush_note_match",
       "type": "chain",
       "category": "心动",
-      "title": "心跳",
-      "text": "{crush}接过笔时笑了一下，你听见自己的心跳。",
-      "when": { "year": [1], "term": "autumn", "scene": ["canteen"] },
-      "require": { "all": [{ "flag": "crushA_met" }, { "idealType": "progress" }] },
+      "title": "便签",
+      "text": "{crush}接过笔时说了声谢谢。你回到座位，才想起没问TA的名字。",
+      "when": {
+        "year": [
+          1
+        ],
+        "term": "autumn",
+        "scene": [
+          "canteen"
+        ]
+      },
+      "require": {
+        "all": [
+          {
+            "flag": "crushA_met"
+          },
+          {
+            "idealType": "progress"
+          }
+        ]
+      },
       "weight": 40,
       "once": true,
       "options": [
-        { "id": "chat", "text": "再聊两句", "feedback": "你们聊到食堂快关门。", "effect": { "rel": { "crushA": 4 }, "attrs": { "mood": 3 } } },
-        { "id": "back", "text": "先回座位", "feedback": "你假装镇定，耳朵有点热。", "effect": { "rel": { "crushA": 1 } } }
+        {
+          "id": "chat",
+          "text": "再聊两句",
+          "feedback": "你们聊到食堂快关门，你记住了TA看书时会转笔。",
+          "effect": {
+            "rel": {
+              "crushA": 4
+            },
+            "attrs": {
+              "mood": 3
+            },
+            "counter": {
+              "crushA_friendly": 1
+            }
+          }
+        },
+        {
+          "id": "back",
+          "text": "先回座位",
+          "feedback": "你假装镇定，耳朵有点热。",
+          "effect": {
+            "rel": {
+              "crushA": 1
+            }
+          }
+        }
       ]
     },
     {
@@ -100,13 +340,59 @@
       "category": "心动",
       "title": "差一点",
       "text": "聊得挺顺，但好像不是你最想要的那种感觉。",
-      "when": { "year": [1], "term": "autumn", "scene": ["canteen"] },
-      "require": { "all": [{ "flag": "crushA_met" }, { "not": { "idealType": "progress" } }] },
+      "when": {
+        "year": [
+          1
+        ],
+        "term": "autumn",
+        "scene": [
+          "canteen"
+        ]
+      },
+      "require": {
+        "all": [
+          {
+            "flag": "crushA_met"
+          },
+          {
+            "not": {
+              "idealType": "progress"
+            }
+          }
+        ]
+      },
       "weight": 40,
       "once": true,
       "options": [
-        { "id": "friend", "text": "先做朋友", "feedback": "你们交换了课表，关系停在舒服的位置。", "effect": { "rel": { "crushA": 3 }, "flag": ["crushA_friend"] } },
-        { "id": "more", "text": "继续接触", "feedback": "你说不清哪里不对，但还想再试试。", "effect": { "rel": { "crushA": 2 } } }
+        {
+          "id": "friend",
+          "text": "先做朋友",
+          "feedback": "你们交换了课表，约好以后可以一起自习。",
+          "effect": {
+            "rel": {
+              "crushA": 3
+            },
+            "counter": {
+              "crushA_friendly": 1
+            },
+            "flag": [
+              "crushA_friend"
+            ]
+          }
+        },
+        {
+          "id": "more",
+          "text": "继续接触",
+          "feedback": "你说不清哪里不对，但还想再试试。",
+          "effect": {
+            "rel": {
+              "crushA": 2
+            },
+            "counter": {
+              "crushA_friendly": 1
+            }
+          }
+        }
       ]
     },
     {
@@ -115,70 +401,683 @@
       "category": "心动",
       "title": "要不要一起",
       "text": "{crush}说最近常去图书馆，问你要不要一起。",
-      "when": { "year": [1], "term": "spring" },
+      "when": {
+        "year": [
+          1
+        ],
+        "term": "spring"
+      },
       "require": {
         "all": [
-          { "flag": "crushA_met" },
-          { "not": { "flag": "crushA_pursuing" } },
-          { "not": { "flag": "crushA_friend" } },
-          { "not": { "flag": "crushA_passed" } }
+          {
+            "flag": "crushA_met"
+          },
+          {
+            "not": {
+              "flag": "crushA_pursuing"
+            }
+          },
+          {
+            "not": {
+              "flag": "crushA_friend"
+            }
+          },
+          {
+            "not": {
+              "flag": "crushA_passed"
+            }
+          }
         ]
       },
       "weight": 35,
       "once": true,
       "options": [
-        { "id": "pursue", "text": "我想追你", "feedback": "话说出口，你比想象中平静。", "effect": { "rel": { "crushA": 4 }, "flag": ["crushA_pursuing"] } },
-        { "id": "friend", "text": "先做朋友", "feedback": "你们约好每周三一起自习。", "effect": { "rel": { "crushA": 3 }, "flag": ["crushA_friend"] } },
-        { "id": "pass", "text": "擦肩而过", "feedback": "你笑着岔开话题，机会溜走了。", "effect": { "flag": ["crushA_passed"] } }
+        {
+          "id": "pursue",
+          "text": "我想追你",
+          "feedback": "话说出口，你比想象中平静。",
+          "effect": {
+            "rel": {
+              "crushA": 4
+            },
+            "flag": [
+              "crushA_pursuing"
+            ]
+          }
+        },
+        {
+          "id": "friend",
+          "text": "先做朋友",
+          "feedback": "你们约好每周三一起自习。",
+          "effect": {
+            "rel": {
+              "crushA": 3
+            },
+            "counter": {
+              "crushA_friendly": 1
+            },
+            "flag": [
+              "crushA_friend"
+            ]
+          }
+        },
+        {
+          "id": "pass",
+          "text": "擦肩而过",
+          "feedback": "你笑着岔开话题，机会溜走了。",
+          "effect": {
+            "flag": [
+              "crushA_passed"
+            ]
+          }
+        }
       ]
     },
     {
-      "id": "crush_milktea",
+      "id": "crushA_quiz",
       "type": "chain",
       "category": "心动",
-      "title": "奶茶",
-      "text": "{crush}：「好想喝奶茶啊……」",
-      "when": { "year": [1], "term": "summer" },
-      "require": { "all": [{ "flag": "crushA_pursuing" }, { "rel": "crushA", "gte": 10 }] },
-      "weight": 40,
+      "title": "考前互相抽背",
+      "speaker": "图书馆的 TA",
+      "text": "期末前，你们指着同一本复习书，约定互相抽背。",
+      "when": {
+        "year": [
+          1,
+          2
+        ],
+        "term": "spring",
+        "scene": [
+          "library"
+        ]
+      },
+      "require": {
+        "all": [
+          {
+            "any": [
+              {
+                "flag": "crushA_pursuing"
+              },
+              {
+                "flag": "crushA_friend"
+              }
+            ]
+          },
+          {
+            "not": {
+              "flag": "crushA_quiz_done"
+            }
+          }
+        ]
+      },
+      "weight": 55,
       "once": true,
+      "source": "原创（图书馆备考细节）",
       "options": [
-        { "id": "buy", "text": "马上去买", "feedback": "你跑了两条街，回来时冰已经化了。", "effect": { "rel": { "crushA": 2 }, "counter": { "simp": 3 }, "money": -10, "flag": ["crushA_milktea_done"] } },
-        { "id": "together", "text": "一起去买", "feedback": "路上你们聊了很久，奶茶反而没那么重要。", "effect": { "rel": { "crushA": 6 }, "flag": ["crushA_milktea_done"] } },
-        { "id": "ignore", "text": "假装没听见", "feedback": "你低头看手机，气氛凉了下来。", "effect": { "rel": { "crushA": -3 }, "flag": ["crushA_milktea_done"] } }
+        {
+          "id": "serious",
+          "text": "认真抽完一轮",
+          "tags": [
+            "学习",
+            "恋爱"
+          ],
+          "feedback": "TA把你总记错的年份写在便签上，贴进你的书里。",
+          "effect": {
+            "rel": {
+              "crushA": 6
+            },
+            "attrs": {
+              "study": 4
+            },
+            "counter": {
+              "crushA_friendly": 1,
+              "examPrep": 1
+            },
+            "flag": [
+              "crushA_quiz_done",
+              "crushA_milktea_done"
+            ]
+          }
+        },
+        {
+          "id": "tea",
+          "text": "先去接杯热水",
+          "tags": [
+            "恋爱",
+            "生活"
+          ],
+          "feedback": "你们在茶水间聊起选专业的原因，水凉了才回去。",
+          "effect": {
+            "rel": {
+              "crushA": 5
+            },
+            "attrs": {
+              "mood": 3
+            },
+            "counter": {
+              "crushA_friendly": 1
+            },
+            "flag": [
+              "crushA_quiz_done",
+              "crushA_milktea_done"
+            ]
+          }
+        },
+        {
+          "id": "solo",
+          "text": "还是自己背吧",
+          "tags": [
+            "独处"
+          ],
+          "feedback": "你戴上耳机，TA把椅子轻轻挪回了原位。",
+          "effect": {
+            "rel": {
+              "crushA": -2
+            },
+            "flag": [
+              "crushA_quiz_done",
+              "crushA_milktea_done"
+            ]
+          }
+        }
+      ],
+      "mood": "smile"
+    },
+    {
+      "id": "crushA_rank_gap",
+      "type": "chain",
+      "category": "心动",
+      "title": "成绩差距",
+      "speaker": "图书馆的 TA",
+      "text": "成绩出来，TA拿了奖学金，你有一门课刚刚飘过。",
+      "when": {
+        "year": [
+          2
+        ],
+        "term": "autumn",
+        "scene": [
+          "convenience_store",
+          "shopping_street"
+        ]
+      },
+      "require": {
+        "all": [
+          {
+            "flag": "crushA_quiz_done"
+          },
+          {
+            "not": {
+              "flag": "crushA_rank_done"
+            }
+          }
+        ]
+      },
+      "weight": 60,
+      "once": true,
+      "source": "原创（成绩差距与沟通）",
+      "options": [
+        {
+          "id": "talk",
+          "text": "当面说开",
+          "tags": [
+            "社交",
+            "恋爱"
+          ],
+          "feedback": "你说了失落，也说了自己的节奏。TA帮你标出下周重点。",
+          "effect": {
+            "rel": {
+              "crushA": 7
+            },
+            "counter": {
+              "talk": 1
+            },
+            "attrs": {
+              "mood": 3,
+              "study": 2
+            },
+            "flag": [
+              "crushA_rank_done",
+              "crushA_errand_done"
+            ]
+          }
+        },
+        {
+          "id": "hide",
+          "text": "憋在心里",
+          "tags": [
+            "独处"
+          ],
+          "feedback": "你说了句「没事」，之后几天都刻意避开了图书馆。",
+          "effect": {
+            "rel": {
+              "crushA": -2
+            },
+            "attrs": {
+              "mood": -3
+            },
+            "flag": [
+              "crushA_rank_done",
+              "crushA_errand_done",
+              "crushA_other_choice"
+            ]
+          }
+        },
+        {
+          "id": "cold",
+          "text": "冷淡几天",
+          "tags": [
+            "恋爱"
+          ],
+          "feedback": "TA发来的消息你只回一两个字。后来你们都没再提那件事。",
+          "effect": {
+            "rel": {
+              "crushA": -4
+            },
+            "attrs": {
+              "mood": -4
+            },
+            "flag": [
+              "crushA_rank_done",
+              "crushA_errand_done",
+              "crushA_other_choice"
+            ]
+          }
+        }
+      ],
+      "mood": "awkward"
+    },
+    {
+      "id": "crushA_meal",
+      "type": "chain",
+      "category": "心动",
+      "title": "考完那顿饭",
+      "speaker": "图书馆的 TA",
+      "text": "暑假里，TA约你回学校附近吃点热的。",
+      "when": {
+        "year": [
+          2,
+          3
+        ],
+        "term": "summer",
+        "scene": [
+          "summer_choice",
+          "rental"
+        ]
+      },
+      "require": {
+        "all": [
+          {
+            "flag": "crushA_rank_done"
+          },
+          {
+            "not": {
+              "flag": "crushA_birthday_done"
+            }
+          }
+        ]
+      },
+      "weight": 55,
+      "once": true,
+      "source": "原创（考后日常）",
+      "options": [
+        {
+          "id": "together",
+          "text": "一起去吃",
+          "tags": [
+            "恋爱",
+            "生活"
+          ],
+          "feedback": "你们点了一锅热汤，聊到闭店。你发现TA笑起来会先低头。",
+          "effect": {
+            "rel": {
+              "crushA": 7
+            },
+            "attrs": {
+              "mood": 5
+            },
+            "counter": {
+              "crushA_friendly": 1,
+              "talk": 1
+            },
+            "flag": [
+              "crushA_birthday_done"
+            ]
+          }
+        },
+        {
+          "id": "treat",
+          "text": "抢着买单送礼",
+          "tags": [
+            "恋爱"
+          ],
+          "feedback": "你付了饭钱，又递上准备很久的礼物。TA道谢时有些不自在。",
+          "effect": {
+            "rel": {
+              "crushA": 2
+            },
+            "money": -20,
+            "counter": {
+              "simp": 7
+            },
+            "flag": [
+              "crushA_birthday_done"
+            ]
+          }
+        },
+        {
+          "id": "rest",
+          "text": "想回去睡觉",
+          "tags": [
+            "独处"
+          ],
+          "feedback": "TA点点头，说那下次吧。你睡醒后看见一条「考得不错」的消息。",
+          "effect": {
+            "rel": {
+              "crushA": 1
+            },
+            "attrs": {
+              "mood": 2
+            },
+            "flag": [
+              "crushA_birthday_done"
+            ]
+          }
+        }
+      ],
+      "mood": "smile"
+    },
+    {
+      "id": "crushA_unexpected",
+      "type": "chain",
+      "category": "心动",
+      "title": "早到二十分钟",
+      "text": "周三下午，你比平时早到二十分钟。对面的位置还空着。",
+      "when": {
+        "year": [
+          1,
+          2
+        ],
+        "scene": [
+          "library",
+          "canteen",
+          "convenience_store",
+          "shopping_street"
+        ]
+      },
+      "require": {
+        "all": [
+          {
+            "flag": "crushA_friend"
+          },
+          {
+            "counter": "crushA_friendly",
+            "gte": 2
+          },
+          {
+            "not": {
+              "flag": "crushA_pursuing"
+            }
+          },
+          {
+            "not": {
+              "flag": "crushA_together"
+            }
+          },
+          {
+            "any": [
+              {
+                "romance": "self"
+              },
+              {
+                "romance": "open"
+              }
+            ]
+          }
+        ]
+      },
+      "weight": 80,
+      "once": true,
+      "source": "原创（意外心动）",
+      "options": [
+        {
+          "id": "admit",
+          "text": "承认有点在意",
+          "tags": [
+            "恋爱"
+          ],
+          "feedback": "你没说破，只把对面的椅子擦了一遍。下次想再坦诚一点。",
+          "effect": {
+            "flag": [
+              "crushA_pursuing",
+              "crush_unexpected"
+            ],
+            "romance": "open",
+            "title": "意料之外",
+            "rel": {
+              "crushA": 3
+            }
+          }
+        },
+        {
+          "id": "friend",
+          "text": "还是当朋友",
+          "tags": [
+            "社交"
+          ],
+          "feedback": "你翻开书，和往常一样打招呼。窗外有人在搬桌椅。",
+          "effect": {
+            "rel": {
+              "crushA": 2
+            },
+            "counter": {
+              "crushA_friendly": 1
+            }
+          }
+        },
+        {
+          "id": "skip",
+          "text": "不去想它",
+          "tags": [
+            "学习"
+          ],
+          "feedback": "你把注意力拉回真题，只是偶尔会抬头看一眼门口。",
+          "effect": {
+            "attrs": {
+              "study": 1
+            }
+          }
+        }
       ]
     },
     {
-      "id": "crush_errand",
+      "id": "crushA_confess",
       "type": "chain",
       "category": "心动",
-      "title": "代劳",
-      "text": "{crush}抱着一堆快递站在楼下。",
-      "when": { "year": [2], "term": "autumn", "scene": ["convenience_store"] },
-      "require": { "all": [{ "flag": "crushA_pursuing" }, { "flag": "crushA_milktea_done" }] },
-      "weight": 40,
+      "title": "TA先开口",
+      "speaker": "图书馆的 TA",
+      "text": "自习结束，TA没有立刻走：「我好像不只是想和你做朋友。」",
+      "when": {
+        "year": [
+          2,
+          3
+        ],
+        "term": [
+          "spring",
+          "autumn"
+        ]
+      },
+      "require": {
+        "all": [
+          {
+            "flag": "crushA_friend"
+          },
+          {
+            "not": {
+              "flag": "crushA_pursuing"
+            }
+          },
+          {
+            "not": {
+              "flag": "crushA_together"
+            }
+          },
+          {
+            "not": {
+              "flag": "crushA_confess_done"
+            }
+          },
+          {
+            "not": {
+              "flag": "crushA_confess_choice"
+            }
+          },
+          {
+            "rel": "crushA",
+            "gte": 16
+          }
+        ]
+      },
+      "weight": 75,
       "once": true,
+      "source": "原创（被表白与体面拒绝）",
       "options": [
-        { "id": "help", "text": "我都帮你拿", "feedback": "你抱着箱子上了六楼，对方只说了一句谢谢。", "effect": { "rel": { "crushA": 3 }, "counter": { "simp": 2 }, "flag": ["crushA_errand_done"] } },
-        { "id": "study", "text": "一起自习吧", "feedback": "你们把快递放好，真的去看了两小时书。", "effect": { "rel": { "crushA": 5 }, "attrs": { "study": 4 }, "flag": ["crushA_errand_done"] } },
-        { "id": "decline", "text": "我有事", "feedback": "你转身走了，心里有点过意不去。", "effect": { "rel": { "crushA": -2 }, "flag": ["crushA_errand_done"] } }
-      ]
+        {
+          "id": "accept",
+          "text": "答应在一起",
+          "tags": [
+            "恋爱"
+          ],
+          "feedback": "你说自己也一样。TA愣了一下，攥紧了书包带。",
+          "effect": {
+            "rel": {
+              "crushA": 8
+            },
+            "attrs": {
+              "mood": 7
+            },
+            "flag": [
+              "crushA_together",
+              "crushA_pursuing",
+              "crushA_confess_done"
+            ]
+          }
+        },
+        {
+          "id": "reject",
+          "text": "认真地拒绝",
+          "tags": [
+            "社交"
+          ],
+          "feedback": "你坦白没有同样的感觉。TA说：「谢谢你认真告诉我。」",
+          "effect": {
+            "rel": {
+              "crushA": 2
+            },
+            "counter": {
+              "talk": 1
+            },
+            "attrs": {
+              "mood": 1
+            },
+            "flag": [
+              "crushA_confess_done",
+              "crushA_rejected"
+            ]
+          }
+        },
+        {
+          "id": "wait",
+          "text": "想一想再回答",
+          "tags": [
+            "生活"
+          ],
+          "feedback": "你说需要一点时间。TA点头：「不用现在给我答案。」",
+          "effect": {
+            "flag": [
+              "crushA_confess_pending"
+            ],
+            "attrs": {
+              "mood": 1
+            }
+          }
+        }
+      ],
+      "mood": "awkward"
     },
     {
-      "id": "crush_birthday",
+      "id": "crushA_confess_wait",
       "type": "chain",
       "category": "心动",
-      "title": "生日",
-      "text": "今天是{crush}生日，你准备得有点紧张。",
-      "when": { "year": [2], "term": "spring" },
-      "require": { "all": [{ "flag": "crushA_pursuing" }, { "flag": "crushA_errand_done" }] },
-      "weight": 40,
+      "title": "想清楚之后",
+      "speaker": "图书馆的 TA",
+      "text": "几天后，你们在老位置见面。TA没有催你，只问你想得怎么样。",
+      "when": {
+        "year": [
+          2,
+          3
+        ],
+        "term": [
+          "spring",
+          "autumn"
+        ]
+      },
+      "require": {
+        "flag": "crushA_confess_pending"
+      },
+      "weight": 90,
       "once": true,
+      "source": "原创（延迟答复）",
       "options": [
-        { "id": "spend", "text": "花半个月生活费", "feedback": "礼物很贵，对方礼貌地道了谢。", "effect": { "rel": { "crushA": 5 }, "counter": { "simp": 4 }, "money": -20, "flag": ["crushA_birthday_done"] } },
-        { "id": "handmake", "text": "亲手做礼物", "feedback": "手工不算精致，但对方看了很久。", "effect": { "rel": { "crushA": 4 }, "counter": { "simp": 1 }, "flag": ["crushA_birthday_done"] } },
-        { "id": "message", "text": "只发祝福", "feedback": "消息很快收到回复，也只是祝福。", "effect": { "rel": { "crushA": 1 }, "flag": ["crushA_birthday_done"] } }
-      ]
+        {
+          "id": "accept",
+          "text": "我也喜欢你",
+          "tags": [
+            "恋爱"
+          ],
+          "feedback": "这一次你没有躲开视线。",
+          "effect": {
+            "rel": {
+              "crushA": 6
+            },
+            "attrs": {
+              "mood": 6
+            },
+            "flag": [
+              "crushA_together",
+              "crushA_pursuing",
+              "crushA_confess_done",
+              "crushA_confess_choice"
+            ],
+            "clearFlag": [
+              "crushA_confess_pending"
+            ]
+          }
+        },
+        {
+          "id": "reject",
+          "text": "还是做朋友",
+          "tags": [
+            "社交"
+          ],
+          "feedback": "你把话说清楚，没留模糊的希望。TA说想先独处一阵。",
+          "effect": {
+            "rel": {
+              "crushA": 1
+            },
+            "counter": {
+              "talk": 1
+            },
+            "flag": [
+              "crushA_confess_done",
+              "crushA_rejected",
+              "crushA_confess_choice"
+            ],
+            "clearFlag": [
+              "crushA_confess_pending"
+            ]
+          }
+        }
+      ],
+      "mood": "calm"
     },
     {
       "id": "crush_fork_good",
@@ -186,19 +1085,56 @@
       "category": "心动",
       "title": "分岔点",
       "text": "{crush}说：「那我们试试看吧。」",
-      "when": { "year": [2], "term": "spring", "scene": ["major_building"] },
+      "when": {
+        "year": [
+          3
+        ],
+        "term": [
+          "autumn",
+          "winter",
+          "spring"
+        ]
+      },
       "require": {
         "all": [
-          { "flag": "crushA_pursuing" },
-          { "flag": "crushA_birthday_done" },
-          { "rel": "crushA", "gte": 27 },
-          { "counter": "simp", "lte": 5 }
+          {
+            "flag": "crushA_pursuing"
+          },
+          {
+            "flag": "crushA_birthday_done"
+          },
+          {
+            "rel": "crushA",
+            "gte": 24
+          },
+          {
+            "counter": "talk",
+            "gte": 2
+          }
         ]
       },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "together", "text": "在一起", "feedback": "你们并肩走回宿舍，路灯把影子拉得很近。", "effect": { "rel": { "crushA": 8 }, "attrs": { "mood": 8, "study": -1, "skill": 2, "exp": 2 }, "flag": ["crushA_together"] } }
+        {
+          "id": "together",
+          "text": "在一起",
+          "feedback": "你们并肩走回宿舍，路灯把影子拉得很近。",
+          "effect": {
+            "rel": {
+              "crushA": 8
+            },
+            "attrs": {
+              "mood": 8,
+              "study": -1,
+              "skill": 2,
+              "exp": 2
+            },
+            "flag": [
+              "crushA_together"
+            ]
+          }
+        }
       ]
     },
     {
@@ -207,13 +1143,35 @@
       "category": "心动",
       "title": "分岔点",
       "text": "你看见{crush}和别人撑一把伞走远。",
-      "when": { "year": [2], "term": "spring", "scene": ["major_building"] },
+      "when": {
+        "year": [
+          3
+        ],
+        "term": [
+          "autumn",
+          "winter",
+          "spring"
+        ]
+      },
       "require": {
         "all": [
-          { "flag": "crushA_pursuing" },
-          { "flag": "crushA_birthday_done" },
-          { "counter": "simp", "gte": 7 },
-          { "rel": "crushA", "lt": 27 }
+          {
+            "flag": "crushA_pursuing"
+          },
+          {
+            "flag": "crushA_birthday_done"
+          },
+          {
+            "counter": "simp",
+            "gte": 7
+          },
+          {
+            "counter": "talk",
+            "eq": 0
+          },
+          {
+            "flag": "crushA_other_choice"
+          }
         ]
       },
       "weight": 50,
@@ -222,12 +1180,22 @@
         {
           "id": "freeze",
           "text": "愣在原地",
-          "feedback": "你在雨里站了很久，手机屏幕一直亮着。",
+          "feedback": "你在教学楼门口站了很久，手机屏幕亮了又暗。",
           "effect": {
-            "attrs": { "mood": -30 },
-            "flag": ["crushA_lost", "heartbroken"],
+            "attrs": {
+              "mood": -30
+            },
+            "flag": [
+              "crushA_lost",
+              "heartbroken"
+            ],
             "fx": "heartbreak",
-            "schedule": { "event": "crush_recover_bbq", "year": 2, "term": "summer", "scene": "summer_choice" }
+            "schedule": {
+              "event": "crush_recover_bbq",
+              "year": 3,
+              "term": "autumn",
+              "scene": "rental"
+            }
           }
         }
       ]
@@ -238,20 +1206,92 @@
       "category": "心动",
       "title": "分岔点",
       "text": "相处越久越清楚：你们其实不太合适。",
-      "when": { "year": [2], "term": "spring", "scene": ["major_building"] },
+      "when": {
+        "year": [
+          3
+        ],
+        "term": [
+          "autumn",
+          "winter",
+          "spring"
+        ]
+      },
       "require": {
         "all": [
-          { "flag": "crushA_pursuing" },
-          { "flag": "crushA_birthday_done" },
-          { "not": { "all": [{ "rel": "crushA", "gte": 27 }, { "counter": "simp", "lte": 5 }] } },
-          { "not": { "all": [{ "rel": "crushA", "lt": 27 }, { "counter": "simp", "gte": 7 }] } }
+          {
+            "flag": "crushA_pursuing"
+          },
+          {
+            "flag": "crushA_birthday_done"
+          },
+          {
+            "not": {
+              "all": [
+                {
+                  "rel": "crushA",
+                  "gte": 24
+                },
+                {
+                  "counter": "talk",
+                  "gte": 2
+                }
+              ]
+            }
+          },
+          {
+            "not": {
+              "all": [
+                {
+                  "counter": "simp",
+                  "gte": 7
+                },
+                {
+                  "counter": "talk",
+                  "eq": 0
+                },
+                {
+                  "flag": "crushA_other_choice"
+                }
+              ]
+            }
+          }
         ]
       },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "talk", "text": "好好谈一次", "feedback": "你们把话说开，反而都松了口气。", "effect": { "attrs": { "mood": 2 }, "rel": { "crushA": 2 }, "flag": ["crushA_split"] } },
-        { "id": "force", "text": "继续勉强", "feedback": "你们还在一起，但话越来越少。", "effect": { "attrs": { "mood": -6 }, "flag": ["crushA_stuck"] } }
+        {
+          "id": "talk",
+          "text": "好好谈一次",
+          "feedback": "你们把话说开，反而都松了口气。",
+          "effect": {
+            "attrs": {
+              "mood": 2
+            },
+            "rel": {
+              "crushA": 2
+            },
+            "counter": {
+              "talk": 1
+            },
+            "flag": [
+              "crushA_split"
+            ]
+          }
+        },
+        {
+          "id": "force",
+          "text": "继续勉强",
+          "feedback": "你们还在一起，但话越来越少。",
+          "effect": {
+            "attrs": {
+              "mood": -6
+            },
+            "flag": [
+              "crushA_stuck"
+            ]
+          }
+        }
       ]
     },
     {
@@ -260,13 +1300,58 @@
       "category": "恢复",
       "title": "烧烤",
       "text": "室友把你拽去吃烧烤：「失恋的人要多吃肉。」",
-      "when": { "year": [2], "term": "summer" },
-      "require": { "flag": "crushA_lost" },
+      "when": {
+        "year": [
+          2,
+          3,
+          4
+        ],
+        "term": [
+          "summer",
+          "autumn",
+          "winter"
+        ]
+      },
+      "require": {
+        "any": [
+          {
+            "flag": "crushA_lost"
+          },
+          {
+            "flag": "crushB_lost"
+          },
+          {
+            "flag": "crushC_lost"
+          }
+        ]
+      },
       "weight": 60,
       "once": true,
       "options": [
-        { "id": "eat", "text": "去吃", "feedback": "你吃到一半忽然笑了，好像没那么疼了。", "effect": { "attrs": { "mood": 10 }, "title": "破而后立", "flag": ["recovered"] } },
-        { "id": "refuse", "text": "不想动", "feedback": "室友没再劝，把烤串放在了门口。", "effect": { "attrs": { "mood": 3 } } }
+        {
+          "id": "eat",
+          "text": "去吃",
+          "feedback": "你吃到一半忽然笑了，好像没那么疼了。",
+          "effect": {
+            "attrs": {
+              "mood": 10
+            },
+            "title": "破而后立",
+            "flag": [
+              "recovered"
+            ]
+          }
+        },
+        {
+          "id": "refuse",
+          "text": "不想动",
+          "feedback": "室友没再劝，把烤串放在了门口。",
+          "effect": {
+            "attrs": {
+              "mood": 3
+            }
+          }
+        }
       ]
     },
     {
@@ -275,13 +1360,58 @@
       "category": "恢复",
       "title": "橘猫",
       "text": "一只橘猫蹭了蹭你的腿，又躺下打呼噜。",
-      "when": { "year": [3], "term": "autumn", "scene": ["rental"] },
-      "require": { "flag": "crushA_lost" },
+      "when": {
+        "year": [
+          3,
+          4
+        ],
+        "term": [
+          "autumn",
+          "winter"
+        ],
+        "scene": [
+          "rental",
+          "hometown",
+          "dorm"
+        ]
+      },
+      "require": {
+        "any": [
+          {
+            "flag": "crushA_lost"
+          },
+          {
+            "flag": "crushB_lost"
+          },
+          {
+            "flag": "crushC_lost"
+          }
+        ]
+      },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "pet", "text": "蹲下摸它", "feedback": "它把肚子翻给你，你蹲了很久。", "effect": { "attrs": { "mood": 8 } } },
-        { "id": "feed", "text": "买根火腿肠", "feedback": "它吃完就走了，你却记住了这个下午。", "effect": { "attrs": { "mood": 6 }, "money": -5 } }
+        {
+          "id": "pet",
+          "text": "蹲下摸它",
+          "feedback": "它把肚子翻给你，你蹲了很久。",
+          "effect": {
+            "attrs": {
+              "mood": 8
+            }
+          }
+        },
+        {
+          "id": "feed",
+          "text": "买根火腿肠",
+          "feedback": "它吃完就走了，你却记住了这个下午。",
+          "effect": {
+            "attrs": {
+              "mood": 6
+            },
+            "money": -5
+          }
+        }
       ]
     },
     {
@@ -290,14 +1420,60 @@
       "category": "心动",
       "title": "毕业去向",
       "text": "毕业去向不同，你们第一次认真谈未来。",
-      "when": { "year": [4], "term": "spring" },
-      "require": { "flag": "crushA_together" },
+      "when": {
+        "year": [
+          4
+        ],
+        "term": "spring"
+      },
+      "require": {
+        "flag": "crushA_together"
+      },
       "weight": 40,
       "once": true,
       "options": [
-        { "id": "same", "text": "去同一座城市", "feedback": "你们在地图上圈了同一个点。", "effect": { "attrs": { "mood": 6 }, "rel": { "crushA": 5 } } },
-        { "id": "apart", "text": "各自追梦", "feedback": "你们说好不互相拖住。", "effect": { "attrs": { "mood": 2 }, "rel": { "crushA": 2 }, "flag": ["long_distance"] } },
-        { "id": "talk", "text": "好好聊一次", "feedback": "那一晚你们把害怕的事都说了出来。", "effect": { "attrs": { "mood": 5 }, "rel": { "crushA": 3 } } }
+        {
+          "id": "same",
+          "text": "去同一座城市",
+          "feedback": "你们在地图上圈了同一个点。",
+          "effect": {
+            "attrs": {
+              "mood": 6
+            },
+            "rel": {
+              "crushA": 5
+            }
+          }
+        },
+        {
+          "id": "apart",
+          "text": "各自追梦",
+          "feedback": "你们说好不互相拖住。",
+          "effect": {
+            "attrs": {
+              "mood": 2
+            },
+            "rel": {
+              "crushA": 2
+            },
+            "flag": [
+              "long_distance"
+            ]
+          }
+        },
+        {
+          "id": "talk",
+          "text": "好好聊一次",
+          "feedback": "那一晚你们把害怕的事都说了出来。",
+          "effect": {
+            "attrs": {
+              "mood": 5
+            },
+            "rel": {
+              "crushA": 3
+            }
+          }
+        }
       ]
     },
     {
@@ -306,13 +1482,49 @@
       "category": "单身",
       "title": "亲戚追问",
       "text": "亲戚问：「有对象了吗？」一桌人都看过来。",
-      "when": { "year": [1], "term": "winter", "scene": ["hometown"], "romance": "self" },
+      "when": {
+        "year": [
+          1
+        ],
+        "term": "winter",
+        "scene": [
+          "hometown"
+        ],
+        "romance": "self"
+      },
       "weight": 40,
       "once": true,
       "options": [
-        { "id": "fine", "text": "我现在挺好的", "feedback": "你说得很平稳，桌上反而没人接话。", "effect": { "attrs": { "mood": 5 } } },
-        { "id": "wait", "text": "还在看", "feedback": "你笑着敷衍过去，心里不太舒服。", "effect": { "attrs": { "mood": -1 } } },
-        { "id": "down", "text": "低头吃饭", "feedback": "话题很快换掉了，你却记了很久。", "effect": { "attrs": { "mood": -2 } } }
+        {
+          "id": "fine",
+          "text": "我现在挺好的",
+          "feedback": "你夹了一筷子菜，说最近睡得还行。桌上没人接着问。",
+          "effect": {
+            "attrs": {
+              "mood": 5
+            }
+          }
+        },
+        {
+          "id": "wait",
+          "text": "还在看",
+          "feedback": "你笑着敷衍过去，心里不太舒服。",
+          "effect": {
+            "attrs": {
+              "mood": -1
+            }
+          }
+        },
+        {
+          "id": "down",
+          "text": "低头吃饭",
+          "feedback": "话题很快换掉了，你却记了很久。",
+          "effect": {
+            "attrs": {
+              "mood": -2
+            }
+          }
+        }
       ]
     },
     {
@@ -321,13 +1533,50 @@
       "category": "单身",
       "title": "情人节",
       "text": "情人节，街边全是卖花的摊位。",
-      "when": { "year": [1], "term": "spring", "scene": ["shopping_street"], "romance": "self" },
+      "when": {
+        "year": [
+          1
+        ],
+        "term": "spring",
+        "scene": [
+          "shopping_street"
+        ],
+        "romance": "self"
+      },
       "weight": 40,
       "once": true,
       "options": [
-        { "id": "buy", "text": "给自己买一支", "feedback": "花插在宿舍水瓶里，开了很久。", "effect": { "attrs": { "mood": 4 }, "money": -5 } },
-        { "id": "walk", "text": "绕开走", "feedback": "你走得很快，没让花摊老板开口。", "effect": { "attrs": { "mood": 1 } } },
-        { "id": "photo", "text": "拍张照", "feedback": "照片里只有你和一街的花。", "effect": { "attrs": { "mood": 2 } } }
+        {
+          "id": "buy",
+          "text": "给自己买一支",
+          "feedback": "花插在宿舍水瓶里，开了很久。",
+          "effect": {
+            "attrs": {
+              "mood": 4
+            },
+            "money": -5
+          }
+        },
+        {
+          "id": "walk",
+          "text": "绕开走",
+          "feedback": "你走得很快，没让花摊老板开口。",
+          "effect": {
+            "attrs": {
+              "mood": 1
+            }
+          }
+        },
+        {
+          "id": "photo",
+          "text": "拍张照",
+          "feedback": "照片里只有你和一街的花。",
+          "effect": {
+            "attrs": {
+              "mood": 2
+            }
+          }
+        }
       ]
     },
     {
@@ -336,13 +1585,53 @@
       "category": "单身",
       "title": "室友脱单",
       "text": "室友在群里晒了恋情，宿舍只剩你在笑。",
-      "when": { "year": [4], "term": "autumn", "scene": ["dorm"], "romance": "self" },
+      "when": {
+        "year": [
+          4
+        ],
+        "term": "autumn",
+        "scene": [
+          "dorm"
+        ],
+        "romance": "self"
+      },
       "weight": 40,
       "once": true,
       "options": [
-        { "id": "bless", "text": "真心祝福", "feedback": "你发了红包，宿舍群热闹了一晚。", "effect": { "attrs": { "mood": 3, "social": 2 } } },
-        { "id": "fine", "text": "我现在挺好", "feedback": "你关掉群聊，去操场跑了两圈。", "effect": { "attrs": { "mood": 5 } } },
-        { "id": "off", "text": "关掉手机", "feedback": "屋里很安静，你翻来覆去睡不着。", "effect": { "attrs": { "mood": -2 } } }
+        {
+          "id": "bless",
+          "text": "真心祝福",
+          "feedback": "你发了红包，宿舍群热闹了一晚。",
+          "effect": {
+            "attrs": {
+              "mood": 3,
+              "social": 2
+            }
+          }
+        },
+        {
+          "id": "fine",
+          "text": "去操场夜跑",
+          "feedback": "你关掉群聊，去操场跑了两圈。晚风把乱糟糟的念头吹淡了。",
+          "effect": {
+            "counter": {
+              "exercise": 1
+            },
+            "attrs": {
+              "mood": 5
+            }
+          }
+        },
+        {
+          "id": "off",
+          "text": "关掉手机",
+          "feedback": "屋里很安静，你翻来覆去睡不着。",
+          "effect": {
+            "attrs": {
+              "mood": -2
+            }
+          }
+        }
       ]
     },
     {
@@ -350,12 +1639,31 @@
       "type": "chain",
       "category": "称号",
       "title": "毕业照",
-      "text": "毕业照里只有你自己，你笑得挺自在。",
-      "when": { "year": [4], "term": "spring", "scene": ["auditorium"], "romance": "self" },
+      "text": "毕业照排队时，你让旁边的同学帮忙按了一张。",
+      "when": {
+        "year": [
+          4
+        ],
+        "term": "spring",
+        "scene": [
+          "auditorium"
+        ],
+        "romance": "self"
+      },
       "weight": 60,
       "once": true,
       "options": [
-        { "id": "shoot", "text": "按下快门", "feedback": "你把这张照片设成了头像。", "effect": { "attrs": { "mood": 3 }, "title": "自由的灵魂" } }
+        {
+          "id": "shoot",
+          "text": "按下快门",
+          "feedback": "你把这张照片设成了头像。",
+          "effect": {
+            "attrs": {
+              "mood": 3
+            },
+            "title": "自由的灵魂"
+          }
+        }
       ]
     },
     {
@@ -364,18 +1672,46 @@
       "category": "称号",
       "title": "宁缺毋滥",
       "text": "有人问你怎么还单着，你想了想。",
-      "when": { "year": [4], "term": "spring", "scene": ["auditorium"] },
+      "when": {
+        "year": [
+          4
+        ],
+        "term": "spring",
+        "scene": [
+          "auditorium"
+        ]
+      },
       "require": {
         "all": [
-          { "flag": "crushA_friend" },
-          { "not": { "flag": "crushA_together" } },
-          { "not": { "flag": "crushA_lost" } }
+          {
+            "flag": "crushA_friend"
+          },
+          {
+            "not": {
+              "flag": "crushA_together"
+            }
+          },
+          {
+            "not": {
+              "flag": "crushA_lost"
+            }
+          }
         ]
       },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "sure", "text": "我很清楚自己要什么", "feedback": "你说完，自己也更确定了一点。", "effect": { "title": "宁缺毋滥", "attrs": { "mood": 2 } } }
+        {
+          "id": "sure",
+          "text": "我很清楚自己要什么",
+          "feedback": "你说完，把杯子里的水喝完了。",
+          "effect": {
+            "title": "宁缺毋滥",
+            "attrs": {
+              "mood": 2
+            }
+          }
+        }
       ]
     },
     {
@@ -383,22 +1719,66 @@
       "type": "chain",
       "category": "称号",
       "title": "错过的人",
-      "text": "图书馆的 TA 说：「其实我一直记得你，那天你看了我很久。」",
-      "when": { "year": [4], "term": "spring", "scene": ["auditorium"], "romance": "active" },
+      "text": "离校前，图书馆的 TA 提起那次掉在地上的笔。",
+      "when": {
+        "year": [
+          4
+        ],
+        "term": "spring",
+        "scene": [
+          "auditorium"
+        ],
+        "romance": "active"
+      },
       "require": {
         "all": [
-          { "flag": "crushA_ignored" },
-          { "not": { "flag": "crushA_met" } },
-          { "not": { "flag": "crushA_pursuing" } },
-          { "not": { "flag": "crushA_friend" } },
-          { "not": { "flag": "crushA_together" } }
+          {
+            "flag": "crushA_ignored"
+          },
+          {
+            "not": {
+              "flag": "crushA_met"
+            }
+          },
+          {
+            "not": {
+              "flag": "crushA_pursuing"
+            }
+          },
+          {
+            "not": {
+              "flag": "crushA_friend"
+            }
+          },
+          {
+            "not": {
+              "flag": "crushA_together"
+            }
+          }
         ]
       },
       "weight": 50,
       "once": true,
       "options": [
-        { "id": "reply", "text": "说点什么", "feedback": "你们聊了很久，最后只说了保重。", "effect": { "title": "错过的人", "attrs": { "mood": 2 } } },
-        { "id": "smile", "text": "笑一笑", "feedback": "你笑了笑，把这句话收进了行李。", "effect": { "title": "错过的人" } }
+        {
+          "id": "reply",
+          "text": "说点什么",
+          "feedback": "你们聊了很久，最后只说了保重。",
+          "effect": {
+            "title": "错过的人",
+            "attrs": {
+              "mood": 2
+            }
+          }
+        },
+        {
+          "id": "smile",
+          "text": "笑一笑",
+          "feedback": "你笑了笑，把这句话收进了行李。",
+          "effect": {
+            "title": "错过的人"
+          }
+        }
       ]
     }
   ]

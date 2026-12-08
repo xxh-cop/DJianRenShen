@@ -5,10 +5,10 @@
 import { readFileSync } from 'node:fs';
 import { resolveAdvice } from '../src/core/advice';
 import type { AdviceCard } from '../src/core/advice';
-import { buildFarewellCast, crushAfterstory, crushName } from '../src/core/farewell';
+import { buildFarewellCast, crushAfterstory, crushName, farewellCastPositions } from '../src/core/farewell';
 import type { FarewellData } from '../src/core/farewell';
 import { decodePlayCode, encodePlayCode } from '../src/core/playcode';
-import { buildReport, decodeReportCode } from '../src/core/report';
+import { buildReport, decodeReportCode, reportPlayCodeForDuration } from '../src/core/report';
 import type { ReportData } from '../src/core/report';
 import type { EndingDef } from '../src/core/endings';
 import { createBaseState } from '../src/core/state';
@@ -149,6 +149,20 @@ console.log('\n=== 称号判定 ===');
   grinder.counters.stayUp = 9;
   const grinderTitles = resolveTitles(grinder, titleDefs);
   assert(grinderTitles.some((title) => title.name === '卷王之王'), '熬夜 9 次 → 「卷王之王」');
+
+  const athlete = makeState('computer', [], { mood: 70 }, {});
+  athlete.attrs.study = 75;
+  athlete.counters.exercise = 3;
+  const athleteTitles = resolveTitles(athlete, titleDefs);
+  assert(athleteTitles.some((title) => title.name === '六边形大学生'), '学业≥70、心态≥60、运动≥3 → 六边形大学生');
+
+  const almost = makeState('computer', [], { mood: 70 }, {});
+  almost.attrs.study = 69;
+  almost.counters.exercise = 3;
+  assert(!resolveTitles(almost, titleDefs).some((title) => title.name === '六边形大学生'), '学业差 1 点也不发六边形称号');
+
+  const unexpected = makeState('computer', ['crush_unexpected'], {}, {});
+  assert(resolveTitles(unexpected, titleDefs).some((title) => title.name === '意料之外'), '意外心动 → 意料之外');
 }
 
 console.log('\n=== 送别长廊 ===');
@@ -170,6 +184,16 @@ console.log('\n=== 送别长廊 ===');
 
   const same = buildFarewellCast(state, farewellData);
   assert(JSON.stringify(cast) === JSON.stringify(same), '同状态送别语固定（可复现）');
+
+  const positions = farewellCastPositions(farewellData.length, cast.length);
+  assert(positions.length === cast.length, '每个送别者都有站位');
+  assert(positions.every((x) => x >= 300 && x <= farewellData.length - 40), '站位在 300～终点前 40px 内');
+  assert(positions.every((x, index) => index === 0 || x > positions[index - 1]), '站位按顺序递增，不重叠');
+  assert(farewellCastPositions(farewellData.length, 0).length === 0, '空阵容不生成站位');
+  assert(farewellCastPositions(farewellData.length, 1)[0] === 300, '单人站位固定在起点');
+  assert(farewellCastPositions(200, 4).every((x) => x >= 0 && x < 200), '短长廊也不会生成越界坐标');
+  const walkSeconds = farewellData.length / farewellData.walkSpeed;
+  assert(walkSeconds >= 4 && walkSeconds <= 8, `走完长廊约 ${walkSeconds.toFixed(1)} 秒（4～8 秒）`);
 
   const flagged = buildFarewellCast(
     makeState('computer', ['met_senior', 'cat_friend'], {}, {}),
@@ -279,6 +303,19 @@ console.log('\n=== 报告数据 ===');
   assert(decoded.titleName === model.mainTitle, '试玩码解码出主称号');
   assert(decoded.durationSeconds === 545, '试玩码解码出单局时长');
   assert(decoded.choices.length === 5, '试玩码带上 5 个关键选择');
+
+  const finalCode = reportPlayCodeForDuration({
+    state, ending, endings, events, majorNames, titles: titleDefs,
+    adviceCards, reportData, roommates: [], farewell: [], crushAfterstory: null,
+    singleAfterstory: farewellData.single, durationSeconds: 545,
+  }, 570);
+  const finalDecoded = decodePlayCode(finalCode, {
+    endingIds: endings.map((item) => item.id),
+    titleIds: titleDefs.map((item) => item.id),
+    keyEvents: events.filter((event) => event.key).sort((a, b) => a.id.localeCompare(b.id))
+      .map((event) => ({ id: event.id, choices: event.options.map((option) => option.id) })),
+  });
+  assert(finalDecoded.durationSeconds === 570, '报告关闭后可用最终总秒数重编码试玩码');
 }
 
 console.log('\n=== 试玩码校验 ===');

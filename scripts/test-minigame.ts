@@ -6,11 +6,17 @@ import { apply } from '../src/core/effects';
 import {
   COURSE_GRAB,
   HEADWIND,
+  advanceHeadwind,
   courseGrabOutcome,
   courseGrabResult,
+  createHeadwindRun,
+  createHeadwindSpec,
   headwindResult,
+  headwindTargetTapsPerSecond,
   headwindWind,
+  isHeadwindSleepyAt,
   simulateMinigame,
+  tapHeadwind,
 } from '../src/core/minigames';
 import { RNG } from '../src/core/rng';
 import { createBaseState } from '../src/core/state';
@@ -64,7 +70,73 @@ const stayedUp = headwindWind(stateWith({ study: 60 }, 5), 'final');
 const rested = headwindWind(stateWith({ study: 60 }, 0), 'final');
 check('学业越高风力越小', highStudy < lowStudy);
 check('熬夜越多风力越大', stayedUp > rested);
-check('考前版本风力使用学业与经历', headwindWind(stateWith({ study: 70, exp: 60 }), 'exam') < headwindWind(stateWith({ study: 40, exp: 20 }), 'exam'));
+const prepared = stateWith({ study: 50 }, 2);
+prepared.counters.examPrep = 3;
+const unprepared = stateWith({ study: 50 }, 2);
+check('考场版使用学业、熬夜与备考计数', headwindWind(prepared, 'exam') < headwindWind(unprepared, 'exam'));
+
+// 连点规则：按住不产生点击，只有新的有效 keydown / pointerdown 才调用 tap。
+{
+  const state = stateWith({ study: 70 }, 0);
+  const spec = createHeadwindSpec(state, 'final', new RNG(42));
+  const run = createHeadwindRun();
+  const before = run.progress;
+  advanceHeadwind(run, spec, 1000);
+  check('按住不点击时风会把人吹退', run.progress < before);
+  const clicked = tapHeadwind(run, spec, 1000);
+  check('一次新点击提供一次前冲', clicked && run.validTaps === 1);
+  const afterClick = run.progress;
+  advanceHeadwind(run, spec, 16);
+  check('帧推进使用 delta，不要求固定帧率', run.progress < afterClick);
+  const frame60 = createHeadwindRun();
+  const frame20 = createHeadwindRun();
+  for (let i = 0; i < 10; i++) advanceHeadwind(frame60, spec, 16);
+  advanceHeadwind(frame20, spec, 160);
+  check('16ms 多帧与 160ms 单帧的风阻位移一致', Math.abs(frame60.progress - frame20.progress) < 0.001);
+  const zero = createHeadwindRun();
+  zero.progress = 0.1;
+  advanceHeadwind(zero, spec, 100);
+  check('进度回到 0 立即挂科', zero.status === 'fail');
+  const timeout = createHeadwindRun();
+  timeout.progress = 50;
+  advanceHeadwind(timeout, spec, spec.durationMs + 1);
+  check('10 秒超时未到终点判挂科', timeout.status === 'fail');
+  const win = createHeadwindRun();
+  for (let i = 0; i < 40 && win.status === 'running'; i++) tapHeadwind(win, spec, i * 100);
+  check('进度到 100 立即通过', win.status === 'pass');
+}
+
+// 难度曲线与犯困复现
+{
+  const hard = stateWith({ study: 30 }, 3);
+  const easy = stateWith({ study: 70 }, 0);
+  const hardRate = headwindTargetTapsPerSecond(hard);
+  const easyRate = headwindTargetTapsPerSecond(easy);
+  check('低学业 + 熬夜约需 7 次/秒', hardRate >= 6.7 && hardRate <= 8.2);
+  check('高学业 + 不熬夜约需 4.5 次/秒', easyRate >= 4 && easyRate <= 5.2);
+  check('任何状态需求不超过 9 次/秒', hardRate <= 9 && easyRate <= 9);
+  check('期末 10 秒、考场 12 秒', createHeadwindSpec(easy, 'final', new RNG(1)).durationMs === 10000 && createHeadwindSpec(easy, 'exam', new RNG(1)).durationMs === 12000);
+
+  const sleepyState = stateWith({ study: 40 }, 3);
+  const a = createHeadwindSpec(sleepyState, 'final', new RNG(2026));
+  const b = createHeadwindSpec(sleepyState, 'final', new RNG(2026));
+  check('熬夜≥3 生成犯困窗口', a.sleepyWindows.length > 0);
+  check('同一 seed 的犯困窗口完全一致', JSON.stringify(a.sleepyWindows) === JSON.stringify(b.sleepyWindows));
+  check('不同 seed 的犯困窗口位置不同', JSON.stringify(a.sleepyWindows) !== JSON.stringify(createHeadwindSpec(sleepyState, 'final', new RNG(2027)).sleepyWindows));
+  const window = a.sleepyWindows[0];
+  check('犯困窗口为 0.6 秒', window.endMs - window.startMs === 600);
+  check('窗口内判定为犯困', isHeadwindSleepyAt(a, window.startMs + 10));
+  check('窗口结束后恢复', !isHeadwindSleepyAt(a, window.endMs));
+  const run = createHeadwindRun();
+  const progress = run.progress;
+  const accepted = tapHeadwind(run, a, window.startMs + 10);
+  check('犯困时点击无效且不计前冲', !accepted && run.progress === progress && run.rejectedSleepyTaps === 1);
+
+  const fitState = stateWith({ study: 40 }, 3);
+  fitState.counters.exercise = 3;
+  const fit = createHeadwindSpec(fitState, 'final', new RNG(2026));
+  check('规律运动缩短犯困窗口', fit.sleepyWindows.every((w) => w.endMs - w.startMs === 300));
+}
 
 // 结算
 const pass = headwindResult(true, 'final', HEADWIND.distance);

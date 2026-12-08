@@ -24,7 +24,12 @@ export function apply(effect: Effect, state: GameState): Change[] {
       const delta = effect.attrs[key];
       if (typeof delta !== 'number') continue;
       const before = state.attrs[key];
-      const after = clampAttr(before + delta);
+      // 规律运动让心态下滑减半；只影响心态，不惩罚其他属性。
+      const adjusted =
+        key === 'mood' && delta < 0 && (state.counters.exercise ?? 0) >= 3
+          ? Math.round(delta / 2)
+          : delta;
+      const after = clampAttr(before + adjusted);
       if (after !== before) {
         state.attrs[key] = after;
         changes.push({ key, delta: after - before });

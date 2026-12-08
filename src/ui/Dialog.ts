@@ -1,4 +1,6 @@
-const TYPE_INTERVAL_MS = 24;
+import { audio } from '../game/Audio';
+import { MODE_CONFIG } from '../core/mode';
+import type { GameMode } from '../core/mode';
 
 /**
  * 底部对话框：逐字显示。
@@ -10,6 +12,8 @@ export class Dialog {
   private readonly textEl: HTMLDivElement;
   private readonly hintEl: HTMLDivElement;
   private readonly avatarEl: HTMLDivElement;
+  private readonly portraitImg: HTMLImageElement;
+  private readonly avatarText: HTMLSpanElement;
 
   private timer: number | null = null;
   private fullText = '';
@@ -19,6 +23,7 @@ export class Dialog {
   /** true：文字显示完自动进入下一步（事件正文）；false：等玩家点击（反馈） */
   private autoAdvance = false;
   private onDone: (() => void) | null = null;
+  private typeIntervalMs = MODE_CONFIG.full.typeIntervalMs;
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -26,6 +31,13 @@ export class Dialog {
 
     this.avatarEl = document.createElement('div');
     this.avatarEl.className = 'dialog-avatar';
+    this.portraitImg = document.createElement('img');
+    this.portraitImg.className = 'dialog-portrait hidden';
+    this.portraitImg.alt = '';
+    this.portraitImg.draggable = false;
+    this.avatarText = document.createElement('span');
+    this.avatarText.className = 'dialog-avatar-text';
+    this.avatarEl.append(this.portraitImg, this.avatarText);
 
     const body = document.createElement('div');
     body.className = 'dialog-body';
@@ -46,6 +58,10 @@ export class Dialog {
 
     this.root.addEventListener('click', () => this.advance());
     window.addEventListener('keydown', this.handleKey);
+  }
+
+  setGameMode(mode: GameMode): void {
+    this.typeIntervalMs = MODE_CONFIG[mode].typeIntervalMs;
   }
 
   /** 显示事件正文，打完后自动进入下一步（通常是弹出选项） */
@@ -76,14 +92,23 @@ export class Dialog {
    * 设置说话人头像。name 为空时隐藏头像；
    * 室友与主角同性别，头像底色按玩家性别切换。
    */
-  setSpeaker(name: string | null, gender: string): void {
+  setSpeaker(name: string | null, gender: string, portraitUrl?: string | null): void {
+    this.portraitImg.classList.add('hidden');
+    this.portraitImg.removeAttribute('src');
+    this.avatarText.textContent = '';
     if (name) {
-      this.avatarEl.textContent = name.slice(-1);
+      if (portraitUrl) {
+        this.portraitImg.src = portraitUrl;
+        this.portraitImg.classList.remove('hidden');
+        this.avatarEl.classList.add('dialog-avatar--portrait');
+      } else {
+        this.avatarText.textContent = name.slice(-1);
+        this.avatarEl.classList.remove('dialog-avatar--portrait');
+      }
       this.avatarEl.classList.add('dialog-avatar--on');
       this.avatarEl.classList.toggle('dialog-avatar--female', gender === 'female');
     } else {
-      this.avatarEl.textContent = '';
-      this.avatarEl.classList.remove('dialog-avatar--on', 'dialog-avatar--female');
+      this.avatarEl.classList.remove('dialog-avatar--on', 'dialog-avatar--female', 'dialog-avatar--portrait');
     }
   }
 
@@ -109,11 +134,12 @@ export class Dialog {
 
     this.timer = window.setInterval(() => {
       this.shown += 1;
+      if (this.shown % 2 === 0) audio.playSfx('type');
       this.textEl.textContent = this.fullText.slice(0, this.shown);
       if (this.shown >= this.fullText.length) {
         this.finishTyping();
       }
-    }, TYPE_INTERVAL_MS);
+    }, this.typeIntervalMs);
   }
 
   private finishTyping(): void {
@@ -144,6 +170,7 @@ export class Dialog {
       this.finishTyping();
       return;
     }
+    audio.playSfx('page_flip');
 
     if (!this.autoAdvance && this.onDone) {
       const done = this.onDone;
@@ -155,8 +182,11 @@ export class Dialog {
 
   private readonly handleKey = (event: KeyboardEvent): void => {
     if (!this.visible) return;
-    if (event.code !== 'Space' && event.key !== ' ') return;
+    const isAdvanceKey = event.code === 'Space' || event.key === ' ' || event.code === 'KeyD' || event.key === 'd' || event.key === 'D';
+    if (!isAdvanceKey) return;
     event.preventDefault();
-    this.advance();
+    // 打字中第一次 D / 空格只显示全文，不直接跳过反馈。
+    if (this.typing) this.finishTyping();
+    else this.advance();
   };
 }
