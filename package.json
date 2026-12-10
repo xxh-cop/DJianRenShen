@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "npm run test:core && npm run test:timeline && npm run test:duration && npm run test:quick && npm run test:scenery && npm run test:characters && npm run test:audio && npm run test:story && npm run test:ending && npm run test:appearance && npm run test:crush && npm run test:content && npm run test:minigame && npm run test:resume && npm run test:interview && npm run test:roommates && npm run test:bubbles && npm run test:report && npm run test:simulate",
+    "playthrough": "npm run build && tsx scripts/playthrough.ts",
+    "test": "npm run test:core && npm run test:timeline && npm run test:duration && npm run test:display && npm run test:quick && npm run test:scenery && npm run test:characters && npm run test:audio && npm run test:story && npm run test:ending && npm run test:appearance && npm run test:crush && npm run test:content && npm run test:minigame && npm run test:resume && npm run test:interview && npm run test:roommates && npm run test:bubbles && npm run test:report && npm run test:simulate",
     "test:scenery": "tsx scripts/test-scenery.ts && tsx scripts/test-art-validation.ts",
     "test:characters": "tsx scripts/test-characters.ts",
     "test:audio": "tsx scripts/test-audio.ts",
@@ -15,6 +16,7 @@
     "test:core": "tsx scripts/test-core.ts",
     "test:timeline": "tsx scripts/test-timeline.ts",
     "test:duration": "tsx scripts/test-duration.ts",
+    "test:display": "tsx scripts/test-display.ts",
     "test:quick": "tsx scripts/test-quick.ts",
     "test:ending": "tsx scripts/test-ending.ts",
     "test:appearance": "tsx scripts/test-appearance.ts",
@@ -35,7 +37,8 @@
     "simulate": "tsx scripts/simulate.ts",
     "decode-code": "tsx scripts/decode-code.ts",
     "validate": "tsx scripts/validate.ts",
-    "lint:text": "tsx scripts/lint-text.ts"
+    "lint:text": "tsx scripts/lint-text.ts",
+    "release-check": "npm run build && tsx scripts/release-check.ts"
   },
   "dependencies": {
     "html2canvas": "^1.4.1",

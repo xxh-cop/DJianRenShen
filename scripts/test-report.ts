@@ -9,7 +9,8 @@ import { buildFarewellCast, crushAfterstory, crushName, farewellCastPositions } 
 import type { FarewellData } from '../src/core/farewell';
 import { decodePlayCode, encodePlayCode } from '../src/core/playcode';
 import { buildReport, decodeReportCode, reportPlayCodeForDuration } from '../src/core/report';
-import type { ReportData } from '../src/core/report';
+import type { ReportData, KeyNodeDef, SourceDef } from '../src/core/report';
+import { generateICS } from '../src/core/ics';
 import type { EndingDef } from '../src/core/endings';
 import { createBaseState } from '../src/core/state';
 import { resolveTitles } from '../src/core/titles';
@@ -352,6 +353,75 @@ console.log('\n=== 试玩码校验 ===');
   }
   assert(failed, '改坏一个字符 → 校验失败');
 }
+
+/* ==========================================================================
+ * C7 三屏报告 + .ics + 岔路加权
+ * ========================================================================== */
+console.log('\n=== C7 三屏报告 / .ics / 岔路标签 ===');
+
+const C7_KEY_NODES: KeyNodeDef[] = [
+  { id: 'kaoyan', stage: '大四下', title: '考研', when: '大四 9-12 月', prepare: '复习真题',
+    official: { name: '研招网', domain: 'yz.chsi.com.cn' }, tags: ['考研'], sourceCards: ['edu_kaoyan'], verified: false },
+  { id: 'job', stage: '大四上', title: '秋招', when: '大四 7-10 月', prepare: '刷面经',
+    official: { name: '牛客网', domain: 'nowcoder.com' }, tags: ['就业'], sourceCards: ['edu_秋招'], verified: false },
+  { id: 'baoyan', stage: '大四上', title: '保研', when: '大四 9 月', prepare: '绩点+科研',
+    official: { name: '保研论坛', domain: 'baoyanforum.net' }, tags: ['保研'], sourceCards: ['edu_保研'], verified: false },
+  { id: 'six', stage: '大二下', title: '英语六级', when: '6 月 / 12 月', prepare: '刷真题',
+    official: { name: '教育考试网', domain: 'cet.neea.edu.cn' }, tags: ['通用'], sourceCards: ['edu_CET'], verified: false },
+];
+const C7_SOURCES: SourceDef[] = [
+  { id: 'edu_kaoyan', name: '研招网', domain: 'yz.chsi.com.cn', url: 'https://yz.chsi.com.cn' },
+  { id: 'edu_秋招', name: '牛客网', domain: 'nowcoder.com', url: 'https://www.nowcoder.com' },
+  { id: 'edu_保研', name: '保研论坛', domain: 'baoyanforum.net', url: 'https://baoyanforum.net' },
+  { id: 'edu_CET', name: '教育考试网', domain: 'cet.neea.edu.cn', url: 'https://cet.neea.edu.cn' },
+];
+
+// —— 岔路选考研 → keyNodes matched 里考研/保研应排前面 ——
+const stateKaoyan = makeState('computer');
+stateKaoyan.forks = [{ forkId: 'c5_senior_fork', branchId: 'kaoyan', branchLabel: '考研' }];
+stateKaoyan.windows = [
+  { id: 'win1', result: 'caught', caught: true } as any,
+  { id: 'win2', result: 'missed', caught: false } as any,
+];
+const modelKaoyan = buildReport({
+  state: stateKaoyan, ending: endings[0], endings, events, majorNames,
+  titles: titleDefs, adviceCards, reportData, roommates: [], farewell: [],
+  crushAfterstory: null, singleAfterstory: farewellData.single,
+  durationSeconds: 545,
+  keyNodes: C7_KEY_NODES, sources: C7_SOURCES, enrollYear: 2024,
+});
+
+assert(modelKaoyan.threeScreen === true, 'C7：报告 threeScreen 为 true');
+assert((modelKaoyan.keyNodes?.length ?? 0) === 4, `C7：关键节点清单有 4 条（当前 ${modelKaoyan.keyNodes?.length}`);
+assert((modelKaoyan.windows?.length ?? 0) === 2, 'C7：时间窗口 2 条');
+assert((modelKaoyan.roadmap?.length ?? 0) >= 1, 'C7：路线图至少有阶段');
+
+// 岔路匹配排序：matched 排前面
+const firstMatched = modelKaoyan.keyNodes?.[0].matched;
+assert(firstMatched === true, `C7：岔路选考研 → 清单首条 matched=true（实际 ${firstMatched}`);
+const matchedCount = modelKaoyan.keyNodes?.filter((n) => n.matched).length ?? 0;
+assert(matchedCount >= 1, 'C7：至少有一个关键节点 matched');
+
+// sources 4 条
+assert(modelKaoyan.sources?.length === 4, `C7：资料来源 4 条（当前 ${modelKaoyan.sources?.length}`);
+
+// enrollYear → manifest
+assert(modelKaoyan.enrollYear === 2024, 'C7：enrollYear 写入 model');
+
+// .ics 内容格式（纯函数，不依赖 DOM）
+const ics = generateICS({ enrollYear: 2024, nodes: C7_KEY_NODES });
+assert(ics.startsWith('BEGIN:VCALENDAR'), 'C7：.ics 以 BEGIN:VCALENDAR 开头');
+assert(ics.includes('END:VCALENDAR'), 'C7：.ics 以 END:VCALENDAR 结尾');
+assert(ics.includes('BEGIN:VEVENT'), 'C7：.ics 包含 VEVENT');
+assert(ics.includes('【以官方通知为准】'), 'C7：.ics 事件标题前加"【以官方通知为准】"');
+// kaoyan 大四下：enrollYear+4 = 2028；stage='大四下' → month=2 → 20280201
+assert(ics.includes('20280201'), 'C7：.ics 日期正确（大四下考研 = 2028 年 2 月）');
+assert(ics.includes('SUMMARY:'), 'C7：.ics 有 SUMMARY');
+assert(ics.includes('DTSTART:'), 'C7：.ics 有 DTSTART');
+
+// enrollYear 不填 → .ics 无事件
+const icsEmpty = generateICS({ enrollYear: undefined as any, nodes: C7_KEY_NODES });
+assert(icsEmpty === 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//人生模拟器//DKey Life//CN\r\nCALSCALE:GREGORIAN\r\nEND:VCALENDAR', 'C7：无 enrollYear → .ics 只有日历头尾');
 
 if (failures === 0) {
   console.log('\n🎉 结局报告测试全部通过');

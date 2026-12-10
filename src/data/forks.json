@@ -1,0 +1,41 @@
+{
+  "forks": [
+    {
+      "id": "c5_senior_fork",
+      "year": 3,
+      "term": "spring",
+      "scene": "library",
+      "at": 620,
+      "branches": [
+        {
+          "id": "kaoyan",
+          "label": "TODO(考研)",
+          "require": { "attr": "study", "gte": 60 },
+          "effect": { "flag": ["branch_kaoyan"], "attrs": { "study": 6, "mood": -2 } },
+          "flag": "branch_kaoyan",
+          "companion": "lin",
+          "laneHint": "up",
+          "hint": "TODO(成绩前 30% 再冲)"
+        },
+        {
+          "id": "job",
+          "label": "TODO(实习就业)",
+          "effect": { "flag": ["branch_job"], "attrs": { "skill": 6, "exp": 4 } },
+          "flag": "branch_job",
+          "companion": "chen",
+          "laneHint": "mid"
+        },
+        {
+          "id": "gpa_exchange",
+          "label": "TODO(保研/考公)",
+          "require": { "attr": "study", "gte": 75 },
+          "effect": { "flag": ["branch_baoyan"], "attrs": { "study": 4, "mood": 2 } },
+          "flag": "branch_baoyan",
+          "companion": "juan",
+          "laneHint": "down",
+          "hint": "TODO(得进前 20%)"
+        }
+      ]
+    }
+  ]
+}

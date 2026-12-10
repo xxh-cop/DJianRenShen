@@ -20,13 +20,20 @@ import type {
   SceneryWeather,
 } from '../../core/sceneryTypes';
 import { ChunkBuilder } from './ChunkBuilder';
-import { ParallaxLayer, createGroundTile } from './ParallaxLayer';
+import { ParallaxLayer, createGroundTile, createGroundBandTile } from './ParallaxLayer';
+import { SignboardManager } from './SignboardManager';
 import { atlasTextureKey, memoryEstimateForYear, preloadNextYear, sceneryManifest } from './assets';
 
 /** 环境动态粒子总量上限（与天气粒子分开统计）。 */
 const AMBIENT_PARTICLE_BUDGET = 40;
 /** 季节天空色调的混合强度：1 会把白天压暗，0.3 只带一点季节倾向。 */
 const SKY_TINT_STRENGTH = 0.3;
+/**
+ * C3 E4 增强：这些 prop 也能挂小招牌（非地标类）。
+ * street_sign / campus_sign / bus_sign / neon_sign_f* —— 本来就是招牌资产，叠一层招牌属于"招牌上再挂招牌"，视觉冗余 → **不加入**。
+ * lamp_* —— 路灯柱子上可以挂小招牌，baseY 会自动用 prop 的 y（lamp 通常落在 props_walk band y=292 左右）。
+ */
+const SIGNBOARD_PROP_KEYS = ['lamp_campus', 'lamp_city', 'lamp_old'] as const;
 
 export interface SceneryOptions {
   config: SceneArtConfig;
@@ -72,6 +79,13 @@ export class Scenery {
   private readonly skyBodies: Phaser.GameObjects.Graphics;
   private readonly clouds: Phaser.GameObjects.TileSprite;
   private ground: Phaser.GameObjects.TileSprite | null = null;
+  /** P2：地面三带 + 可选覆盖层（back / walk / front + overlay）。 */
+  private groundTiles: {
+    back?: Phaser.GameObjects.TileSprite | null;
+    walk?: Phaser.GameObjects.TileSprite | null;
+    front?: Phaser.GameObjects.TileSprite | null;
+    overlay?: Phaser.GameObjects.TileSprite | null;
+  } | null = null;
   private weatherEmitter: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private weatherOverlay: Phaser.GameObjects.Rectangle;
   private weatherTexture = '';
@@ -94,6 +108,8 @@ export class Scenery {
   private frameOverlay: Phaser.GameObjects.Graphics | null = null;
   private reflection: Phaser.GameObjects.TileSprite | null = null;
   private reflectionTimer: Phaser.Time.TimerEvent | null = null;
+  /** C3 招牌管理器：为地标家族挂 Canvas 纹理招牌 */
+  private signboard!: SignboardManager;
 
   constructor(private readonly scene: Phaser.Scene, options: SceneryOptions) {
     this.time = options.time ?? options.config.time ?? 'day';
@@ -118,11 +134,20 @@ export class Scenery {
     this.factors = parallaxFactorsFor(options.pullback ?? 0);
     this.vistaMix = options.pullback ?? 0;
 
-    this.sky = scene.add.image(0, 0, this.skyTexture(this.time)).setOrigin(0).setDepth(-100).setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
+    // C3 招牌：为所有地标家族实例 + 指定 prop（商铺门面/灯箱）准备 Texture + Sprite
+    this.signboard = new SignboardManager(scene, {
+      time: this.time,
+      season: this.season,
+      manifest: sceneryManifest,
+      propKeys: SIGNBOARD_PROP_KEYS,
+    });
+    this.signboard.prepare(this.layout.instances, this.config.sceneIdentity?.signboard);
+
+    this.sky = scene.add.image(-16, 0, this.skyTexture(this.time)).setOrigin(0).setDepth(-100).setDisplaySize(GAME_WIDTH + 32, GAME_HEIGHT);
     this.stars = scene.add.graphics().setDepth(-99);
     this.skyBodies = scene.add.graphics().setDepth(-98);
-    this.clouds = scene.add.tileSprite(0, 24, GAME_WIDTH, 110, this.cloudTexture()).setOrigin(0).setDepth(-97).setAlpha(0.28);
-    this.weatherOverlay = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x7888a0, 0).setOrigin(0).setDepth(29);
+    this.clouds = scene.add.tileSprite(-16, 24, GAME_WIDTH + 32, 110, this.cloudTexture()).setOrigin(0).setDepth(-97).setAlpha(0.28);
+    this.weatherOverlay = scene.add.rectangle(-16, 0, GAME_WIDTH + 32, GAME_HEIGHT, 0x7888a0, 0).setOrigin(0).setDepth(29);
     this.drawStars();
     this.drawSkyBody();
     this.layers = [
@@ -131,7 +156,7 @@ export class Scenery {
       new ParallaxLayer(scene, 'props', 0),
       new ParallaxLayer(scene, 'foreground', 20),
     ];
-    this.setGround(this.layout.ground.frame);
+    this.setGround(this.layout.ground);
     this.setWeather(this.weather);
     this.setAmbient(this.layout.ambient);
     this.applySkyTint();
@@ -342,7 +367,7 @@ export class Scenery {
         texture.refresh();
       }
     }
-    this.reflection = this.scene.add.tileSprite(0, SCENERY_GROUND_Y, GAME_WIDTH, 64, key)
+    this.reflection = this.scene.add.tileSprite(-16, SCENERY_GROUND_Y, GAME_WIDTH + 32, 64, key)
       .setOrigin(0)
       .setDepth(-9)
       .setBlendMode(Phaser.BlendModes.ADD)
@@ -361,6 +386,9 @@ export class Scenery {
     this.skyBodies.setVisible(visible);
     this.clouds.setVisible(visible);
     this.ground?.setVisible(visible);
+    if (this.groundTiles) {
+      (['back', 'walk', 'front', 'overlay'] as const).forEach((k) => this.groundTiles?.[k]?.setVisible(visible));
+    }
     this.weatherOverlay.setVisible(visible);
     for (const layer of this.layers) layer.container.setVisible(visible);
     this.weatherEmitter?.setVisible(visible);
@@ -385,8 +413,16 @@ export class Scenery {
       layer.update(distance, instances, this.time, this.layout.lights.windows, this.factors, offsetY, elapsed);
     }
     if (this.ground) this.ground.tilePositionX = Math.round(distance);
+    if (this.groundTiles) {
+      (['back', 'walk', 'front', 'overlay'] as const).forEach((k) => {
+        const tile = this.groundTiles?.[k];
+        if (tile) tile.tilePositionX = Math.round(distance);
+      });
+    }
     if (this.reflection) this.reflection.tilePositionX = Math.round(distance);
     this.clouds.tilePositionX = Math.round(distance * this.factors.sky);
+    // C3 招牌跟随视差滚动
+    this.signboard.update(distance);
     if (!this.nextYearQueued && distance > this.layout.length * 0.55) {
       this.nextYearQueued = true;
       this.scene.load.once('complete', () => {
@@ -444,9 +480,19 @@ export class Scenery {
     // 季节只改变帧，不重排位置；重建当前块精灵即可。
     for (const layer of this.layers) layer.clear();
     this.chunkBuilder.reset();
-    const groundFrame = seasonalGroundFrame(this.layout.ground.key, season, this.seasonalMap);
-    this.layout.ground.frame = groundFrame;
-    this.setGround(groundFrame);
+    // 季节变化：重算每条带（back / walk / front / overlay）的季节帧，然后整体更新。
+    const gl = this.layout.ground;
+    const bands = gl.bands;
+    gl.frame = seasonalGroundFrame(gl.key, season, this.seasonalMap); // 兼容旧字段
+    bands.back.frame = seasonalGroundFrame(bands.back.key, season, this.seasonalMap);
+    bands.walk.frame = seasonalGroundFrame(bands.walk.key, season, this.seasonalMap);
+    bands.front.frame = seasonalGroundFrame(bands.front.key, season, this.seasonalMap);
+    if (gl.overlay) {
+      const overlaySeasonalMap = season === 'winter' ? this.seasonalMap : undefined; // 夏季无雪 / 秋无叶
+      gl.overlay.frame = seasonalGroundFrame(gl.overlay.key, season, overlaySeasonalMap);
+      if (!overlaySeasonalMap) gl.overlay = undefined;
+    }
+    this.setGround(this.layout.ground);
     this.applySkyTint();
     this.update(this.distance);
   }
@@ -519,10 +565,42 @@ export class Scenery {
     this.weatherOverlay.destroy();
     this.ground?.destroy();
     this.ground = null;
+    if (this.groundTiles) {
+      (['back', 'walk', 'front', 'overlay'] as const).forEach((k) => this.groundTiles?.[k]?.destroy());
+      this.groundTiles = null;
+    }
   }
 
-  private setGround(frame: string): void {
+  private setGround(frameOrLayout: string | typeof this.layout.ground): void {
+    // 新写法：接收 GroundLayout 对象，用三带 + 可选 overlay 渲染。
+    if (typeof frameOrLayout !== 'string' && frameOrLayout.bands) {
+      const bands = frameOrLayout.bands;
+      const overlay = frameOrLayout.overlay;
+      const key = frameOrLayout.key ?? 'ground';
+      const sig = `${key}:${bands.back.frame}:${bands.walk.frame}:${bands.front.frame}:${overlay?.frame ?? 'none'}`;
+      if (sig === this.lastGroundFrame && this.groundTiles) return;
+      // 清理旧 tile
+      this.ground?.destroy();
+      this.ground = null;
+      if (this.groundTiles) {
+        (['back', 'walk', 'front', 'overlay'] as const).forEach((k) => this.groundTiles?.[k]?.destroy());
+      }
+      this.groundTiles = {
+        back: createGroundBandTile(this.scene, bands.back.frame, bands.back.y, bands.back.height),
+        walk: createGroundBandTile(this.scene, bands.walk.frame, bands.walk.y, bands.walk.height),
+        front: createGroundBandTile(this.scene, bands.front.frame, bands.front.y, bands.front.height),
+        overlay: overlay ? createGroundBandTile(this.scene, overlay.frame, overlay.y, overlay.height, -9) : null,
+      };
+      this.lastGroundFrame = sig;
+      return;
+    }
+    // 旧单 tile 兼容 fallback（字符串入参）。
+    const frame = typeof frameOrLayout === 'string' ? frameOrLayout : frameOrLayout.frame;
     if (frame === this.lastGroundFrame && this.ground) return;
+    if (this.groundTiles) {
+      (['back', 'walk', 'front', 'overlay'] as const).forEach((k) => this.groundTiles?.[k]?.destroy());
+      this.groundTiles = null;
+    }
     this.ground?.destroy();
     this.ground = createGroundTile(this.scene, frame);
     this.lastGroundFrame = frame;

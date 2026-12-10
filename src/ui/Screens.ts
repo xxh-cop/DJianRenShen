@@ -7,6 +7,7 @@ import type { TraitDef } from '../core/setup';
 import type { AttrKey, MajorKey } from '../core/types';
 import { majorDefs, traitDefs } from '../game/loadStory';
 import { audio } from '../game/Audio';
+import aboutJson from '../data/about.json' with { type: 'json' };
 
 const NAMES = ['林小满', '陈知行', '苏一', '周予安', '许星河', '何佳', '程野', '叶知秋'];
 const ATTR_KEYS: AttrKey[] = ['study', 'skill', 'exp', 'social', 'mood'];
@@ -16,6 +17,15 @@ const ATTR_LABEL: Record<AttrKey, string> = {
   exp: '经历',
   social: '人脉',
   mood: '心态',
+};
+
+// C6-4：属性语义表（供 lint-text 启发式使用）
+export const ATTR_SEMANTICS: Record<AttrKey, string[]> = {
+  study: ['课', '考', '书', '作业', '自习', '图书馆', '成绩', '挂科', '复习', '课程', '讲座', '笔记', '真题', '奖学金', '期末'],
+  skill: ['项目', '技能', '练', '工具', '作品', '代码', '实验', '比赛', '证书', '动手', '实战', '开发'],
+  exp: ['实习', '见', '见识', '社会', '实践', '外出', '尝试', '经历', '认识', '走遍', '出差', '调研', '参观'],
+  social: ['聊', '朋友', '室友', '社团', '聚会', '认识', '人脉', '打招呼', '群', '合作', '团队', '一起', '伙伴', '圈子'],
+  mood: ['累', '烦', '郁闷', '开心', '难过', '心态', 'emo', '躺平', '振奋', '焦虑', '孤独', '放松', '畅快', '治愈', '暖', '舒服', '安稳', '踏实', '平静', '沮丧', '失落', '失望', '疲惫', '累了', '消沉', '低落'],
 };
 
 function effectText(def: { attrs?: Partial<Record<AttrKey, number>>; money?: number }): string {
@@ -38,6 +48,7 @@ export class Screens {
 
   private majorId: MajorKey = 'computer';
   private gender: 'male' | 'female' = 'male';
+  private crushPref: 'off' | 'female' | 'male' = 'off'; // C6-4
   private nameInput!: HTMLInputElement;
   private trait: TraitDef = traitDefs[0];
   private seed = 0;
@@ -49,12 +60,16 @@ export class Screens {
     this.titlePanel.innerHTML = `
       <div class="screen-title-sub">按住 D，走完大学四年</div>
       <div class="screen-buttons">
-        <button type="button" class="screen-btn primary" data-action="new">开始游戏</button>
-        <button type="button" class="screen-btn" data-action="quick">快速模式（约 5 分钟）</button>
+        <button type="button" class="screen-btn primary" data-action="quick">5 分钟体验（推荐）</button>
         <div class="screen-mode-hint">精选四年片段，保留核心选择、名场面与 HR 小游戏</div>
-        <button type="button" class="screen-btn hidden" data-action="continue">继续完整模式</button>
-        <button type="button" class="screen-btn hidden" data-action="continue-quick">继续快速模式</button>
+        <button type="button" class="screen-btn" data-action="new">完整四年</button>
+        <button type="button" class="screen-btn hidden" data-action="continue">继续最近存档</button>
+        <button type="button" class="screen-btn hidden" data-action="continue-quick">继续快速存档</button>
+        <button type="button" class="screen-btn ghost" data-action="toggle-more">更多 ▾</button>
+      </div>
+      <div class="screen-more hidden" data-panel="more">
         <button type="button" class="screen-btn" data-action="settings">声音与手感</button>
+        <button type="button" class="screen-btn" data-action="about">关于作品</button>
       </div>
       <div class="audio-panel hidden" data-panel="settings" role="dialog" aria-label="声音与手感设置">
         <div class="setup-title">声音与手感</div>
@@ -66,20 +81,56 @@ export class Screens {
         <label class="audio-check"><input type="checkbox" data-setting="vibration" /> 允许短震动（支持的设备）</label>
         <button type="button" class="screen-btn primary wide" data-action="close-settings">返回</button>
       </div>
+      <div class="about-panel hidden" data-panel="about" role="dialog" aria-label="关于作品">
+        <div class="setup-title">关于作品</div>
+        <div class="about-section" data-about="targetAudience"></div>
+        <div class="about-section" data-about="problem"></div>
+        <div class="about-section" data-about="gameplay"></div>
+        <div class="about-section" data-about="sourcesHint"></div>
+        <div class="about-section" data-about="creationProcessUrl"></div>
+        <button type="button" class="screen-btn primary wide" data-action="close-about">返回</button>
+      </div>
     `;
     this.titlePanel.addEventListener('click', (event) => {
-      const action = (event.target as HTMLElement).dataset.action;
+      // C8-3：同 Setup 页 —— 用 closest 向上找 [data-action] 祖先，兼容子元素点击
+      const target = event.target as HTMLElement;
+      const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
       if (action === 'new') { void audio.unlock(); bus.emit(BUS.GAME_START, { mode: 'new', gameMode: 'full' }); }
-      if (action === 'quick') { void audio.unlock(); bus.emit(BUS.GAME_START, { mode: 'new', gameMode: 'quick' }); }
+      if (action === 'quick') {
+        void audio.unlock();
+        bus.emit(BUS.GAME_START, { mode: 'new', gameMode: 'quick' });
+        this.showFirstRunToast();
+      }
       if (action === 'continue') { void audio.unlock(); bus.emit(BUS.GAME_START, { mode: 'continue', gameMode: 'full' }); }
       if (action === 'continue-quick') { void audio.unlock(); bus.emit(BUS.GAME_START, { mode: 'continue', gameMode: 'quick' }); }
+      if (action === 'toggle-more') {
+        const more = this.titlePanel.querySelector('.screen-more') as HTMLElement;
+        more.classList.toggle('hidden');
+        const btn = this.titlePanel.querySelector('[data-action="toggle-more"]') as HTMLButtonElement;
+        btn.textContent = more.classList.contains('hidden') ? '更多 ▾' : '更多 ▴';
+      }
       if (action === 'settings') {
         this.refreshSettings(true);
         this.titlePanel.querySelector('.screen-buttons')?.classList.add('hidden');
         this.titlePanel.querySelector('.screen-title-sub')?.classList.add('hidden');
+        this.titlePanel.querySelector('.screen-more')?.classList.add('hidden');
       }
       if (action === 'close-settings') {
         this.refreshSettings(false);
+        this.titlePanel.querySelector('.screen-buttons')?.classList.remove('hidden');
+        this.titlePanel.querySelector('.screen-title-sub')?.classList.remove('hidden');
+      }
+      if (action === 'about') {
+        this.fillAboutPanel();
+        this.titlePanel.querySelector('.screen-buttons')?.classList.add('hidden');
+        this.titlePanel.querySelector('.screen-title-sub')?.classList.add('hidden');
+        this.titlePanel.querySelector('.screen-more')?.classList.add('hidden');
+        const panel = this.titlePanel.querySelector('[data-panel="about"]');
+        panel?.classList.remove('hidden');
+      }
+      if (action === 'close-about') {
+        const panel = this.titlePanel.querySelector('[data-panel="about"]');
+        panel?.classList.add('hidden');
         this.titlePanel.querySelector('.screen-buttons')?.classList.remove('hidden');
         this.titlePanel.querySelector('.screen-title-sub')?.classList.remove('hidden');
       }
@@ -113,6 +164,18 @@ export class Screens {
           </div>
         </div>
         <div class="setup-row">
+          <span class="setup-label">心动线</span>
+          <div class="chip-group" data-group="crush">
+            <button type="button" class="chip" data-crush="off">不开启</button>
+            <button type="button" class="chip" data-crush="female">女生</button>
+            <button type="button" class="chip" data-crush="male">男生</button>
+          </div>
+        </div>
+        <div class="setup-row">
+          <span class="setup-label">入学年</span>
+          <input class="enroll-input" type="number" maxlength="4" placeholder="可跳过，如 2024" />
+        </div>
+        <div class="setup-row">
           <span class="setup-label">名字</span>
           <input class="name-input" maxlength="8" />
           <button type="button" class="chip small" data-action="rename">随机</button>
@@ -123,6 +186,7 @@ export class Screens {
           <div class="trait-effect"></div>
         </div>
         <button type="button" class="screen-btn primary wide" data-action="confirm">走进大学</button>
+        <button type="button" class="audio-enable-btn ghost" data-action="enable-audio">🔊 启用声音（浏览器拦截了？）</button>
       </div>
     `;
     this.nameInput = this.setupPanel.querySelector('.name-input') as HTMLInputElement;
@@ -149,6 +213,7 @@ export class Screens {
     this.nameInput.value = new RNG(this.seed ^ 0x1f2e3d4c).pick(NAMES);
     this.majorId = 'computer';
     this.gender = 'male';
+    this.crushPref = 'off'; // C6-4 默认不开启心动线
 
     (this.setupPanel.querySelector('.trait-name') as HTMLElement).textContent = `开局签：${this.trait.name}`;
     (this.setupPanel.querySelector('.trait-desc') as HTMLElement).textContent = this.trait.desc;
@@ -195,6 +260,11 @@ export class Screens {
 
   private handleSetupClick(event: MouseEvent): void {
     const target = event.target as HTMLElement;
+    // C8-3：用 closest 找最近的带 data-action 的祖先 —— 防止按钮加子元素（如 icon <span>）
+    // 导致 event.target 变成子元素、读不到 dataset
+    const actionEl = target.closest<HTMLElement>('[data-action]');
+    const action = actionEl?.dataset.action;
+
     const major = target.dataset.major as MajorKey | undefined;
     if (major) {
       this.majorId = major;
@@ -207,13 +277,29 @@ export class Screens {
       this.refreshChips();
       return;
     }
-    if (target.dataset.action === 'rename') {
+    // C6-4：心动线设置
+    const crush = target.dataset.crush as 'off' | 'female' | 'male' | undefined;
+    if (crush) {
+      this.crushPref = crush;
+      this.refreshChips();
+      return;
+    }
+    if (action === 'rename') {
       this.nameInput.value = new RNG(Date.now() >>> 0).pick(NAMES);
       return;
     }
-    if (target.dataset.action === 'confirm') {
+    // C8-3：Setup 页兜底 "🔊 启用声音" 按钮（绕开浏览器自动播放拦截）
+    if (action === 'enable-audio' && actionEl) {
+      void audio.unlock();
+      this.showEnableAudioDone(actionEl);
+      return;
+    }
+    if (action === 'confirm') {
       void audio.unlock();
       const name = this.nameInput.value.trim() || '无名同学';
+      const enrollInput = this.setupPanel.querySelector<HTMLInputElement>('.enroll-input');
+      const enrollRaw = enrollInput?.value?.trim();
+      const enrollYear = enrollRaw ? Number(enrollRaw) || undefined : undefined;
       bus.emit(BUS.SETUP_CONFIRM, {
         majorId: this.majorId,
         traitId: this.trait.id,
@@ -221,6 +307,8 @@ export class Screens {
         name,
         seed: this.seed,
         gameMode: this.gameMode,
+        crushPref: this.crushPref, // C6-4
+        enrollYear, // C7：可跳过
       });
     }
   }
@@ -232,5 +320,71 @@ export class Screens {
     this.setupPanel.querySelectorAll<HTMLButtonElement>('.chip[data-gender]').forEach((chip) => {
       chip.classList.toggle('active', chip.dataset.gender === this.gender);
     });
+    // C6-4：心动线 chip 高亮
+    this.setupPanel.querySelectorAll<HTMLButtonElement>('.chip[data-crush]').forEach((chip) => {
+      chip.classList.toggle('active', chip.dataset.crush === this.crushPref);
+    });
+  }
+
+  /** C8-3：Setup 页点完"🔊 启用声音"给个视觉反馈（临时替换按钮文案 1.5s） */
+  private showEnableAudioDone(btn: HTMLElement): void {
+    const orig = btn.textContent;
+    btn.textContent = '🔊 已启用 ✓';
+    btn.classList.add('audio-enable-done');
+    window.setTimeout(() => {
+      btn.textContent = orig;
+      btn.classList.remove('audio-enable-done');
+    }, 1500);
+  }
+
+  /** C8-1：填充"关于作品"面板（从 about.json 读取） */
+  private fillAboutPanel(): void {
+    const panel = this.titlePanel.querySelector('[data-panel="about"]');
+    if (!panel) return;
+    const tpl = aboutJson as Record<string, unknown>;
+    const sections: Array<[string, string, string]> = [
+      ['targetAudience', '目标用户', (tpl.targetAudience as string) || '—'],
+      ['problem', '要解决的问题', (tpl.problem as string) || '—'],
+      ['sourcesHint', '资料来源', (tpl.sourcesHint as string) || '—'],
+      ['creationProcessUrl', '创作过程', (tpl.creationProcessUrl as string) || '—'],
+    ];
+    for (const [key, label, text] of sections) {
+      const el = panel.querySelector<HTMLElement>(`[data-about="${key}"]`);
+      if (el) {
+        el.innerHTML = `<b>${label}：</b> ${text}`;
+      }
+    }
+    // gameplay 是数组，单独渲染
+    const gpEl = panel.querySelector<HTMLElement>('[data-about="gameplay"]');
+    if (gpEl) {
+      const items = (tpl.gameplay as string[]) || [];
+      gpEl.innerHTML = `<b>玩法说明：</b><ol>${items.map((s) => `<li>${s}</li>`).join('')}</ol>`;
+    }
+  }
+
+  /** C8-1：快速模式首次进入显示 3 秒操作提示（localStorage 跳过） */
+  private showFirstRunToast(): void {
+    try {
+      if (localStorage.getItem('dkey-first-run-toast-done')) return;
+    } catch {
+      // SSR 或隐私模式下 localStorage 不可用，跳过提示
+      return;
+    }
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    const toast = document.createElement('div');
+    toast.className = 'first-run-toast';
+    toast.innerHTML = isTouch
+      ? '👆 按住<strong>右半屏</strong>走路 · 点击<strong>跳过对话</strong> · 遇到路牌<strong>点一下</strong>就看机会'
+      : '⌨ 按住 <strong>D</strong> 前进 · 空格 <strong>加速文字</strong> · 遇到路牌按 <strong>W</strong> 查看机会';
+    toast.title = '点击立即关闭';
+    toast.style.cursor = 'pointer';
+    document.body.appendChild(toast);
+    const close = () => {
+      toast.remove();
+      try { localStorage.setItem('dkey-first-run-toast-done', '1'); } catch { /* ignore */ }
+    };
+    toast.addEventListener('click', close, { once: true });
+    // 3 秒后自动关闭
+    window.setTimeout(close, 3000);
   }
 }

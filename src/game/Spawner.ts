@@ -9,6 +9,8 @@ import { pickInner, pickPasserby } from '../core/bubbles';
 import { RNG } from '../core/rng';
 import {
   buildNpcSpawns,
+  NPC_LANE_TINT,
+  NPC_LANE_Y,
   npcGray,
   visibleRandomNpcs,
 } from '../core/characters';
@@ -19,6 +21,14 @@ import { NpcView } from './characters/NpcView';
 import { preloadCharacters } from './characters/characterAssets';
 
 const FEET_Y = 330;
+/** NPC 的 feetY：按 spawn.lane 取（back=320, mid=330, front=341）；默认 mid。 */
+function feetYForLane(spawn: NpcSpawn): number {
+  return NPC_LANE_Y[spawn.lane ?? 'mid'];
+}
+/** 后排 NPC 整体 tint（远处大气感）。 */
+function tintForLane(spawn: NpcSpawn): number | undefined {
+  return NPC_LANE_TINT[spawn.lane ?? 'mid'];
+}
 /** 两次气泡遭遇的间隔距离（像素），约合 8～12 秒。 */
 const GAP_MIN = 2000;
 const GAP_MAX = 3000;
@@ -45,6 +55,8 @@ export interface SpawnerContext {
   busy: () => boolean;
   /** 主角是否在移动，用于跑步 / 跟随类动画 */
   moving?: () => boolean;
+  /** 固定镜头站台中主角的实际屏幕 x；普通场景省略时沿用 192。 */
+  playerScreenX?: () => number;
 }
 
 interface ActiveNpc {
@@ -113,6 +125,10 @@ export class Spawner {
     const dt = Math.min(deltaMs, 50) / 1000;
     this.elapsed += dt;
     this.updateNpcs(distance, dt);
+    if (this.ctx.playerScreenX) {
+      const inner = this.activeInner;
+      if (inner) inner.x = this.ctx.playerScreenX();
+    }
     if (this.ctx.busy()) return;
     if (distance < this.nextBubbleAt) return;
 
@@ -147,9 +163,10 @@ export class Spawner {
     const line = pickPasserby(state, this.rng, this.data, this.seenPasserby);
     if (!line) return;
     // 优先把气泡挂到屏幕内最近的路人；没有时仍生成一个路人。
+    const playerScreenX = this.ctx.playerScreenX?.() ?? PLAYER_SCREEN_X;
     const candidate = this.npcs
-      .filter((npc) => npc.spawn.kind === 'random' && npc.view.container.x > PLAYER_SCREEN_X - 80)
-      .sort((a, b) => Math.abs(a.view.container.x - PLAYER_SCREEN_X) - Math.abs(b.view.container.x - PLAYER_SCREEN_X))[0];
+      .filter((npc) => npc.spawn.kind === 'random' && npc.view.container.x > playerScreenX - 80)
+      .sort((a, b) => Math.abs(a.view.container.x - playerScreenX) - Math.abs(b.view.container.x - playerScreenX))[0];
     if (candidate) {
       candidate.view.showBubble(line);
       candidate.shown = true;
@@ -160,6 +177,7 @@ export class Spawner {
     if (this.layout.length === 0) return;
     const state = this.ctx.state();
     const gray = npcGray(state);
+    const playerScreenX = this.ctx.playerScreenX?.() ?? PLAYER_SCREEN_X;
     // 布局使用场景局部坐标，ctx.distance() 是全局累计距离。
     const localDistance = Math.max(0, distance - this.sceneStart);
 
@@ -199,7 +217,7 @@ export class Spawner {
         npc.offset = Math.max(-90, Math.min(90, npc.offset));
       }
       npc.view.worldX = npc.spawn.worldX + npc.offset;
-      const alive = npc.view.updatePosition(localDistance);
+      const alive = npc.view.updatePosition(localDistance, playerScreenX);
       if (!alive) {
         this.releaseNpc(npc);
         continue;
@@ -269,8 +287,9 @@ export class Spawner {
   }
 
   private showInner(line: string): void {
+    const playerScreenX = this.ctx.playerScreenX?.() ?? PLAYER_SCREEN_X;
     const text = this.scene.add
-      .text(PLAYER_SCREEN_X, FEET_Y - 72, line, {
+      .text(playerScreenX, FEET_Y - 72, line, {
         fontFamily: FONT,
         fontSize: '11px',
         color: '#ffe9a8',
@@ -304,7 +323,7 @@ export class Spawner {
       view.container.setActive(true);
       return view;
     }
-    return new NpcView(this.scene, spawn, FEET_Y);
+    return new NpcView(this.scene, spawn, feetYForLane(spawn), tintForLane(spawn));
   }
 
   private releaseNpc(active: ActiveNpc, destroying = false): void {

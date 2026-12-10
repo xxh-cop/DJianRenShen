@@ -33,13 +33,15 @@ export class ParallaxLayer {
     elapsed = 0,
   ): void {
     if (this.layer === 'sky' || this.layer === 'ground') return;
-    const factor = factors[this.layer];
     // 拉远时只有远景层整体下移，露出更多天空；道具 / 前景与地面保持对齐。
     const offsetY = this.layer === 'skyline' ? yOffset : 0;
-    // 块查询为 L1 保留了很大的世界范围；渲染层必须再按实际屏幕 x 剔除，
-    // 否则统计和显示列表会包含数千像素外的天际线 / 建筑。
+    // L1 为 band 级 factor 预留；L2 逐步切到 item.factor。这里做安全 fallback：
+    // item.factor 存在就用，否则回退到旧 PARALLAX_FACTORS[item.layer]。
     const visible = instances
-      .map((item) => ({ item, x: Math.round(192 + (item.x - distance) * factor) }))
+      .map((item) => {
+        const factor = item.factor ?? factors[item.layer];
+        return { item, factor, x: Math.round(192 + (item.x - distance) * factor) };
+      })
       .filter(({ x }) => x > -320 && x < GAME_WIDTH + 320);
     const needed = new Set(visible.map(({ item }) => item.id));
 
@@ -84,8 +86,45 @@ export class ParallaxLayer {
       sprite.y = item.y + offsetY;
       sprite.setOrigin(0.5, 1);
       sprite.setScale(item.scale);
-      sprite.setDepth(item.layer === 'foreground' ? 340 : item.kind === 'landmark' ? 270 : item.kind === 'skyline' ? -80 : item.layer === 'buildings' ? 276 : item.y);
-      sprite.setAlpha(this.layer === 'foreground' ? 0.72 : this.layer === 'skyline' ? 0.72 : 1);
+
+      // depth：按 band 语义排序；同 band 内按 y 升序（远→近）。
+      // 旧 layer 级硬编码作为 band 缺省时的 fallback。
+      const band = (item.band ?? this.layer) as string;
+      const BAND_DEPTH_BASE: Record<string, number> = {
+        skyline: -80,
+        buildings: 276,
+        landmark: 270,
+        props_back: 284,
+        props_walk: 320,
+        props_front: 340,
+        canopy: 60,
+        curb_silhouette: 345,
+        foreground_old: 340,
+      };
+      const baseDepth = BAND_DEPTH_BASE[band] ?? (
+        item.layer === 'foreground' ? 340
+        : item.kind === 'landmark' ? 270
+        : item.kind === 'skyline' ? -80
+        : item.layer === 'buildings' ? 276
+        : item.y
+      );
+      sprite.setDepth(baseDepth + item.y);
+
+      // alpha：band 级规则。canopy / curb_silhouette 完全不透明；
+      // 旧半透明灌木前景（foreground_old）和天际线保留 0.72 过渡值。
+      const bandAlpha: Record<string, number> = {
+        canopy: 1.0,
+        props_front: 1.0,
+        curb_silhouette: 1.0,
+        foreground_old: 0.72,
+        skyline: 0.72,
+        props_back: 1.0,
+        props_walk: 1.0,
+        buildings: 1.0,
+        landmark: 1.0,
+      };
+      const alpha = bandAlpha[band] ?? (this.layer === 'foreground' ? 0.72 : this.layer === 'skyline' ? 0.72 : 1);
+      sprite.setAlpha(alpha);
       const tint = time === 'night' ? 0x65749c : time === 'dusk' ? 0xd8b2a0 : time === 'dawn' ? 0xbfd0df : 0xffffff;
       sprite.setTint(tint);
 
@@ -165,11 +204,27 @@ export class ParallaxLayer {
   }
 }
 
-/** 地面使用可平铺的 Texture；由 Scenery 单独管理。 */
+/** 地面使用可平铺的 TileSprite；由 Scenery 单独管理。 */
 export function createGroundTile(scene: Phaser.Scene, frameKey: string): Phaser.GameObjects.TileSprite | null {
   const frame = sceneryManifest.frames[frameKey];
   if (!frame) return null;
-  const tile = scene.add.tileSprite(0, 270, GAME_WIDTH, 90, atlasTextureKey(frame.atlas), frame.frame);
+  const tile = scene.add.tileSprite(-16, 270, GAME_WIDTH + 32, 90, atlasTextureKey(frame.atlas), frame.frame);
   tile.setOrigin(0, 0).setDepth(-10);
+  return tile;
+}
+
+/** 地面三带 tile：接收 band 的 y / height，帧 key 可选。滚动系数 1.0，深度 -10。 */
+export function createGroundBandTile(
+  scene: Phaser.Scene,
+  frameKey: string | undefined,
+  y: number,
+  height: number,
+  depth = -10,
+): Phaser.GameObjects.TileSprite | null {
+  if (!frameKey) return null;
+  const frame = sceneryManifest.frames[frameKey];
+  if (!frame) return null;
+  const tile = scene.add.tileSprite(-16, y, GAME_WIDTH + 32, height, atlasTextureKey(frame.atlas), frame.frame);
+  tile.setOrigin(0, 0).setDepth(depth);
   return tile;
 }

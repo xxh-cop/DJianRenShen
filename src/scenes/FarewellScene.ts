@@ -323,6 +323,30 @@ export class FarewellScene extends Phaser.Scene {
     }
     this.activeBubble = null;
 
+    // C6-5：首尾呼应 echo 文案（和 opening.json intro_train_station 共享同一句）
+    const echo = (farewellData as any).echo as string | undefined;
+    if (echo) {
+      const echoBanner = this.add
+        .text(GAME_WIDTH / 2, 190, echo, {
+          fontFamily: FONT,
+          fontSize: '16px',
+          color: '#ffd76a',
+          letterSpacing: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(10)
+        .setAlpha(0);
+      this.tweens.add({
+        targets: echoBanner,
+        alpha: 1,
+        duration: 700,
+        hold: 1200,
+        onComplete: () => {
+          this.tweens.add({ targets: echoBanner, alpha: 0, duration: 600, onComplete: () => echoBanner.destroy() });
+        },
+      });
+    }
+
     // 列车开动，站台上的人逐渐模糊
     this.tweens.add({
       targets: this.train,

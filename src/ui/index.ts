@@ -93,8 +93,10 @@ export function mountUi(root: HTMLElement): void {
 
   const textOf = (value: LocalizedText): string => {
     if (typeof value === 'string') return resolve(value);
+    if (Array.isArray(value)) return resolve(value.join('\n\n'));
     if (state) return resolve(resolveLocalized(value, state));
-    return resolve(value.default ?? Object.values(value)[0] ?? '');
+    const pick: string | string[] | undefined = (value as Record<string, string | string[]>).default ?? Object.values(value)[0];
+    return resolve(Array.isArray(pick) ? pick.join('\n\n') : (pick ?? ''));
   };
 
   bus.on(BUS.STATE_CHANGED, (payload) => {

@@ -23,6 +23,7 @@ import type { TimelineData } from '../src/core/timeline';
 import type { RoommateData } from '../src/core/types';
 import type { GameMode } from '../src/core/mode';
 import { eventPool, timelineData, timelineQuickData } from '../src/game/loadStory';
+import { computeWalkGaps } from '../src/core/walkGap';
 import { parseSimulateArgs, simulationCsvName, simulationJsonName } from './simulateArgs';
 
 function load<T>(path: string): T {
@@ -634,6 +635,33 @@ if (!args.quiet) {
       `${(targets.headwindFailRates.lie * 100).toFixed(1)}%（参考 <5% / 15～30% / 35～55%）`,
   );
   if (summaries.juan) console.log(`卷王型大四平均心态：${summaries.juan.moodYear4}（目标 ≥50）`);
+
+  // C8-2：快速模式节奏分析（纯行走秒数间隔统计）
+  if (mode === 'quick') {
+    const gapAnalysis = computeWalkGaps(modeTimeline, 'quick', { thresholdSeconds: 4 });
+    console.log('\n=== C8-2：快速模式节奏（纯函数统计） ===');
+    console.log(
+      `阅读点间隔（秒）：min ${gapAnalysis.minGap.toFixed(1)}s / ` +
+      `avg ${gapAnalysis.avgGap.toFixed(1)}s / median ${gapAnalysis.medianGap.toFixed(1)}s / ` +
+      `max ${gapAnalysis.maxGap.toFixed(1)}s` +
+      `（阈值 ${gapAnalysis.thresholdSeconds}s）`,
+    );
+    if (gapAnalysis.belowThreshold.length > 0) {
+      console.log(`⚠️ 低于阈值的 gap 共 ${gapAnalysis.belowThreshold.length} 处（节奏太密）：`);
+      for (const g of gapAnalysis.belowThreshold.slice(0, 10)) {
+        console.log(
+          `  - ${g.year}${g.term} ${g.scene}（距 ${g.startLocal.toFixed(0)}→${g.endLocal.toFixed(0)}px）` +
+          ` 纯行走 ${g.gapSeconds.toFixed(1)}s`,
+        );
+      }
+      if (gapAnalysis.belowThreshold.length > 10) {
+        console.log(`  … 其余 ${gapAnalysis.belowThreshold.length - 10} 处略`);
+      }
+    } else {
+      console.log('✓ 所有阅读点间隔均 ≥ 4 秒');
+    }
+  }
+
   console.log(`\n已写入：${jsonPath}`);
   console.log(`已写入：${csvPath}`);
 }

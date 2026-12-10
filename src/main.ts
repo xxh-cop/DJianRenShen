@@ -15,6 +15,36 @@ import { TitleScene } from './scenes/TitleScene';
 import { mountUi } from './ui';
 import './ui/ui.css';
 
+/** C8-5：手机竖屏提示（只检测手机竖屏，桌面浏览器竖放不提示） */
+const PORTRAIT_BREAKPOINT_W = 600;
+function isPhonePortrait(): boolean {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  return w < PORTRAIT_BREAKPOINT_W && h > w;
+}
+function ensurePortraitOverlay(): HTMLElement {
+  let el = document.getElementById('portrait-overlay');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'portrait-overlay';
+    el.className = 'portrait-overlay hidden';
+    el.innerHTML = `
+      <div class="portrait-icon">📱 ↻</div>
+      <div class="portrait-title">请横屏游玩</div>
+      <div class="portrait-desc">这款作品按横屏设计，把手机转过来体验更好</div>
+    `;
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function updatePortraitOverlay(): void {
+  const overlay = ensurePortraitOverlay();
+  overlay.classList.toggle('hidden', !isPhonePortrait());
+}
+updatePortraitOverlay();
+window.addEventListener('orientationchange', updatePortraitOverlay);
+window.addEventListener('resize', updatePortraitOverlay);
+
 const uiRoot = document.getElementById('ui');
 if (uiRoot) {
   mountUi(uiRoot);
@@ -111,5 +141,10 @@ bus.on(BUS.QUICK_TO_FULL, () => {
 });
 
 game.events.once(Phaser.Core.Events.READY, () => {
-  installIntegerScaling(game.canvas, uiRoot);
+  installIntegerScaling(
+    game.canvas,
+    uiRoot,
+    document.getElementById('stage'),
+    game.scale,
+  );
 });

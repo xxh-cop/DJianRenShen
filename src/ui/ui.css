@@ -182,21 +182,184 @@
 .audio-panel .screen-btn {
   font-size: 14px;
 }
+
+/* C8-1：更多折叠 / 关于作品 / 首次提示 */
+.screen-btn.ghost {
+  background: transparent;
+  color: #b0b8c8;
+  border: 1px dashed #3a4560;
+  font-size: 13px;
+}
+.screen-btn.ghost:hover {
+  color: #ffd76a;
+  border-color: #ffd76a;
+  background: transparent;
+}
+.screen-more {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #2a3347;
+}
+.about-panel {
+  box-sizing: border-box;
+  width: 460px;
+  max-width: 90%;
+  max-height: 70vh;
+  overflow-y: auto;
+  margin: 0 auto;
+  padding: 12px 18px;
+  background: #1a1a24f2;
+  border: 2px solid #4b5166;
+  box-shadow: 0 6px 0 #0a0a1266;
+  text-align: left;
+  color: #d0d8e8;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.about-panel .about-section {
+  margin: 10px 0;
+}
+.about-panel .about-section b {
+  color: #ffd76a;
+  font-weight: normal;
+  margin-right: 6px;
+}
+.about-panel ol {
+  margin: 4px 0 0 18px;
+  padding: 0;
+}
+.about-panel ol li {
+  margin: 2px 0;
+}
+.first-run-toast {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  padding: 10px 18px;
+  background: #1a1a24ee;
+  border: 1px solid #ffd76a;
+  color: #f2f5ff;
+  font-size: 14px;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  max-width: 90vw;
+  text-align: center;
+  line-height: 1.5;
+  animation: toast-in 0.3s ease-out;
+}
+.first-run-toast strong {
+  color: #ffd76a;
+  font-weight: bold;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, -12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* C8-5：手机竖屏提示 */
+.portrait-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: #0f141c;
+  color: #d0d8e8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  gap: 16px;
+}
+.portrait-overlay.hidden {
+  display: none;
+}
+.portrait-icon {
+  font-size: 64px;
+  animation: portrait-tilt 2.5s ease-in-out infinite;
+}
+@keyframes portrait-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-90deg); }
+  50% { transform: rotate(-90deg); }
+  75% { transform: rotate(0deg); }
+}
+.portrait-title {
+  font-size: 20px;
+  font-weight: bold;
+  color: #ffd76a;
+}
+.portrait-desc {
+  font-size: 14px;
+  color: #8090a0;
+  max-width: 280px;
+  line-height: 1.5;
+}
+
+/* C8-5：按钮最小触控区 44×44px（移动端可用性） */
+@media (pointer: coarse) {
+  .screen-btn,
+  .setup-chip,
+  .minigame-option,
+  .report-btn {
+    min-height: 44px;
+    min-width: 44px;
+    font-size: 16px;
+  }
+}
 .screen.settings-open .screen-buttons,
 .screen.settings-open .screen-title-sub {
   display: none;
 }
 .audio-unlock {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 60;
   padding: 6px 10px;
   font: 12px "Microsoft YaHei", sans-serif;
   color: #1a1a24;
   background: #ffd76a;
   border: 2px solid #f7f9ff;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  max-width: 90vw;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: toast-in 0.3s ease-out;
+}
+.audio-unlock-action {
+  background: #1a1a24;
+  color: #ffd76a;
+  border: none;
+  border-radius: 3px;
+  padding: 3px 10px;
+  font-size: 12px;
   cursor: pointer;
+}
+.audio-unlock-close {
+  background: transparent;
+  border: none;
+  color: #8a6a10;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.audio-enable-btn {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.audio-enable-btn.audio-enable-done {
+  color: #67C23A;
+  border-color: #67C23A;
 }
 .hud-attr.value.bump-up { color: #79d890; }
 .hud-attr.value.bump-down { color: #ff8a86; }
@@ -1068,6 +1231,167 @@
 
 .report-btn:hover {
   background: #221d13;
+}
+
+/* ------------------------------ C7 路线图 SVG ------------------------------ */
+
+.report-roadmap-svg {
+  display: block;
+  background: #0f141c;
+  border-radius: 6px;
+  border: 1px solid #2a3a55;
+}
+.report-roadmap-stage-label {
+  font-size: 12px;
+  fill: #b0b8c8;
+  font-family: inherit;
+}
+.report-roadmap-fork-label {
+  font-size: 11px;
+  fill: #ffd76a;
+  font-family: inherit;
+}
+.report-roadmap-roommate-name {
+  font-size: 10px;
+  fill: #4a9eff;
+  font-family: inherit;
+  font-weight: bold;
+}
+.report-roadmap-roommate-where {
+  font-size: 9px;
+  fill: #8ab4d4;
+  font-family: inherit;
+}
+.report-roadmap-legend {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+  color: #b0b8c8;
+}
+.report-roadmap-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ------------------------------ C7 时间窗口 ------------------------------ */
+.report-window-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 4px 0;
+  border-bottom: 1px dashed #2a3a55;
+}
+.report-window-row .report-window-result {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-weight: bold;
+  min-width: 36px;
+  text-align: center;
+}
+.report-window-row .report-window-result.caught {
+  background: #1f3a1f;
+  color: #67C23A;
+}
+.report-window-row .report-window-result.missed {
+  background: #3a1f1f;
+  color: #E6A23C;
+}
+.report-window-title {
+  font-size: 12px;
+  color: #d0d8e8;
+}
+.report-window-tip {
+  font-size: 10px;
+  color: #8090a0;
+}
+.report-window-footer {
+  margin-top: 8px;
+  font-size: 10px;
+  color: #607080;
+}
+
+/* ------------------------------ C7 关键节点清单 ------------------------------ */
+.report-keynodes-stage {
+  margin-bottom: 6px;
+}
+.report-keynodes-stage-title {
+  font-size: 11px;
+  color: #ffd76a;
+  font-weight: bold;
+  border-bottom: 1px solid #3a2e15;
+  padding-bottom: 2px;
+  margin-bottom: 4px;
+}
+.report-keynode-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  padding: 4px 6px;
+  background: #121926;
+  border-radius: 3px;
+  margin-bottom: 3px;
+  font-size: 11px;
+}
+.report-keynode-item.matched {
+  background: #1a2e1a;
+  border-left: 3px solid #67C23A;
+}
+.report-keynode-item.missed {
+  opacity: 0.7;
+}
+.report-keynode-title {
+  font-weight: bold;
+  color: #d0d8e8;
+}
+.report-keynode-tags {
+  font-size: 10px;
+  color: #4a9eff;
+}
+.report-keynode-desc {
+  width: 100%;
+  font-size: 10px;
+  color: #8090a0;
+}
+.report-keynode-mark {
+  font-size: 9px;
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+.report-keynode-mark.matched-mark {
+  background: #2e4a2e;
+  color: #67C23A;
+}
+.report-keynode-mark.missed-mark {
+  background: #4a3a1f;
+  color: #E6A23C;
+}
+
+/* ------------------------------ C7 资料来源 ------------------------------ */
+.report-sources-list {
+  margin-top: 8px;
+}
+.report-source-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  padding: 3px 0;
+  border-bottom: 1px dashed #2a3a55;
+}
+.report-source-row a {
+  color: #4a9eff;
+  text-decoration: none;
+}
+.report-source-row a:hover {
+  text-decoration: underline;
+}
+.report-source-domain {
+  color: #607080;
+  font-size: 10px;
 }
 
 /* ------------------------------ HR 的 6 秒 ------------------------------ */

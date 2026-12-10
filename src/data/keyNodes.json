@@ -1,0 +1,136 @@
+{
+  "nodes": [
+    {
+      "id": "kaoyan",
+      "stage": "大四下",
+      "title": "考研",
+      "when": "大四 9-12 月报名；12 月底笔试",
+      "prepare": "关注目标院校官网招生简章；10 月研招网报名",
+      "official": { "name": "中国研究生招生信息网", "domain": "yz.chsi.com.cn" },
+      "tags": ["考研", "保研"],
+      "sourceCards": ["edu_kaoyan"],
+      "verified": false
+    },
+    {
+      "id": "intern_summer",
+      "stage": "大二暑假",
+      "title": "暑期实习",
+      "when": "大二 3-5 月投递；6-8 月实习",
+      "prepare": "简历 / 牛客网投递 / 准备笔试题",
+      "official": { "name": "实习僧", "domain": "shixiseng.com" },
+      "tags": ["就业"],
+      "sourceCards": ["edu_intern"],
+      "verified": false
+    },
+    {
+      "id": "job_autumn",
+      "stage": "大四上",
+      "title": "秋招",
+      "when": "大四 7-10 月投递",
+      "prepare": "简历 / 牛客网刷面经 / 笔试",
+      "official": { "name": "牛客网", "domain": "nowcoder.com" },
+      "tags": ["就业"],
+      "sourceCards": ["edu_秋招"],
+      "verified": false
+    },
+    {
+      "id": "job_spring",
+      "stage": "大四下",
+      "title": "春招补录",
+      "when": "大四 2-4 月",
+      "prepare": "未拿到 offer 的同学注意，春招名额少竞争大",
+      "official": { "name": "应届生求职网", "domain": "yingjiesheng.com" },
+      "tags": ["就业"],
+      "sourceCards": ["edu_春招"],
+      "verified": false
+    },
+    {
+      "id": "gwy",
+      "stage": "大四下",
+      "title": "国家公务员",
+      "when": "大四 10 月报名；11 月底笔试；次年 3-4 月面试",
+      "prepare": "行测 / 申论，关注国考公告",
+      "official": { "name": "国家公务员局", "domain": "www.scs.gov.cn" },
+      "tags": ["考公"],
+      "sourceCards": ["edu_gwy"],
+      "verified": false
+    },
+    {
+      "id": "biyesheng",
+      "stage": "大四下",
+      "title": "事业单位",
+      "when": "全年不定期；春招秋招都有",
+      "prepare": "各地人社局公告；笔试内容行测+公基+申论",
+      "official": { "name": "事业单位招聘网", "domain": "sydw.zgsydw.com" },
+      "tags": ["考公"],
+      "sourceCards": ["edu_事业单位"],
+      "verified": false
+    },
+    {
+      "id": "baoyan",
+      "stage": "大四上",
+      "title": "保研",
+      "when": "大三 9 月夏令营；大四 9 月推免系统开放",
+      "prepare": "绩点 + 科研 / 竞赛 / 论文；联系导师",
+      "official": { "name": "全国大学生保研信息平台", "domain": "baoyan.cqu.edu.cn" },
+      "tags": ["保研", "考研"],
+      "sourceCards": ["edu_保研"],
+      "verified": false
+    },
+    {
+      "id": "exchange",
+      "stage": "大三上",
+      "title": "交换生",
+      "when": "大三 3-5 月申请；9 月或次年 2 月出发",
+      "prepare": "学校国际交流处公告；语言成绩",
+      "official": { "name": "学校国际交流处", "domain": "edu.example.edu" },
+      "tags": ["通用"],
+      "sourceCards": ["edu_交换"],
+      "verified": false
+    },
+    {
+      "id": "ia",
+      "stage": "大二上",
+      "title": "互联网+ / 挑战杯",
+      "when": "全年，学校 3-5 月选拔",
+      "prepare": "组队 + 立项 + 路演准备",
+      "official": { "name": "全国大学生创新创业大赛", "domain": "www.ia.edu.cn" },
+      "tags": ["就业", "考研"],
+      "sourceCards": ["edu_竞赛"],
+      "verified": false
+    },
+    {
+      "id": "six",
+      "stage": "大二下",
+      "title": "英语六级",
+      "when": "6 月 / 12 月",
+      "prepare": "CET-6 报名 + 刷真题",
+      "official": { "name": "中国教育考试网", "domain": "cet.neea.edu.cn" },
+      "tags": ["通用"],
+      "sourceCards": ["edu_CET"],
+      "verified": false
+    },
+    {
+      "id": "i20",
+      "stage": "大三上",
+      "title": "留学申请",
+      "when": "大三下 9-12 月准备；大四 1-3 月申请",
+      "prepare": "托福 / 雅思 + GRE + 文书",
+      "official": { "name": "Common App / UCAS", "domain": "www.commonapp.org" },
+      "tags": ["通用"],
+      "sourceCards": ["edu_留学"],
+      "verified": false
+    },
+    {
+      "id": "cert",
+      "stage": "大二上",
+      "title": "专业证书",
+      "when": "因专业而异；通常 3-6 月",
+      "prepare": "ACCA / 法考 / 注册会计师 / 教师资格",
+      "official": { "name": "各行业资格考试官网", "domain": "cert.example.org" },
+      "tags": ["就业"],
+      "sourceCards": ["edu_证书"],
+      "verified": false
+    }
+  ]
+}

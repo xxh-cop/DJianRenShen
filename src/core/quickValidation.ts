@@ -260,11 +260,21 @@ export function validateQuickTimeline(
         fixedIds.add(fixed.event);
         if (!eventById.has(fixed.event)) errors.push(`${label} 的固定事件不存在：${fixed.event}`);
         if (fixed.at < 0 || fixed.at >= scene.length) errors.push(`${label} 的固定事件 ${fixed.event} 超出场景长度`);
+        const fixedEv = eventById.get(fixed.event);
+        // C6-1：固定事件 where 必须与场景匹配
+        if (fixedEv?.where && !fixedEv.where.includes(scene.scene)) {
+          errors.push(`${label} 的固定事件 ${fixed.event} 标 where=[${fixedEv.where.join(',')}] 与场景不匹配`);
+        }
         occurrences.push({ segmentIndex, sceneIndex, scene, year: segment.year, term: segment.term, eventId: fixed.event, fromPool: false });
       }
       for (const id of scene.pool ?? []) {
         poolIds.add(id);
         if (!eventById.has(id)) errors.push(`${label} 的精选池事件不存在：${id}`);
+        const poolEv = eventById.get(id);
+        // C6-1：精选池事件 where 必须与场景匹配
+        if (poolEv?.where && !poolEv.where.includes(scene.scene)) {
+          errors.push(`${label} 的精选池事件 ${id} 标 where=[${poolEv.where.join(',')}] 与场景不匹配`);
+        }
         occurrences.push({ segmentIndex, sceneIndex, scene, year: segment.year, term: segment.term, eventId: id, fromPool: true });
       }
       if ((scene.slots ?? 0) > 0 && (scene.pool?.length ?? 0) === 0) {

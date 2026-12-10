@@ -12,6 +12,8 @@ import { loadArtValidationData, validateScenery } from './validate-scenery';
 import { CHARACTER_DEFS, FIXED_NPC_DEFS, NPC_LOOK_COUNT, OUTFITS, npcLookId, speakerToCharacter } from '../src/core/characters';
 import { MUSIC_CUES, SFX_KEYS } from '../src/core/audio';
 import quickTimelineRaw from '../src/data/timeline_quick.json';
+import keyNodesRaw from '../src/data/keyNodes.json';
+import sourcesRaw from '../src/data/sources.json';
 import { validateQuickTimeline } from '../src/core/quickValidation';
 
 interface RawOption {
@@ -354,10 +356,21 @@ function checkCondition(cond: Condition | undefined, eventId: string): void {
 
 function textLength(value: LocalizedText | undefined): { max: number; text: string } {
   if (value === undefined) return { max: 0, text: '' };
-  if (typeof value === 'string') return { max: [...value].length, text: value };
+  // C6-3：两拍正文支持 string[] / Record<string, string[]>
+  const maxLenOf = (v: string | string[]): number => {
+    if (typeof v === 'string') return [...v].length;
+    return v.reduce((m, s) => Math.max(m, [...s].length), 0);
+  };
+  const pickFirst = (v: string | string[]): string => {
+    if (typeof v === 'string') return v;
+    return v.join('\n\n');
+  };
+  if (typeof value === 'string') return { max: value.length, text: value };
+  if (Array.isArray(value)) return { max: maxLenOf(value), text: value.join('\n\n') };
   const keys = Object.keys(value);
-  const lengths = keys.map((key) => [...value[key]].length);
-  return { max: Math.max(0, ...lengths), text: value.default ?? value[keys[0]] ?? '' };
+  const lengths = keys.map((key) => maxLenOf(value[key]));
+  const first = keys.map((key) => pickFirst(value[key])).find(Boolean) ?? '';
+  return { max: Math.max(0, ...lengths), text: first };
 }
 
 if (requiredEvents.length !== 18) {
@@ -410,6 +423,15 @@ for (const event of allEvents) {
   checkCondition(event.when, event.id);
   checkCondition(event.require, event.id);
   checkCondition(event.trigger, event.id);
+
+  // C6-1：where 字段校验
+  if (Array.isArray((event as any).where)) {
+    for (const w of (event as any).where) {
+      if (!sceneIds.has(w)) {
+        errors.push(`事件 ${event.id} 的 where 引用了不存在的场景：${w}`);
+      }
+    }
+  }
 
   const options = event.options ?? [];
   if (options.length === 0) {
@@ -466,8 +488,14 @@ for (const event of allEvents) {
   }
 
   const body = textLength(event.text);
+  // C6-3：两拍正文最多 2 段，每段 ≤60 字，合计 ≤120 字
+  const textArr = Array.isArray(event.text);
+  const arrCount = textArr ? (event.text as string[]).length : 0;
+  if (arrCount > 2) {
+    errors.push(`事件 ${event.id} 两拍正文最多 2 段，当前 ${arrCount} 段`);
+  }
   if (body.max > 60) {
-    errors.push(`事件 ${event.id} 正文最多 ${body.max} 字，超过 60 字`);
+    errors.push(`事件 ${event.id} 正文单段最多 60 字（当前 ${body.max} 字）`);
   }
 
   if (event.skippable && (!event.frame || event.id !== 'intro_train_station')) {
@@ -541,6 +569,52 @@ errors.push(...validateQuickTimeline(quickTimeline, {
     flags: trait.flags,
   }))),
 }));
+
+/* ---------------- C7：关键节点 & 资料来源字段校验 ---------------- */
+const KN = (keyNodesRaw as unknown as { nodes: any[] }).nodes ?? [];
+const KN_FIELDS: Array<[string, (v: unknown) => boolean]> = [
+  ['id', (v) => typeof v === 'string' && v.length > 0],
+  ['stage', (v) => typeof v === 'string' && v.length > 0],
+  ['title', (v) => typeof v === 'string' && v.length > 0],
+  ['when', (v) => typeof v === 'string' && v.length > 0],
+  ['prepare', (v) => typeof v === 'string' && v.length > 0],
+  ['official', (v) => v && typeof v === 'object' && typeof (v as any).name === 'string' && typeof (v as any).domain === 'string'],
+  ['tags', (v) => Array.isArray(v)],
+  ['sourceCards', (v) => Array.isArray(v)],
+  ['verified', (v) => typeof v === 'boolean'],
+];
+const knownStages = new Set([
+  '大一上', '大一下', '大一暑假',
+  '大二上', '大二下', '大二暑假',
+  '大三上', '大三下', '大三暑假',
+  '大四上', '大四下',
+]);
+const knownTags = new Set(['考研', '就业', '考公', '保研', '通用']);
+for (const node of KN) {
+  for (const [field, check] of KN_FIELDS) {
+    if (!check((node as any)[field])) errors.push(`keyNodes 节点 ${node.id ?? '(缺 id)'} 缺必填字段 ${field}`);
+  }
+  if (!knownStages.has(node.stage)) errors.push(`keyNodes ${node.id} 的 stage=${node.stage} 不合法`);
+  if (Array.isArray(node.tags)) {
+    for (const t of node.tags) {
+      if (!knownTags.has(t)) errors.push(`keyNodes ${node.id} 的 tag ${t} 不在枚举值里（考研/就业/考公/保研/通用）`);
+    }
+  }
+}
+const SOURCES = (sourcesRaw as unknown as { sources: any[] }).sources ?? [];
+for (const s of SOURCES) {
+  for (const f of ['id', 'name', 'domain', 'url']) {
+    if (typeof (s as any)[f] !== 'string' || (s as any)[f].length === 0) errors.push(`sources 条目缺必填字段 ${f}`);
+  }
+}
+// sourceCards 引用了 sources.id 才是有效的
+const sourceIds = new Set(SOURCES.map((s) => s.id));
+for (const node of KN) {
+  for (const sc of (node.sourceCards ?? [])) {
+    if (!sourceIds.has(sc)) errors.push(`keyNodes ${node.id} 的 sourceCards 引用 sources 里不存在的 id: ${sc}`);
+  }
+}
+
 const quickFixedIds = new Set(quickTimeline.segments.flatMap((segment) => segment.scenes.flatMap((scene) => scene.fixed.map((fixed) => fixed.event))));
 const quickPoolIds = new Set(quickTimeline.segments.flatMap((segment) => segment.scenes.flatMap((scene) => scene.pool ?? [])));
 const quickVistas = quickTimeline.segments.flatMap((segment) => segment.scenes.map((scene) => scene.vista).filter(Boolean));

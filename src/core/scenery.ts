@@ -5,14 +5,24 @@
 import { check } from './conditions';
 import { RNG } from './rng';
 import {
+  BAND_PARALLAX,
   PARALLAX_FACTORS,
-  SCENERY_BUILDING_Y,
+  SCENERY_BUILDING_BASELINE,
   SCENERY_CHUNK_SIZE,
   SCENERY_GROUND_Y,
+  SCENERY_GROUND_BACK_TOP,
+  SCENERY_GROUND_BACK_BOTTOM,
+  SCENERY_GROUND_WALK_TOP,
+  SCENERY_GROUND_WALK_BOTTOM,
+  SCENERY_GROUND_FRONT_TOP,
+  SCENERY_GROUND_FRONT_BOTTOM,
   SCENERY_PROP_Y,
 } from './sceneryTypes';
 import type {
+  GroundConfig,
+  GroundField,
   LayoutInstance,
+  SceneryBand,
   SceneArtConfig,
   SceneLayout,
   SceneVistaConfig,
@@ -73,6 +83,61 @@ export function seasonFromTimeline(season: string | undefined): ScenerySeason {
   }
   if (season === 'fall') return 'autumn';
   return 'summer';
+}
+
+/** 旧 string ground 写法 → 新 GroundConfig 对象；按 asset key 派生 back/front 贴图。 */
+const GROUND_COMPANION: Record<string, { back?: string; front?: string }> = {
+  ground_campus_path: { back: 'ground_campus_pavement', front: 'ground_grass_strip' },
+  ground_city_road: { back: 'ground_city_roadside', front: 'ground_city_curb' },
+  ground_old_street: { back: 'ground_old_stone', front: 'ground_old_kerb' },
+  ground_station: { back: 'ground_station_platform', front: 'ground_station_curb' },
+  ground_grass: { back: 'ground_grass', front: 'ground_grass_strip' },
+  ground_snow: { back: 'ground_snow', front: 'ground_snow_strip' },
+  ground_leaves: { back: 'ground_roadside', front: 'ground_grass_strip' },
+};
+
+/** 季节 → 行走带覆盖层（冬雪 / 秋叶）；undefined 表示无覆盖。 */
+const GROUND_OVERLAY_MAP: Partial<Record<ScenerySeason, string>> = {
+  winter: 'ground_snow_overlay',
+  autumn: 'ground_leaves_overlay',
+};
+
+/** 旧 foreground 资产 → 新 band：canopy（顶部遮挡）或 curb_silhouette（前带剪影）或 foreground_old（兼容）。 */
+const CANOPY_KEYS = new Set(['tree_canopy', 'arch_canopy', 'awning', 'eaves']);
+const CURB_KEYS = new Set(['bollard', 'curb_hedge', 'curb_chain', 'railing_short', 'hedge', 'hedge_row', 'low_wall', 'railing', 'flowerbed']);
+
+export function resolveGroundConfig(field: GroundField): GroundConfig {
+  if (typeof field === 'string') {
+    const companion = GROUND_COMPANION[field] ?? {};
+    return {
+      walk: field,
+      back: companion.back ?? `ground_roadside_${field.replace('ground_', '')}`,
+      front: companion.front ?? 'ground_curb_default',
+    };
+  }
+  return field;
+}
+
+/** prop 资产 key → band（buildSceneLayout 调用）。 */
+export function propBandFor(asset: string): SceneryBand {
+  if (asset === 'tree_plane' || asset.startsWith('tree_')) return 'props_walk';
+  if (asset === 'lamp_street' || asset.startsWith('lamp_')) return 'props_walk';
+  if (asset.startsWith('bench_') || asset === 'bench') return 'props_walk';
+  if (asset.startsWith('trash_') || asset === 'trash') return 'props_walk';
+  if (asset.startsWith('bike_') || asset === 'bike') return 'props_walk';
+  if (asset.startsWith('street_sign') || asset === 'street_sign') return 'props_walk';
+  if (asset.startsWith('hedge_') || asset === 'hedge') return 'props_back';
+  if (asset.startsWith('railing_') || asset === 'railing') return 'props_back';
+  if (asset.startsWith('flower') || asset.startsWith('花坛')) return 'props_back';
+  if (asset.startsWith('wall_') || asset === 'low_wall' || asset === '矮墙') return 'props_back';
+  return 'props_walk';
+}
+
+/** foreground 资产 → band（canopy / curb_silhouette / foreground_old）。 */
+export function foregroundBandFor(asset: string): SceneryBand {
+  if (CANOPY_KEYS.has(asset)) return 'canopy';
+  if (CURB_KEYS.has(asset)) return 'props_front';
+  return 'foreground_old';
 }
 
 function hashString(value: string): number {
@@ -192,6 +257,8 @@ interface EmitParams {
   layer: LayoutInstance['layer'];
   kind: LayoutInstance['kind'];
   y: number;
+  band: SceneryBand;
+  factor: number;
   prefix: string;
 }
 
@@ -202,6 +269,8 @@ function emit(params: EmitParams, x: number, asset: string, scale: number, varia
   params.instances.push({
     id: `${params.sceneId}:${params.layer}:${chunk}:${ordinal}:${params.prefix}`,
     layer: params.layer,
+    band: params.band,
+    factor: params.factor,
     x: safeX,
     y: params.y,
     asset,
@@ -285,7 +354,8 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
       emit(
         {
           instances, sceneId: config.id, length: safeLength, seed, season,
-          layer: 'skyline', kind: 'skyline', y: 218, prefix: 'skyline',
+          layer: 'skyline', kind: 'skyline', band: 'skyline', factor: BAND_PARALLAX.skyline,
+          y: 218, prefix: 'skyline',
         },
         -skylineMargin + i * 220 + skyRng.int(-25, 25),
         `skyline_${config.skyline.style}`,
@@ -297,11 +367,13 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
   }
 
   const landmarkScale = config.landmark.scale ?? 1;
-  const mainLandmarkX = (config.landmark.at ?? 0.48) * safeLength;
+  const mainLandmarkAt = config.sceneIdentity?.firstScreenLandmarkAt ?? config.landmark.at ?? 0.48;
+  const mainLandmarkX = mainLandmarkAt * safeLength;
   emit(
     {
       instances, sceneId: config.id, length: safeLength, seed, season,
-      layer: 'buildings', kind: 'landmark', y: SCENERY_BUILDING_Y, prefix: 'landmark',
+      layer: 'buildings', kind: 'landmark', band: 'landmark', factor: BAND_PARALLAX.landmark,
+      y: SCENERY_BUILDING_BASELINE, prefix: 'landmark',
     },
     mainLandmarkX,
     config.landmark.key,
@@ -309,6 +381,39 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
     0,
     -40,
   );
+
+  // === C3 规则：前置地标延伸（at≤0.15 时自动在 distance=0 处 emit 小一号延伸建筑） ===
+  if (mainLandmarkAt <= 0.15 || config.landmark.leadExtend) {
+    emit(
+      {
+        instances, sceneId: config.id, length: safeLength, seed, season,
+        layer: 'buildings', kind: 'landmark', band: 'landmark', factor: BAND_PARALLAX.landmark,
+        y: SCENERY_BUILDING_BASELINE, prefix: 'landmark_extend',
+      },
+      0,
+      config.landmark.key,
+      landmarkScale * 0.72,
+      1,
+      -35,
+    );
+  }
+
+  // === C3 规则：中段附属地标（midMarker=true 时在 at+0.2 处 emit 小一号） ===
+  if (config.landmark.midMarker) {
+    const midAt = Math.min(1, mainLandmarkAt + 0.22);
+    emit(
+      {
+        instances, sceneId: config.id, length: safeLength, seed, season,
+        layer: 'buildings', kind: 'landmark', band: 'landmark', factor: BAND_PARALLAX.landmark,
+        y: SCENERY_BUILDING_BASELINE, prefix: 'landmark_mid',
+      },
+      midAt * safeLength,
+      config.landmark.key,
+      landmarkScale * 0.55,
+      2,
+      -30,
+    );
+  }
 
   for (const [index, building] of config.buildings.entries()) {
     const styles = Array.isArray(building.style) ? building.style : [building.style];
@@ -319,7 +424,8 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
     addRepeated(
       {
         instances, sceneId: config.id, length: safeLength, seed, season,
-        layer: 'buildings', kind: 'building', y: SCENERY_BUILDING_Y, prefix: `building${index}`,
+        layer: 'buildings', kind: 'building', band: 'buildings', factor: BAND_PARALLAX.buildings,
+        y: SCENERY_BUILDING_BASELINE, prefix: `building${index}`,
       },
       building,
       rngForRow,
@@ -330,10 +436,13 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
   }
 
   for (const [index, prop] of config.props.entries()) {
+    const band = propBandFor(prop.key);
+    const factor = BAND_PARALLAX[band];
     addRepeated(
       {
         instances, sceneId: config.id, length: safeLength, seed, season,
-        layer: 'props', kind: 'prop', y: SCENERY_PROP_Y, prefix: `prop${index}`,
+        layer: 'props', kind: 'prop', band, factor,
+        y: SCENERY_PROP_Y, prefix: `prop${index}`,
       },
       prop,
       sceneryRng(config.id, seed, 101 + index),
@@ -344,10 +453,20 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
   }
 
   for (const [index, prop] of config.foreground.entries()) {
+    const band = foregroundBandFor(prop.key);
+    const factor = BAND_PARALLAX[band];
+    // 前景不遮挡主角 x±48 / y 282–330：
+    //   canopy 天然在 y=60 不会挡主角；
+    //   props_front（路桩/灌木剪影）y 放在 348+ 避开主角脚底 330；
+    //   foreground_old 过渡期保留在 SCENERY_PROP_Y=330（P2 逐步淘汰）。
+    const fgY = band === 'canopy' ? 60
+      : band === 'props_front' ? 348
+      : SCENERY_PROP_Y;
     addRepeated(
       {
         instances, sceneId: config.id, length: safeLength, seed, season,
-        layer: 'foreground', kind: 'foreground', y: SCENERY_PROP_Y, prefix: `fg${index}`,
+        layer: 'foreground', kind: 'foreground', band, factor,
+        y: fgY, prefix: `fg${index}`,
       },
       prop,
       sceneryRng(config.id, seed, 201 + index),
@@ -355,6 +474,27 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
       () => prop.key,
       1,
     );
+  }
+
+  // === C2 增强：建筑之间补 hedge / railing / low_wall，保证后带视觉连续 ===
+  // 密度：每 160px 一个，rng 决定 30% 是 hedge / 40% railing / 30% low_wall。
+  {
+    const hedgeRng = sceneryRng(config.id, seed, 301);
+    const rowY = SCENERY_GROUND_BACK_BOTTOM - 8; // y=284，后带底沿上方 8px
+    const hedgeBand = 'props_back' as SceneryBand;
+    const hedgeFactor = BAND_PARALLAX.props_back;
+    for (let hx = 60; hx < safeLength; hx += 160 + hedgeRng.int(-20, 20)) {
+      const r = hedgeRng.next();
+      const key = r < 0.33 ? 'hedge_row' : r < 0.73 ? 'railing' : 'low_wall';
+      emit(
+        {
+          instances, sceneId: config.id, length: safeLength, seed, season,
+          layer: 'props', kind: 'prop', band: hedgeBand, factor: hedgeFactor,
+          y: rowY, prefix: 'hedge_gap',
+        },
+        hx, key, 1, 0, rowY,
+      );
+    }
   }
 
   // walk 过渡带：在末端 300～600px 放指路牌 / 林荫 / 斑马线，不改变事件坐标。
@@ -369,10 +509,12 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
       ? [config.transitionProp, ...defaults.filter((key) => key !== config.transitionProp)].slice(0, 3)
       : defaults;
     transitionProps.forEach((key, index) => {
+      const band = propBandFor(key);
       emit(
         {
           instances, sceneId: config.id, length: safeLength, seed, season,
-          layer: 'props', kind: 'transition', y: SCENERY_PROP_Y, prefix: `transition${index}`,
+          layer: 'props', kind: 'transition', band, factor: BAND_PARALLAX[band],
+          y: SCENERY_PROP_Y, prefix: `transition${index}`,
         },
         start + 80 + index * (transitionLength - 140) / Math.max(1, transitionProps.length - 1) + transitionRng.int(-18, 18),
         key,
@@ -390,7 +532,8 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
     emit(
       {
         instances, sceneId: config.id, length: safeLength, seed, season,
-        layer: 'buildings', kind: 'landmark', y: SCENERY_BUILDING_Y, prefix: 'next_landmark',
+        layer: 'buildings', kind: 'landmark', band: 'landmark', factor: BAND_PARALLAX.landmark,
+        y: SCENERY_BUILDING_BASELINE, prefix: 'next_landmark',
       },
       Math.max(safeLength - 600, mainLandmarkX + 500),
       next.key,
@@ -412,6 +555,9 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
     (groups[instance.chunk] ??= []).push(instance);
   }
 
+  // ground 解析：兼容 string 写法，统一成 GroundConfig 对象；然后返回三带结构。
+  const groundCfg = resolveGroundConfig(config.ground);
+  const seasonalOverlay = season in GROUND_OVERLAY_MAP ? GROUND_OVERLAY_MAP[season] : undefined;
   return {
     sceneId: config.id,
     seed,
@@ -422,9 +568,39 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
     instances,
     groups,
     ground: {
-      key: config.ground,
-      frame: seasonalGroundFrame(config.ground, season, options.seasonalMap),
+      // 主底纹 key（兼容旧代码读 `.key`）。
+      key: groundCfg.walk,
+      frame: seasonalGroundFrame(groundCfg.walk, season, options.seasonalMap),
       y: SCENERY_GROUND_Y,
+      // 三条带：back / walk / front。
+      bands: {
+        back: {
+          key: groundCfg.back,
+          frame: seasonalGroundFrame(groundCfg.back, season, options.seasonalMap),
+          y: SCENERY_GROUND_BACK_TOP,
+          height: SCENERY_GROUND_BACK_BOTTOM - SCENERY_GROUND_BACK_TOP,
+        },
+        walk: {
+          key: groundCfg.walk,
+          frame: seasonalGroundFrame(groundCfg.walk, season, options.seasonalMap),
+          y: SCENERY_GROUND_WALK_TOP,
+          height: SCENERY_GROUND_WALK_BOTTOM - SCENERY_GROUND_WALK_TOP,
+        },
+        front: {
+          key: groundCfg.front,
+          frame: seasonalGroundFrame(groundCfg.front, season, options.seasonalMap),
+          y: SCENERY_GROUND_FRONT_TOP,
+          height: SCENERY_GROUND_FRONT_BOTTOM - SCENERY_GROUND_FRONT_TOP,
+        },
+      },
+      overlay: seasonalOverlay
+        ? {
+            key: seasonalOverlay,
+            frame: seasonalGroundFrame(seasonalOverlay, season, options.seasonalMap),
+            y: SCENERY_GROUND_WALK_TOP,
+            height: SCENERY_GROUND_WALK_BOTTOM - SCENERY_GROUND_WALK_TOP,
+          }
+        : undefined,
     },
     skyline: { style: config.skyline.style, seed: skylineSeed },
     time,

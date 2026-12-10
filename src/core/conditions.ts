@@ -22,6 +22,7 @@ const PRIMARY_KEYS = [
   'romance',
   'idealType',
   'chance',
+  'crushPref',
 ] as const;
 
 type PrimaryKey = (typeof PRIMARY_KEYS)[number];
@@ -89,6 +90,8 @@ function checkKey(key: PrimaryKey, cond: Record<string, any>, state: GameState, 
       const roll = rng ? rng.next() : Math.random();
       return roll < (cond.chance as number);
     }
+    case 'crushPref':
+      return matchesValue(state.crushPref ?? 'off', cond.crushPref as string | string[]);
     default:
       return false;
   }

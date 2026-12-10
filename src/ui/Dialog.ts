@@ -5,6 +5,7 @@ import type { GameMode } from '../core/mode';
 /**
  * 底部对话框：逐字显示。
  * 点击 / 空格：打字中则立即显示全文；显示完且是反馈模式时继续。
+ * C6-3：两拍正文（最多 2 段）——第一段打完后点击 / 空格进入第二段，第二段打完再进入事件选项。
  */
 export class Dialog {
   private readonly root: HTMLDivElement;
@@ -16,11 +17,13 @@ export class Dialog {
   private readonly avatarText: HTMLSpanElement;
 
   private timer: number | null = null;
-  private fullText = '';
+  private paragraphs: string[] = [];       // C6-3：分段正文
+  private paraIndex = 0;                    // 当前第几段
+  private fullText = '';                    // 当前正在打的那一段
   private shown = 0;
   private typing = false;
   private visible = false;
-  /** true：文字显示完自动进入下一步（事件正文）；false：等玩家点击（反馈） */
+  /** true：最后一段打完自动进入下一步（事件正文）；false：等玩家点击（反馈） */
   private autoAdvance = false;
   private onDone: (() => void) | null = null;
   private typeIntervalMs = MODE_CONFIG.full.typeIntervalMs;
@@ -64,25 +67,28 @@ export class Dialog {
     this.typeIntervalMs = MODE_CONFIG[mode].typeIntervalMs;
   }
 
-  /** 显示事件正文，打完后自动进入下一步（通常是弹出选项） */
-  showEvent(title: string, text: string, onDone: () => void): void {
+  /** C6-3：两拍正文入口（字符串或数组都行）。第二段打完自动进入下一步。 */
+  showEvent(title: string, text: string | string[], onDone: () => void): void {
     this.titleEl.textContent = title;
     this.titleEl.classList.remove('hidden');
     this.hintEl.classList.add('hidden');
-    this.open(text, true, onDone);
+    const paras = Array.isArray(text) ? text.filter(Boolean) : (text ? [text] : []);
+    this.openParas(paras, true, onDone);
   }
 
-  /** 显示选择后的反馈，打完后等玩家点击再继续 */
+  /** 显示选择后的反馈，打完后等玩家点击再继续（反馈本身只一段） */
   showFeedback(text: string, onDone: () => void): void {
     this.titleEl.classList.add('hidden');
     this.hintEl.classList.add('hidden');
-    this.open(text, false, onDone);
+    this.openParas([text], false, onDone);
   }
 
   hide(): void {
     this.stopTyping();
     this.visible = false;
     this.onDone = null;
+    this.paragraphs = [];
+    this.paraIndex = 0;
     this.setSpeaker(null, '');
     this.root.classList.add('hidden');
     this.textEl.textContent = '';
@@ -112,20 +118,24 @@ export class Dialog {
     }
   }
 
-  private open(text: string, autoAdvance: boolean, onDone: () => void): void {
+  /** C6-3：分段打开 */
+  private openParas(paras: string[], autoAdvance: boolean, onDone: () => void): void {
     this.visible = true;
     this.autoAdvance = autoAdvance;
     this.onDone = onDone;
+    this.paragraphs = paras;
+    this.paraIndex = 0;
     this.root.classList.remove('hidden');
-    this.startTyping(text);
+    this.startTypingCurrent();
   }
 
-  private startTyping(text: string): void {
+  private startTypingCurrent(): void {
     this.stopTyping();
-    this.fullText = text;
+    this.textEl.textContent = '';
+    if (this.paraIndex >= this.paragraphs.length) { this.finishAll(); return; }
+    this.fullText = this.paragraphs[this.paraIndex] ?? '';
     this.shown = 0;
     this.typing = true;
-    this.textEl.textContent = '';
 
     if (this.fullText.length === 0) {
       this.finishTyping();
@@ -147,6 +157,17 @@ export class Dialog {
     this.typing = false;
     this.textEl.textContent = this.fullText;
 
+    // C6-3：还有下一段 —— 等玩家点击 / 空格 进入下一段
+    if (this.paraIndex + 1 < this.paragraphs.length) {
+      this.hintEl.classList.remove('hidden');
+      return;
+    }
+
+    this.finishAll();
+  }
+
+  /** 最后一段结束：autoAdvance=true 自动进入事件；false 等玩家点击 */
+  private finishAll(): void {
     if (this.autoAdvance) {
       const done = this.onDone;
       this.onDone = null;
@@ -172,6 +193,15 @@ export class Dialog {
     }
     audio.playSfx('page_flip');
 
+    // C6-3：有下一段 → 进入下一段
+    if (this.paraIndex + 1 < this.paragraphs.length) {
+      this.paraIndex += 1;
+      this.hintEl.classList.add('hidden');
+      this.startTypingCurrent();
+      return;
+    }
+
+    // 最后一段完成
     if (!this.autoAdvance && this.onDone) {
       const done = this.onDone;
       this.onDone = null;

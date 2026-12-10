@@ -179,7 +179,7 @@ section('序列化 / 反序列化');
   assert(serializeState(restored) === json, '反序列化后内容一致');
   assert(restored.distance === 1234, 'distance 保留');
   assert(restored.path === 'study', 'path 保留');
-  assert(SAVE_VERSION === 7, '场景内容阶段插入名场面条目后存档版本为 7（旧场景索引作废）');
+  assert(SAVE_VERSION === 8, '场景内容阶段插入名场面条目 + 机会路牌后存档版本为 8（旧场景索引作废）');
   const migrated = deserializeState(json);
   assert(typeof migrated.counters.exercise === 'number' && typeof migrated.counters.talk === 'number', '反序列化会补齐 exercise / talk 等新计数');
 

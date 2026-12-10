@@ -3,15 +3,86 @@
  * 建议卡、称号、试玩码的选择逻辑都在 core，报告界面只负责显示。
  */
 import { resolveAdvice } from './advice';
-import type { AdviceCard } from './advice';
+import type { AdviceCard, AdviceCategory } from './advice';
 import { decodePlayCode, encodePlayCode } from './playcode';
 import type { PlayCodeContext } from './playcode';
 import { resolveLocalized } from './text';
 import { mainTitle, resolveTitles } from './titles';
 import type { TitleDef, TitleResult } from './titles';
 import type { EndingDef } from './endings';
-import type { GameEvent, GameState, LocalizedText, RoommateResult } from './types';
+import type { ForkResult, GameEvent, GameState, LocalizedText, RoommateResult } from './types';
 import type { FarewellCastResult } from './farewell';
+
+/* ------------------------------ C7：关键节点 & 资料来源 ------------------------------ */
+
+export interface KeyNodeOfficial {
+  name: string;
+  domain: string;
+}
+
+export interface KeyNodeDef {
+  id: string;
+  stage: string;          // 大一上 / 大一下 / 大四下
+  title: string;
+  when: string;           // 相对时间描述（占位 TODO 也可）
+  prepare: string;        // 准备方式
+  official: KeyNodeOfficial;
+  tags: string[];          // 考研 / 就业 / 考公 / 保研 / 通用
+  sourceCards: string[];
+  verified: boolean;
+}
+
+export interface SourceDef {
+  id: string;
+  name: string;
+  domain: string;
+  url: string;
+}
+
+/** 三年路线图的一个阶段条目 */
+export interface RoadmapEntry {
+  stage: string;
+  scenes: string[];       // 该阶段经过的场景 id
+  forks: { forkId: string; branchId: string; label: string }[];
+  roommates: { id: string; name: string; wentTo: string }[];
+}
+
+/** 时间窗口条目：本局出现过的路牌 */
+export interface TimeWindowEntry {
+  id: string;
+  nodeId?: string;        // 对应 keyNodes.id
+  title: string;
+  result: 'caught' | 'missed';
+  when?: string;          // 对应 keyNode.when
+  prepare?: string;
+  official?: KeyNodeOfficial;
+}
+
+/** 关键节点清单条目 */
+export interface KeyNodeEntry {
+  id: string;
+  nodeId?: string;
+  title: string;
+  stage: string;
+  when: string;
+  prepare: string;
+  official: KeyNodeOfficial;
+  tags: string[];
+  matched: boolean;       // 岔路 tags 命中 → 排前面高亮
+  missedWindow: boolean;  // 对应路牌本局出现过但错过了
+  verified: boolean;
+}
+
+/** 资料来源条目 */
+export interface SourceEntry {
+  id: string;
+  name: string;
+  domain: string;
+  url: string;
+  used: boolean;          // 本局实际用到了
+}
+
+/* ------------------------------ 现有接口扩展 ------------------------------ */
 
 export interface ReportData {
   threeYears: Record<string, string>;
@@ -60,6 +131,21 @@ export interface ReportModel {
   durationSeconds: number;
   /** 快速报告只保留去向 / 三建议卡 / 分享卡 */
   quick: boolean;
+  /* ---------------- C7 三屏报告 ---------------- */
+  /** 三屏报告开关（快速模式强制 true；完整模式也显示这三屏） */
+  threeScreen: boolean;
+  /** 快速 1080×1920 清单图片导出数据 */
+  manifest?: { title: string; major: string; seed: number; date: string };
+  /** 开局填写的入学年份（可跳过）——.ics 导出用 */
+  enrollYear?: number;
+  /** Screen A：你的四年（按阶段排列的路线图） */
+  roadmap?: RoadmapEntry[];
+  /** Screen B：时间窗口（本局路牌结果） */
+  windows?: TimeWindowEntry[];
+  /** Screen C：关键节点清单（按岔路 tags 排序 + 错过标记） */
+  keyNodes?: KeyNodeEntry[];
+  /** 资料来源面板 */
+  sources?: SourceEntry[];
 }
 
 export interface BuildReportInput {
@@ -78,6 +164,11 @@ export interface BuildReportInput {
   singleAfterstory: string;
   durationSeconds: number;
   quick?: boolean;
+  /* ---------------- C7 新增依赖 ---------------- */
+  keyNodes?: KeyNodeDef[];
+  sources?: SourceDef[];
+  /** 开局填写的入学年份（可跳过）——.ics 导出用 */
+  enrollYear?: number;
 }
 
 function textOf(value: LocalizedText | undefined, state: GameState): string {
@@ -189,7 +280,10 @@ export function buildReport(input: BuildReportInput): ReportModel {
   const { state, ending, reportData } = input;
   const titles = resolveTitles(state, input.titles);
   const main = mainTitle(titles);
-  const advice = resolveAdvice(state, input.adviceCards);
+  let advice = resolveAdvice(state, input.adviceCards);
+
+  // C7：岔路 tags 加权——match branchId 的 advice.category 加分，排前面
+  advice = reweightAdviceForForks(advice, state.forks ?? []);
   const replays = pickReplays(state, input.events);
 
   const keyEvents = input.events
@@ -244,7 +338,168 @@ export function buildReport(input: BuildReportInput): ReportModel {
     },
     playCode,
     durationSeconds: input.durationSeconds,
+    /* ---------------- C7 三屏 ---------------- */
+    threeScreen: true,
+    manifest: {
+      title: main?.name ?? '准时毕业',
+      major: input.majorNames[state.major] ?? state.major,
+      seed: state.seed,
+      date: new Date().toISOString().slice(0, 10),
+    },
+    enrollYear: input.enrollYear,
+    roadmap: input.keyNodes ? buildRoadmap(input) : undefined,
+    windows: input.keyNodes ? buildTimeWindows(input) : undefined,
+    keyNodes: input.keyNodes ? buildKeyNodesList(input) : undefined,
+    sources: input.sources ? buildSourcesList(input) : undefined,
   };
+}
+
+/* ------------------------------ C7 三屏数据计算 ------------------------------ */
+
+const STAGES: { year: number; term: 'autumn' | 'spring'; label: string }[] = [
+  { year: 1, term: 'autumn', label: '大一上' },
+  { year: 1, term: 'spring', label: '大一下' },
+  { year: 2, term: 'autumn', label: '大二上' },
+  { year: 2, term: 'spring', label: '大二下' },
+  { year: 3, term: 'autumn', label: '大三上' },
+  { year: 3, term: 'spring', label: '大三下' },
+  { year: 4, term: 'autumn', label: '大四上' },
+  { year: 4, term: 'spring', label: '大四下' },
+];
+
+function buildRoadmap(input: BuildReportInput): RoadmapEntry[] {
+  const { state, keyNodes } = input;
+  if (!keyNodes) return [];
+  const out: RoadmapEntry[] = STAGES.map((s) => ({
+    stage: s.label,
+    scenes: [],
+    forks: [],
+    roommates: [],
+  }));
+
+  // 岔路：state.forks → roadmaps
+  for (const fr of state.forks ?? []) {
+    const forkTerm = STAGES.findIndex((s) => s.year === (fr as any).year && s.term === (fr as any).term);
+    if (forkTerm >= 0) {
+      out[forkTerm].forks.push({ forkId: fr.forkId, branchId: fr.branchId, label: fr.branchId });
+    }
+  }
+
+  // 室友去向：roommates Result 里的 outcome.text → 简化映射
+  for (const rm of input.roommates) {
+    // 全部塞到大四下（简化）
+    out[7].roommates.push({ id: rm.id, name: rm.name, wentTo: rm.outcome.text });
+  }
+
+  return out;
+}
+
+function buildTimeWindows(input: BuildReportInput): TimeWindowEntry[] {
+  const { state, keyNodes } = input;
+  if (!keyNodes) return [];
+  const wins = state.windows ?? [];
+  // 先简化：state.windows 里的每一项 → 找 keyNodes 里 id 匹配的（或先塞占位）
+  return wins.map((w, i) => {
+    const node = keyNodes.find((k) => k.id === (w as any).nodeId || k.id === (w as any).report);
+    return {
+      id: (w as any).id ?? `win_${i}`,
+      nodeId: node?.id,
+      title: (w as any).label ?? node?.title ?? '机会路牌',
+      result: (w as any).result ?? ((w as any).caught ? 'caught' : 'missed'),
+      when: node?.when,
+      prepare: node?.prepare,
+      official: node?.official,
+    };
+  });
+}
+
+function buildKeyNodesList(input: BuildReportInput): KeyNodeEntry[] {
+  const { state, keyNodes } = input;
+  if (!keyNodes) return [];
+
+  // 岔路 tags 匹配：state.forks 里所有 branch → 收集命中的 tags
+  const matchedTags = new Set<string>();
+  for (const fr of state.forks ?? []) {
+    const branchTags = (fr as any).tags ?? [];
+    for (const t of branchTags) matchedTags.add(t);
+    // C5 ForkBranch 里有 flag，也可对应 tag
+    if (fr.branchId === 'kaoyan') matchedTags.add('考研');
+    if (fr.branchId === 'job') matchedTags.add('就业');
+    if (fr.branchId === 'baoyan') matchedTags.add('保研');
+    if (fr.branchId === 'gwy') matchedTags.add('考公');
+  }
+
+  // 错过的路牌对应节点：state.windows 里 result='missed' 的 nodeId
+  const missedNodeIds = new Set<string>();
+  for (const w of state.windows ?? []) {
+    if ((w as any).result === 'missed') {
+      const nid = (w as any).nodeId ?? (w as any).report;
+      if (nid) missedNodeIds.add(nid);
+    }
+  }
+
+  const entries: KeyNodeEntry[] = keyNodes.map((kn) => ({
+    id: kn.id,
+    nodeId: kn.id,
+    title: kn.title,
+    stage: kn.stage,
+    when: kn.when,
+    prepare: kn.prepare,
+    official: kn.official,
+    tags: kn.tags,
+    matched: kn.tags.some((t) => matchedTags.has(t)),
+    missedWindow: missedNodeIds.has(kn.id),
+    verified: kn.verified,
+  }));
+
+  // 排序：matched=true 排前面，verified=true 次优先
+  entries.sort((a, b) => {
+    if (a.matched !== b.matched) return a.matched ? -1 : 1;
+    if (a.verified !== b.verified) return a.verified ? -1 : 1;
+    return a.stage.localeCompare(b.stage);
+  });
+
+  // 限制 8–12 条
+  return entries.slice(0, 12);
+}
+
+function buildSourcesList(input: BuildReportInput): SourceEntry[] {
+  const { keyNodes, sources } = input;
+  if (!sources) return [];
+  const usedIds = new Set<string>();
+  if (keyNodes) {
+    for (const kn of keyNodes) {
+      for (const sc of kn.sourceCards) usedIds.add(sc);
+    }
+  }
+  return sources.map((s) => ({ ...s, used: usedIds.has(s.id) }));
+}
+
+/* ---------------- C7：建议卡岔路 tags 加权 ---------------- */
+
+const BRANCH_TO_CATEGORY: Record<string, AdviceCategory> = {
+  kaoyan: 'major',
+  baoyan: 'major',
+  job: 'career',
+  gwy: 'career',
+};
+
+function reweightAdviceForForks(cards: AdviceCard[], forks: ForkResult[]): AdviceCard[] {
+  if (forks.length === 0) return cards;
+  const matchedCategories = new Set<AdviceCategory>();
+  for (const fr of forks) {
+    const cat = BRANCH_TO_CATEGORY[fr.branchId];
+    if (cat) matchedCategories.add(cat);
+  }
+  if (matchedCategories.size === 0) return cards;
+  const sorted = [...cards];
+  sorted.sort((a, b) => {
+    const aHit = matchedCategories.has(a.category) ? 1 : 0;
+    const bHit = matchedCategories.has(b.category) ? 1 : 0;
+    if (aHit !== bHit) return bHit - aHit; // 命中的排前面
+    return (a.priority ?? 50) - (b.priority ?? 50);
+  });
+  return sorted;
 }
 
 /** 把试玩码还原成可读数据（供问卷 / 调试脚本使用） */

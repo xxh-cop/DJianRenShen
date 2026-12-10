@@ -52,15 +52,17 @@ export class NpcView {
   private fading = false;
   private baseScale: number;
 
-  constructor(scene: Phaser.Scene, spawn: NpcSpawn, feetY: number) {
+  constructor(scene: Phaser.Scene, spawn: NpcSpawn, feetY: number, tint?: number) {
     this.scene = scene;
     this.worldX = spawn.worldX;
     this.baseScale = spawn.scale;
     this.sprite = createCharacterSprite(scene, spawn.lookId, spawn.scale);
+    if (tint !== undefined) this.sprite.setTint(tint);
     ensureUmbrellaTexture(scene);
     this.umbrella = scene.add.image(0, 0, UMBRELLA_TEXTURE)
       .setOrigin(0.5, 1)
       .setVisible(Boolean(spawn.look.umbrella));
+    if (tint !== undefined) this.umbrella.setTint(tint);
 
     this.bubble = scene.add.text(0, -52, spawn.bubble ?? '', {
       fontFamily: FONT,
@@ -117,8 +119,8 @@ export class NpcView {
   }
 
   /** 按玩家距离刷新屏幕位置；返回是否仍在屏幕附近。 */
-  updatePosition(distance: number): boolean {
-    const x = this.worldX - distance + PLAYER_SCREEN_X;
+  updatePosition(distance: number, playerScreenX = PLAYER_SCREEN_X): boolean {
+    const x = this.worldX - distance + playerScreenX;
     this.container.x = Math.round(x);
     const visible = x > -180 && x < GAME_WIDTH + 180;
     this.container.setVisible(visible);

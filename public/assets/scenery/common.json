@@ -2320,12 +2320,12 @@
         "h": 90
       }
     },
-    "ground_campus_path": {
+    "ground_walk_campus_paving": {
       "frame": {
         "x": 1370,
         "y": 1044,
         "w": 128,
-        "h": 90
+        "h": 54
       },
       "rotated": false,
       "trimmed": false,
@@ -2333,19 +2333,19 @@
         "x": 0,
         "y": 0,
         "w": 128,
-        "h": 90
+        "h": 54
       },
       "sourceSize": {
         "w": 128,
-        "h": 90
+        "h": 54
       }
     },
-    "ground_city_road": {
+    "ground_back_campus_path": {
       "frame": {
-        "x": 1500,
-        "y": 1044,
+        "x": 1432,
+        "y": 1136,
         "w": 128,
-        "h": 90
+        "h": 22
       },
       "rotated": false,
       "trimmed": false,
@@ -2353,19 +2353,19 @@
         "x": 0,
         "y": 0,
         "w": 128,
-        "h": 90
+        "h": 22
       },
       "sourceSize": {
         "w": 128,
-        "h": 90
+        "h": 22
       }
     },
-    "ground_old_street": {
+    "ground_front_campus_path": {
       "frame": {
-        "x": 1630,
-        "y": 1044,
+        "x": 1562,
+        "y": 1136,
         "w": 128,
-        "h": 90
+        "h": 14
       },
       "rotated": false,
       "trimmed": false,
@@ -2373,19 +2373,19 @@
         "x": 0,
         "y": 0,
         "w": 128,
-        "h": 90
+        "h": 14
       },
       "sourceSize": {
         "w": 128,
-        "h": 90
+        "h": 14
       }
     },
-    "ground_station": {
+    "ground_walk_track_rubber": {
       "frame": {
         "x": 1760,
         "y": 1044,
         "w": 128,
-        "h": 90
+        "h": 54
       },
       "rotated": false,
       "trimmed": false,
@@ -2393,19 +2393,19 @@
         "x": 0,
         "y": 0,
         "w": 128,
-        "h": 90
+        "h": 54
       },
       "sourceSize": {
         "w": 128,
-        "h": 90
+        "h": 54
       }
     },
-    "ground_grass": {
+    "ground_back_track": {
       "frame": {
         "x": 1890,
         "y": 1044,
         "w": 128,
-        "h": 90
+        "h": 22
       },
       "rotated": false,
       "trimmed": false,
@@ -2413,19 +2413,19 @@
         "x": 0,
         "y": 0,
         "w": 128,
-        "h": 90
+        "h": 22
       },
       "sourceSize": {
         "w": 128,
-        "h": 90
+        "h": 22
       }
     },
-    "ground_snow": {
+    "ground_front_track": {
       "frame": {
         "x": 2,
         "y": 1136,
         "w": 128,
-        "h": 90
+        "h": 14
       },
       "rotated": false,
       "trimmed": false,
@@ -2433,19 +2433,19 @@
         "x": 0,
         "y": 0,
         "w": 128,
-        "h": 90
+        "h": 14
       },
       "sourceSize": {
         "w": 128,
-        "h": 90
+        "h": 14
       }
     },
-    "ground_leaves": {
+    "ground_walk_station_tile": {
       "frame": {
         "x": 132,
         "y": 1136,
         "w": 128,
-        "h": 90
+        "h": 54
       },
       "rotated": false,
       "trimmed": false,
@@ -2453,11 +2453,471 @@
         "x": 0,
         "y": 0,
         "w": 128,
-        "h": 90
+        "h": 54
       },
       "sourceSize": {
         "w": 128,
-        "h": 90
+        "h": 54
+      }
+    },
+    "ground_back_station": {
+      "frame": {
+        "x": 652,
+        "y": 1192,
+        "w": 128,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 22
+      }
+    },
+    "ground_front_station": {
+      "frame": {
+        "x": 782,
+        "y": 1192,
+        "w": 128,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 14
+      }
+    },
+    "ground_walk_city_sidewalk": {
+      "frame": {
+        "x": 522,
+        "y": 1136,
+        "w": 128,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 54
+      }
+    },
+    "ground_back_city_roadside": {
+      "frame": {
+        "x": 1822,
+        "y": 1136,
+        "w": 128,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 22
+      }
+    },
+    "ground_front_city_curb": {
+      "frame": {
+        "x": 2,
+        "y": 1192,
+        "w": 128,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 14
+      }
+    },
+    "ground_walk_old_street_stone": {
+      "frame": {
+        "x": 912,
+        "y": 1136,
+        "w": 128,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 54
+      }
+    },
+    "ground_back_old_stone": {
+      "frame": {
+        "x": 262,
+        "y": 1192,
+        "w": 128,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 22
+      }
+    },
+    "ground_front_old_kerb": {
+      "frame": {
+        "x": 392,
+        "y": 1192,
+        "w": 128,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 14
+      }
+    },
+    "ground_campus_path": {
+      "frame": {
+        "x": 1302,
+        "y": 1136,
+        "w": 128,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 54
+      }
+    },
+    "ground_city_road": {
+      "frame": {
+        "x": 1692,
+        "y": 1136,
+        "w": 128,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 54
+      }
+    },
+    "ground_old_street": {
+      "frame": {
+        "x": 132,
+        "y": 1192,
+        "w": 128,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 54
+      }
+    },
+    "ground_station": {
+      "frame": {
+        "x": 522,
+        "y": 1192,
+        "w": 128,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 54
+      }
+    },
+    "ground_grass": {
+      "frame": {
+        "x": 912,
+        "y": 1192,
+        "w": 128,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 54
+      }
+    },
+    "ground_back_grass": {
+      "frame": {
+        "x": 1042,
+        "y": 1192,
+        "w": 128,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 22
+      }
+    },
+    "ground_front_grass": {
+      "frame": {
+        "x": 1172,
+        "y": 1192,
+        "w": 128,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 14
+      }
+    },
+    "ground_snow": {
+      "frame": {
+        "x": 1302,
+        "y": 1192,
+        "w": 128,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 54
+      }
+    },
+    "ground_back_snow": {
+      "frame": {
+        "x": 1432,
+        "y": 1192,
+        "w": 128,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 22
+      }
+    },
+    "ground_front_snow": {
+      "frame": {
+        "x": 1562,
+        "y": 1192,
+        "w": 128,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 14
+      }
+    },
+    "ground_leaves": {
+      "frame": {
+        "x": 1692,
+        "y": 1192,
+        "w": 128,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 54
+      }
+    },
+    "ground_back_leaves": {
+      "frame": {
+        "x": 1822,
+        "y": 1192,
+        "w": 128,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 22
+      }
+    },
+    "ground_front_leaves": {
+      "frame": {
+        "x": 2,
+        "y": 1248,
+        "w": 128,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 14
+      }
+    },
+    "ground_overlay_snow": {
+      "frame": {
+        "x": 132,
+        "y": 1248,
+        "w": 128,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 54
+      }
+    },
+    "ground_overlay_leaves": {
+      "frame": {
+        "x": 262,
+        "y": 1248,
+        "w": 128,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 54
       }
     }
   },
@@ -2466,7 +2926,7 @@
     "image": "common.png",
     "size": {
       "w": 2048,
-      "h": 1228
+      "h": 1304
     },
     "scale": "1"
   }

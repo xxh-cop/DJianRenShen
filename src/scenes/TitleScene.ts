@@ -34,15 +34,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
     title.setDepth(2);
 
-    this.add
-      .text(GAME_WIDTH / 2, 186, '按住 D，走完大学四年', {
-        fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
-        fontSize: '14px',
-        color: '#9fb0cc',
-      })
-      .setOrigin(0.5)
-      .setDepth(2);
-
+    // 副标题只由 HTML #ui 显示，避免与画布文字形成重影。
     sky.setDepth(0);
 
     bus.emit(BUS.UI_SCREEN, {

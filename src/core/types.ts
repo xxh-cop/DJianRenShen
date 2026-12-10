@@ -21,8 +21,11 @@ export type Romance = 'active' | 'open' | 'self' | '';
 /** 学期：秋（上）/ 寒假 / 春（下）/ 暑假 */
 export type Term = 'autumn' | 'winter' | 'spring' | 'summer';
 
-/** 可本地化的文本：字符串，或按专业取不同版本 { default, cs, ... } */
-export type LocalizedText = string | Record<string, string>;
+/** 可本地化的文本：字符串 / 最多 2 段的两拍正文 / 按专业取不同版本；两拍用于 C6 增加情境 */
+export type LocalizedText =
+  | string
+  | string[]
+  | Record<string, string | string[]>;
 
 /** 选择历史 */
 export interface HistoryEntry {
@@ -86,6 +89,14 @@ export interface GameState {
   newGamePlus?: boolean;
   /** 游玩模式；旧存档缺省为 full */
   mode?: GameMode;
+  /** C3 Phase 2：机会路牌处理结果（走进去 / 错过），供结局判定和报告读取 */
+  windows?: WindowResult[];
+  /** C5 Phase 1：岔路口选择结果，供结局判定和 FarewellScene 展示室友分离 */
+  forks?: ForkResult[];
+  /** C6-4：心动线设置；缺省 'off'，开启后 crush 事件走指定性别分支 */
+  crushPref?: 'female' | 'male' | 'off';
+  /** C7：入学年份（开局可跳过，缺省 undefined）——.ics 日历导出换算具体月份用 */
+  enrollYear?: number;
 }
 
 /* ------------------------------ 条件 ------------------------------ */
@@ -272,6 +283,8 @@ export interface GameEvent {
   source?: string;
   /** 结尾建议卡的复盘信息 */
   key?: AdviceKey;
+  /** C6-1：只在这些场景出现；缺省表示所有场景都可能 */
+  where?: string[];
   /** 出现条件（年份 / 学期 / 场景等） */
   when?: Condition;
   /** 前置条件（属性 / 关系 / 标记等） */
@@ -363,4 +376,113 @@ export interface InnerGroup {
 export interface BubbleData {
   passersby: BubbleGroup[];
   inner: InnerGroup[];
+}
+
+/* ------------------------------ 机会路牌 ------------------------------ */
+
+/** 路牌状态：核心状态机枚举 */
+export type WindowStatus = 'upcoming' | 'open_ready' | 'open_blocked' | 'taken' | 'missed';
+
+/** 路牌处理结果（写进 state.windows，供结局报告读取） */
+export interface WindowResult {
+  id: string;
+  /** taken = 走进了，missed = 走过开放区间或条件不满足且未选 */
+  result: 'taken' | 'missed';
+  year: number;
+  term: Term;
+  /** 实际走到的 local distance，供报告精确复盘 */
+  at: number;
+  /** 条件不满足时的实际状态（仅 missed 时有值） */
+  reason?: 'blocked' | 'passed';
+}
+
+/** windows.json 单条目：机会路牌完整定义 */
+export interface WindowSign {
+  /** 唯一 id，如 "intern_summer_2024" */
+  id: string;
+  /** 路牌上的短名，≤8 字，占位写 TODO(content) */
+  name: string;
+  year: number | number[];
+  term: Term | Term[];
+  /** 出现的场景 id（local distance 基准） */
+  scene: string;
+  /** 场景内出现位置（local distance） */
+  at: number;
+  /** 开放路程，默认 400px */
+  span?: number;
+  /** 准备条件，复用 Condition 语法 */
+  require?: Condition;
+  /** 准备不足时的一句提示，≤20 字，占位写 TODO(content) */
+  hint?: string;
+  /** 走进去的效果，复用 Effect 语法 */
+  onTake?: Effect;
+  /** 错过的轻微数值效果（如 mood -3），复用 Effect 语法 */
+  onMiss?: Effect;
+  /** 走进去后触发的事件 id（可选），复用现有事件流程 */
+  takeEvent?: string;
+  /** 结局报告里的复盘信息 */
+  report?: {
+    /** 相对时间，如 "大三下学期春季" */
+    when: string;
+    /** 提前多久准备、准备什么 */
+    prepare: string;
+    /** 官方入口名称和主域名 */
+    official: string;
+  };
+  /** 资料卡编号数组 */
+  sourceCards?: string[];
+  /** 内容是否已核实 */
+  verified?: boolean;
+  /** 出现模式：quick / full / both（缺省 both） */
+  modes?: Array<'quick' | 'full'>;
+}
+
+/** windows.json 顶层结构 */
+export interface WindowData {
+  windows: WindowSign[];
+}
+
+/* ------------------------------ 岔路口 ------------------------------ */
+
+/** 岔路口单分支 */
+export interface ForkBranch {
+  id: string;
+  /** 路牌上的分支名，≤6 字；占位 TODO(content) */
+  label: string;
+  /** 可选条件——不满足时显示锁定灰色 + hint，不隐藏 */
+  require?: Condition;
+  /** 选择后效果 */
+  effect?: Effect;
+  /** 选择后打上的 flag（供结局判定） */
+  flag?: string;
+  /** 对应同路人室友 id（juan/chen/lin）—— 岔路口分开 */
+  companion?: string;
+  /** 视觉上的车道提示：'up' 上斜 / 'mid' 平直 / 'down' 下斜 */
+  laneHint: 'up' | 'mid' | 'down';
+  /** 条件不满足时显示的短提示，≤16 字 */
+  hint?: string;
+}
+
+/** 岔路口定义（forks.json 单条目） */
+export interface ForkSign {
+  id: string;
+  year: number | number[];
+  term: Term | Term[];
+  scene: string;
+  at: number;
+  branches: ForkBranch[];
+  modes?: Array<'quick' | 'full'>;
+}
+
+/** 岔路口选择结果（写进 state.forks，供结局 + FarewellScene 读取） */
+export interface ForkResult {
+  forkId: string;
+  branchId: string;
+  year: number;
+  term: Term;
+}
+
+/** forks.json 顶层 */
+export interface ForkData {
+  forks: ForkSign[];
 }

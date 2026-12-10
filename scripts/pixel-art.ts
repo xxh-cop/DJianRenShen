@@ -158,8 +158,8 @@ export function pick<T>(random: () => number, items: readonly T[]): T {
   return items[Math.floor(random() * items.length)];
 }
 
-/** 仅用于离线校验：解析本工具输出的 8-bit RGBA PNG，返回非透明像素数。 */
-export function decodePngAlpha(buffer: Buffer): { width: number; height: number; nonTransparent: number } {
+/** 仅用于离线校验：解析本工具输出的 8-bit RGBA PNG，返回完整像素数据（Uint8Array，RGBA 每帧 width×height×4，无过滤器）。 */
+export function decodePngFull(buffer: Buffer): { width: number; height: number; data: Uint8Array; nonTransparent: number } {
   if (buffer.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') throw new Error('不是 PNG');
   let offset = 8;
   let width = 0;
@@ -180,12 +180,27 @@ export function decodePngAlpha(buffer: Buffer): { width: number; height: number;
   const raw = inflateSync(Buffer.concat(idat));
   const stride = width * 4;
   let nonTransparent = 0;
+  const out = new Uint8Array(width * height * 4);
   for (let y = 0; y < height; y++) {
     const row = y * (stride + 1);
     if (raw[row] !== 0) throw new Error('校验器仅支持无过滤器 PNG');
-    for (let x = 0; x < width; x++) if (raw[row + 1 + x * 4 + 3] > 0) nonTransparent++;
+    for (let x = 0; x < width; x++) {
+      const src = row + 1 + x * 4;
+      const dst = (y * width + x) * 4;
+      out[dst] = raw[src];
+      out[dst + 1] = raw[src + 1];
+      out[dst + 2] = raw[src + 2];
+      out[dst + 3] = raw[src + 3];
+      if (raw[src + 3] > 0) nonTransparent++;
+    }
   }
-  return { width, height, nonTransparent };
+  return { width, height, data: out, nonTransparent };
+}
+
+/** 仅用于离线校验：解析本工具输出的 8-bit RGBA PNG，返回非透明像素数。 */
+export function decodePngAlpha(buffer: Buffer): { width: number; height: number; nonTransparent: number } {
+  const full = decodePngFull(buffer);
+  return { width: full.width, height: full.height, nonTransparent: full.nonTransparent };
 }
 
 export function scaleNearest(source: PixelCanvas, factor: number): PixelCanvas {

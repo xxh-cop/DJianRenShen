@@ -7,6 +7,7 @@ import type { GameEndedPayload } from '../bus';
 import type { AdviceCategory } from '../core/advice';
 import { crushAfterstory, crushName } from '../core/farewell';
 import { buildReport, reportPlayCodeForDuration } from '../core/report';
+import { generateICS } from '../core/ics';
 import { DurationTracker, emptyDurationSummary } from '../core/duration';
 import { normalizeGameMode } from '../core/mode';
 import { publishRunRecord } from '../core/runRecord';
@@ -18,8 +19,10 @@ import {
   endingDefs,
   eventPool,
   farewellData,
+  keyNodes,
   majorDefs,
   reportData,
+  sources,
   titleDefs,
 } from '../game/loadStory';
 import { ShareCard } from './ShareCard';
@@ -163,6 +166,10 @@ export class Report {
       singleAfterstory: farewellData.single,
       durationSeconds: payload.timing?.totalSeconds ?? payload.durationSeconds ?? 0,
       quick: mode === 'quick',
+      /* C7 */
+      keyNodes,
+      sources,
+      enrollYear: payload.state.enrollYear,
     };
     this.reportInput = input;
     this.codeEl = null;
@@ -236,11 +243,13 @@ export class Report {
     model: ReportModel,
     atlas: ReturnType<typeof loadAtlas>,
   ): Section[] {
+    const three = this.buildThreeScreens(model);
     if (model.quick) {
       return [
         this.section('你的去向', () => this.renderEnding(model)),
         this.section('三张建议卡', () => this.renderAdvice(model)),
         this.section('分享卡', () => this.renderShare(model)),
+        ...three, // C7：快速报告也加三屏（翻页呈现）
       ];
     }
     return [
@@ -251,6 +260,18 @@ export class Report {
       this.section('这周就能做的三件小事', () => this.renderTasks(model)),
       this.section('分享卡', () => this.renderShare(model)),
       this.section('图鉴', () => this.renderAtlas(atlas, model)),
+      ...three, // C7：完整模式也加三屏
+      this.section('资料来源', () => this.renderSources(model)),
+    ];
+  }
+
+  /** C7：三屏 section 组装（你的四年路线图 / 时间窗口 / 关键节点清单） */
+  private buildThreeScreens(model: ReportModel): Section[] {
+    if (!model.threeScreen) return [];
+    return [
+      this.section('你的四年', () => this.renderRoadmap(model)),
+      this.section('时间窗口', () => this.renderWindows(model)),
+      this.section('关键节点清单', () => this.renderKeyNodes(model)),
     ];
   }
 
@@ -502,6 +523,31 @@ export class Report {
     });
     codeRow.append(code, copy);
     wrap.appendChild(codeRow);
+
+    // C7：导入日历按钮（只有开局填了入学年份才显示）
+    if (model.enrollYear && model.keyNodes && model.keyNodes.length > 0) {
+      const icsBtn = document.createElement('button');
+      icsBtn.type = 'button';
+      icsBtn.className = 'report-btn report-btn-secondary';
+      icsBtn.textContent = '📅 导出日历 (.ics)';
+      icsBtn.addEventListener('click', () => {
+        const ics = generateICS({ enrollYear: model.enrollYear!, nodes: model.keyNodes! });
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `人生节点_${model.enrollYear}.ics`;
+        a.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+      wrap.appendChild(icsBtn);
+    } else if (!model.enrollYear) {
+      const hint = document.createElement('div');
+      hint.className = 'report-muted';
+      hint.textContent = '※ 开局未填写入学年份，无法换算具体日历日期';
+      wrap.appendChild(hint);
+    }
+
     return wrap;
   }
 
@@ -529,6 +575,439 @@ export class Report {
     note.className = 'report-muted';
     note.textContent = '结局与称号会记录在这台设备上，换设备不会同步。';
     wrap.appendChild(note);
+    return wrap;
+  }
+
+  /* ---------------- C7：三屏 & 资料来源渲染 ---------------- */
+
+  /** 简单 HTML escape（剧情数据里若有引号不会打断 innerHTML） */
+  private escapeHTML(s: string): string {
+    return s.replace(/[&<>"']/g, (c) => {
+      const map: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+      return map[c] ?? c;
+    });
+  }
+
+  /** Screen A：你的四年路线图 —— SVG 绘制
+   *
+   * 布局规则（per-stage 基准线 + 岔路自动折行）：
+   *   1. 每个 stage 的基准 y = ROW_TOP + i * ROW_H（stage 标签就在这条线）
+   *   2. 岔路每 FORKS_PER_ROW=4 个一折行，折行子行往下偏移 FORK_ROW_H=32px
+   *   3. 节点圆点 + 室友卡片只在第一子行（cy=基准 y）
+   *   4. 时间轴不再全局一条：每个有岔路/室友的 stage 画一条短横线
+   *   5. viewBox VIEW_H 由"每个 stage 最大子行数"累加得到（prepass 算）
+   */
+  private renderRoadmap(model: ReportModel): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'report-roadmap';
+
+    if (!model.roadmap || model.roadmap.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'report-empty';
+      empty.textContent = '本局没有三年路线图数据';
+      wrap.appendChild(empty);
+      return wrap;
+    }
+
+    // 颜色映射（稳定 · 不随机）
+    const FORK_COLOR: Record<string, string> = {
+      kaoyan: '#67C23A', baoyan: '#9B59B6', job: '#409EFF', gwy: '#E6A23C',
+    };
+    const forkColor = (id: string): string => FORK_COLOR[id] ?? '#909399';
+
+    // ==== SVG 常量 ====
+    const STAGE_COL_W = 70;      // 左侧 stage 标签列宽
+    const NODE_X = STAGE_COL_W + 40;   // 节点圆点 x
+    const ROW_H = 40;            // 每行高度
+    const ROW_TOP = 10;          // 第一行顶
+    const NODE_R = 6;            // 节点圆点半径
+    const FORK_GAP = 80;         // 岔路菱形（同一行内）的间距
+    const FORKS_PER_ROW = 4;     // 每行最多岔路数（用户指定 >4 才折行）
+    const FORK_ROW_H = 32;       // 折行子行间距
+    const FORK_ROW_OFFSET = 8;   // 第一子行相对 stage 基准线的下偏移
+    const ROOM_OFFSET = 160;     // 节点到室友卡片起点的预留
+    const ROOM_CARD_MAX_W = 180; // foreignObject 室友卡片最大宽
+    const CARD_GAP = 10;         // 室友卡片间距
+    const RIGHT_MARGIN = 30;     // 右侧留白
+    const BOTTOM_MARGIN = 30;    // 底部留白
+    const MIN_W = 840;           // 最小 viewBox 宽
+
+    // ---- 第一遍：算每个 stage 的子行数 + 全局 maxX / maxY ----
+    const rows = model.roadmap;
+
+    // 每个 stage 最多多少岔路子行（用于算 VIEW_H）
+    const stageSubRowCounts: number[] = rows.map((stage) => {
+      if (stage.forks.length === 0) return 0;
+      return Math.ceil(stage.forks.length / FORKS_PER_ROW);
+    });
+
+    // 为了让折行后的岔路不挤到下一个 stage，扩展 ROW_H 取更大值
+    // 基础 ROW_H + 有岔路的 stage 需要的额外子行空间
+    let VIEW_H = ROW_TOP;
+    for (let i = 0; i < rows.length; i++) {
+      const extraForkSpace = (stageSubRowCounts[i] - 1) * FORK_ROW_H;
+      VIEW_H += Math.max(ROW_H, ROW_H + extraForkSpace);
+    }
+    VIEW_H += BOTTOM_MARGIN;
+
+    // maxX：和之前一样，但岔路最后一个菱形的 x 现在是"最后一行最后一个"
+    const maxX = rows.reduce((acc, stage) => {
+      let rowMaxX = NODE_X;
+      if (stage.forks.length > 0 || stage.roommates.length > 0) {
+        // 岔路最后一行、最后一个菱形的 x（折行后同一行内间距还是 FORK_GAP）
+        const forkInLastRow = stage.forks.length % FORKS_PER_ROW || FORKS_PER_ROW;
+        const lastForkX = NODE_X + 20 + forkInLastRow * FORK_GAP;
+        rowMaxX = Math.max(rowMaxX, lastForkX);
+        // 室友卡片（和之前一样，按全部岔路的占位预留）
+        if (stage.roommates.length > 0) {
+          const roomStartX = NODE_X + ROOM_OFFSET + FORKS_PER_ROW * FORK_GAP;
+          const lastRoomX = roomStartX + stage.roommates.length * (ROOM_CARD_MAX_W + CARD_GAP) - CARD_GAP;
+          rowMaxX = Math.max(rowMaxX, lastRoomX);
+        }
+      }
+      return Math.max(acc, rowMaxX + RIGHT_MARGIN);
+    }, MIN_W);
+
+    const SVG_W = Math.round(maxX);
+
+    // 外层 scroll 容器
+    const scroll = document.createElement('div');
+    scroll.className = 'report-roadmap-scroll';
+    scroll.style.overflowX = 'auto';
+    scroll.style.overflowY = 'hidden';
+    scroll.style.borderRadius = '6px';
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${SVG_W} ${VIEW_H}`);
+    svg.setAttribute('preserveAspectRatio', 'xMinYMin meet');
+    svg.setAttribute('class', 'report-roadmap-svg');
+    svg.style.width = `${SVG_W}px`;
+    svg.style.height = `${VIEW_H}px`;
+    svg.style.display = 'block';
+    svg.style.overflow = 'visible';
+
+    // ---- 第二遍：逐行渲染 ----
+    rows.forEach((stage, i) => {
+      const baseY = ROW_TOP + i * ROW_H + stageSubRowCounts.slice(0, i).reduce((acc, n) => acc + Math.max(0, n - 1) * FORK_ROW_H, 0);
+
+      // stage 标签（左侧）
+      const label = document.createElementNS(NS, 'text');
+      label.setAttribute('x', '0');
+      label.setAttribute('y', String(baseY + 4));
+      label.setAttribute('class', 'report-roadmap-stage-label');
+      label.setAttribute('text-anchor', 'start');
+      label.textContent = stage.stage;
+      svg.appendChild(label);
+
+      const hasVisual = stage.forks.length > 0 || stage.roommates.length > 0;
+
+      if (hasVisual) {
+        // ---- per-stage 时间轴（短横线，贯穿到最右元素）----
+        let axisEndX = NODE_X + 10 + stage.forks.length * FORK_GAP;
+        if (stage.roommates.length > 0) {
+          const roomEndX = NODE_X + ROOM_OFFSET + FORKS_PER_ROW * FORK_GAP + stage.roommates.length * (ROOM_CARD_MAX_W + CARD_GAP);
+          axisEndX = Math.max(axisEndX, roomEndX);
+        }
+        const shortAxis = document.createElementNS(NS, 'line');
+        shortAxis.setAttribute('x1', String(NODE_X - 10));
+        shortAxis.setAttribute('y1', String(baseY));
+        shortAxis.setAttribute('x2', String(Math.min(axisEndX, SVG_W - 10)));
+        shortAxis.setAttribute('y2', String(baseY));
+        shortAxis.setAttribute('stroke', '#555');
+        shortAxis.setAttribute('stroke-width', '1');
+        shortAxis.setAttribute('stroke-dasharray', '3 2');
+        shortAxis.setAttribute('opacity', '0.5');
+        svg.appendChild(shortAxis);
+
+        // ---- 节点圆点 ----
+        const dot = document.createElementNS(NS, 'circle');
+        dot.setAttribute('cx', String(NODE_X));
+        dot.setAttribute('cy', String(baseY));
+        dot.setAttribute('r', String(NODE_R));
+        dot.setAttribute('fill', '#ffd76a');
+        dot.setAttribute('stroke', '#333');
+        dot.setAttribute('stroke-width', '1');
+        svg.appendChild(dot);
+
+        // ---- 岔路：按 FORKS_PER_ROW 自动折行 ----
+        if (stage.forks.length > 0) {
+          const diamondSize = 10;
+          for (let k = 0; k < stage.forks.length; k++) {
+            const fork = stage.forks[k];
+            const subRow = Math.floor(k / FORKS_PER_ROW);
+            const colInRow = k % FORKS_PER_ROW;
+            const cy = baseY + FORK_ROW_OFFSET + subRow * FORK_ROW_H;
+            const cx = NODE_X + 20 + colInRow * FORK_GAP;
+
+            const color = forkColor(fork.branchId);
+            const diamond = document.createElementNS(NS, 'polygon');
+            diamond.setAttribute('points', `${cx},${cy - diamondSize} ${cx + diamondSize},${cy} ${cx},${cy + diamondSize} ${cx - diamondSize},${cy}`);
+            diamond.setAttribute('fill', color);
+            diamond.setAttribute('stroke', '#333');
+            diamond.setAttribute('stroke-width', '1');
+            svg.appendChild(diamond);
+
+            const txt = document.createElementNS(NS, 'text');
+            txt.setAttribute('x', String(cx));
+            txt.setAttribute('y', String(cy - diamondSize - 4));
+            txt.setAttribute('class', 'report-roadmap-fork-label');
+            txt.setAttribute('text-anchor', 'middle');
+            txt.textContent = fork.label;
+            svg.appendChild(txt);
+          }
+        }
+
+        // ---- 室友卡片（永远跟第一子行对齐：cy = baseY）----
+        if (stage.roommates.length > 0) {
+          const roomStartX = NODE_X + ROOM_OFFSET + FORKS_PER_ROW * FORK_GAP;
+          const connector = document.createElementNS(NS, 'line');
+          connector.setAttribute('x1', String(NODE_X + 10));
+          connector.setAttribute('y1', String(baseY));
+          connector.setAttribute('x2', String(roomStartX));
+          connector.setAttribute('y2', String(baseY));
+          connector.setAttribute('stroke', '#777');
+          connector.setAttribute('stroke-width', '1');
+          connector.setAttribute('stroke-dasharray', '2 2');
+          svg.appendChild(connector);
+
+          let rxCursor = roomStartX;
+          for (const rm of stage.roommates) {
+            const cardW = ROOM_CARD_MAX_W;
+            const cardH = 36;
+
+            const fo = document.createElementNS(NS, 'foreignObject');
+            fo.setAttribute('x', String(rxCursor));
+            fo.setAttribute('y', String(baseY - cardH / 2));
+            fo.setAttribute('width', String(cardW));
+            fo.setAttribute('height', String(cardH));
+
+            const div = document.createElement('div');
+            div.className = 'report-roommate-card';
+            div.style.width = '100%';
+            div.style.height = '100%';
+            div.style.boxSizing = 'border-box';
+            div.style.padding = '3px 6px';
+            div.style.background = '#1f2a3a';
+            div.style.border = '1px solid #4a9eff';
+            div.style.borderRadius = '4px';
+            div.style.overflow = 'hidden';
+            div.style.whiteSpace = 'normal';
+            div.style.lineHeight = '1.3';
+            div.innerHTML =
+              `<span class="report-roommate-name" style="color:#4a9eff;font-size:11px;font-weight:bold;">${this.escapeHTML(rm.name)}</span>` +
+              `<span class="report-roommate-where" style="color:#b0c8d8;font-size:10px;"> → ${this.escapeHTML(rm.wentTo)}</span>`;
+
+            fo.appendChild(div);
+            svg.appendChild(fo);
+            rxCursor += cardW + CARD_GAP;
+          }
+        }
+      }
+    });
+
+    scroll.appendChild(svg);
+    wrap.appendChild(scroll);
+
+    // 图例
+    const legend = document.createElement('div');
+    legend.className = 'report-roadmap-legend';
+    const items: Array<[string, string, string]> = [
+      ['kaoyan', '考研', '#67C23A'],
+      ['baoyan', '保研', '#9B59B6'],
+      ['job', '就业', '#409EFF'],
+      ['gwy', '考公', '#E6A23C'],
+    ];
+    for (const [, label, color] of items) {
+      const span = document.createElement('span');
+      span.className = 'report-roadmap-legend-item';
+      const sw = document.createElement('span');
+      sw.className = 'report-roadmap-legend-swatch';
+      sw.style.backgroundColor = color;
+      sw.style.display = 'inline-block';
+      sw.style.width = '12px';
+      sw.style.height = '12px';
+      sw.style.marginRight = '4px';
+      sw.style.borderRadius = '2px';
+      span.appendChild(sw);
+      span.append(`岔路：${label}`);
+      legend.appendChild(span);
+    }
+    wrap.appendChild(legend);
+
+    return wrap;
+  }
+
+  /** Screen B：时间窗口（本局路牌结果） */
+  private renderWindows(model: ReportModel): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'report-windows';
+
+    const subtitle = document.createElement('div');
+    subtitle.className = 'report-muted';
+    subtitle.textContent = '本局出现过的机会路牌；具体时间以当年官方通知为准';
+    wrap.appendChild(subtitle);
+
+    if (!model.windows || model.windows.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'report-empty';
+      empty.textContent = '本局没有机会路牌数据';
+      wrap.appendChild(empty);
+      return wrap;
+    }
+
+    for (const w of model.windows) {
+      const row = document.createElement('div');
+      row.className = 'report-window-row';
+      const result = w.result === 'caught' ? '赶上' : '错过';
+      const cls = w.result === 'caught' ? 'caught' : 'missed';
+
+      const label = document.createElement('span');
+      label.className = `report-window-result ${cls}`;
+      label.textContent = result;
+      row.appendChild(label);
+
+      const text = document.createElement('span');
+      text.className = 'report-window-title';
+      text.textContent = w.title;
+      row.appendChild(text);
+
+      // 错过的话牌 → 显示 keyNode 提示
+      if (w.result === 'missed' && w.when) {
+        const tip = document.createElement('div');
+        tip.className = 'report-window-tip';
+        tip.innerHTML = `📅 ${w.when}`;
+        if (w.prepare) {
+          const p = document.createElement('div');
+          p.className = 'report-window-tip';
+          p.textContent = `准备：${w.prepare}`;
+          row.appendChild(p);
+        }
+        if (w.official) {
+          const o = document.createElement('div');
+          o.className = 'report-window-tip';
+          o.textContent = `官方：${w.official.name}`;
+          row.appendChild(o);
+        }
+        row.appendChild(tip);
+      }
+
+      wrap.appendChild(row);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'report-muted report-window-footer';
+    footer.textContent = '具体时间以当年官方通知为准';
+    wrap.appendChild(footer);
+    return wrap;
+  }
+
+  /** Screen C：关键节点清单（按岔路 tags 排序 + 错过标记） */
+  private renderKeyNodes(model: ReportModel): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'report-keynodes';
+
+    if (!model.keyNodes || model.keyNodes.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'report-empty';
+      empty.textContent = '本局没有关键节点数据';
+      wrap.appendChild(empty);
+      return wrap;
+    }
+
+    // 按 stage 分组
+    const byStage = new Map<string, typeof model.keyNodes>();
+    for (const kn of model.keyNodes) {
+      const arr = byStage.get(kn.stage) ?? [];
+      arr.push(kn);
+      byStage.set(kn.stage, arr);
+    }
+
+    for (const [stage, nodes] of byStage) {
+      const stageDiv = document.createElement('div');
+      stageDiv.className = 'report-keynodes-stage';
+      const h = document.createElement('div');
+      h.className = 'report-keynodes-stage-title';
+      h.textContent = stage;
+      stageDiv.appendChild(h);
+
+      for (const kn of nodes) {
+        const item = document.createElement('div');
+        item.className = 'report-keynode-item';
+        if (kn.matched) item.classList.add('matched');
+        if (kn.missedWindow) item.classList.add('missed');
+
+        const title = document.createElement('span');
+        title.className = 'report-keynode-title';
+        title.textContent = kn.title;
+        item.appendChild(title);
+
+        const tags = document.createElement('span');
+        tags.className = 'report-keynode-tags';
+        tags.textContent = kn.tags.map((t) => `#${t}`).join(' ');
+        item.appendChild(tags);
+
+        const desc = document.createElement('div');
+        desc.className = 'report-keynode-desc';
+        desc.textContent = `${kn.when} · ${kn.prepare}`;
+        item.appendChild(desc);
+
+        if (kn.matched) {
+          const mark = document.createElement('span');
+          mark.className = 'report-keynode-mark matched-mark';
+          mark.textContent = '匹配你的岔路';
+          item.appendChild(mark);
+        }
+        if (kn.missedWindow) {
+          const mark = document.createElement('span');
+          mark.className = 'report-keynode-mark missed-mark';
+          mark.textContent = '对应机会路牌错过';
+          item.appendChild(mark);
+        }
+
+        stageDiv.appendChild(item);
+      }
+      wrap.appendChild(stageDiv);
+    }
+    return wrap;
+  }
+
+  /** 资料来源面板 */
+  private renderSources(model: ReportModel): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'report-sources';
+
+    const intro = document.createElement('div');
+    intro.className = 'report-muted';
+    intro.textContent = '剧情根据公开资料归纳改编';
+    wrap.appendChild(intro);
+
+    if (!model.sources || model.sources.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'report-empty';
+      empty.textContent = '暂无资料来源列表';
+      wrap.appendChild(empty);
+      return wrap;
+    }
+
+    const list = document.createElement('div');
+    list.className = 'report-sources-list';
+    for (const s of model.sources) {
+      const row = document.createElement('div');
+      row.className = 'report-source-row';
+      const a = document.createElement('a');
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.href = s.url;
+      a.textContent = s.name;
+      row.appendChild(a);
+      const dom = document.createElement('span');
+      dom.className = 'report-source-domain';
+      dom.textContent = s.domain;
+      row.appendChild(dom);
+      list.appendChild(row);
+    }
+    wrap.appendChild(list);
     return wrap;
   }
 

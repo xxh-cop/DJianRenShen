@@ -91,6 +91,21 @@ export interface ResolvedNpcProfile {
   outfit: Outfit;
 }
 
+/** NPC 三条线：后（远）/ 中（主角）/ 前（近）；深度按 lane 排序。 */
+export type NpcLane = 'back' | 'mid' | 'front';
+
+/** 主角位于 lane='mid'（y=330）。NPC 三条线的 y 常量。 */
+export const NPC_LANE_Y: Record<NpcLane, number> = {
+  back: 320,    // 后排（视觉上更远）
+  mid: 330,     // 主角所在线
+  front: 341,   // 前排（视觉上更近）
+};
+
+/** 后排 NPC 整体浅 tint，模拟远处大气感；主 / 前排不 tint。 */
+export const NPC_LANE_TINT: Partial<Record<NpcLane, number>> = {
+  back: 0xd8d8e0,
+};
+
 export interface NpcSpawn {
   /** 同场景内稳定的实例 id */
   id: string;
@@ -109,6 +124,8 @@ export interface NpcSpawn {
   groupIndex?: number;
   bubble?: string;
   fixedId?: FixedNpcId;
+  /** 站位 lane（由纯逻辑决定，保证确定性）。 */
+  lane?: NpcLane;
 }
 
 export interface BuildNpcOptions {
@@ -397,6 +414,39 @@ function behaviorFor(rng: RNG, behaviors: NpcBehavior[]): NpcBehavior {
  * 生成一个场景的 NPC 实例。世界坐标与外观由场景 id + 局种子派生，
  * 同一局反复进入同一场景会得到同一批人；数量受 NPC_RANDOM_LIMIT 限制。
  */
+/**
+ * NPC 站位 lane 分配：纯逻辑 + RNG（确定性行为）。
+ * - 迎面走（facing 反向）→ back / front 各 50%，避免和主角（mid=330）重叠穿过。
+ * - 同向走 / 排队 / 聊天 → 默认 back，排队的 groupIndex 为偶数时轮换到 front。
+ * - 跑步 → front（更有动感的近景）。
+ * - 坐 / 骑车 → back（远处更自然）。
+ * - 固定 NPC：`queue` → front；`chat_pair` → back；其余 → back。
+ */
+function assignNpcLane(
+  behavior: NpcBehavior,
+  facing: 1 | -1,
+  rng: { next(): number },
+  groupIndex = 0,
+  fixed = false,
+): NpcLane {
+  if (fixed) {
+    if (behavior === 'queue') return 'front';
+    if (behavior === 'chat_pair') return 'back';
+    return 'back';
+  }
+  const isOncoming = facing === -1; // 主角 facing 1，所以 facing -1 是迎面
+  if (behavior === 'sit_phone' || behavior === 'sit_read') return 'back';
+  if (behavior === 'bike') return 'back';
+  if (behavior === 'run') return isOncoming ? 'front' : 'front';
+  if (behavior === 'queue') {
+    return groupIndex % 2 === 0 ? 'front' : 'back';
+  }
+  if (isOncoming) {
+    return rng.next() < 0.5 ? 'back' : 'front';
+  }
+  return 'back';
+}
+
 export function buildNpcSpawns(options: BuildNpcOptions): NpcSpawn[] {
   const { sceneId, seed, length, profile } = options;
   const resolved = resolveNpcProfile(profile, options);
@@ -434,6 +484,7 @@ export function buildNpcSpawns(options: BuildNpcOptions): NpcSpawn[] {
         : pickNpcSlot(rng, resolved.outfit, behavior, resolved.extras, usedSlots, false, memberBodies);
       const memberLook = groupIndex === 0 ? look : npcPresetLook(resolved.outfit, memberSlot);
       if (resolved.forcedAccessory === 'umbrella') memberLook.umbrella = true;
+      const facing: 1 | -1 = behavior === 'chat_pair' ? (groupIndex === 0 ? 1 : -1) : rng.next() < 0.5 ? 1 : -1;
       spawns.push({
         id: `${sceneId}:npc:${index}:${groupIndex}`,
         kind: 'random',
@@ -442,9 +493,10 @@ export function buildNpcSpawns(options: BuildNpcOptions): NpcSpawn[] {
         behavior,
         worldX: Math.round(x + groupIndex * (behavior === 'queue' ? 34 : 26)),
         scale: 0.9 + rng.int(0, 12) / 100,
-        facing: behavior === 'chat_pair' ? (groupIndex === 0 ? 1 : -1) : rng.next() < 0.5 ? 1 : -1,
+        facing,
         groupId,
         groupIndex,
+        lane: assignNpcLane(behavior, facing, rng, groupIndex),
       });
     }
 
@@ -468,6 +520,7 @@ export function buildNpcSpawns(options: BuildNpcOptions): NpcSpawn[] {
       bubble: fixed.bubble,
       groupId: fixed.behavior === 'chat_pair' ? `${sceneId}:fixed:${fixed.id}:pair` : undefined,
       groupIndex: 0,
+      lane: assignNpcLane(fixed.behavior, 1, rng, 0, true),
     });
   }
 

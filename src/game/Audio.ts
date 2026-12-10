@@ -47,7 +47,7 @@ export class AudioManager {
   private ducked = false;
   private readonly lastSfx = new Map<string, number>();
   private readonly cache = new Map<string, AudioElement>();
-  private unlockPrompt: HTMLButtonElement | null = null;
+  private unlockPrompt: HTMLDivElement | null = null;
   private readonly offs: Array<() => void> = [];
 
   constructor() {
@@ -119,16 +119,30 @@ export class AudioManager {
 
   private showUnlockPrompt(): void {
     if (this.unlockPrompt) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'audio-unlock';
-    button.textContent = '点击启用声音';
-    button.addEventListener('click', () => void this.unlock());
-    document.getElementById('ui')?.appendChild(button);
-    this.unlockPrompt = button;
+    const wrap = document.createElement('div');
+    wrap.className = 'audio-unlock';
+    wrap.innerHTML = `<span>🔇 浏览器拦截声音</span>`;
+    const enableBtn = document.createElement('button');
+    enableBtn.type = 'button';
+    enableBtn.className = 'audio-unlock-action';
+    enableBtn.textContent = '点击启用';
+    enableBtn.addEventListener('click', () => void this.unlock());
+    wrap.appendChild(enableBtn);
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'audio-unlock-close';
+    closeBtn.textContent = '×';
+    closeBtn.title = '关闭提示（可到"更多 → 声音与手感"开声音）';
+    closeBtn.addEventListener('click', () => this.hideUnlockPrompt());
+    wrap.appendChild(closeBtn);
+    document.getElementById('ui')?.appendChild(wrap);
+    this.unlockPrompt = wrap;
+    // C8-3 兜底：不再 3s 自动收起（用户可能没点到 + 不知道声音在哪开）
+    // 用户可以点"点击启用"开声音，或点 × 关掉提示去"更多 → 声音与手感"手动开
   }
 
   private hideUnlockPrompt(): void {
+    // C8-3：hide 不再需要清 timer（timer 机制已移除）
     this.unlockPrompt?.remove();
     this.unlockPrompt = null;
   }

@@ -548,26 +548,230 @@ for (const [style, color] of [['campus_low', C.glass], ['city_mid', C.cold], ['o
   add({ key: `skyline_${style}`, canvas: c, group: 'common', template: 'skyline' });
 }
 
-function ground(key: string, base: string, line: string): void {
-  const c = new PixelCanvas(128, 90);
-  c.rect(0, 0, 128, 90, hex(base));
-  c.rect(0, 0, 128, 5, hex(line));
-  for (let y = 14; y < 90; y += 18) for (let x = (y / 18) % 2 ? 0 : 18; x < 128; x += 36) c.rect(x, y, 20, 1, hex(line, 80));
-  if (key === 'ground_snow') {
-    for (let x = 0; x < 128; x += 17) c.rect(x, 2 + (x % 7), 12, 4, C.snow);
-  }
-  if (key === 'ground_leaves') {
-    for (let x = 8; x < 128; x += 19) c.rect(x, 18 + (x * 7) % 55, 4, 2, C.yellow);
-  }
-  add({ key, canvas: c, group: 'common', template: 'ground' });
+// === 地面三带生成（P4 替换旧 ground() 函数） ===
+// 每个资产 tile 宽度 128（可平铺），高度按带区分。
+// 所有色值来自 D-40 调色板，避免出现 ≥12px 的连续横线。
+
+interface GroundPalette {
+  walkBase: string;    // 行走带主色
+  walkAccent: string;  // 砖缝 / 分道线等点缀
+  backGrass: string;   // 后带草坪 / 绿篱
+  backBase: string;    // 后带路沿 / 矮墙底座
+  frontGrass: string;  // 前带草 strip
+  frontBase: string;   // 前带路沿
+  snow?: string;
+  leaves?: string;
 }
-ground('ground_campus_path', '#6b6f78', '#9a9384');
-ground('ground_city_road', '#34405a', '#65718a');
-ground('ground_old_street', '#746b62', '#d8c9ae');
-ground('ground_station', '#2f3550', '#8a8fa8');
-ground('ground_grass', '#3d8a52', '#79a85f');
-ground('ground_snow', '#8fa3b8', '#e8e8f0');
-ground('ground_leaves', '#4b5166', '#d6b85c');
+
+const GROUND_PALETTES: Record<string, GroundPalette> = {
+  campus: {
+    walkBase: '#9a9384', walkAccent: '#2f3550',
+    backGrass: '#79a85f', backBase: '#9a9384',
+    frontGrass: '#4f7d57', frontBase: '#9a9384',
+    snow: '#e8e8f0',
+  },
+  track: {
+    walkBase: '#b3615d', walkAccent: '#e6e9f2',
+    backGrass: '#79a85f', backBase: '#9a9384',
+    frontGrass: '#4f7d57', frontBase: '#9a9384',
+  },
+  station: {
+    walkBase: '#8a8fa8', walkAccent: '#e6e9f2',
+    backGrass: '#79a85f', backBase: '#9a9384',
+    frontGrass: '#4f7d57', frontBase: '#8a8fa8',
+  },
+  city: {
+    walkBase: '#9a9384', walkAccent: '#2f3550',
+    backGrass: '#79a85f', backBase: '#9a9384',
+    frontGrass: '#4f7d57', frontBase: '#9a9384',
+  },
+  old: {
+    walkBase: '#d8c9ae', walkAccent: '#8a6248',
+    backGrass: '#79a85f', backBase: '#8a6248',
+    frontGrass: '#4f7d57', frontBase: '#8a6248',
+  },
+  snow: {
+    walkBase: '#e8e8f0', walkAccent: '#5d7896',
+    backGrass: '#5d7896', backBase: '#8a8fa8',
+    frontGrass: '#e8e8f0', frontBase: '#8a8fa8',
+    snow: '#ffffff',
+  },
+  default: {
+    walkBase: '#9a9384', walkAccent: '#2f3550',
+    backGrass: '#79a85f', backBase: '#9a9384',
+    frontGrass: '#4f7d57', frontBase: '#9a9384',
+  },
+};
+function groundPaletteFor(key: string): GroundPalette {
+  if (key.includes('campus') || key === 'ground_campus_path') return GROUND_PALETTES.campus;
+  if (key.includes('rubber') || key === 'ground_track_rubber') return GROUND_PALETTES.track;
+  if (key.includes('station') || key === 'ground_station') return GROUND_PALETTES.station;
+  if (key.includes('city') || key === 'ground_city_road') return GROUND_PALETTES.city;
+  if (key.includes('stone') || key === 'ground_old_street') return GROUND_PALETTES.old;
+  if (key.includes('snow')) return GROUND_PALETTES.snow;
+  return GROUND_PALETTES.default;
+}
+
+// walk：交错方砖铺装；无 ≥12px 连续横线。
+function groundWalkTile(key: string, tileH = 54): PixelCanvas {
+  const c = new PixelCanvas(128, tileH);
+  const pal = groundPaletteFor(key);
+  // 底（砖缝深色调）
+  c.rect(0, 0, 128, tileH, hex(pal.walkAccent));
+  // 交错方砖：y 每 32px 一行，砖高 31，缝 1；每行砖宽 32，横向错位 16px 交错排列。
+  const rowH = 32;
+  const brickH = rowH - 1;
+  const brickW = 32;
+  for (let ry = 0; ry + brickH <= tileH; ry += rowH) {
+    const offsetX = (ry / rowH) % 2 === 0 ? 0 : brickW / 2;
+    for (let bx = -offsetX % brickW; bx < 128; bx += brickW) {
+      c.rect(Math.max(0, bx), ry, brickW - 1, brickH, hex(pal.walkBase));
+      // 砖角高光（1px 深色调做交叉阴影，避免连续横线）
+      c.pixel(bx + brickW - 2, ry, hex(pal.walkAccent, 60));
+      c.pixel(bx, ry + brickH - 1, hex(pal.walkAccent, 80));
+    }
+  }
+  // 塑胶跑道 / 站台地砖特殊处理
+  if (key.includes('track_rubber')) {
+    // 红色塑胶 + 白色竖分道线（每条道宽 32px，线宽 1）
+    c.rect(0, 0, 128, tileH, hex('#b3615d'));
+    for (let lx = 32; lx < 128; lx += 32) {
+      c.rect(lx, 4, 1, tileH - 8, hex('#e6e9f2'));
+    }
+    // 横向短跑标记（短划线每条 6px，**间隔 ≥16px**，总长度 ≤12px，不会触发连续横线问题）
+    for (let mx = 8; mx < 128; mx += 48) {
+      c.rect(mx, 24, 8, 1, hex('#e6e9f2', 200));
+    }
+  } else if (key.includes('station')) {
+    // 站台地砖 + 竖条形盲道（长 8px × 宽 3px，竖排）
+    for (let bx = 0; bx < 128; bx += 32) {
+      for (let by = 4; by + 8 <= tileH; by += 18) {
+        c.rect(bx + 14, by, 3, 8, hex('#d8c9ae'));
+      }
+    }
+    // 边界警示条：两条竖线
+    c.rect(116, 0, 2, tileH, hex('#8a8fa8'));
+    c.rect(120, 0, 2, tileH, hex('#8a8fa8', 180));
+  } else if (key.includes('old_stone')) {
+    // 老街石板：不规则矩形交错排列（宽度 22～36，高度 14～22）
+    c.rect(0, 0, 128, tileH, hex('#8a6248')); // 缝底色
+    const rng2 = rng(key.length * 37);
+    let y = 0;
+    while (y < tileH) {
+      const h = 14 + Math.floor(rng2() * 9);
+      let x = 0;
+      const offsetX = Math.floor(rng2() * 14);
+      while (x < 128) {
+        const w = 22 + Math.floor(rng2() * 15);
+        c.rect(x + offsetX % 14, y, Math.min(w, 128 - x - offsetX % 14), h, hex('#d8c9ae'));
+        x += w + 1;
+      }
+      y += h + 1;
+    }
+  }
+  return c;
+}
+
+// back：后带路沿 + 草坪 / 绿篱 / 矮墙底座（22px 高）
+function groundBackTile(key: string, tileH = 22): PixelCanvas {
+  const c = new PixelCanvas(128, tileH);
+  const pal = groundPaletteFor(key);
+  // 底层草坪
+  c.rect(0, 0, 128, 12, hex(pal.backGrass));
+  // 绿篱 / 花坛底
+  if (key.includes('track') || key.includes('campus')) {
+    // 校园绿篱：锯齿形顶端（每 8px 一个三角）
+    for (let gx = 0; gx < 128; gx += 8) {
+      c.rect(gx, 4, 8, 6, hex(pal.backGrass));
+      c.rect(gx + 3, 2, 2, 3, hex('#4f7d57')); // 绿篱尖
+    }
+  }
+  // 路沿石（10px 高，从 y=12 到 y=22）
+  c.rect(0, 12, 128, 10, hex(pal.backBase));
+  // 路沿石砖缝（竖线 1px）
+  for (let sx = 16; sx < 128; sx += 16) {
+    c.rect(sx, 12, 1, 10, hex('#2f3550', 120));
+  }
+  // 路沿石顶高光（1px 短线段，**每条 ≤6px**，不会触发连续横线）
+  for (let hx = 4; hx < 128; hx += 16) {
+    c.rect(hx, 12, 6, 1, hex(pal.walkBase, 200));
+  }
+  return c;
+}
+
+// front：前带路沿 + 草 strip（14px 高）
+function groundFrontTile(key: string, tileH = 14): PixelCanvas {
+  const c = new PixelCanvas(128, tileH);
+  const pal = groundPaletteFor(key);
+  // 路沿石（8px，y=0 到 y=8）
+  c.rect(0, 0, 128, 8, hex(pal.frontBase));
+  for (let sx = 20; sx < 128; sx += 20) {
+    c.rect(sx, 0, 1, 8, hex('#2f3550', 120));
+  }
+  // 草 strip（6px，y=8 到 y=14）
+  c.rect(0, 8, 128, 6, hex(pal.frontGrass));
+  for (let gx = 0; gx < 128; gx += 3) {
+    if (Math.floor(rng(key.length * 13 + gx)() * 100) < 40) {
+      c.pixel(gx, 8, hex(pal.backGrass, 160));
+    }
+  }
+  return c;
+}
+
+// overlay：雪层 / 落叶层（54px 高，叠在 walk 带）
+function groundOverlaySnow(tileH = 54): PixelCanvas {
+  const c = new PixelCanvas(128, tileH);
+  c.rect(0, 0, 128, tileH, hex('#e8e8f0', 200)); // 半透明雪底
+  // 雪堆（随机位置，白色小三角）
+  const rng3 = rng(42);
+  for (let i = 0; i < 40; i++) {
+    const x = Math.floor(rng3() * 128);
+    const y = Math.floor(rng3() * (tileH - 4));
+    c.pixel(x, y, hex('#ffffff', 240));
+    if (rng3() < 0.5) c.pixel(x + 1, y, hex('#ffffff', 200));
+  }
+  return c;
+}
+function groundOverlayLeaves(tileH = 54): PixelCanvas {
+  const c = new PixelCanvas(128, tileH);
+  const rng4 = rng(99);
+  const leafColors = ['#d6b85c', '#b3615d', '#a86658', '#c47b5b', '#79a85f'];
+  for (let i = 0; i < 60; i++) {
+    const x = Math.floor(rng4() * 128);
+    const y = Math.floor(rng4() * (tileH - 3));
+    const color = leafColors[Math.floor(rng4() * leafColors.length)];
+    c.rect(x, y, 2, 2, hex(color));
+    if (rng4() < 0.3) c.rect(x, y, 3, 1, hex(color, 200));
+  }
+  return c;
+}
+
+// === 主入口：生成所有三带 + overlay ===
+const GROUND_SPECS = [
+  // 场景 walk key、配套 back key、配套 front key、名称
+  { walk: 'ground_walk_campus_paving', back: 'ground_back_campus_path', front: 'ground_front_campus_path', name: 'campus_paving', gen: () => groundWalkTile('campus') },
+  { walk: 'ground_walk_track_rubber', back: 'ground_back_track', front: 'ground_front_track', name: 'track_rubber', gen: () => groundWalkTile('track') },
+  { walk: 'ground_walk_station_tile', back: 'ground_back_station', front: 'ground_front_station', name: 'station_tile', gen: () => groundWalkTile('station') },
+  { walk: 'ground_walk_city_sidewalk', back: 'ground_back_city_roadside', front: 'ground_front_city_curb', name: 'city_sidewalk', gen: () => groundWalkTile('city') },
+  { walk: 'ground_walk_old_street_stone', back: 'ground_back_old_stone', front: 'ground_front_old_kerb', name: 'old_street_stone', gen: () => groundWalkTile('old') },
+  // 保留旧 key 的兼容映射（resolveGroundConfig 用的 GROUND_COMPANION 还没配新 key，这里一起产）
+  { walk: 'ground_campus_path', back: 'ground_back_campus_path', front: 'ground_front_campus_path', name: 'campus_path', gen: () => groundWalkTile('campus') },
+  { walk: 'ground_city_road', back: 'ground_back_city_roadside', front: 'ground_front_city_curb', name: 'city_road', gen: () => groundWalkTile('city') },
+  { walk: 'ground_old_street', back: 'ground_back_old_stone', front: 'ground_front_old_kerb', name: 'old_street', gen: () => groundWalkTile('old') },
+  { walk: 'ground_station', back: 'ground_back_station', front: 'ground_front_station', name: 'station', gen: () => groundWalkTile('station') },
+  { walk: 'ground_grass', back: 'ground_back_grass', front: 'ground_front_grass', name: 'grass', gen: () => groundWalkTile('grass') },
+  { walk: 'ground_snow', back: 'ground_back_snow', front: 'ground_front_snow', name: 'snow', gen: () => groundWalkTile('snow') },
+  { walk: 'ground_leaves', back: 'ground_back_leaves', front: 'ground_front_leaves', name: 'leaves', gen: () => groundWalkTile('leaves') },
+];
+
+for (const spec of GROUND_SPECS) {
+  add({ key: spec.walk, canvas: spec.gen(), group: 'common', template: 'ground' });
+  add({ key: spec.back, canvas: groundBackTile(spec.name), group: 'common', template: 'ground' });
+  add({ key: spec.front, canvas: groundFrontTile(spec.name), group: 'common', template: 'ground' });
+}
+// overlay（可选，不是每个场景都有）
+add({ key: 'ground_overlay_snow', canvas: groundOverlaySnow(), group: 'common', template: 'ground', seasonal: true });
+add({ key: 'ground_overlay_leaves', canvas: groundOverlayLeaves(), group: 'common', template: 'ground', seasonal: true });
 
 // 简单图集打包（ shelf pack ），按 group 分页，避免跨学年加载。
 const groups = ['common', 'year1', 'year2', 'year3', 'year4'] as const;

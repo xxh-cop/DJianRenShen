@@ -1,5 +1,25 @@
 import Phaser from 'phaser';
+import forkData from '../data/forks.json';
+import windowData from '../data/windows.json';
 import { bus, BUS } from '../bus';
+import type { ForkSign, WindowSign } from '../core/types';
+import {
+  branchReady,
+  chooseBranch,
+  forkStatus,
+  forksForScene,
+} from '../core/forks';
+import {
+  DEFAULT_WINDOW_SPAN,
+  findRecord,
+  missWindow,
+  takeWindow,
+  windowHasMinGap,
+  windowStatus,
+  windowsForScene,
+} from '../core/windows';
+import { ForkRoad } from '../game/scenery/ForkRoad';
+import { WindowSignView } from '../game/scenery/WindowSign';
 import type {
   EventChoicePayload,
   EventEndPayload,
@@ -9,13 +29,21 @@ import type {
 import {
   GAME_HEIGHT,
   GAME_WIDTH,
-  PARALLAX,
   PLAYER_SCREEN_X,
   WALK_ACCELERATION,
   WALK_DECELERATION,
   WALK_SPEED,
   YEAR_SPEED,
 } from '../config';
+import { screenToGameX } from '../core/display';
+import {
+  createPlayerReturn,
+  stationPlayerX,
+  stationProgress,
+  stationTrackRange,
+  updatePlayerReturn,
+} from '../core/stageShot';
+import type { PlayerReturnState } from '../core/stageShot';
 import { computeAppearance } from '../core/appearance';
 import type { Appearance } from '../core/appearance';
 import { apply } from '../core/effects';
@@ -50,17 +78,16 @@ import {
 import { Spawner } from '../game/Spawner';
 import { Player } from '../game/Player';
 import { preloadPlayer } from '../game/playerAssets';
-import { drawStation } from '../game/stationView';
+import { StageShot } from '../game/StageShot';
 import { Scenery } from '../game/scenery/Scenery';
 import { pendingSceneryPages, preloadScenery } from '../game/scenery/assets';
 import { Transition } from '../game/Transition';
+import { DebugPanel } from '../game/scenery/DebugPanel';
+import { StationTrackCoordinator } from '../game/scenery/StationTrackCoordinator';
 import { clearSave, getCleared, saveGame } from '../game/save';
 import type { SaveData } from '../game/save';
 
 const PLAYER_FEET_Y = 330;
-const SKY_TEXTURE = 'road-sky';
-const DISTANT_TEXTURE = 'road-distant';
-const GROUND_TEXTURE = 'road-ground';
 const MARKER_FIXED_COLOR = 0xff7a59;
 const MARKER_RANDOM_COLOR = 0x59c3ff;
 /** 距离事件点这么近时直接吸附并触发，避免停在事件点前一小段 */
@@ -115,17 +142,28 @@ export class RoadScene extends Phaser.Scene {
 
   private forwardKey!: Phaser.Input.Keyboard.Key;
   private rightKey!: Phaser.Input.Keyboard.Key;
+  private upKey!: Phaser.Input.Keyboard.Key;
+  private downKey!: Phaser.Input.Keyboard.Key;
   private aKey!: Phaser.Input.Keyboard.Key;
   private leftKey!: Phaser.Input.Keyboard.Key;
   private readonly rightHalfTouches = new Set<number>();
 
-  private sky!: Phaser.GameObjects.TileSprite;
-  private distant!: Phaser.GameObjects.TileSprite;
-  private ground!: Phaser.GameObjects.TileSprite;
+  /** C3 Phase 2：机会路牌（每场景 enterScene 时重建） */
+  private windowSigns: Array<{ sign: WindowSign; view: WindowSignView }> = [];
+  /** 路牌首次出现时是否已弹出操作提示（W/上方向键走进去） */
+  private firstPromptShown = false;
+  /** C3 Phase 2：upKey 上一帧状态，用于 justDown 一次性触发 */
+  private upKeyWasDown = false;
+  /** C5 Phase 1：岔路口状态 */
+  private forkActive = false;
+  private forkRoad!: ForkRoad;
+  private currentFork: ForkSign | null = null;
+  private forkUpWasDown = false;
+  private forkDownWasDown = false;
+
   private player!: Player;
   private appearance!: Appearance;
-  private debugKeys: Phaser.Input.Keyboard.Key[] = [];
-  private debugText!: Phaser.GameObjects.Text;
+  private debugPanel: DebugPanel | null = null;
   private rewindText!: Phaser.GameObjects.Text;
   private rewindTween?: Phaser.Tweens.Tween;
   private turnTimer?: Phaser.Time.TimerEvent;
@@ -135,7 +173,13 @@ export class RoadScene extends Phaser.Scene {
   private cat: Cat | null = null;
   private catCheckedScene = '';
   private spaceKey!: Phaser.Input.Keyboard.Key;
-  private stationView: { root: Phaser.GameObjects.Container; train: Phaser.GameObjects.Container } | null = null;
+  private stageShot: StageShot | null = null;
+  private stationKind: 'intro' | 'graduation' | null = null;
+  private introArrived = false;
+  private readonly stationTrack = new StationTrackCoordinator();
+  private playerX = PLAYER_SCREEN_X;
+  private playerReturn: PlayerReturnState | null = null;
+  private timeFlipActive = false;
   private scenery: Scenery | null = null;
   private sceneryYear = 0;
   /** 新游戏序章：先以毕业站台开场，序章结束后切换为四年前的白天。 */
@@ -162,6 +206,13 @@ export class RoadScene extends Phaser.Scene {
     this.currentEventId = '';
     this.pendingMinigameEventId = '';
     this.introFlashback = false;
+    this.stageShot = null;
+    this.stationKind = null;
+    this.introArrived = false;
+    this.stationTrack.reset();
+    this.playerX = PLAYER_SCREEN_X;
+    this.playerReturn = null;
+    this.timeFlipActive = false;
     this.cutscene = false;
     this.walkLook = 0;
     this.stepAccumulator = 0;
@@ -182,16 +233,6 @@ export class RoadScene extends Phaser.Scene {
   create(): void {
     this.createPlaceholderTextures();
 
-    this.sky = this.add
-      .tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, SKY_TEXTURE)
-      .setOrigin(0);
-    this.distant = this.add
-      .tileSprite(0, 140, GAME_WIDTH, 130, DISTANT_TEXTURE)
-      .setOrigin(0);
-    this.ground = this.add
-      .tileSprite(0, 270, GAME_WIDTH, 90, GROUND_TEXTURE)
-      .setOrigin(0);
-
     this.player = new Player(this, PLAYER_SCREEN_X, PLAYER_FEET_Y);
 
     this.rewindText = this.add
@@ -206,43 +247,47 @@ export class RoadScene extends Phaser.Scene {
       .setAlpha(0)
       .setDepth(10);
 
-    this.debugText = this.add
-      .text(8, 58, '', {
-        fontFamily: 'monospace',
-        fontSize: '12px',
-        color: '#ffffff',
-        backgroundColor: '#252533',
-        padding: { x: 6, y: 4 },
-      })
-      .setDepth(10);
-
     const keyboard = this.input.keyboard;
     if (!keyboard) {
       throw new Error('键盘输入插件未启用');
     }
     this.forwardKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D);
     this.rightKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
+    this.upKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W);
+    this.downKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S);
     this.aKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A);
     this.leftKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
     this.spaceKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+
+    // C5 Phase 1：岔路口渲染组件
+    this.forkRoad = new ForkRoad(this);
     this.transition = new Transition(this);
 
-    if (import.meta.env.DEV) {
-      const codes = [
-        Phaser.Input.Keyboard.KeyCodes.Z,
-        Phaser.Input.Keyboard.KeyCodes.X,
-        Phaser.Input.Keyboard.KeyCodes.C,
-        Phaser.Input.Keyboard.KeyCodes.V,
-        Phaser.Input.Keyboard.KeyCodes.B,
-        Phaser.Input.Keyboard.KeyCodes.N,
-        Phaser.Input.Keyboard.KeyCodes.ONE,
-        Phaser.Input.Keyboard.KeyCodes.TWO,
-        Phaser.Input.Keyboard.KeyCodes.THREE,
-        Phaser.Input.Keyboard.KeyCodes.FOUR,
-        Phaser.Input.Keyboard.KeyCodes.FIVE,
-      ];
-      this.debugKeys = codes.map((code) => keyboard.addKey(code));
-    }
+    // 调试面板（DEV only，正式构建下 new DebugPanel 整行被 DCE 移除）
+    this.debugPanel = import.meta.env.DEV ? new DebugPanel(this, {
+      state: this.state,
+      distance: () => this.distance,
+      sceneEnd: () => this.sceneEnd,
+      speed: () => this.speed,
+      nextIndex: () => this.nextIndex,
+      scheduled: () => this.scheduled,
+      waiting: () => this.waiting,
+      finished: () => this.finished,
+      gameMode: () => this.gameMode,
+      timeline: () => this.timeline,
+      scenery: () => this.scenery,
+      timing: () => this.timing,
+      spawner: () => this.spawner,
+      sceneDefs: () => sceneDefs,
+      transition: () => this.transition,
+      refreshAppearance: () => this.refreshAppearance(),
+      emitStateChanged: (changes) => this.emitStateChanged(changes),
+      launchMinigame: (id, debug) => this.launchMinigame(id, debug),
+      enterScene: (seg, scn) => this.enterScene(seg, scn),
+      setDistance: (v) => { this.distance = v; },
+      setGameMode: (v) => { this.gameMode = v as GameMode; },
+      setTimeline: (v) => { this.timeline = v as TimelineData; },
+    }) : null;
 
     this.bindTouchInput();
     bus.on(BUS.EVENT_END, this.handleEventEnd);
@@ -282,6 +327,10 @@ export class RoadScene extends Phaser.Scene {
         seed: setup.seed,
         mode: this.gameMode,
       });
+      // C6-4：心动线设置进入 state，缺省 off（不开启）
+      this.state.crushPref = setup.crushPref ?? 'off';
+      // C7：入学年份（开局可跳过）
+      this.state.enrollYear = setup.enrollYear;
       // 二周目检测：之前通过任意结局 → 标记 newGamePlus
       this.state.newGamePlus = getCleared() !== null;
       setupOpeningStory(this.state);
@@ -307,20 +356,25 @@ export class RoadScene extends Phaser.Scene {
         nextIndex: () => this.nextIndex,
         busy: () => this.waiting || this.transition.isActive || this.finished,
         moving: () => this.speed > 1,
+        playerScreenX: () => this.playerX,
       },
     );
     this.spawner.enterScene(sceneStart(this.timeline, this.segmentIndex, this.sceneIndex), this.spawnerContext());
 
     this.refreshAppearance();
     this.emitStateChanged([]);
-    this.updateDebugText();
     bus.emit(BUS.UI_SCREEN, { screen: 'game' });
 
     // 调试：URL 带 ?minigame=course_grab 时直接启动对应小游戏，方便单独验收
     if (import.meta.env.DEV) {
-      const auto = new URLSearchParams(window.location.search).get('minigame');
+      const params = new URLSearchParams(window.location.search);
+      const auto = params.get('minigame');
       if (auto && isMinigameId(auto)) {
         this.time.delayedCall(500, () => this.launchMinigame(auto, true));
+      }
+      const c1shot = params.get('c1shot');
+      if (c1shot === 'graduation') {
+        this.time.delayedCall(0, () => this.debugPanel?.debugEnterGraduationForCapture());
       }
     }
   }
@@ -339,16 +393,28 @@ export class RoadScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(this.aKey) || Phaser.Input.Keyboard.JustDown(this.leftKey)) {
       this.playRewindEasterEgg();
     }
-    this.handleDebugKeys();
+    this.debugPanel?.update();
 
-    if (this.transition.isActive && Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
+    if (this.timeFlipActive && Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
+      this.stageShot?.skipTimeFlip();
+    } else if (this.transition.isActive && Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
       this.transition.skip();
     }
 
+    if (this.playerReturn) {
+      const result = updatePlayerReturn(this.playerReturn, dt);
+      this.playerReturn = result.state;
+      this.playerX = result.x;
+      this.player.container.x = this.playerX;
+    }
+
     const upcoming = this.scheduled[this.nextIndex];
+    const returning = this.playerReturn !== null;
     const isForwardHeld =
-      this.cutscene
-      || this.forwardKey.isDown || this.rightKey.isDown || this.rightHalfTouches.size > 0;
+      !this.timeFlipActive
+      && !returning
+      && (this.cutscene
+        || this.forwardKey.isDown || this.rightKey.isDown || this.rightHalfTouches.size > 0);
 
     // 学年越高走得越快；心态低时再乘一个减速；医学专业临床医学 5 年制梗 → 加速 20% 控制时长
     const yearMul = YEAR_SPEED[this.state.year] ?? 1;
@@ -378,12 +444,16 @@ export class RoadScene extends Phaser.Scene {
       this.speed = Math.max(targetSpeed, this.speed - rate * dt);
     }
 
-    this.distance += this.speed * dt;
+    if (returning || this.timeFlipActive) this.speed = 0;
+    // 归位 / 年份翻转是纯表现时间，不推进全局 distance，也不越过事件点。
+    if (!returning && !this.timeFlipActive) this.distance += this.speed * dt;
 
     if (
       upcoming &&
       !this.waiting &&
       !this.finished &&
+      !returning &&
+      !this.timeFlipActive &&
       this.distance >= upcoming.at - EVENT_SNAP_DISTANCE
     ) {
       this.distance = upcoming.at;
@@ -391,17 +461,28 @@ export class RoadScene extends Phaser.Scene {
       this.triggerEvent(this.nextIndex);
     }
 
-    if (!this.waiting && !this.finished && !this.transition.isActive && this.distance >= this.sceneEnd) {
+    if (
+      !this.waiting
+      && !this.finished
+      && !this.transition.isActive
+      && !this.timeFlipActive
+      && !returning
+      && this.distance >= this.sceneEnd
+    ) {
       const next = nextSceneRef(this.timeline, this.segmentIndex, this.sceneIndex);
       if (next) {
         const prevYear = this.state.year;
         const prevTerm = this.state.term;
+        const wasStation = this.stationKind !== null;
         this.distance = this.sceneEnd;
         // 跨学期时按最新标记重新解析分支场景（例如秋招面试是否拿到 HR 通过）
         if (next.segmentIndex !== this.segmentIndex) {
           this.timeline = resolveTimeline(timelineForMode(this.gameMode), this.state);
         }
         this.enterScene(next.segmentIndex, next.sceneIndex);
+        if (wasStation && this.stationKind === null) {
+          this.playerReturn = createPlayerReturn(this.playerX);
+        }
         this.playSceneTransition(prevYear, prevTerm);
       } else {
         this.distance = this.sceneEnd;
@@ -414,20 +495,41 @@ export class RoadScene extends Phaser.Scene {
     }
 
     this.scenery?.update(sceneLocalDistance(this.distance, this.sceneStartDistance));
-    if (this.stationView) {
-      this.sky.tilePositionX = Math.round(this.distance * PARALLAX.sky);
-      this.distant.tilePositionX = Math.round(this.distance * PARALLAX.skyline);
-      this.ground.tilePositionX = Math.round(this.distance * PARALLAX.ground);
+    if (this.stationKind) {
+      if (!this.playerReturn) {
+        const progress = stationProgress({
+          distance: this.distance,
+          sceneStart: this.stationTrack.start,
+          sceneLength: this.stationTrack.length,
+        });
+        this.playerX = stationPlayerX(progress);
+        this.player.container.x = this.playerX;
+      }
+    } else if (!this.playerReturn) {
+      this.playerX = PLAYER_SCREEN_X;
+      this.player.container.x = PLAYER_SCREEN_X;
     }
 
-    this.player.setMoving(this.speed > 1);
+    this.player.setMoving(this.speed > 1 && !this.playerReturn && !this.timeFlipActive);
     this.updateWalkFeel(dt);
 
+    // C3 Phase 2：按 W / 上方向键触发 takeWindow（isDown + wasDown 做 justDown 一次性触发）
+    const upNow = this.upKey.isDown;
+    if (upNow && !this.upKeyWasDown) {
+      if (!this.forkActive) this.tryTakeWindowSign();
+    }
+    this.upKeyWasDown = upNow;
+
+    // C5 Phase 1：岔路口状态机 + W/S/D 输入
+    this.updateForkApproach();
+    this.handleForkInput();
+
     this.updateMarkers();
+    // C3 Phase 2：每帧更新路牌状态
+    this.updateWindowSigns();
     // cutscene 型名场面不出气泡。
     if (!this.cutscene) this.spawner?.update(delta);
     this.updateCat(delta);
-    this.updateDebugText();
   }
 
   /** 镜头轻微前瞻 + 脚步音效 + 起步前倾；只改表现，不改 distance / 事件坐标。 */
@@ -438,7 +540,10 @@ export class RoadScene extends Phaser.Scene {
     const targetLook = moving ? 10 * Math.min(1, this.speed / 220) : 0;
     this.walkLook += (targetLook - this.walkLook) * Math.min(1, dt * (moving ? 3.2 : 1.6));
     const vistaPullback = this.timeline.segments[this.segmentIndex]?.scenes[this.sceneIndex]?.pullback ?? 0;
-    this.cameras.main.setScroll(-Math.round(this.walkLook * (1 - vistaPullback * 0.6)), 0);
+    const look = this.stationKind || this.transition.isActive
+      ? 0
+      : Math.round(this.walkLook * (1 - vistaPullback * 0.6));
+    this.cameras.main.setScroll(-look, 0);
 
     if (moving) {
       this.stepAccumulator += dt * this.speed;
@@ -463,6 +568,8 @@ export class RoadScene extends Phaser.Scene {
     const scene = segment.scenes[sceneIndex];
     if (!scene) return;
 
+    const previousStationKind = this.stationKind;
+    const previousSegmentIndex = this.segmentIndex;
     const start = sceneStart(this.timeline, segmentIndex, sceneIndex);
     this.sceneStartDistance = start;
     this.segmentIndex = segmentIndex;
@@ -492,24 +599,49 @@ export class RoadScene extends Phaser.Scene {
       const recovery = scheduleStickyRecovery(this.state);
       if (recovery) this.state.pending.push(recovery);
     }
-    // 只有真正在播放序章闪回时才用专属站台盖住通用 Scenery；
-    // 已看过序章的读档 / 二周目仍应显示普通车站。
-    const atOpeningStation = scene.scene === 'train_station' && this.state.year === 1 && this.state.term === 'autumn' && this.introFlashback;
-    // 毕业夜名场面的站台段：与序章同一构图（专属站台 + 毕业专列）。
+    const firstOpeningScene = scene.scene === 'train_station'
+      && segmentIndex === 0
+      && sceneIndex === 0
+      && this.state.year === 1
+      && this.state.term === 'autumn';
+    const resumeArrival = firstOpeningScene
+      && !this.introFlashback
+      && this.state.flags.includes('intro_seen')
+      && !this.state.newGamePlus;
+    const atOpeningStation = firstOpeningScene && (this.introFlashback || resumeArrival);
     const atGraduationPlatform = scene.vista === 'graduation_night' && scene.scene === 'train_station';
-    const stationMode = atOpeningStation || atGraduationPlatform;
-    // 序章闪回使用黄昏站台；闪回结束后同一火车站恢复白天 / 学年默认时段。
+    // 毕业夜后的告别短段沿用同一站台，避免主角在两个相邻 segment 之间跳回 30%。
+    const continuesGraduation = scene.scene === 'train_station'
+      && segment.year === 4
+      && segment.term === 'summer'
+      && segmentIndex === previousSegmentIndex
+      && previousStationKind === 'graduation';
+    const stationMode = atOpeningStation || atGraduationPlatform || continuesGraduation;
+    const nextStationKind: 'intro' | 'graduation' | null = atOpeningStation
+      ? 'intro'
+      : atGraduationPlatform || continuesGraduation
+        ? 'graduation'
+        : null;
     const openingTime = atOpeningStation ? 'dusk' as const : undefined;
-    this.stationView?.root.destroy(true);
-    this.stationView = stationMode
-      ? drawStation(this, {
-          dusk: this.introFlashback || atGraduationPlatform,
-          trainLabel: this.introFlashback || atGraduationPlatform ? 'K 2026 · 毕业专列' : 'K 2022 · 报到',
-        })
-      : null;
-    for (const layer of [this.sky, this.distant, this.ground]) {
-      layer.setVisible(stationMode);
+
+    if (nextStationKind !== this.stationKind || (!stationMode && this.stageShot)) {
+      this.stageShot?.destroy();
+      this.stageShot = null;
     }
+    this.stationKind = nextStationKind;
+    if (stationMode && !this.stageShot) {
+      this.stageShot = new StageShot(this);
+      this.introArrived = Boolean(resumeArrival);
+    }
+    if (this.stageShot && this.introArrived) this.stageShot.setArrival();
+
+    if (stationMode && !continuesGraduation) {
+      const track = stationTrackRange(segment.scenes, sceneIndex);
+      this.stationTrack.beginTrack(start, track.length);
+    } else if (!stationMode) {
+      this.stationTrack.reset();
+    }
+    this.player?.setLuggageVisible(this.introArrived && segmentIndex === 0 && sceneIndex <= 1);
     // cutscene 型名场面：自动前进、隐藏主角、不出气泡。
     this.cutscene = scene.vistaKind === 'cutscene';
     this.player?.container.setVisible(!this.cutscene);
@@ -545,8 +677,14 @@ export class RoadScene extends Phaser.Scene {
       events: eventPool,
     });
 
-    this.applySceneTint(scene.scene);
     this.createMarkers();
+
+    // C3 Phase 2：初始化路牌（每场景重建）
+    this.initWindowSigns(scene);
+
+    // C5 Phase 1：初始化岔路口（每场景重建，每场景最多 1 个 active）
+    this.initForks(scene);
+
     this.spawner?.enterScene(start, this.spawnerContext());
     this.saveProgress();
 
@@ -643,17 +781,17 @@ export class RoadScene extends Phaser.Scene {
       const segment = this.timeline.segments[this.segmentIndex];
       const scene = segment?.scenes[this.sceneIndex];
       if (!segment || !scene) return;
-      const introStation = scene.scene === 'train_station' && this.introFlashback;
+      const stationMode = this.stationKind !== null;
       this.mountScenery(
         scene.scene,
         scene.length,
         segment.year,
         segment.season,
         sceneStart(this.timeline, this.segmentIndex, this.sceneIndex),
-        introStation,
+        stationMode,
         this.segmentIndex,
         this.sceneIndex,
-        introStation ? 'dusk' : undefined,
+        stationMode && this.stationKind === 'intro' && !this.introArrived ? 'dusk' : undefined,
       );
     });
   };
@@ -749,14 +887,6 @@ export class RoadScene extends Phaser.Scene {
     });
   }
 
-  private applySceneTint(sceneId: string): void {
-    const def = sceneDefs.find((item) => item.id === sceneId);
-    if (!def) return;
-    const tint = Phaser.Display.Color.HexStringToColor(def.color).color;
-    this.sky.setTint(tint);
-    this.distant.setTint(tint);
-  }
-
   private createMarkers(): void {
     for (const marker of this.markers) {
       marker.view.destroy();
@@ -793,10 +923,162 @@ export class RoadScene extends Phaser.Scene {
 
   private updateMarkers(): void {
     for (const marker of this.markers) {
-      const x = marker.at - this.distance + PLAYER_SCREEN_X;
+      const x = marker.at - this.distance + this.playerX;
       marker.view.x = Math.round(x);
       marker.view.setVisible(marker.at > this.distance && x > -40 && x < GAME_WIDTH + 40);
     }
+  }
+
+  /** C3 Phase 2：为当前场景重建路牌列表（进场景时调用） */
+  private initWindowSigns(scene: { scene: string; length: number; fixed: { at: number; event: string }[]; slots: number }): void {
+    // 先销毁旧路牌
+    for (const w of this.windowSigns) w.view.destroy();
+    this.windowSigns = [];
+    this.firstPromptShown = false;
+
+    const candidates = windowsForScene(windowData.windows as WindowSign[], this.state, this.gameMode);
+    const localDistance = this.distance - this.sceneStartDistance;
+
+    for (const sign of candidates) {
+      // 跟场景事件标记做最小间隔检查（≥160px）；冲突时跳过
+      const gap = windowHasMinGap(sign.at, scene.length, scene.fixed, scene.slots);
+      if (!gap.ok) {
+        console.log(`[window:skip] ${sign.id} at=${sign.at} 与事件标记冲突 @${gap.conflict?.at} (${gap.conflict?.kind})`);
+        continue;
+      }
+
+      const record = findRecord(this.state, sign.id);
+      const view = new WindowSignView(this, sign);
+      view.worldX = this.sceneStartDistance + sign.at;
+      view.status = record ? record.result : 'upcoming';
+      this.windowSigns.push({ sign, view });
+      console.log(`[window:add] ${sign.id} @${sign.at} status=${view.status}`);
+    }
+
+    // 初始化时如果 distance 已经走过路牌位置（还原存档），要补 miss
+    for (const w of this.windowSigns) {
+      if (!findRecord(this.state, w.sign.id) && localDistance >= w.sign.at + (w.sign.span ?? DEFAULT_WINDOW_SPAN)) {
+        missWindow(w.sign, this.state, localDistance, 'passed');
+        w.view.status = 'missed';
+      }
+    }
+  }
+
+  /** C3 Phase 2：每帧更新路牌状态（update 里紧跟 updateMarkers 之后调用） */
+  private updateWindowSigns(): void {
+    if (this.windowSigns.length === 0) return;
+    const localDistance = this.distance - this.sceneStartDistance;
+    for (const w of this.windowSigns) {
+      // 已处理过（taken / missed） → 不动状态
+      if (findRecord(this.state, w.sign.id)) {
+        w.view.update(this.distance, PLAYER_SCREEN_X, false);
+        continue;
+      }
+      const st = windowStatus(w.sign, this.state, localDistance);
+      if (st === 'missed') {
+        missWindow(w.sign, this.state, localDistance, 'passed');
+      }
+      w.view.status = st;
+
+      // 首次 open_ready 弹出"↑ W"操作提示（≤10 字）
+      if (!this.firstPromptShown && st === 'open_ready') {
+        this.firstPromptShown = true;
+        bus.emit('ui:toast', { text: '按 W 走进去', duration: 1200 });
+      }
+
+      w.view.update(this.distance, PLAYER_SCREEN_X, st === 'open_ready');
+    }
+  }
+
+  /** C3 Phase 2：按 W / 上方向键触发 takeWindow（只处理当前 open_ready 路牌） */
+  private tryTakeWindowSign(): boolean {
+    if (this.waiting || this.finished || this.timeFlipActive || this.playerReturn !== null) return false;
+    const localDistance = this.distance - this.sceneStartDistance;
+    // 取最近一个 open_ready 的路牌（at ≤ localDistance ≤ at+span）
+    let best: { sign: WindowSign; view: WindowSignView; dist: number } | null = null;
+    for (const w of this.windowSigns) {
+      const st = windowStatus(w.sign, this.state, localDistance);
+      if (st !== 'open_ready') continue;
+      const d = localDistance - w.sign.at;
+      if (!best || d < best.dist) best = { ...w, dist: d };
+    }
+    if (!best) return false;
+
+    takeWindow(best.sign, this.state, localDistance);
+    best.view.status = 'taken';
+    // 可选：播放提示音（TODO: audio.play('sign_appear')，先占位）
+    console.log(`[window:take] ${best.sign.id}`);
+    return true;
+  }
+
+  /** C5 Phase 1：为当前场景初始化岔路口候选（每场景最多 1 个 active） */
+  private initForks(scene: { scene: string }): void {
+    this.currentFork = null;
+    this.forkActive = false;
+    this.forkRoad.cleanup();
+
+    const candidates = forksForScene((forkData as any).forks as ForkSign[], this.state, this.gameMode);
+    // 每场景最多 1 个岔路口（取第一个未选过的）
+    this.currentFork = candidates[0] ?? null;
+    if (this.currentFork) {
+      console.log(`[fork:init] ${this.currentFork.id} in ${scene.scene}`);
+    }
+  }
+
+  /** C5 Phase 1：每帧查 forkStatus 并在 active 时停住 + 激活 ForkRoad */
+  private updateForkApproach(): void {
+    if (!this.currentFork) return;
+    if (this.forkActive && this.forkRoad.busy) return;
+
+    const localDistance = this.distance - this.sceneStartDistance;
+    const st = forkStatus(this.currentFork, this.state, localDistance);
+
+    if (st === 'active' && !this.forkActive) {
+      // 第一次进入 active —— 减速停住 + 激活 ForkRoad
+      this.forkActive = true;
+      this.forkRoad.activate(this.currentFork, (b) => branchReady(b, this.state));
+      this.waiting = true;
+      this.speed = 0;
+      bus.emit('ui:toast', { text: 'W/S 选路，D 确认', duration: 1500 });
+      console.log(`[fork:active] ${this.currentFork.id} at local=${Math.round(localDistance)}`);
+    }
+  }
+
+  /** C5 Phase 1：处理岔路口期间的 W/S/D 输入（justDown 一次性触发） */
+  private handleForkInput(): void {
+    if (!this.forkActive || !this.currentFork || this.forkRoad.busy) return;
+
+    const upNow = this.upKey.isDown;
+    const downNow = this.downKey.isDown;
+    const dNow = this.forwardKey.isDown;
+    const dWasDown = (this as any)._forkDWasDown ?? false;
+
+    if (upNow && !this.forkUpWasDown) this.forkRoad.cycleHighlight(1);
+    this.forkUpWasDown = upNow;
+
+    if (downNow && !this.forkDownWasDown) this.forkRoad.cycleHighlight(-1);
+    this.forkDownWasDown = downNow;
+
+    // D 键 justDown → confirm
+    if (dNow && !dWasDown) {
+      const chosen = this.forkRoad.confirm();
+      if (chosen && this.currentFork) {
+        const result = chooseBranch(this.currentFork, chosen, this.state);
+        if (result) {
+          console.log(`[fork:choose] ${this.currentFork.id} → ${chosen.id}`);
+          // 播放室友退场动画（1.3s）后释放 walking
+          this.time.delayedCall(1400, () => {
+            this.waiting = false;
+            this.forkActive = false;
+            this.currentFork = null;
+            this.forkRoad.cleanup();
+            this.forkUpWasDown = false;
+            this.forkDownWasDown = false;
+          });
+        }
+      }
+    }
+    (this as any)._forkDWasDown = dNow;
   }
 
   private triggerEvent(index: number): void {
@@ -954,14 +1236,19 @@ export class RoadScene extends Phaser.Scene {
       sceneId: this.state.sceneId,
       vista: this.timeline.segments[this.segmentIndex]?.scenes[this.sceneIndex]?.vista,
     });
-    if (wasIntro && this.introFlashback) {
+    if (wasIntro && this.introFlashback && this.stationKind === 'intro') {
       this.introFlashback = false;
-      // 序章闪回结束：撤掉毕业专列覆盖物，露出通用车站场景。
-      this.stationView?.root.destroy(true);
-      this.stationView = null;
-      for (const layer of [this.sky, this.distant, this.ground]) layer.setVisible(false);
-      this.scenery?.setVisible(true);
-      this.scenery?.setTime(this.timeline.segments[this.segmentIndex]?.time ?? defaultTimeForYear(this.state.year));
+      this.timeFlipActive = true;
+      this.speed = 0;
+      this.player.setMoving(false);
+      this.stageShot?.playTimeFlip(() => {
+        this.timeFlipActive = false;
+        this.introArrived = true;
+        this.stageShot?.setArrival();
+        this.player.setLuggageVisible(true);
+        this.scenery?.setTime('day');
+        this.saveProgress();
+      });
     }
     console.log(`[event:end] ${payload.eventId}`);
     this.saveProgress();
@@ -989,98 +1276,6 @@ export class RoadScene extends Phaser.Scene {
     });
   }
 
-  private updateDebugText(): void {
-    const def = sceneDefs.find((item) => item.id === this.state.sceneId);
-    const sceneName = def ? def.name : this.state.sceneId || '-';
-    const art = this.scenery?.getStats();
-    const duration = this.timing.snapshot();
-    this.debugText.setText(
-      `seed ${this.state.seed}  ${sceneName} ${this.state.year}-${this.state.term}\n` +
-        `distance ${Math.floor(this.distance)} / ${this.sceneEnd}\n` +
-        `speed ${this.speed.toFixed(1)}  event ${this.nextIndex}/${this.scheduled.length}` +
-        (art ? `  FPS ${art.fps} 物件 ${art.objects}/300 ${art.memoryMB}MB` : '') +
-        `  NPC ${this.spawner?.getStats().count ?? 0}  ${this.gameMode} ${duration.totalSeconds}s ` +
-        `walk ${duration.byCategory.walk}s dialog ${duration.byCategory.dialog}s ` +
-        `mini ${duration.byCategory.minigame}s` +
-        (this.waiting ? '  [waiting]' : '') +
-        (this.finished ? '  [end]' : '') +
-        (import.meta.env.DEV
-          ? '\n[debug] Z 心态 X 能力 C 学业 V 金钱 B 学年 N 下一场景 1 抢课 2 期末 3 考前 4 HR 5 面试'
-          : ''),
-    );
-  }
-
-  /** 开发环境调试：循环修改属性，验证外观变化 */
-  private handleDebugKeys(): void {
-    if (!import.meta.env.DEV || this.debugKeys.length === 0) return;
-
-    let changed = false;
-    const [
-      moodKey,
-      skillKey,
-      studyKey,
-      moneyKey,
-      yearKey,
-      nextSceneKey,
-      courseKey,
-      windKey,
-      examKey,
-      hrKey,
-      interviewKey,
-    ] = this.debugKeys;
-    const canLaunchMinigame = !this.waiting && !this.finished && !this.transition.isActive;
-    if (courseKey && Phaser.Input.Keyboard.JustDown(courseKey) && canLaunchMinigame) {
-      this.launchMinigame('course_grab', true);
-      return;
-    }
-    if (windKey && Phaser.Input.Keyboard.JustDown(windKey) && canLaunchMinigame) {
-      this.launchMinigame('headwind', true);
-      return;
-    }
-    if (examKey && Phaser.Input.Keyboard.JustDown(examKey) && canLaunchMinigame) {
-      this.launchMinigame('headwind_exam', true);
-      return;
-    }
-    if (hrKey && Phaser.Input.Keyboard.JustDown(hrKey) && canLaunchMinigame) {
-      this.launchMinigame('hr_six', true);
-      return;
-    }
-    if (interviewKey && Phaser.Input.Keyboard.JustDown(interviewKey) && canLaunchMinigame) {
-      this.launchMinigame('interview', true);
-      return;
-    }
-
-    if (Phaser.Input.Keyboard.JustDown(moodKey)) {
-      this.state.attrs.mood = this.state.attrs.mood - 15 < 0 ? 90 : this.state.attrs.mood - 15;
-      changed = true;
-    }
-    if (Phaser.Input.Keyboard.JustDown(skillKey)) {
-      this.state.attrs.skill = this.state.attrs.skill >= 75 ? 30 : this.state.attrs.skill + 15;
-      changed = true;
-    }
-    if (Phaser.Input.Keyboard.JustDown(studyKey)) {
-      this.state.attrs.study = this.state.attrs.study >= 75 ? 30 : this.state.attrs.study + 15;
-      changed = true;
-    }
-    if (Phaser.Input.Keyboard.JustDown(moneyKey)) {
-      this.state.money = this.state.money >= 80 ? 0 : 90;
-      changed = true;
-    }
-    if (Phaser.Input.Keyboard.JustDown(yearKey)) {
-      this.state.year = this.state.year === 4 ? 1 : this.state.year + 1;
-      changed = true;
-    }
-    if (nextSceneKey && Phaser.Input.Keyboard.JustDown(nextSceneKey)) {
-      // 调试：跳到本场景末尾，触发场景 / 学期转场
-      this.distance = this.sceneEnd - 0.5;
-    }
-
-    if (changed) {
-      this.refreshAppearance();
-      this.emitStateChanged([]);
-    }
-  }
-
   private readonly handleTouch = (event: TouchEvent): void => {
     event.preventDefault();
     const isEnding = event.type === 'touchend' || event.type === 'touchcancel';
@@ -1088,7 +1283,7 @@ export class RoadScene extends Phaser.Scene {
     for (const touch of Array.from(event.changedTouches)) {
       if (isEnding) {
         this.rightHalfTouches.delete(touch.identifier);
-      } else if (touch.clientX >= this.screenMidpoint()) {
+      } else if (this.isRightHalfTouch(touch.clientX)) {
         if (!this.rightHalfTouches.has(touch.identifier)) {
           audio.vibrate(10);
           this.player?.container.setAlpha(0.86);
@@ -1101,9 +1296,11 @@ export class RoadScene extends Phaser.Scene {
     }
   };
 
-  private screenMidpoint(): number {
+  /** 触摸事件先统一换算到 640 宽逻辑坐标，再判断右半屏。 */
+  private isRightHalfTouch(clientX: number): boolean {
     const rect = this.game.canvas.getBoundingClientRect();
-    return rect.left + rect.width / 2;
+    const scale = rect.width / GAME_WIDTH;
+    return screenToGameX(clientX, rect.left, scale) >= GAME_WIDTH / 2;
   }
 
   private readonly clearTouches = (): void => {
@@ -1128,17 +1325,36 @@ export class RoadScene extends Phaser.Scene {
   }
 
   private readonly handleVisibility = (): void => {
-    if (document.hidden) this.timing.setActive(false, 'hidden');
-    else if (!this.finished) this.timing.setActive(true);
+    if (document.hidden) {
+      this.timing.setActive(false, 'hidden');
+      this.resetAllKeys();
+    } else if (!this.finished) {
+      this.timing.setActive(true);
+    }
   };
 
   private readonly handleWindowBlur = (): void => {
-    if (!document.hidden) this.timing.setActive(false, 'inactive');
+    if (!document.hidden) {
+      this.timing.setActive(false, 'inactive');
+      this.resetAllKeys();
+    }
   };
 
   private readonly handleWindowFocus = (): void => {
     if (!document.hidden && !this.finished) this.timing.setActive(true);
   };
+
+  /** C8-3：切后台 / blur 时清掉所有按键状态，防止回来后 D 还按着 */
+  private resetAllKeys(): void {
+    // Phaser Keyboard.Key.reset() 清 isDown / justDown / justUp
+    this.forwardKey?.reset();
+    this.rightKey?.reset();
+    this.upKey?.reset();
+    this.downKey?.reset();
+    this.spaceKey?.reset();
+    // 触屏 hold 也要清
+    this.rightHalfTouches.clear();
+  }
 
   private cleanup(): void {
     this.load.off('complete', this.remountCurrentSceneScenery);
@@ -1147,13 +1363,21 @@ export class RoadScene extends Phaser.Scene {
     window.removeEventListener('blur', this.handleWindowBlur);
     window.removeEventListener('focus', this.handleWindowFocus);
     this.removeTouchInput();
+    // C8-3：兜底清理所有动态添加的场景对象，防止 SHUTDOWN 时残留 tween/timer
+    this.forkRoad?.cleanup();
+    for (const ws of this.windowSigns) ws.view?.destroy();
+    this.windowSigns = [];
     this.scenery?.destroy();
     this.scenery = null;
+    this.stageShot?.destroy();
+    this.stageShot = null;
     this.walkLinkSign?.destroy(true);
     this.walkLinkSign = null;
     this.spawner?.destroy();
     this.cat?.destroy();
     this.cat = null;
+    this.debugPanel?.destroy();
+    this.debugPanel = null;
     bus.off(BUS.EVENT_END, this.handleEventEnd);
     bus.off(BUS.EVENT_CHOICE, this.handleChoice);
     bus.off(BUS.MINIGAME_END, this.handleMinigameEnd);
@@ -1161,47 +1385,10 @@ export class RoadScene extends Phaser.Scene {
   }
 
   private createPlaceholderTextures(): void {
-    this.createTexture(SKY_TEXTURE, 256, GAME_HEIGHT, (context) => {
-      context.fillStyle = '#79a7c7';
-      context.fillRect(0, 0, 256, GAME_HEIGHT);
-      context.fillStyle = '#a9c9d8';
-      context.fillRect(0, 180, 256, 180);
-      context.fillStyle = '#e7f0dc';
-      context.fillRect(24, 48, 56, 12);
-      context.fillRect(36, 36, 32, 12);
-      context.fillRect(164, 92, 64, 12);
-      context.fillRect(176, 80, 36, 12);
-    });
-
-    this.createTexture(DISTANT_TEXTURE, 256, 130, (context) => {
-      context.fillStyle = '#66877f';
-      for (let x = 0; x < 256; x += 64) {
-        context.beginPath();
-        context.moveTo(x, 130);
-        context.lineTo(x + 32, 40);
-        context.lineTo(x + 64, 130);
-        context.fill();
-      }
-      context.fillStyle = '#4f6d62';
-      for (let x = 0; x < 256; x += 64) {
-        context.fillRect(x + 12, 100, 16, 30);
-        context.fillRect(x + 40, 112, 20, 18);
-      }
-    });
-
-    this.createTexture(GROUND_TEXTURE, 128, 90, (context) => {
-      context.fillStyle = '#334c3c';
-      context.fillRect(0, 0, 128, 90);
-      context.fillStyle = '#55704a';
-      context.fillRect(0, 0, 128, 16);
-      context.fillStyle = '#50505a';
-      context.fillRect(0, 30, 128, 60);
-      context.fillStyle = '#c7bd83';
-      context.fillRect(8, 56, 40, 4);
-      context.fillRect(72, 56, 40, 4);
-      context.fillStyle = '#6d7f52';
-      context.fillRect(16, 8, 4, 8);
-      context.fillRect(88, 4, 4, 12);
+    // WindowSign + ForkRoad 共用的 1×1 纯白占位——setTint() 纯 tint 绘制
+    this.createTexture('__blank_pixel', 1, 1, (context) => {
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, 1, 1);
     });
   }
 

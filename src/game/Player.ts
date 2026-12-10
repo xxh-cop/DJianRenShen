@@ -12,6 +12,26 @@ const DEFAULT_VARIANTS: Record<LayerName, string> = {
   face: 'normal',
   fx: 'none',
 };
+const LUGGAGE_TEXTURE = 'stage-luggage';
+
+function ensureLuggageTexture(scene: Phaser.Scene): void {
+  if (scene.textures.exists(LUGGAGE_TEXTURE)) return;
+  const texture = scene.textures.createCanvas(LUGGAGE_TEXTURE, 18, 24);
+  const context = texture?.getContext();
+  if (!texture || !context) return;
+  context.imageSmoothingEnabled = false;
+  context.fillStyle = '#2b2440';
+  context.fillRect(3, 5, 12, 15);
+  context.fillStyle = '#8a6248';
+  context.fillRect(4, 6, 10, 12);
+  context.fillStyle = '#d8c9ae';
+  context.fillRect(8, 8, 2, 8);
+  context.fillStyle = '#1a1a24';
+  context.fillRect(5, 20, 3, 3);
+  context.fillRect(11, 20, 3, 3);
+  context.fillRect(7, 2, 5, 3);
+  texture.refresh();
+}
 
 /**
  * 分层主角：5 个精灵叠在同一个 Container 里，同时播放同一帧动画。
@@ -20,6 +40,7 @@ const DEFAULT_VARIANTS: Record<LayerName, string> = {
 export class Player {
   readonly container: Phaser.GameObjects.Container;
   private readonly sprites = new Map<LayerName, Phaser.GameObjects.Sprite>();
+  private readonly luggage: Phaser.GameObjects.Image;
   private animState: AnimState = 'idle';
   private signature = '';
   private gray = false;
@@ -29,6 +50,11 @@ export class Player {
     ensurePlayerAnimations(scene);
 
     this.container = scene.add.container(x, y).setDepth(5);
+    ensureLuggageTexture(scene);
+    this.luggage = scene.add.image(-24, 0, LUGGAGE_TEXTURE)
+      .setOrigin(0.5, 1)
+      .setVisible(false);
+    this.container.add(this.luggage);
     for (const layer of LAYERS) {
       const variant = DEFAULT_VARIANTS[layer];
       const sprite = scene.add
@@ -75,6 +101,11 @@ export class Player {
 
   setMoving(moving: boolean): void {
     this.play(moving ? 'walk' : 'idle');
+  }
+
+  /** 四年前报到时的随行行李；进入下一学年段后由 RoadScene 隐藏。 */
+  setLuggageVisible(visible: boolean): void {
+    this.luggage.setVisible(visible);
   }
 
   /** 转身：整层水平镜像 */

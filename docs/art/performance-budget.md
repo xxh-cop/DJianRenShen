@@ -33,6 +33,28 @@
 - 正式游戏 DEV 调试文本显示 FPS、对象数与纹理估算。
 - `npm run validate` 检查图集尺寸和学年内存估算。
 
-## 尚未证明的部分
+## 构建体积（C9 验收）
+
+`npm run build`（2026-12-10，生产模式）：
+
+| 分类 | 大小 | 占比 |
+| --- | ---: | ---: |
+| dist 总计 | 16.6 MB | 100% |
+| Audio 合计 | 14.3 MB | 86% |
+| ├ music（year1~4 + farewell + heartbreak + title + vista） | 8.0 MB | 48% |
+| ├ ambience（17 环境音效 mp3+ogg） | 6.3 MB | 38% |
+| └ sfx（29 音效 mp3+ogg） | 0.3 MB | 2% |
+| JS bundle（gzip） | 528 KB | 3% |
+| Scenery 图集（common + year1~4） | 299 KB | 2% |
+| Characters（含 NPC + 88 头像 + 橘猫） | 139 KB | 1% |
+| CSS | 26 KB | 0.15% |
+| Player 精灵 | 5 KB | 0.03% |
+
+**结论**：总 16.6 MB < 20 MB 阈值，预留 3.4 MB 空间。音频是绝对大头（86%），如需压缩优先考虑：
+- music：ogg 格式压缩率更高，yearN 的 BGM 可考虑减短或减码率
+- ambience：ogg 格式压缩率更高，17 个环境 ambience 可考虑按需懒加载
+- sfx：已经是最短的短音效，无需再压
+
+JS bundle 1.9 MB 主要是 Phaser 3.90.0（约 1.7 MB）+ 业务逻辑（约 0.2 MB），已接近 Phaser 的不可再减。gzip 后 528 KB 在移动端首屏完全可接受。
 
 中端手机 GPU / 浏览器帧率、真实触控和整数倍缩放仍需人工真机验收。若浏览器自动化可访问本机 preview，可补充桌面浏览器截图与 FPS；桌面结果不能替代中端手机结论。

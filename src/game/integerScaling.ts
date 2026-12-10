@@ -1,19 +1,38 @@
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { computeDisplayLayout } from '../core/display';
+
+interface ScaleRefresh {
+  refresh: () => unknown;
+}
 
 /**
- * 用整数倍 CSS 尺寸放大内部画布，保持像素锐利与原始宽高比。
- * UI 层与画布同坐标系，按同样的倍数做 transform 缩放。
+ * 按视口缩放内部画布；UI 与画布使用同一坐标和倍数。
+ * 舞台本身也设置为缩放后的尺寸，由 body 的 flex 居中并裁切溢出。
  */
-export function installIntegerScaling(canvas: HTMLCanvasElement, ui?: HTMLElement | null): void {
+export function installIntegerScaling(
+  canvas: HTMLCanvasElement,
+  ui?: HTMLElement | null,
+  stage?: HTMLElement | null,
+  scaleManager?: ScaleRefresh | null,
+): void {
   const resize = (): void => {
-    const fit = Math.min(window.innerWidth / GAME_WIDTH, window.innerHeight / GAME_HEIGHT);
-    const scale = Math.max(1, Math.floor(fit));
+    const layout = computeDisplayLayout(window.innerWidth, window.innerHeight);
 
-    canvas.style.width = `${GAME_WIDTH * scale}px`;
-    canvas.style.height = `${GAME_HEIGHT * scale}px`;
+    canvas.style.width = `${layout.width}px`;
+    canvas.style.height = `${layout.height}px`;
     if (ui) {
-      ui.style.transform = `scale(${scale})`;
+      ui.style.width = `${GAME_WIDTH}px`;
+      ui.style.height = `${GAME_HEIGHT}px`;
+      ui.style.transform = `scale(${layout.scale})`;
     }
+    if (stage) {
+      stage.style.width = `${layout.width}px`;
+      stage.style.height = `${layout.height}px`;
+    }
+
+    // Phaser 的输入坐标依赖 canvasBounds；CSS 尺寸改变后立即刷新，下一帧再校正一次。
+    scaleManager?.refresh();
+    window.requestAnimationFrame(() => scaleManager?.refresh());
   };
 
   resize();

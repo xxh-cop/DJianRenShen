@@ -171,6 +171,7 @@ console.log('\n=== 精选池实际调度 ===');
   const romanceScene = sceneAt(2, 'spring', (scene) => scene.pool?.includes('crush_ask') ?? false);
   const crush = createBaseState('computer', '', 'male', '测试', 1);
   crush.flags.push('crushA_met');
+  crush.crushPref = 'female'; // C6-4：不开启=off，心动线测试要显式开启
   check('心动邀请在满足相遇前置时可触发', schedule(romanceScene, crush).includes('crush_ask'));
 
   const roommateScene = sceneAt(2, 'spring', (scene) => scene.pool?.includes('juan_phone') ?? false);

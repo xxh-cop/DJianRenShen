@@ -79,6 +79,10 @@ export function scheduleScene(params: {
   for (const fixed of scene.fixed) {
     const event = byId.get(fixed.event);
     if (!event) continue;
+    // C6-4：fixed 事件也要过 require/when 条件（如 crushPref !== 'off'）
+    if (event.when && !scene.allowWhen && !check(event.when, state, rng)) continue;
+    if (event.require && !check(event.require, state, rng)) continue;
+    if (state.crushPref === 'off' && event.id.startsWith('crush_')) continue; // C6-4 跳过心动线
     fixedEntries.push({ eventId: event.id, localAt: fixed.at });
     used.add(event.id);
     if (event.once && !state.seenEvents.includes(event.id)) {
@@ -97,6 +101,10 @@ export function scheduleScene(params: {
     if (!isRandomAllowed(event)) return false;
     if (used.has(event.id)) return false;
     if (event.once && state.seenEvents.includes(event.id)) return false;
+    // C6-4：心动线设置为 off 时跳过所有 crush 事件（crushA_* / crush_* 前缀）
+    if (state.crushPref === 'off' && (event.id.startsWith('crush_') || event.id.startsWith('crushA_') || event.id.startsWith('crushB_') || event.id.startsWith('crushC_'))) return false;
+    // C6-1：场景锁定事件只在匹配场景出现
+    if (event.where && !event.where.includes(scene.scene)) return false;
     if (event.when && !scene.allowWhen && !check(event.when, state, rng)) return false;
     if (event.require && !check(event.require, state, rng)) return false;
     if (respectCategory && event.category === state.lastEventCategory) return false;
@@ -113,7 +121,10 @@ export function scheduleScene(params: {
     const dueIndex = state.pending.findIndex((pending) => {
       if (pending.year !== state.year || pending.term !== state.term || pending.scene !== scene.scene) return false;
       const event = byId.get(pending.event);
-      return Boolean(event && isPoolAllowed(event));
+      if (!event || !isPoolAllowed(event)) return false;
+      // C6-1：如果事件标了 where 但 pending 场景不匹配，跳过
+      if (event.where && !event.where.includes(pending.scene)) return false;
+      return true;
     });
     if (dueIndex >= 0) {
       const [due] = state.pending.splice(dueIndex, 1);

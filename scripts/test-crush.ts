@@ -35,6 +35,7 @@ const byId = new Map(events.map((event) => [event.id, event]));
 
 function baseState(romance: Romance = 'active'): GameState {
   const state = createBaseState('computer', '', 'male', '测试', 2024);
+  state.crushPref = 'female'; // C6-4：心动线测试显式开启，默认 off 会被 scheduler 跳过
   state.romance = romance;
   state.path = 'job';
   state.year = 2;

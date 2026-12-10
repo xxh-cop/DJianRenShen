@@ -67,6 +67,10 @@ export interface SetupConfirmPayload {
   name: string;
   seed: number;
   gameMode?: GameMode;
+  /** C6-4：心动线设置，缺省 off（不开启） */
+  crushPref?: 'female' | 'male' | 'off';
+  /** C7：入学年份（可跳过，缺省 undefined）——.ics 日历导出用 */
+  enrollYear?: number;
 }
 
 export interface GameEndedPayload {
@@ -218,6 +222,8 @@ export interface GameEvents {
   'game:restart': Record<string, never>;
   'game:restart-mode': { gameMode: GameMode };
   'game:quick-to-full': Record<string, never>;
+  /** C3 Phase 2：机会路牌首次出现时弹出短提示 */
+  'ui:toast': { text: string; duration?: number };
 }
 
 /** 极简类型化事件总线，无第三方依赖 */

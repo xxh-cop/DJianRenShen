@@ -126,6 +126,12 @@ export function createBaseState(
     history: [],
     pending: [],
     titles: [],
+    /** C3 Phase 2：机会路牌处理结果，缺省为空数组 */
+    windows: [],
+    /** C5 Phase 1：岔路口选择结果，缺省为空数组 */
+    forks: [],
+    /** C6-4：心动线设置，缺省 'off'（不开启） */
+    crushPref: 'off' as const,
     newGamePlus: false,
   };
 }
@@ -180,6 +186,8 @@ export function deserializeState(json: string): GameState {
     history: raw.history ?? [],
     pending: raw.pending ?? [],
     titles: raw.titles ?? [],
+    /** C3 Phase 2：机会路牌处理结果，旧存档缺省为空数组 */
+    windows: raw.windows ?? [],
   };
   for (const key of ATTR_KEYS) {
     merged.attrs[key] = clampAttr(merged.attrs[key] ?? INITIAL_ATTR);

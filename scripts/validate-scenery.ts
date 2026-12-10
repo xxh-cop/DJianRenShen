@@ -20,7 +20,7 @@ import {
   isFixedNpcId,
   isNpcBehavior,
 } from '../src/core/characters';
-import { decodePngAlpha } from './pixel-art';
+import { decodePngFull } from './pixel-art';
 import type { SceneArtData, SceneArtConfig, SceneryManifest } from '../src/core/sceneryTypes';
 
 interface TimelineSceneInput {
@@ -242,6 +242,14 @@ export function validateScenery(input: ArtValidationInput): string[] {
       const year = sceneYears.get(id) ?? 1;
       const sceneLength = timeline.segments.flatMap((segment) => segment.scenes).find((scene) => scene.scene === id)?.length ?? 1000;
       const layout = buildSceneLayout({ config: config as SceneArtConfig, length: sceneLength, seed: 20261205, year });
+      // === C2 增强：前景 band 不能落在主角 y 282–330 区间 ===
+      for (const instance of layout.instances) {
+        if (instance.layer !== 'foreground') continue;
+        if (instance.band === 'canopy' || instance.band === 'props_front') continue;
+        if (instance.y >= 282 && instance.y <= 330) {
+          errors.push(`场景 ${id} 前景 ${instance.asset} 落在主角 y=${instance.y}（282–330 禁止区间）`);
+        }
+      }
       for (const instance of layout.instances) {
         if (instance.kind === 'building') usedVariants.add(instance.asset);
       }
@@ -445,6 +453,8 @@ export function validateScenery(input: ArtValidationInput): string[] {
   }
 
   if (manifest) {
+    // 先解码所有 page 的 pixels，后续帧像素扫描复用（含"行走带 ≥12px 连续横线"检查）。
+    const pagePixels = new Map<string, { w: number; h: number; data: Uint8Array }>();
     for (const page of manifest.pages) {
       if (page.width > SCENERY_ATLAS_PAGE_LIMIT || page.height > SCENERY_ATLAS_PAGE_LIMIT) {
         errors.push(`图集 ${page.key} 超过 2048×2048`);
@@ -454,11 +464,12 @@ export function validateScenery(input: ArtValidationInput): string[] {
         errors.push(`图集图片不存在：${page.image}`);
       } else {
         try {
-          const png = decodePngAlpha(readFileSync(imagePath));
+          const png = decodePngFull(readFileSync(imagePath));
           if (png.width !== page.width || png.height !== page.height) {
             errors.push(`图集 ${page.image} 尺寸与 manifest 不一致：${png.width}×${png.height}`);
           }
           if (png.nonTransparent < 100) errors.push(`图集 ${page.image} 几乎全透明，打包可能失败`);
+          pagePixels.set(page.key, { w: png.width, h: png.height, data: png.data });
         } catch (error) {
           errors.push(`图集 ${page.image} 无法解码：${String(error)}`);
         }
@@ -485,6 +496,60 @@ export function validateScenery(input: ArtValidationInput): string[] {
       const hashes = new Set(variants.map(([, frame]) => frame.hash));
       if (hashes.size !== variants.length) errors.push(`模板 ${template} 存在图像完全相同的变体（哈希重复）`);
     }
+
+    // === C2 增强：行走带贴图 ≥12px 连续横线检查 ===
+    // 扫描帧区域内每一行，找"连续同色像素 ≥12 且该颜色在行内占比 < 40%"的情况。
+    // 砖块本身（31px 宽 walkBase）是大面积填充，不算"车道线状的短线"；
+    // 砖缝 / 分道线（宽度窄、颜色占比低）才会触发。
+    const GROUND_WALK_PATTERN = /^ground_walk_|^ground_campus|^ground_city|^ground_old|^ground_station|^ground_grass|^ground_snow|^ground_leaves$/;
+    const WALK_MIN_LINE = 12;
+    for (const [key, frame] of Object.entries(frames)) {
+      if (!GROUND_WALK_PATTERN.test(key)) continue;
+      const page = manifest.pages.find((p) => p.key === frame.atlas);
+      if (!page) continue;
+      const pixels = pagePixels.get(page.key);
+      if (!pixels) continue;
+      const sx = frame.x;
+      const sy = frame.y;
+      const sw = frame.w;
+      const sh = frame.h;
+      let found = false;
+      for (let row = 0; row < sh && !found; row++) {
+        // 先统计行内各色占比，识别主填充色（占比 ≥40% 的跳过）。
+        const rowColorCount = new Map<number, number>();
+        for (let col = 0; col < sw; col++) {
+          const idx = ((sy + row) * pixels.w + (sx + col)) * 4;
+          const a = pixels.data[idx + 3];
+          if (a === 0) continue;
+          const rgbKey = (pixels.data[idx] << 16) | (pixels.data[idx + 1] << 8) | pixels.data[idx + 2];
+          rowColorCount.set(rgbKey, (rowColorCount.get(rgbKey) ?? 0) + 1);
+        }
+        const dominantColors = new Set<number>();
+        for (const [color, count] of rowColorCount) {
+          if (count / sw >= 0.4) dominantColors.add(color);
+        }
+        for (let col = 0; col < sw; ) {
+          const idx = ((sy + row) * pixels.w + (sx + col)) * 4;
+          const a = pixels.data[idx + 3];
+          if (a === 0) { col++; continue; }
+          const r = pixels.data[idx]; const g = pixels.data[idx + 1]; const b = pixels.data[idx + 2];
+          const rgbKey = (r << 16) | (g << 8) | b;
+          if (dominantColors.has(rgbKey)) { col++; continue; } // 主填充色（砖块本身）跳过
+          let run = 1;
+          while (col + run < sw) {
+            const idx2 = ((sy + row) * pixels.w + (sx + col + run)) * 4;
+            if (pixels.data[idx2] === r && pixels.data[idx2 + 1] === g && pixels.data[idx2 + 2] === b && pixels.data[idx2 + 3] === a) run++;
+            else break;
+          }
+          if (run >= WALK_MIN_LINE) {
+            errors.push(`行走带帧 ${key} 含 ${run}px 连续横向短线（第 ${row + 1} 行，起点 ${col + 1}px），必须 ≤${WALK_MIN_LINE - 1}px`);
+            found = true;
+            break;
+          }
+          col += run;
+        }
+      }
+    }
     const logicalPropCount = Object.values(frames).filter((frame) => frame.template === 'prop' && !frame.key.endsWith('_glow')).length;
     if (logicalPropCount < 30) errors.push(`小物件至少 30 个，当前 ${logicalPropCount}`);
     for (const key of [
@@ -496,6 +561,21 @@ export function validateScenery(input: ArtValidationInput): string[] {
     }
     for (const tree of ['tree_ginkgo', 'tree_plane', 'tree_camphor', 'tree_cherry', 'tree_bare']) {
       if (!manifest.seasonal?.[tree]) errors.push(`缺少树木四季资源：${tree}`);
+    }
+
+    // === C3 规则：快速模式场景辨识签名 ===
+    const QUICK_SCENE_IDS = new Set([
+      'train_station', 'school_gate', 'dorm', 'playground', 'library',
+      'hometown', 'teaching_building', 'major_building', 'canteen',
+      'office', 'study_room', 'job_fair', 'exam_hall', 'interview_building',
+      'auditorium',
+    ]);
+    for (const id of QUICK_SCENE_IDS) {
+      const scene = art.scenes[id];
+      if (!scene) continue;
+      const lmAt = scene.sceneIdentity?.firstScreenLandmarkAt ?? scene.landmark.at ?? 0.48;
+      if (lmAt > 0.15) errors.push(`快速模式场景 ${id} 地标必须前置（at≤0.15），当前 at=${lmAt.toFixed(2)}。加 sceneIdentity.firstScreenLandmarkAt 或 landmark.leadExtend=true`);
+      if (!scene.sceneIdentity?.signboard) errors.push(`快速模式场景 ${id} 缺少 sceneIdentity.signboard（招牌文字，TODO(content) 可占位）`);
     }
     for (const key of Object.values(art.scenes).map((config) => config.landmark?.key).filter(Boolean) as string[]) {
       if (!frames[key]) errors.push(`缺少地标 key：${key}`);

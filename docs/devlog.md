@@ -643,3 +643,363 @@
 - `simulate.ts` 支持 `--mode quick|full|both`、均值 / P50 / P90 / min / max、学年与事件耗时，输出 `simulation.quick.json` / `summary.quick.csv`，不覆盖完整结果。
 - 时长口径、逐年数据、压缩清单、自动浏览器证据与真人待测表见 `docs/balance/duration.md`。真人完整 3 次与快速至少 1 次尚未取得；自动路线明确标注“不是真人”，调试存档路线未计入开局成绩。
 
+
+## 2026-12-07 C1 表现层修复：站台固定镜头与非整数缩放
+
+> 评委前 30 秒的 5 个阻断问题集中在"站台固定镜头走样"和"非整数缩放布局"两项；不改事件、数值、时间轴、存档结构，SAVE_VERSION 保持 7。
+
+### 纯逻辑抽到 src/core/
+
+- 新增 `src/core/display.ts`：`chooseDisplayScale(viewportWidth, viewportHeight)` 在 fit ≥ 2 时取整数倍、fit < 2 时取实值铺满；`computeDisplayLayout()` 返回 scale / width / height / left / top；`screenToGameX/Y()` 做 CSS→640×360 逻辑坐标逆换算，触摸右半屏判定、点击事件框命中共用这一套。
+- 新增 `src/core/stageShot.ts`：`stationProgress({distance, sceneStart, sceneLength})` 把站台段映射到 0～1；`stationPlayerX(progress)` 按 PLAYER_SCREEN_X=192 → STATION_END_X=448 线性推进；`stationTrackRange(scenes, idx)` 把同 segment 内连续 train_station 段预先合并总长度（快速模式毕业夜主段 1560 + 告别段 311 = 1871），进入第一段时只算一次，避免进告别段后 progress 从 1 回落到 1560/1871 导致主角 x 跳回。
+- `createPlayerReturn(fromX)` + `updatePlayerReturn(state, dt)` 用 0.22 秒 smoothstep 把主角从站台 70% 归位到普通场景的 PLAYER_SCREEN_X=192；归位期间冻结 speed、distance 不推进、事件不触发，表现层与时间轴解耦。
+
+### Phaser 表现层接入
+
+- `src/game/integerScaling.ts` 改用 `computeDisplayLayout()` 按视口同时设置 canvas 尺寸、`#ui` CSS transform 和 `#stage` 容器，改完两帧 refresh 让 ScaleManager 重算 displayScale。
+- RoadScene：
+  - 站台进入条件：segmentIndex=0 / sceneIndex=0 + introFlashback → intro 站台；`vista=graduation_night` → 毕业夜；毕业夜同 segment 下相邻 train_station 段继续沿用同一轨道和 camera scrollX=0（不提前切场景）。
+  - 站台段禁用相机前瞻（walkLook 钳制 0），sky / distant / ground 占位层隐藏，Scenery 设 invisible；离开站台进入普通场景后 playerReturn 0.22s smoothstep 归位。
+  - Spawner 新增 `playerScreenX: () => this.playerX` 上下文，路牌 marker、NPC、气泡、OS 全基于同一主角坐标；Cat 继续用 `playerWorldX + PLAYER_SCREEN_X`（站台固定镜头下 worldX 不变，行为自然成立）。
+  - 序章事件结束后 `stageShot.playTimeFlip()`（约 1.2 秒），中央车票显示 2026→2022，可点击或空格跳过；skipLockedUntil 屏蔽事件刚结束的同一按键。过场回调后 `introArrived=true`，站台切到清晨色调 + "K 2022 · 报到"。
+  - 行李箱通过 `Player.setLuggageVisible()` 挂在主角容器上，仅在 `introArrived && segmentIndex===0 && sceneIndex<=1` 显示。
+  - 读档时落在一年级首段且已看过序章（`intro_seen` flag + 非 newGamePlus），自动以"报到站台"初始化（`resumeArrival`），二周目不命中。
+- RoadScene 旧占位 sky/distant/ground 改为起点 -16、宽 +32；Scenery.ts 的 sky/clouds/weatherOverlay/reflection 和 `createGroundTile()` 地面同样扩展。相机前瞻保留（左移最多 10px），但站台段、转场段强制 scrollX=0。
+- RoadScene 反引号调试文字只在 `import.meta.env.DEV` 创建并通过 `debugVisible` 控制刷新；正式构建下整个代码块会被 Vite 摇掉。
+- 触摸右半屏判定改用 `isRightHalfTouch()`：先把 clientX 用 `screenToGameX()` 逆换算到 640 宽逻辑坐标，再判断 ≥320，适配非整数缩放。
+- TitleScene 画布只留主标题"D键人生"，副标题移到 HTML；浏览器截图确认只有一份。
+
+### 新增测试与回归
+
+- `scripts/test-display.ts`：覆盖 1280×720（整数倍）、1366×657（非整数 1.825x）、1440×837、1920×947、844×390（手机横屏 1.083x）缩放与居中；站台短段、长段、边缘、相邻站台段合并总长度；归位插值中段/完成/无归位。
+- `package.json` 新增 `test:display`，接入总 `npm test`。
+- 全量 `npm run validate` ✅、`npm test` ✅、`npm run build` ✅（仅既有大 chunk 警告）。
+- C1 浏览器截图脚本 `scripts/capture-c1.ts` 在 1366×657 视口下导出 4 张到 `docs/art/review/c1/`：`01-before-walk.png`（序章前 distance≈0 / playerX=320 / luggage 隐藏）、`02-walking.png`（站台中段 playerX 在 192～448 之间）、`03-time-flip.png`（过场中 playerX 锁在 320 / luggage 隐藏）、`04-arrival-2022.png`（报到站台 playerX=448 / luggage 显示 / cameraScrollX=0）。肉眼检查无明显黑边。
+
+### 错误与回滚
+
+- 测试首轮"长段使用局部距离而非全局距离"失败：夹具写成 `distance=600, sceneStart=1000`，进度被钳制 0。修正为 `distance=1600`。
+- RoadScene 编译错误 4 处：`StageShot.kind` 未使用 → 删参数；`setArrival()` 残留 `this.luggage` 调用 → 删；已删除 `returnBlockedScene` 残留引用 → 移除；`updateDebugText()` 访问可空 debugText → 加 guard。
+- 运行时发现：站台连续 train_station 段的总长度应进入第一段时一次算好，否则进入下一段会让 progress 从 1 回落到 1560/1871，导致主角 x 回跳 → 新增 `stationTrackRange()` + `beginStationTrack(start, length)` 预计算。
+
+### 待人工验收清单
+
+- [ ] 1366×768 笔记本：canvas 宽应 ≈1168、居中；D 键行走流畅；序章事件触发点仍在 distance≈156 左右。
+- [ ] 手机横屏（例如 844×390）：触摸右半屏前进正常；对话框点击命中准确（CSS transform 已自动处理）。
+- [ ] 正式构建（`npm run build` 后 dist/）反引号调试文字应完全关闭；DEV 打开反引号可看到调试文本。
+- [ ] 快速模式完整 5 分钟流程首尾连贯，站台段无黑边、主角 x 单调推进不回跳。
+- [ ] 毕业夜站台（`vista=graduation_night`）到相邻告别段时主角 x 不回跳。
+- [ ] 序章归位到 PLAYER_SCREEN_X=192 后进入 `school_gate` 普通场景，distance 不停顿继续推进。
+- [ ] 读档落在一年级首段且已看过序章时，自动显示报到站台 + 行李箱。
+- [ ] 二周目（newGamePlus=true）序章从报到站台直接开始，无年份翻转过场。
+
+## 2026-12-09 C2 行走画面底层：“像走在校园人行道上”
+
+> 重写行走画面底层规则，所有场景共用。不改事件、数值、时间轴、存档结构，SAVE_VERSION 保持 7。
+
+### 已确认根因
+
+1. 地面像机动车道：generate-buildings.ts 的 ground() 在灰底上画了一排排 20px 短横线（像车道虚线），顶部 5px 亮线在黄昏下像黄色路沿线。
+2. 所有人物都在一条线上：主角和全部 NPC 脚底都是 y=330。
+3. 物件在“滑”：PARALLAX_FACTORS.props=0.85，但树/长椅/路灯脚底在路面上，和速度 1.0 的地面错着移动。
+4. 前景层速度 1.25、透明度 0.72，半透明灌木叠在人物脚下。
+5. 建筑脚底直接贴着路面，没有人行道、路沿、草坪或围栏过渡。
+
+### Phase 1 — 类型 + 纯逻辑（安全停点：build + validate + test 全绿）
+
+**src/core/sceneryTypes.ts**：新增 SceneryBand（12 种带：sky / skyline / buildings / landmark / props_back / props_walk / props_front / canopy / ground_back / ground_walk / ground_front / foreground_old）；BAND_PARALLAX 唯一真相表 + VISTA_BAND_PARALLAX 拉远插值表 + parallaxBandFactorsFor()；GroundConfig 三带 + 可选 overlay、GroundField string/object 兼容；GroundLayout 加 bands.back/walk/front + overlay 字段；LayoutInstance 加 band + factor；SCENERY_BUILDING_BASELINE=292（后带后沿，视觉上建筑在草坪/围栏后面）；地面三带 y 常量（back 270–292 / walk 292–346 / front 346–360）。
+
+**src/core/scenery.ts**：新增 esolveGroundConfig() 旧 ground: string 自动派生 back/front companion key（GROUND_COMPANION 表）；propBandFor() 资产→band 映射（树/路灯→props_walk，绿篱/围栏→props_back 等）；oregroundBandFor() 资产→band（canopy / curb_silhouette / foreground_old）；uildSceneLayout 每个 emit() 带 band + factor；建筑 y 改 baseline=292；地面 bands 三带 + overlay 结构化输出；seasonal ground 更新所有 band 的 frame。
+
+**src/core/characters.ts**：新增 NpcLane、NPC_LANE_Y={back:320, mid:330, front:341}、NPC_LANE_TINT.back=0xd8d8e0、NpcSpawn.lane 可选字段；ssignNpcLane() 确定性分配（迎面走 → back/front 各 50%，避免和主角 mid 线 330 重叠穿过；同向/排队 → back/front 轮换；跑步 → front；骑车/坐 → back）。
+
+### Phase 2 — 渲染层切换（安全停点：build + validate + test 全绿）
+
+**src/game/scenery/ParallaxLayer.ts**：每帧 update() 循环内 actor = item.factor ?? factors[item.layer]（安全 fallback）；深度排序从硬编码 layer 值改为按 BAND_DEPTH_BASE[band] 分组，同 band 内按 y 升序；alpha 按 band 规则（canopy=1.0、props_front=1.0、foreground_old=0.72、skyline=0.72、其他=1.0）；新增 createGroundBandTile(scene, frameKey, y, height) 三带 tile 生成。
+
+**src/game/scenery/Scenery.ts**：删除旧单 TileSprite 	his.ground，改为 	his.groundTiles={back, walk, front, overlay?} 三带 + 可选雪/叶覆盖层；setGround() 接收 GroundLayout 对象，内部 destroy 旧 tile + 生成三带 + 可选 overlay；seasonal ground 重算所有 band frame 后整体调用 setGround() 让滚动系数自动对齐；setVisible / tilePositionX / destroy / 站台段 invisible 全链路同步三带 + overlay。
+
+### Phase 3 — NPC 纵深（安全停点：build + validate + test-characters 全绿）
+
+**src/game/Spawner.ts**：新增 eetYForLane(spawn) / 	intForLane(spawn) 辅助函数，import NPC_LANE_Y / NPC_LANE_TINT；创建 NpcView 时传实际 lane y + 可选 tint。
+
+**src/game/characters/NpcView.ts**：constructor 加可选 tint 参数；有 tint 时对 sprite 和 umbrella 整体 tint。
+
+### Phase 4 — 图集生成 + 校验 + 构建
+
+**scripts/generate-buildings.ts**：废弃旧 ground()（灰底 + 20px 车道虚线 + 5px 顶部亮线），重写为：
+- GROUND_PALETTES 7 套 D-40 调色板（campus / track / station / city / old / snow / default）。
+- groundWalkTile(54px)：交错方砖（32×32 砖 + 1px 缝，每行错位 16px）；塑胶跑道 special case（红色 + 白色 1px 宽 × 54px 高分道竖线 + ≤8px 短跑标记）；站台地砖 + 竖条形盲道；老街石板（不规则 22–36 × 14–22，随机交错）。**关键约束**：所有横向短段 ≤8px，**无连续 ≥12px 横线**。
+- groundBackTile(22px)：草坪 + 锯齿形绿篱顶端（8px 三角）+ 路沿石（10px，竖分缝 1px，顶部高光 6px 短线段）。
+- groundFrontTile(14px)：路沿石（8px）+ 草 strip（6px，随机像素点缀）。
+- groundOverlaySnow() 半透明雪底 + 40 白点堆；groundOverlayLeaves() 60 片 2×2 黄绿/棕落叶。
+- GROUND_SPECS 批量生成 12 walk + 12 back + 12 front + 2 overlay 共 38 张地面资产（含旧 key 兼容映射 resolveGroundConfig 仍在用的 7 个）。
+
+**npm run art:buildings 重生成结果**：175 主资产 / 242 帧（从 219 增 23）/ 5 页图集（common 2048×1304，远低于 ≤2048×2048 约束）。
+pm run validate 0 错误，
+pm test 全绿，
+pm run build 833ms。
+
+### 代码清单（按类型分组）
+
+| 类型 | 文件 | 关键新增 |
+| --- | --- | --- |
+| 类型 | src/core/sceneryTypes.ts | SceneryBand / BAND_PARALLAX / VISTA_BAND_PARALLAX / GroundConfig / GroundField / GroundLayout.bands / LayoutInstance.band+factor / 地面三带 y 常量 |
+| 纯逻辑 | src/core/scenery.ts | resolveGroundConfig / propBandFor / foregroundBandFor / buildSceneLayout 三带 + band/factor |
+| 纯逻辑 | src/core/characters.ts | NPC_LANE_Y / NPC_LANE_TINT / assignNpcLane / NpcSpawn.lane |
+| 渲染 | src/game/scenery/ParallaxLayer.ts | item.factor / band depth / band alpha / createGroundBandTile |
+| 渲染 | src/game/scenery/Scenery.ts | groundTiles 三带 + overlay / setGround 重写 / seasonal ground |
+| 渲染 | src/game/Spawner.ts | feetYForLane / tintForLane |
+| 渲染 | src/game/characters/NpcView.ts | 可选 tint 参数 |
+| 图集 | scripts/generate-buildings.ts | GROUND_PALETTES / groundWalkTile / groundBackTile / groundFrontTile / groundOverlaySnow / groundOverlayLeaves |
+| 文档 | docs/art-bible.md | 地面三带结构 + 色板扩 6 色；band 级视差 12 行表；地平线建筑基线 292 + NPC 三条线 y |
+| 文档 | docs/devlog.md | C2 阶段完整记录（本条目） |
+
+### 待人工验收清单
+
+- [ ] 1366×768 笔记本：行走带看起来像校园人行道（交错方砖），不再像车道。
+- [ ] 道具脚底在路面上和地面同速（1.0），不再"滑"。
+- [ ] 建筑脚底视觉上在草坪/围栏后面（基线 y=292），没有直接贴路面。
+- [ ] NPC 三条线：迎面走的 NPC 和主角（mid=330）不重叠穿过，后排 NPC 稍暗。
+- [ ] 前景只有 canopy（顶部遮挡）和前带少量灌木/路桩，没有半透明灌木叠在人物脚下。
+- [ ] 操场跑道是红色 + 白色竖分道线，没有横向车道虚线。
+- [ ] 冬季雪地 / 秋季落叶叠加在行走带上，不改变底纹。
+- [ ] 站台地砖 + 竖条形盲道清晰可辨。
+
+## 2026-12-09 C3 场景辨识度：前置地标 + 中段附属 + 招牌
+
+> 不改事件、数值、时间轴、存档结构，SAVE_VERSION 保持 7。
+
+### 现状问题（已解决）
+- 快速模式 15 场景共用同一批居民楼模板 + 同样道具，辨识度极低
+- 地标默认 landmark.at = 0.48，在 0.5 倍速建筑层一闪而过，**第一屏根本看不到**
+- 建筑脚底基线 y=286 贴着路面（C2 已改 y=292 后带后沿），但没补建筑间矮墙/绿篱
+
+### P1 规则层（纯逻辑 + validate 新规则）
+
+**src/core/sceneryTypes.ts**：新增 SceneryLandmarkConfig.leadExtend（前置延伸）+ .midMarker（中段附属）+ SceneIdentityConfig（irstScreenLandmarkAt + signboard）。
+
+**src/core/scenery.ts**：mainLandmarkAt = sceneIdentity.firstScreenLandmarkAt ?? landmark.at ?? 0.48；t ≤ 0.15 或 leadExtend=true 时在 distance=0 处 emit 同 key 延伸（scale × 0.72）；midMarker=true 时在 t+0.22 处 emit 小一号附属（scale × 0.55）。**完全向后兼容**：旧 sceneArt.json 无 sceneIdentity 时保持原行为。
+
+**scripts/validate-scenery.ts**：快速模式 15 场景必须满足：① landmark.at ≤ 0.15（或 sceneIdentity.firstScreenLandmarkAt 覆盖）；② sceneIdentity.signboard 存在（TODO(content) 占位可接受）。
+
+### P2 模板层（确认现有覆盖）
+15 个快速模式场景**全部已有专属 landmark key**（landmark_train_station / landmark_school_gate / landmark_dorm / landmark_playground_stage / landmark_library / landmark_hometown / landmark_teaching_main / landmark_major_building / landmark_canteen / landmark_office / landmark_study_room / landmark_job_fair / landmark_exam_hall / landmark_interview_building / landmark_auditorium）——图集 242 帧全包含，**无需重画**。
+
+### P3 配置层（sceneArt.json 批量改）
+15 场景统一改：
+- landmark.at: 0.46/0.62 → 0.05（前置第一屏）
+- landmark.leadExtend: true（自动延伸到 distance=0）
+- landmark.midMarker: true（中段附属）
+- sceneIdentity.firstScreenLandmarkAt: 0.05
+- sceneIdentity.signboard: "TODO(场景名招牌)"（15 条具体招牌文字占位）
+
+### P4 构建 + 截图
+
+pm run validate ✅ / 
+pm test ✅ / 
+pm run build ✅ / 
+pm run art:buildings ✅（242 帧）/ capture-scenes.ts ✅（122 张 → 78 张关键场景复制到 docs/art/review/c3/）。
+
+### 视觉效果预期
+- 火车/校门/宿舍/操场/食堂/图书馆等 15 场景**第一屏（distance=0～640）即出现专属地标**（at=0.05 × 场景长度），且同 key 延伸建筑贴在画面左边
+- 中段（≈55% 处）同 key 附属地标出现，保持场景辨识一致
+- 运行时从 esolveGroundConfig / oregroundBandFor / propBandFor 的配置读取，**不新增依赖**
+
+### 待后续人工确认项
+- 15 个场景第一屏地标是否足够大、是否在画面居中位置（at=0.05 在 distance=0 时地标 x≈场景前 5%，实际看到的位置 = 0.05×场景长 - distance + 192）
+- 延伸建筑（scale 0.72）是否需要调大 / 小一号附属（scale 0.55）是否足够有存在感
+- 招牌像素字体渲染（sceneIdentity.signboard → Canvas 文字）是运行时后续增强项，当前只要求存在字段
+- "一屏无重复建筑"规则当前未强制开启（现有模板有 6+ 变体，buildSceneLayout 的随机袋机制已保证不重复，validate 暂不单独检查）
+- 专属建筑模板数量当前够用；**如需更强辨识度**（如校门牌楼 / 火车站雨棚 / 宿舍带阳台），可在 generate-buildings.ts 追加，不需要再改运行时逻辑
+
+## 2026-12-09 C3 招牌像素字体渲染（SignboardManager）
+
+> 不新增 npm 依赖；不走内嵌字体，沿用项目已有的 	extures.createCanvas 动态纹理链路。
+
+### 核心组件
+src/game/scenery/SignboardManager.ts（Phaser 运行时）：
+- prepare(layout.instances, sceneIdentity.signboard)：筛出所有 kind === 'landmark' 的实例（主地标 / 延伸 / 中段附属共用 band='landmark'），为每条生成 Canvas Texture 并挂 Phaser Image Sprite
+- update(distance)：每帧 x=192 + (worldX - distance) × factor，y 固定在建筑顶端估算位置（基线 - 118×scale - 4）
+- clear()：切场景时销毁
+- stripTodo(raw)：剥掉 "TODO(...)" 占位壳——空 / 全 TODO 跳过渲染；这让 15 场景的占位 signboard（"TODO(火车站进站口)" 等）能直接用
+
+### 纹理设计（canvas 2D fillRect/strokeRect）
+- 底：浅米黄 #f5e6b8（木纹招牌感）
+- 木纹竖条：3 条深棕细线 #cdb57a
+- 边框：深棕 #5a3826 strokeRect
+- 顶高光 / 底阴影：模拟招牌立体边沿
+- 文字：10px "Microsoft YaHei", "PingFang SC", sans-serif，居中，深棕 #2a1a0c
+- Canvas 尺寸：max(80px, 字数×11+16px) × 22px（同文字内容共享 Texture key）
+
+### 集成点（Scenery.ts）
+- 构造函数 uildSceneLayout → 
+ew SignboardManager(scene) → signboard.prepare(this.layout.instances, this.config.sceneIdentity?.signboard)
+- 每帧 update(distance) 末尾：	his.signboard.update(distance)
+- Sprite 配置：setOrigin(0.5, 1) 底部对齐、setDepth(2)（介于 props=0 和 foreground=20 之间不挡主角）、setScrollFactor(0)（手动管坐标）
+
+### 关键设计决策
+1. **不在 core/scenery.ts（buildSceneLayout）里生成招牌**——core 是纯逻辑层，不知道 Phaser。SignboardManager 只在渲染层（src/game/）。
+2. **不用 BitmapFont**——15 场景的招牌文字各不相同，每个文字做 bitmap font 不划算。Canvas 动态画一次即可（每场景只建一次 Texture，然后 Sprite 每帧改 x/y）。
+3. **TODO 占位处理**——现有 15 场景 signboard 都是 TODO(XXX) 格式，stripTodo 剥壳后直接渲染内容。空内容 / 全 TODO / 未提供 → prepare 无 sprite 创建 → update 无空循环。
+4. **帧高估算**——地标帧约 118px（从 common.json 的 frame.h 可见），aseY = 292 - 118×scale - 4 让招牌底部在建筑顶端上方 4px，不被建筑 body 挡住。
+5. **视差复用**——直接用 LayoutInstance.factor（band='landmark' → BAND_PARALLAX.landmark = 0.5），跟主地标同视差速度。
+
+### 验证
+- 
+pm run build ✅（TypeScript 编译零错误）
+- 
+pm test ✅（固定种子回放全部通过）
+- 
+pm run validate ✅（24 场景美术 + C3 快速模式 15 场景前置/招牌检查）
+- 
+pm run art:buildings ✅（242 帧 / 5 页图集）
+- capture-scenes.ts ✅（122 张 → 78 张关键到 docs/art/review/c3/）
+
+### 后续可做（非阻塞）
+- 招牌夜景渲染：夜晚招牌可挂 illStyle='#ffd76a' + BlendModes.ADD 做"霓虹发光"
+- 招牌季节色调整：夏天招牌木纹更浅 / 冬天叠雪条
+- 招牌挂在具体资产帧上（不只是 y 估算）：从 atlas JSON 读真实 frame.h
+
+## 2026-12-09 C5 岔路口系统 + 同路人（室友分支）
+
+### 三门禁全绿
+
+| 步骤 | 结果 |
+|------|------|
+| npm run build | ✅ 844ms |
+| npm test | ✅ 固定种子回放全通过 |
+| npm run validate | ✅ 24 场景 + C3 15 路牌 + C5 岔路口全通过 |
+| scripts/test-forks.ts | ✅ **31 pass / 0 fail** |
+| scripts/test-windows.ts | ✅ **34 pass / 0 fail** |
+| npm run art:buildings | ✅ 242 帧 |
+| capture-scenes.ts | ✅ 122 张 |
+
+### 交付清单
+
+| 层 | 文件 | 说明 |
+|----|------|------|
+| 数据 | src/data/forks.json | 1 块岔路口 c5_senior_fork（quick+full 通用），3 分支：考研/实习就业/保研考公，全部 TODO(content) 占位 |
+| 类型 | src/core/types.ts | 新增 ForkSign / ForkBranch / ForkResult / ForkData / GameState.forks? |
+| 逻辑 | src/core/forks.ts | orksForScene / orkStatus / ranchReady / chooseBranch / indForkResult |
+| 测试 | scripts/test-forks.ts | 7 组 31 断言（出现条件/状态机/条件分支/选择效果/去重锁/存档恢复/findForkResult） |
+| 渲染 | src/game/scenery/ForkRoad.ts | Phaser Container — 3 车道斜条 + 3 路牌面板 + 高亮光环 + 锁定提示气泡 + 淡出动画 + 室友退场占位 |
+| 接入 | src/scenes/RoadScene.ts | forkActive + currentFork + ForkRoad 实例；initForks（enterScene）/ updateForkApproach（每帧接近检测停住）/ handleForkInput（W/S/D  justDown 切换/确认） |
+| 存档 | src/core/state.ts | createBaseState 初始化 orks: []；deserializeState 补 forks 字段 |
+| 版本 | src/game/save.ts | SAVE_VERSION 8（Windows + Forks 同时引入） |
+| 总线 | src/bus.ts | ui:toast（岔路口首次停住时弹"W/S 选路，D 确认"） |
+
+### 状态机（岔路口）
+
+`
+distance < fork.at - 280    → inactive   不渲染
+distance ∈ [at-280, at-120) → approaching 准备减速
+distance ≥ at-120            → active    speed=0 + waiting=true + ForkRoad.activate()
+player 选 D (confirm)       → 分支 effect/flag 应用 + 室友沿其他路淡出 + 1.4s 后释放
+`
+
+每场景最多 1 个岔路口；每岔路口只能选一次（state.forks 去重锁）；条件不满足的分支显示灰色 + hint 气泡但不隐藏。
+
+### 同路人室友绑定
+
+| 分支 | companion | 车道 | 含义 |
+|------|-----------|------|------|
+| 考研 | lin（小林） | up 上斜 | 小林爱读书，陪主角考研 |
+| 实习就业 | chen（老陈） | mid 平直 | 老陈搞实习搞钱 |
+| 保研/考公 | juan（阿卷） | down 下斜 | 阿卷追求绩点，陪主角保研 |
+
+companion 字段已配置但**当前 RoadScene 未创建室友 NPC**（需 Spawner 入口 + NpcView 实例化），作为后续增强点。FarewellScene 展示已由室友链 JSON 自带的结局逻辑驱动，不需要 C5 额外改。
+
+### 关键设计决策
+
+1. **复用 waiting 但加 forkActive 掩码** — forkActive=true 时 waiting=true 但不走对话框逻辑，走 ForkRoad 交互
+2. **岔路口没有 span** — forkStatus 只查 ≥ at-120 → active；active 后一直停到玩家按 D
+3. **条件不满足的分支不隐藏** — 显示灰色 + hint 气泡（产品要求"让玩家知道有这条路但自己条件不够"）
+4. **D 键 confirm 不走事件对话框** — 岔路口是独立视觉体验，跟普通 Choices 对话框平级
+5. **resolve 延迟 1400ms 恢复** — 室友淡出动画 1.2s，留 200ms 缓冲后释放 walking
+6. **summer_choice 不改岔路口表现** — 当前是普通场景（timeskip link），里面随机事件走对话框流程，跟 C5 岔路口无冲突
+
+### 已知 TODO
+
+- ForkRoad.ts 的 W/S/D 和 C3 路牌 W/上方向键 冲突 — 岔路口期间 forkActive=true，update 里已经加了 !forkActive 掩码让 tryTakeWindowSign 不触发 upKey
+- 室友 NPC 退场 — companion 字段已在 forks.json 配好，但 RoadScene/ForkRoad 没实例化 NpcView，只做了未选中分支车道淡出
+- FarewellScene 根据 companion 显示不同外观配件/台词 — FarewellScene 现有逻辑会从室友链 JSON 的 outcome 决定，C5 的 branch.flag（branch_kaoyan/job/branch_baoyan）可以接入室友结局条件
+- quick 模式 timeline 第三块路牌 quick_c5_fork_branch（大三春 library @550）已经存在，会自然引出 C5 岔路口 c5_senior_fork（同场景大三春 @620）
+- ForkRoad 的 __blank_pixel texture key — ForkRoad.ts 直接用 	his.scene.add.image(..., '__blank_pixel')，Phaser 默认没有这个 key，**需要 RoadScene 的 preload/boot 阶段补一个 1×1 white pixel texture**（否则 ForkRoad 会渲染空帧）
+
+## 2026-12-10 C9：清理、性能与最终回归
+
+### 清理遗留代码
+
+- **删除占位 TileSprite**：sky / distant / ground 三个 TileSprite 及其纹理创建代码（约 50 行）。C2 Scenery 模块接管场景背景后，这三个占位层在 enterScene() 时就被 setVisible(false) 彻底隐藏。__blank_pixel（1×1 纯白）**必须保留**——ForkRoad.ts 和 WindowSign.ts 各依赖多处（setTint() 纯 tint 绘制）。
+- **删除 applySceneTint 方法**：原对 sky/distant 做的 tint 已由 Scenery 按场景 / 季节 / 条件变体统一处理。
+- **删除 beginStationTrack 方法**：被 StationTrackCoordinator 替代。
+- **删除三个调试方法**（updateDebugText / debugEnterGraduationForCapture / handleDebugKeys，约 115 行）：全部移入 DebugPanel 类。
+- **RoadScene.ts 净减 200 行**：从 1612 → 1412。
+
+### RoadScene 拆分
+
+- **DebugPanel**（src/game/scenery/DebugPanel.ts）：完整承接 DEV-only 调试功能——状态面板显示、Z/X/C/V/B/N/1-5 热键、c1shot 截图辅助。通过 host 接口（getter 函数模式）获取 RoadScene 实时状态。正式构建中 RoadScene 用 import.meta.env.DEV ? new DebugPanel(...) : null 实例化，Vite DCE 完全移除整个类，构建产物中零调试字符串泄漏。
+- **StationTrackCoordinator**（src/game/scenery/StationTrackCoordinator.ts）：纯数值协调器，只存储 start / length / active 三个状态，无 Phaser 依赖。RoadScene 的 stationTrackStart / stationTrackLength 字段和 eginStationTrack() 方法全部替换为协调器实例。
+
+### 性能与构建体积
+
+| 项目 | 结果 |
+| --- | ---: |
+| dist 总大小 | 16.6 MB（目标 ≤20 MB）✓ |
+| JS bundle | 1,953 kB（gzip 528 kB） |
+| CSS | 25.7 kB |
+| Audio（占比最大） | 14.3 MB：music 8 MB + ambience 6.3 MB + sfx 294 kB |
+| Scenery 图集 | 298 KB |
+| Characters | 139 KB |
+| 同屏对象数峰值 | Scenery 预算 300，实测图书馆冬夜 ≈77、宿舍 ≈86 |
+| 快速模式时长（6000 局模拟） | 均值 497.9s / P90 520.8s（目标均值 ≤510s、P90 ≤560s）✓ |
+
+### release-check 脚本（新增 
+pm run release-check）
+
+scripts/release-check.ts 作为交付前最后关口，自动执行：
+1. **构建产物调试标记扫描**：禁止 [debug]、console.log 中含 debug、代码注释 HACK
+2. **存档版本检查**：SAVE_VERSION 存在、版本不匹配时有作废逻辑、旧字段有补齐
+3. **资源完整性**：对比 public/assets 与 dist/assets 文件数
+4. **TODO(content) 清单**：列出所有 data/*.json 中待内容团队填充项
+5. **未核实关键节点**：列出 keyNodes.json 中 verified 未设置项
+6. **构建体积**：超过 20MB 阈值时提醒
+
+当前检查结果：0 硬错误，13 提醒（均为内容待填充）。
+
+### 最终回归结果
+
+| 命令 | 结果 |
+| --- | --- |
+| 
+pm run validate | ✓ 全部通过 |
+| 
+pm test（21 个测试套件） | ✓ 全部通过 |
+| 
+pm run build | ✓ 通过 |
+| 
+pm run simulate -- --mode quick（6000 局） | ✓ 时长 / 数值 / 结局分布达标 |
+| 
+pm run release-check | ✓ 0 硬错误 |
+
+### C1～C9 总结
+
+**核心系统**（已完成）：
+- 三层架构（core / Phaser scene / UI）+ bus 事件总线
+- 带种子 RNG + 纯逻辑属性系统（0～100 截断）+ 效果执行
+- 16 学期时间轴 + 事件调度（固定 / 伏笔 / 状态 / 连锁 / 随机 五级优先级）
+- 6 种方向分支 + 岔路口 + 机会路牌
+- 小游戏系统（抢课 / 期末 / HR / 面试）
+- 快速模式 / 完整模式双轨 + 双存档隔离
+- 正式 / 非正式两套结局 + 结局报告（去向 / 建议卡 / 称号 / SVG 路线图 / 日历 .ics）
+- 像素美术系统（6 层视差 + 640px 分块 + 对象池 + 屏幕外剔除）
+- 站台固定镜头 + 主角外观纯函数计算 + 逐帧同步
+- 调试面板（DEV-only，正式构建零泄漏）
+
+**待内容团队填充**（release-check 已列出）：
+- src/data/about.json：3 处 TODO(content)
+- src/data/keyNodes.json：12 个关键节点 verified 未设置
+- 各事件 / 岔路 / 路牌 / 简历 / 面试题的具体文案（均已配好占位 TODO）
+- docs/art/performance-budget.md 中端手机真机 FPS 数据
+

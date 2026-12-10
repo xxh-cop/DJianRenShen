@@ -6,12 +6,42 @@ import type { Condition } from './types';
 
 export const SCENERY_CHUNK_SIZE = 640;
 export const SCENERY_GROUND_Y = 270;
+/** 后带：路沿石 + 草坪/绿篱/矮墙底座（y 270～292）。 */
+export const SCENERY_GROUND_BACK_TOP = 270;
+export const SCENERY_GROUND_BACK_BOTTOM = 292;
+/** 行走带：人行道铺装（y 292～346）。 */
+export const SCENERY_GROUND_WALK_TOP = 292;
+export const SCENERY_GROUND_WALK_BOTTOM = 346;
+/** 前带：前方路沿 + 少量草地/排水沟（y 346～360）。 */
+export const SCENERY_GROUND_FRONT_TOP = 346;
+export const SCENERY_GROUND_FRONT_BOTTOM = 360;
 export const SCENERY_BUILDING_Y = 286;
+/** 建筑脚底落在后带的后沿（y=292），视觉上在草坪/围栏后面。 */
+export const SCENERY_BUILDING_BASELINE = SCENERY_GROUND_BACK_BOTTOM;
 export const SCENERY_PROP_Y = 330;
 export const SCENERY_ATLAS_PAGE_LIMIT = 2048;
 export const SCENERY_ATLAS_MEMORY_LIMIT = 30 * 1024 * 1024;
 export const SCENERY_MAX_VISIBLE_OBJECTS = 300;
 export const WEATHER_PARTICLE_LIMITS = { clear: 0, cloudy: 0, rain: 180, snow: 120 } as const;
+
+/**
+ * 地面落点带 → 视差系数（唯一真相）。
+ * 每个物件实例在 buildSceneLayout 时写入 band + factor；渲染层只读 item.factor。
+ * 建筑/地标/天际线按 layer 级保持旧值；其余按脚底落点带决定。
+ */
+export type SceneryBand =
+  | 'sky'
+  | 'skyline'
+  | 'buildings'
+  | 'landmark'
+  | 'props_back'       // 后带后面：绿篱、围栏、花坛、矮墙（0.85～0.9）
+  | 'props_walk'       // 行走带上：树、长椅、路灯、垃圾桶、自行车、告示牌（1.0）
+  | 'props_front'      // 前带剪影：路桩、少量灌木（1.05）
+  | 'canopy'           // 画面顶部树冠/屋檐遮挡（0.95，不透明）
+  | 'ground_back'      // 后带（1.0）
+  | 'ground_walk'      // 行走带（1.0）
+  | 'ground_front'     // 前带（1.0）
+  | 'foreground_old';  // 兼容：旧半透明灌木前景（P2 逐步淘汰）
 
 /** 环境动态词表：ambient 只能取这些值，由渲染层实现。 */
 export const AMBIENT_KINDS = [
@@ -90,8 +120,21 @@ export interface SceneryPropConfig extends SceneryRange {
 
 export interface SceneryLandmarkConfig {
   key: string;
+  /** 默认 0.48；快速模式场景 override 为 0.05～0.1 让第一屏看到地标 */
   at?: number;
   scale?: number;
+  /** 前置地标 at≤0.15 时，在 distance=0 处再 emit 一次"同 key 的延伸建筑群" */
+  leadExtend?: boolean;
+  /** 中段（≈at+0.2）再 emit 一次小一号的附属地标 */
+  midMarker?: boolean;
+}
+
+/** 场景辨识签名：每场景至少 1 个专属建筑模板、3 个专属道具、1 个招牌。 */
+export interface SceneIdentityConfig {
+  /** 招牌运行时用像素字体渲染文字；TODO(content) 标可后续改名 */
+  signboard?: string;
+  /** 强制前置地标位置（at≤0.15） */
+  firstScreenLandmarkAt?: number;
 }
 
 export interface ScenerySkylineConfig {
@@ -109,7 +152,7 @@ export interface SceneSeasonalOverride {
   props?: SceneryPropConfig[];
   foreground?: SceneryPropConfig[];
   ambient?: string[];
-  ground?: string;
+  ground?: GroundField;
   /** 季节天空微调色，必须在 D-40 内 */
   skyTint?: string;
 }
@@ -132,7 +175,7 @@ export interface SceneVistaConfig {
   landmark?: SceneryLandmarkConfig;
   buildings?: SceneryBuildingConfig[];
   props?: SceneryPropConfig[];
-  ground?: string;
+  ground?: GroundField;
   foreground?: SceneryPropConfig[];
   ambient?: string[];
   lights?: SceneryLightsConfig;
@@ -145,6 +188,8 @@ export interface SceneVistaConfig {
   /** 地面积水倒影（雨夜霓虹） */
   reflection?: boolean;
   variants?: SceneVistaVariant[];
+  /** 场景辨识签名（招牌 / 前置地标覆盖） */
+  sceneIdentity?: SceneIdentityConfig;
 }
 
 export interface SceneArtConfig {
@@ -154,7 +199,8 @@ export interface SceneArtConfig {
   landmark: SceneryLandmarkConfig;
   buildings: SceneryBuildingConfig[];
   props: SceneryPropConfig[];
-  ground: string;
+  /** 允许旧 string 写法，运行时自动映射到 GroundConfig 对象。 */
+  ground: GroundField;
   foreground: SceneryPropConfig[];
   ambient: string[];
   lights: SceneryLightsConfig;
@@ -173,6 +219,8 @@ export interface SceneArtConfig {
   frame?: SceneryFrameKind;
   /** 地面积水倒影（由名场面覆盖写入） */
   reflection?: boolean;
+  /** 场景辨识签名（招牌 / 前置地标覆盖） */
+  sceneIdentity?: SceneIdentityConfig;
 }
 
 export interface SceneArtData {
@@ -245,6 +293,10 @@ export interface LayoutInstance {
   /** 稳定 id：scene:layer:ordinal:asset */
   id: string;
   layer: Exclude<SceneryLayer, 'sky' | 'ground'>;
+  /** 物件的落点带（buildSceneLayout 计算）；渲染层按此决定 factor 与深度。 */
+  band: SceneryBand;
+  /** band→视差系数（buildSceneLayout 写入，P2 起渲染层读此）。 */
+  factor: number;
   /** 世界坐标（场景局部距离），不是屏幕坐标 */
   x: number;
   y: number;
@@ -263,10 +315,26 @@ export interface LayoutInstance {
   floors?: number;
 }
 
-export interface GroundLayout {
+export interface GroundBandLayout {
   key: string;
   frame: string;
   y: number;
+  height: number;
+}
+
+export interface GroundLayout {
+  /** 主底纹 key（兼容旧代码读 `.key`）。 */
+  key: string;
+  frame: string;
+  y: number;
+  /** 三条带：back / walk / front。 */
+  bands: {
+    back: GroundBandLayout;
+    walk: GroundBandLayout;
+    front: GroundBandLayout;
+  };
+  /** 可选季节覆盖层（雪 / 落叶）。 */
+  overlay?: GroundBandLayout;
 }
 
 export interface SceneLayout {
@@ -319,6 +387,37 @@ export const PARALLAX_FACTORS: Record<SceneryLayer, number> = {
   foreground: 1.25,
 };
 
+/** Band 级视差系数（buildSceneLayout 写入每个 instance.factor，P2 起渲染层读此）。 */
+export const BAND_PARALLAX: Record<SceneryBand, number> = {
+  sky: 0.02,
+  skyline: 0.15,
+  buildings: 0.5,
+  landmark: 0.5,
+  props_back: 0.88,
+  props_walk: 1.0,
+  props_front: 1.05,
+  canopy: 0.95,
+  ground_back: 1.0,
+  ground_walk: 1.0,
+  ground_front: 1.0,
+  foreground_old: 1.25,
+};
+
+export const VISTA_BAND_PARALLAX: Record<SceneryBand, number> = {
+  sky: 0.02,
+  skyline: 0.11,
+  buildings: 0.42,
+  landmark: 0.42,
+  props_back: 0.83,
+  props_walk: 0.95,
+  props_front: 1.0,
+  canopy: 0.90,
+  ground_back: 1.0,
+  ground_walk: 1.0,
+  ground_front: 1.0,
+  foreground_old: 1.12,
+};
+
 /**
  * 名场面「拉远」后的各层系数：远景移动更慢、前景略慢。
  * 不使用相机 zoom（整数倍放大下非整数缩放会让像素列宽不均）。
@@ -346,3 +445,25 @@ export function parallaxFactorsFor(mix: number): Record<SceneryLayer, number> {
   }
   return result;
 }
+
+/** band 级插值；buildSceneLayout 在拉远模式下按此为每个 instance 写入 factor。 */
+export function parallaxBandFactorsFor(mix: number): Record<SceneryBand, number> {
+  const t = Math.max(0, Math.min(1, mix));
+  const result = {} as Record<SceneryBand, number>;
+  for (const band of Object.keys(BAND_PARALLAX) as SceneryBand[]) {
+    const base = BAND_PARALLAX[band];
+    const target = VISTA_BAND_PARALLAX[band];
+    result[band] = base + (target - base) * t;
+  }
+  return result;
+}
+
+/** 地面配置对象化（walk / back / front 三带 + 可选 overlay）。 */
+export interface GroundConfig {
+  walk: string;
+  back: string;
+  front: string;
+  overlay?: string;
+}
+/** 运行时兼容：SceneArtConfig.ground 接受 string（旧写法，自动映射）或 GroundConfig（新写法）。 */
+export type GroundField = string | GroundConfig;

@@ -1,0 +1,16 @@
+{
+  "sources": [
+    { "id": "edu_kaoyan", "name": "中国研究生招生信息网", "domain": "yz.chsi.com.cn", "url": "https://yz.chsi.com.cn" },
+    { "id": "edu_intern", "name": "实习僧", "domain": "shixiseng.com", "url": "https://www.shixiseng.com" },
+    { "id": "edu_秋招", "name": "牛客网", "domain": "nowcoder.com", "url": "https://www.nowcoder.com" },
+    { "id": "edu_春招", "name": "应届生求职网", "domain": "yingjiesheng.com", "url": "https://www.yingjiesheng.com" },
+    { "id": "edu_gwy", "name": "国家公务员局", "domain": "www.scs.gov.cn", "url": "https://www.scs.gov.cn" },
+    { "id": "edu_事业单位", "name": "事业单位招聘网", "domain": "sydw.zgsydw.com", "url": "https://sydw.zgsydw.com" },
+    { "id": "edu_保研", "name": "保研论坛", "domain": "baoyanforum.net", "url": "https://www.baoyanforum.net" },
+    { "id": "edu_交换", "name": "学校国际交流处", "domain": "edu.example.edu", "url": "https://edu.example.edu" },
+    { "id": "edu_竞赛", "name": "互联网+ 大赛官网", "domain": "www.ia.edu.cn", "url": "https://www.ia.edu.cn" },
+    { "id": "edu_CET", "name": "中国教育考试网", "domain": "cet.neea.edu.cn", "url": "https://cet.neea.edu.cn" },
+    { "id": "edu_留学", "name": "Common App", "domain": "www.commonapp.org", "url": "https://www.commonapp.org" },
+    { "id": "edu_证书", "name": "各行业资格考试官网", "domain": "cert.example.org", "url": "https://cert.example.org" }
+  ]
+}
