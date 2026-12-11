@@ -14,6 +14,7 @@ import { SetupScene } from './scenes/SetupScene';
 import { TitleScene } from './scenes/TitleScene';
 import { mountUi } from './ui';
 import './ui/ui.css';
+import './game/testHooks';
 
 /** C8-5：手机竖屏提示（只检测手机竖屏，桌面浏览器竖放不提示） */
 const PORTRAIT_BREAKPOINT_W = 600;
@@ -68,6 +69,8 @@ export const game = new Phaser.Game({
   scene: [TitleScene, SetupScene, RoadScene, SceneryPreviewScene, FarewellScene, CourseGrab, Headwind, HrSixSeconds, Interview],
 });
 window.__dkeyGame = game;
+// testHooks 用的别名
+(window as any).__PHASER_GAME__ = game;
 
 const SCENE_KEYS = [
   'TitleScene',

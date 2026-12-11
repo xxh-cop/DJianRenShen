@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "playthrough": "npm run build && tsx scripts/playthrough.ts",
+    "playthrough": "tsc && vite build --mode autotest && tsx scripts/playthrough.ts",
     "test": "npm run test:core && npm run test:timeline && npm run test:duration && npm run test:display && npm run test:quick && npm run test:scenery && npm run test:characters && npm run test:audio && npm run test:story && npm run test:ending && npm run test:appearance && npm run test:crush && npm run test:content && npm run test:minigame && npm run test:resume && npm run test:interview && npm run test:roommates && npm run test:bubbles && npm run test:report && npm run test:simulate && npm run test:forks && npm run test:windows && npm run test:where && npm run test:visibleText && npm run test:audio-urls",
     "test:scenery": "tsx scripts/test-scenery.ts && tsx scripts/test-art-validation.ts",
     "test:art-validation": "tsx scripts/test-art-validation.ts",
