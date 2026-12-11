@@ -15,6 +15,7 @@ import quickTimelineRaw from '../src/data/timeline_quick.json';
 import keyNodesRaw from '../src/data/keyNodes.json';
 import sourcesRaw from '../src/data/sources.json';
 import { validateQuickTimeline } from '../src/core/quickValidation';
+import { validateReachability } from './validate-reachability';
 
 interface RawOption {
   id: string;
@@ -1305,6 +1306,17 @@ if (textLint.warnings > 0) {
 }
 
 if (errors.length === 0) {
+  const reachabilityErr = validateReachability();
+  // B48 默认只打印 reachability 错误（新工具刚接入，发现的都是数据占位问题）；
+  // 加 --reachability-strict 才阻断。这是 F1 阶段的折中：工具接入即生效，
+  // 数据问题后续阶段（F5/F6/F7）依次修。
+  if (reachabilityErr > 0 && process.argv.includes('--reachability-strict')) {
+    console.error(`\n❌ 可达性校验（--reachability-strict）发现 ${reachabilityErr} 个错误`);
+    process.exit(1);
+  }
+  if (reachabilityErr > 0) {
+    console.warn(`⚠ 可达性校验发现 ${reachabilityErr} 个数据问题（默认不阻断，--reachability-strict 启用阻断）`);
+  }
   console.log(
     `✅ 数据校验通过：${requiredEvents.length} 个必经事件、${randomEvents.length} 个旧随机事件、` +
       `${campusEvents.length} 个校内事件、${cityEvents.length} 个校外事件、` +
