@@ -2,6 +2,7 @@
  * 角色 / 路人 / 场景 NPC 的确定性配置与生成。
  * 纯逻辑：不依赖 Phaser、DOM 或 Node fs；生成器与运行时共用这里的词表。
  */
+import { assetUrl } from './assetUrl';
 import { sceneryRng } from './scenery';
 import type { RNG } from './rng';
 import type { GameState } from './types';
@@ -651,5 +652,5 @@ export function characterAssetId(characterId: string, gender: string, year = 1):
 /** 头像文件相对路径；性别 / 学年变体与行走图一致。 */
 export function portraitPath(characterId: string, gender: string, mood: PortraitMood, year = 1): string {
   const assetId = characterAssetId(characterId, gender, year);
-  return `/assets/characters/portraits/${assetId}-${mood}.png`;
+  return assetUrl(`characters/portraits/${assetId}-${mood}.png`);
 }

@@ -16,6 +16,7 @@ import {
 } from '../core/audio';
 import type { AudioSettings, MusicCue, SfxKey } from '../core/audio';
 import audioData from '../data/audio.json';
+import { audioUrl } from '../core/assetUrl';
 
 type AudioElement = HTMLAudioElement;
 const FADE_MS = audioData.crossfadeMs;
@@ -95,27 +96,48 @@ export class AudioManager {
 
   /* ------------------------------ 解锁 ------------------------------ */
 
-  /** 必须在用户手势中调用；失败时显示可点击的启用入口。 */
+  /** F0A：无论 unlocked 是否为 true，都 resume AudioContext + 重试 play 当前应播放的声道 + 关提示。 */
   async unlock(): Promise<void> {
-    if (this.unlocked) {
-      await this.context?.resume().catch(() => undefined);
-      return;
-    }
+    // 同步"先播一下"：在用户手势同步栈里，直接创建一个临时 Audio 元素调用 play()
+    // 用来真正解除浏览器的自动播放策略拦截。必须同步触发，不能 await 任何东西。
+    const poke = (): void => {
+      try {
+        const tmp = new Audio();
+        tmp.src = audioUrl('sfx/choice_confirm', 'ogg');
+        tmp.muted = true;
+        void tmp.play().catch(() => { /* 忽略 */ });
+        setTimeout(() => { tmp.pause(); tmp.src = ''; }, 500);
+      } catch { /* 忽略 */ }
+    };
+    poke();
+
     try {
       const AudioContextCtor = window.AudioContext
         ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (AudioContextCtor) {
-        this.context = new AudioContextCtor();
+        if (!this.context) this.context = new AudioContextCtor();
         await this.context.resume();
       }
       this.unlocked = true;
+      // F0A：无论之前有没有解锁，都尝试重新 play 当前声道
+      void this.music?.play().catch(() => undefined);
+      void this.ambience?.play().catch(() => undefined);
+      void this.weatherEl?.play().catch(() => undefined);
+      // 关提示
       this.hideUnlockPrompt();
+      // 触发 refreshMusic / refreshAmbience（unlocked 状态变了）
       this.refreshMusic(true);
       this.refreshAmbience(true);
-    } catch {
+      // 移除 once 监听（我们手动管理，确认成功后再移除）
+      window.removeEventListener('pointerdown', this.boundUnlock);
+      window.removeEventListener('keydown', this.boundUnlock);
+    } catch (err) {
+      if (import.meta.env.DEV) console.warn(`[AudioManager.unlock] 失败：${err}`);
       this.showUnlockPrompt();
     }
   }
+
+  private boundUnlock = (): void => { void this.unlock(); };
 
   private showUnlockPrompt(): void {
     if (this.unlockPrompt) return;
@@ -148,10 +170,12 @@ export class AudioManager {
   }
 
   private bindLifecycle(): void {
-    const unlock = (): void => { void this.unlock(); };
-    window.addEventListener('pointerdown', unlock, { once: true });
-    window.addEventListener('keydown', unlock, { once: true });
-    document.addEventListener('WeixinJSBridgeReady', unlock, false);
+    // F0A：不用 once，用我们手动管理的 boundUnlock。
+    // 成功解锁后在 unlock() 里手动 removeEventListener；
+    // 失败则继续监听，下次手势再试。
+    window.addEventListener('pointerdown', this.boundUnlock);
+    window.addEventListener('keydown', this.boundUnlock);
+    document.addEventListener('WeixinJSBridgeReady', this.boundUnlock, false);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         this.music?.pause();
@@ -287,8 +311,15 @@ export class AudioManager {
     this.musicBase = baseVolume;
     try {
       await next.play();
-    } catch {
-      this.showUnlockPrompt();
+    } catch (err) {
+      // F0A：只有 NotAllowedError 才是"浏览器自动播放策略"，才显示解锁提示
+      // NotSupportedError / MediaError / 网络错误都是加载失败，静默降级
+      const name = (err as { name?: string })?.name ?? '';
+      if (name === 'NotAllowedError') {
+        this.showUnlockPrompt();
+      } else if (import.meta.env.DEV) {
+        console.warn(`[AudioManager.crossfadeMusic] play() 失败：${name || err}`);
+      }
       return;
     }
     const target = this.volume(this.settings.music, baseVolume) * (this.ducked ? DUCK.retain : 1);
@@ -351,12 +382,21 @@ export class AudioManager {
     kind: 'scene' | 'weather',
   ): Promise<void> {
     const audio = await this.load(`ambience/${cue}.ogg`, `ambience/${cue}.mp3`, true);
-    if (!audio || audio.dataset.active === '1') return;
-    audio.dataset.active = '1';
+    if (!audio) return;
+    if (audio.dataset.active === '1') return;
     audio.dataset.cue = cue;
     audio.loop = true;
     audio.volume = 0;
-    try { await audio.play(); } catch { return; }
+    try {
+      // F0A：play() 成功后才标记 active，失败时不设，允许下次重试
+      await audio.play();
+      audio.dataset.active = '1';
+    } catch (err) {
+      const name = (err as { name?: string })?.name ?? '';
+      if (name === 'NotAllowedError') this.showUnlockPrompt();
+      else if (import.meta.env.DEV) console.warn(`[AudioManager.crossfadeAmbience] play() 失败：${name || err}`);
+      return;
+    }
     if (kind === 'scene') {
       this.ambience = audio;
       this.ambienceBase = baseVolume;
@@ -408,16 +448,48 @@ export class AudioManager {
 
   /* ------------------------------ 音效 ------------------------------ */
 
+  /** F0A：用 assetUrl 拼正确地址；ogg 优先，失败自动重试 mp3；错误类型区分。 */
   private async load(ogg: string, mp3: string, loop = false): Promise<AudioElement | null> {
     const cached = this.cache.get(ogg);
     if (cached) return cached;
-    const audio = new Audio();
-    audio.preload = 'auto';
-    audio.loop = loop;
-    const canOgg = audio.canPlayType('audio/ogg; codecs=vorbis') !== '';
-    audio.src = canOgg ? `/${ogg}` : `/${mp3}`;
-    this.cache.set(ogg, audio);
-    return audio;
+
+    const candidates = [
+      { ext: 'ogg' as const, src: audioUrl(ogg.replace(/\.(ogg|mp3)$/, ''), 'ogg') },
+      { ext: 'mp3' as const, src: audioUrl(mp3.replace(/\.(ogg|mp3)$/, ''), 'mp3') },
+    ];
+
+    for (let i = 0; i < candidates.length; i++) {
+      const { src } = candidates[i];
+      const audio = new Audio();
+      audio.preload = 'auto';
+      audio.loop = loop;
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const onCanPlay = () => { cleanup(); resolve(); };
+          const onError = () => { cleanup(); reject(new Error(`MediaError ${audio.error?.code ?? '?'}`)); };
+          const onTimeout = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 8000);
+          const cleanup = () => {
+            audio.removeEventListener('canplaythrough', onCanPlay);
+            audio.removeEventListener('error', onError);
+            clearTimeout(onTimeout);
+          };
+          audio.addEventListener('canplaythrough', onCanPlay);
+          audio.addEventListener('error', onError);
+          audio.src = src;
+          audio.load();
+        });
+        this.cache.set(ogg, audio);
+        return audio;
+      } catch (err) {
+        const last = i === candidates.length - 1;
+        // 开发模式下打印原因；正式构建静默降级
+        if (import.meta.env.DEV) {
+          console.warn(`[AudioManager.load] 加载失败：${src}，${err instanceof Error ? err.message : err}${last ? '（已尝试 ogg + mp3 都失败）' : ''}`);
+        }
+        if (last) return null;
+      }
+    }
+    return null;
   }
 
   playSfx(key: SfxKey | string): void {

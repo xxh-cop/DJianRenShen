@@ -59,6 +59,8 @@ export const game = new Phaser.Game({
   backgroundColor: BACKGROUND_COLOR,
   pixelArt: true,
   roundPixels: true,
+  // F0A：项目用纯 HTMLAudio AudioManager，Phaser 自带 sound 不用
+  audio: { noAudio: true },
   scale: {
     mode: Phaser.Scale.NONE,
     autoCenter: Phaser.Scale.NO_CENTER,

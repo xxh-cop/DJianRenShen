@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { assetUrl } from '../core/assetUrl';
 import type { LayerName } from '../core/appearance';
 
 export const PLAYER_FRAME_WIDTH = 32;
@@ -29,7 +30,7 @@ export function preloadPlayer(scene: Phaser.Scene): void {
     for (const variant of variants) {
       const key = textureKey(layer as LayerName, variant);
       if (scene.textures.exists(key)) continue;
-      scene.load.spritesheet(key, `/assets/player/${key}.png`, {
+      scene.load.spritesheet(key, assetUrl(`player/${key}.png`), {
         frameWidth: PLAYER_FRAME_WIDTH,
         frameHeight: PLAYER_FRAME_HEIGHT,
       });
