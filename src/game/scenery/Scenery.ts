@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
+import { GAME_HEIGHT, GAME_WIDTH, FEATURE_SIGNBOARDS } from '../../config';
 import { buildSceneLayout, seasonFromTimeline, seasonalFrame, seasonalGroundFrame } from '../../core/scenery';
 import {
   PARALLAX_FACTORS,
@@ -108,8 +108,8 @@ export class Scenery {
   private frameOverlay: Phaser.GameObjects.Graphics | null = null;
   private reflection: Phaser.GameObjects.TileSprite | null = null;
   private reflectionTimer: Phaser.Time.TimerEvent | null = null;
-  /** C3 招牌管理器：为地标家族挂 Canvas 纹理招牌 */
-  private signboard!: SignboardManager;
+  /** C3 招牌管理器：为地标家族挂 Canvas 纹理招牌；F0 止血阶段可整体关闭 */
+  private signboard?: SignboardManager;
 
   constructor(private readonly scene: Phaser.Scene, options: SceneryOptions) {
     this.time = options.time ?? options.config.time ?? 'day';
@@ -135,13 +135,16 @@ export class Scenery {
     this.vistaMix = options.pullback ?? 0;
 
     // C3 招牌：为所有地标家族实例 + 指定 prop（商铺门面/灯箱）准备 Texture + Sprite
-    this.signboard = new SignboardManager(scene, {
-      time: this.time,
-      season: this.season,
-      manifest: sceneryManifest,
-      propKeys: SIGNBOARD_PROP_KEYS,
-    });
-    this.signboard.prepare(this.layout.instances, this.config.sceneIdentity?.signboard);
+    // F0 止血阶段：FEATURE_SIGNBOARDS=false 时整块跳过，不创建任何招牌 Sprite
+    if (FEATURE_SIGNBOARDS) {
+      this.signboard = new SignboardManager(scene, {
+        time: this.time,
+        season: this.season,
+        manifest: sceneryManifest,
+        propKeys: SIGNBOARD_PROP_KEYS,
+      });
+      this.signboard.prepare(this.layout.instances, this.config.sceneIdentity?.signboard);
+    }
 
     this.sky = scene.add.image(-16, 0, this.skyTexture(this.time)).setOrigin(0).setDepth(-100).setDisplaySize(GAME_WIDTH + 32, GAME_HEIGHT);
     this.stars = scene.add.graphics().setDepth(-99);
@@ -421,8 +424,8 @@ export class Scenery {
     }
     if (this.reflection) this.reflection.tilePositionX = Math.round(distance);
     this.clouds.tilePositionX = Math.round(distance * this.factors.sky);
-    // C3 招牌跟随视差滚动
-    this.signboard.update(distance);
+    // C3 招牌跟随视差滚动（F0 关闭后 signboard 为 undefined，空安全跳过）
+    this.signboard?.update(distance);
     if (!this.nextYearQueued && distance > this.layout.length * 0.55) {
       this.nextYearQueued = true;
       this.scene.load.once('complete', () => {

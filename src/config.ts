@@ -38,3 +38,6 @@ export const BACKGROUND_COLOR = '#0b0b12';
 
 /** localStorage 存档键名（后续阶段使用） */
 export const SAVE_KEY = 'dkey-life.save.v1';
+
+/** F0 止血：招牌渲染暂时关闭。C3 根因修复后改为 true。 */
+export const FEATURE_SIGNBOARDS = false;

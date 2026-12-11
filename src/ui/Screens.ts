@@ -337,7 +337,7 @@ export class Screens {
     }, 1500);
   }
 
-  /** C8-1：填充"关于作品"面板（从 about.json 读取） */
+  /** C8-1 + F0 止血：填充"关于作品"面板（从 about.json 读取；TODO/占位字段不显示） */
   private fillAboutPanel(): void {
     const panel = this.titlePanel.querySelector('[data-panel="about"]');
     if (!panel) return;
@@ -345,20 +345,39 @@ export class Screens {
     const sections: Array<[string, string, string]> = [
       ['targetAudience', '目标用户', (tpl.targetAudience as string) || '—'],
       ['problem', '要解决的问题', (tpl.problem as string) || '—'],
-      ['sourcesHint', '资料来源', (tpl.sourcesHint as string) || '—'],
+      // F0：sourcesHint 仅在 about.sources 非空时显示（sources 目前占位为空数组）
+      ...(Array.isArray(tpl.sources) && tpl.sources.length > 0
+        ? [['sourcesHint', '资料来源', (tpl.sourcesHint as string) || '—'] as [string, string, string]]
+        : []),
       ['creationProcessUrl', '创作过程', (tpl.creationProcessUrl as string) || '—'],
     ];
     for (const [key, label, text] of sections) {
       const el = panel.querySelector<HTMLElement>(`[data-about="${key}"]`);
-      if (el) {
-        el.innerHTML = `<b>${label}：</b> ${text}`;
+      if (!el) continue;
+      // F0：TODO / 占位 / example / XX 开头的字段整块隐藏
+      const trimmed = text.trim();
+      const looksLikePlaceholder =
+        trimmed.startsWith('TODO') || trimmed.includes('占位') || /^[Xx]{2}/.test(trimmed);
+      if (looksLikePlaceholder) {
+        el.style.display = 'none';
+        continue;
       }
+      el.style.display = '';
+      el.innerHTML = `<b>${label}：</b> ${text}`;
     }
-    // gameplay 是数组，单独渲染
+    // gameplay 是数组，单独渲染；空数组 / 全为占位时隐藏整块
     const gpEl = panel.querySelector<HTMLElement>('[data-about="gameplay"]');
     if (gpEl) {
-      const items = (tpl.gameplay as string[]) || [];
-      gpEl.innerHTML = `<b>玩法说明：</b><ol>${items.map((s) => `<li>${s}</li>`).join('')}</ol>`;
+      const items = ((tpl.gameplay as string[]) || []).filter((s) => {
+        const t = s.trim();
+        return t.length > 0 && !t.startsWith('TODO') && !t.includes('占位');
+      });
+      if (items.length === 0) {
+        gpEl.style.display = 'none';
+      } else {
+        gpEl.style.display = '';
+        gpEl.innerHTML = `<b>玩法说明：</b><ol>${items.map((s) => `<li>${s}</li>`).join('')}</ol>`;
+      }
     }
   }
 

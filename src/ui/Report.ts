@@ -354,17 +354,18 @@ export class Report {
     const wrap = document.createElement('div');
     wrap.className = 'report-ending';
 
-    const art = document.createElement('div');
-    art.className = 'report-illustration';
-    art.style.background =
-      'linear-gradient(160deg, #1c2740 0%, #3a2f4a 55%, #6b4a48 100%)';
-    const artName = document.createElement('div');
-    artName.className = 'report-illustration-name';
-    artName.textContent = model.ending.name;
-    const artHint = document.createElement('div');
-    artHint.className = 'report-illustration-hint';
-    artHint.textContent = '插画占位 · 最终版在后续阶段替换';
-    art.append(artName, artHint);
+    // F0 止血：插画占位暂时关闭，改为纯文字标题卡（没有真实插画就不渲染假图）
+    const titleCard = document.createElement('div');
+    titleCard.className = 'report-ending-title';
+    const titleName = document.createElement('div');
+    titleName.className = 'report-ending-title-name';
+    titleName.textContent = model.ending.name;
+    const titleSub = document.createElement('div');
+    titleSub.className = 'report-ending-title-sub';
+    // 用 ending.text 的前半句做副标题（原插画占位下方的 hint）
+    const subText = model.ending.text?.split(/[。\n]/)[0]?.trim() ?? '';
+    titleSub.textContent = subText;
+    titleCard.append(titleName, titleSub);
 
     const kicker = document.createElement('div');
     kicker.className = 'report-kicker';
@@ -382,7 +383,7 @@ export class Report {
       attrs.appendChild(item);
     }
 
-    wrap.append(art, kicker, text, attrs);
+    wrap.append(titleCard, kicker, text, attrs);
     return wrap;
   }
 

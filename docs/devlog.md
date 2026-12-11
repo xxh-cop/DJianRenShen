@@ -1003,3 +1003,75 @@ pm run release-check | ✓ 0 硬错误 |
 - 各事件 / 岔路 / 路牌 / 简历 / 面试题的具体文案（均已配好占位 TODO）
 - docs/art/performance-budget.md 中端手机真机 FPS 数据
 
+
+## 2026-12-11 F0：止血（招牌 / 插画占位 / about / 兜底过滤器）
+
+### 背景
+
+C1~C9 功能已跑通，但画面上存在一些占位元素会让比赛评委看到"半成品"痕迹。
+本轮**只做止血**：临时关闭 / 隐藏，不修改核心数值、时间轴、事件。
+
+### 处理内容
+
+#### B01~B07 招牌系统关闭
+
+- src/config.ts 新增 FEATURE_SIGNBOARDS = false
+- src/game/scenery/Scenery.ts 里 SignboardManager 的 **new / prepare / update** 三处全部受该开关保护
+- 根因：SignboardManager 按地标家族批量生成招牌 Canvas 纹理，部分场景 signboard 文本还是占位，渲染到画面上会显示"TODO(xxx)"字样
+- 代价：招牌功能整块关闭；所有场景地标 / 商铺门面无招牌
+- C3 根因修复后改为 true，无需其他改动
+- **不改**：SignboardManager.ts 本身保留，Scenery.destroy() 里不新增 signboard.destroy（本来就没有，下次修复一并补上）
+
+#### B13 报告插画占位块
+
+- src/ui/Report.ts renderEnding 删掉 eport-illustration div（原渐变背景 + "插画占位 · 最终版在后续阶段替换" 提示）
+- 替换为纯文字标题卡：div.report-ending-title + name（结局名）+ sub（ending.text 第一句）
+- 根因：插画从未制作，占位色块 + 提示文字直接暴露给玩家
+- 不改变报告后续结构（kicker / 三年后 / attrs / 建议卡 全部保留）
+
+#### B16 关于作品面板
+
+- src/ui/Screens.ts fillAboutPanel 新增占位检测：字段以 TODO 开头 / 含"占位" / XX 开头 → el.style.display = 'none'
+- sourcesHint：bout.sources 为空数组时整块 section 不渲染
+- gameplay 数组逐项过滤占位后再渲染；全为空时整块隐藏
+- src/data/about.json 里 targetAudience / problem / creationProcessUrl 目前全是 TODO(content) → title panel 默认全部隐藏
+- sources 空数组 → 资料来源整块也隐藏
+- 标题页 "关于作品" 面板打开后只剩玩法说明三条（正常内容）
+
+#### 全局兜底过滤器
+
+- src/core/visibleText.ts 新增纯函数 sanitizeVisibleText(text) + sanitizeTextList(list)
+- 规则（任一命中返回空字符串）：
+  1. 非字符串 / 空字符串 / 纯空白
+  2. 包含 "TODO("
+  3. 包含 "占位"
+  4. 包含 "example."
+  5. 去掉 trim 后以 XX 开头
+- DEV 模式下首次命中会 console.warn 一次（Node / SSR 环境下 import.meta.env 为 undefined，用 try/catch 包，不崩）
+- 测试：scripts/test-visibleText.ts 23 项单测全部通过
+
+### 验证
+
+命令 | 结果 | 数据
+--- | --- | ---
+npm run validate | ✓ 通过 | （自动测试）
+npm run build | ✓ 通过 | exit 0
+npm test（21 套件）| ✓ 通过 | （自动测试）
+npx tsx scripts/test-visibleText.ts | ✓ 23/23 | （自动测试）
+CDP 截图 | ✓ 两张 | docs/evidence/f0/intro.png / report.png
+
+**截图关键证据**（CDP headless Edge + Node 内置 WebSocket + Page.captureScreenshot）：
+- intro.png：标题页干净，"5分钟体验（推荐）/ 完整四年 / 更多▼"，招牌完全不创建
+- report.png：结局报告页，标题区域是纯渐变标题卡 "稳稳起步 / 保研到目标院校"，没有插画占位、没有 TODO 泄漏、没有关于作品面板泄漏
+
+### 未做
+
+- sanitizeVisibleText 还**没有**全面嵌入 Dialog 正文 / 选项 / 路牌标签 / 岔路标签 / Toast —— 本轮只做了 about 面板 + Report 标题卡替换（插画占位是直接删除 DOM，不是用 sanitize）。对话框 / 路牌 / 岔路 / Toast 的 sanitize 统一调用可以作为 F1 阶段。
+- SignboardManager.destroy() 仍缺失（本来就没有），下次修复根因时补上。
+
+### 遗留 / 新发现
+
+- playthrough.ts CDP 交互还是骨架（只有 console 收集，无按键模拟），画面验收暂时靠 capture-f0.ts 直接截图 + 人工目测
+- about.json 的 gameplay 三条是真实内容（不是 TODO），所以关于作品面板只剩玩法说明，OK
+- 快速模式跑到报告页约 60 秒（截图脚本按随机键 D 走；真人更快），时长符合预期
+
