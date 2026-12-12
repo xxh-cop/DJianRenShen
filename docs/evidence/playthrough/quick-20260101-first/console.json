@@ -1,12 +1,22 @@
 [
   {
-    "t": 1797041632233,
+    "t": 1797043005509,
     "type": "log-error",
     "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
   },
   {
-    "t": 1797041634944,
+    "t": 1797043008434,
     "type": "log-error",
     "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+    "t": 1797043058030,
+    "type": "log-error",
+    "text": "Failed to load resource: net::ERR_INSUFFICIENT_RESOURCES"
+  },
+  {
+    "t": 1797043064544,
+    "type": "log-error",
+    "text": "Failed to load resource: net::ERR_INSUFFICIENT_RESOURCES"
   }
 ]

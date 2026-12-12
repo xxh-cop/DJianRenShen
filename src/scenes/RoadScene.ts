@@ -37,7 +37,6 @@ import {
 } from '../config';
 import { screenToGameX } from '../core/display';
 import {
-  createPlayerReturn,
   stationPlayerX,
   stationProgress,
   stationTrackRange,
@@ -473,16 +472,14 @@ export class RoadScene extends Phaser.Scene {
       if (next) {
         const prevYear = this.state.year;
         const prevTerm = this.state.term;
-        const wasStation = this.stationKind !== null;
         this.distance = this.sceneEnd;
         // 跨学期时按最新标记重新解析分支场景（例如秋招面试是否拿到 HR 通过）
         if (next.segmentIndex !== this.segmentIndex) {
           this.timeline = resolveTimeline(timelineForMode(this.gameMode), this.state);
         }
         this.enterScene(next.segmentIndex, next.sceneIndex);
-        if (wasStation && this.stationKind === null) {
-          this.playerReturn = createPlayerReturn(this.playerX);
-        }
+        // 不再用 playerReturn 过渡 —— 站台结束后 walking 分支 (L508-510) 直接设 playerX=PLAYER_SCREEN_X。
+        // playerReturn 与 walking 分支同时写 playerX 会在 transition 期间形成可见回退（I4 滑步根因）。
         this.playSceneTransition(prevYear, prevTerm);
       } else {
         this.distance = this.sceneEnd;

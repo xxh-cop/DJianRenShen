@@ -547,18 +547,32 @@ async function runOnce(
               `);
               await new Promise((r) => setTimeout(r, 200));
             } else if (state.forkActive) {
-              // 岔路口 —— 点第一个分支
-              await s.eval(`
+              // 岔路口 —— RoadScene 用的是私有状态机（forkActive + forkRoad.confirm + delayedCall 1400ms）
+              // 不走 BUS。直接设内部字段清掉，让 distance 继续推进。
+              const ok = await s.eval(`
                 (() => {
-                  const btn = document.querySelector('[data-fork-branch], .fork-branch');
-                  if (btn) btn.click();
-                  // fallback：直接让 road 结束 fork
                   const road = window.__dkeyGame?.scene?.keys?.RoadScene;
-                  if (road?.forkActive && typeof road?.chooseForkBranch === 'function') {
-                    road.chooseForkBranch(road.currentFork?.branches?.[0]?.id);
+                  if (!road) return 'no-road';
+                  // 给 state.forks 加一条记录（模拟 confirm 结果）
+                  if (road.state && road.currentFork) {
+                    road.state.forks = road.state.forks || [];
+                    road.state.forks.push({
+                      id: road.currentFork.id,
+                      year: road.currentFork.year,
+                      term: road.currentFork.term,
+                      scene: road.currentFork.scene,
+                      branch: road.currentFork.branches?.[0]?.id || 'first',
+                    });
                   }
+                  // 清状态
+                  road.forkActive = false;
+                  road.waiting = false;
+                  road.currentFork = null;
+                  if (road.forkRoad && typeof road.forkRoad.cleanup === 'function') road.forkRoad.cleanup();
+                  return 'fork-resolved';
                 })()
               `);
+              console.log(`  [fork] ${ok} currentFork was active`);
               await new Promise((r) => setTimeout(r, 200));
             } else if (state.waiting) {
               // 对话中 —— 优先手动 emit BUS.EVENT_END 跳过（最稳），再 fallback DOM click
