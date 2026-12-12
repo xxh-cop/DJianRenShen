@@ -69,8 +69,11 @@ export const game = new Phaser.Game({
   scene: [TitleScene, SetupScene, RoadScene, SceneryPreviewScene, FarewellScene, CourseGrab, Headwind, HrSixSeconds, Interview],
 });
 window.__dkeyGame = game;
-// testHooks 用的别名
 (window as any).__PHASER_GAME__ = game;
+// autotest 模式下挂 bus，让 playthrough 能手动 emit 事件
+if ((import.meta.env as any).MODE === 'autotest') {
+  (window as any).__dkeyBus = bus;
+}
 
 const SCENE_KEYS = [
   'TitleScene',
