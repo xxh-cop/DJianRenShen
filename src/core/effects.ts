@@ -5,6 +5,7 @@ import type {
   GameState,
 } from './types';
 import { ATTR_MAX, ATTR_MIN } from './state';
+import { MODE_CONFIG } from './mode';
 
 const ATTR_KEYS: AttrKey[] = ['study', 'skill', 'exp', 'social', 'mood'];
 
@@ -15,14 +16,19 @@ function clampAttr(value: number): number {
 /**
  * 对状态执行一个效果，返回实际发生的变化列表。
  * 属性会被截断在 0～100，变化量按截断后的实际值计算。
+ * F11 B46：快速模式 effectMultiplier 作用于 attrs/rel/counter/money。
  */
 export function apply(effect: Effect, state: GameState): Change[] {
   const changes: Change[] = [];
 
+  // F11 B46：读取当前模式的效果倍率（full=1, quick=1.6）
+  const multiplier = state.mode ? MODE_CONFIG[state.mode].effectMultiplier : 1;
+
   if (effect.attrs) {
     for (const key of ATTR_KEYS) {
-      const delta = effect.attrs[key];
-      if (typeof delta !== 'number') continue;
+      const rawDelta = effect.attrs[key];
+      if (typeof rawDelta !== 'number') continue;
+      const delta = multiplier !== 1 ? Math.round(rawDelta * multiplier) : rawDelta;
       const before = state.attrs[key];
       // 规律运动让心态下滑减半；只影响心态，不惩罚其他属性。
       const adjusted =
@@ -38,12 +44,14 @@ export function apply(effect: Effect, state: GameState): Change[] {
   }
 
   if (typeof effect.money === 'number') {
-    state.money += effect.money;
-    changes.push({ key: 'money', delta: effect.money });
+    const moneyDelta = multiplier !== 1 ? Math.round(effect.money * multiplier) : effect.money;
+    state.money += moneyDelta;
+    changes.push({ key: 'money', delta: moneyDelta });
   }
 
   if (effect.rel) {
-    for (const [key, delta] of Object.entries(effect.rel)) {
+    for (const [key, rawDelta] of Object.entries(effect.rel)) {
+      const delta = multiplier !== 1 ? Math.round(rawDelta * multiplier) : rawDelta;
       const before = state.rel[key] ?? 0;
       state.rel[key] = before + delta;
       changes.push({ key: `rel:${key}`, delta });
@@ -67,7 +75,8 @@ export function apply(effect: Effect, state: GameState): Change[] {
   }
 
   if (effect.counter) {
-    for (const [key, delta] of Object.entries(effect.counter)) {
+    for (const [key, rawDelta] of Object.entries(effect.counter)) {
+      const delta = multiplier !== 1 ? Math.round(rawDelta * multiplier) : rawDelta;
       const before = state.counters[key] ?? 0;
       state.counters[key] = before + delta;
       changes.push({ key: `counter:${key}`, delta });

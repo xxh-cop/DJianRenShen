@@ -3,6 +3,8 @@
     {
       "id": "ideal_offer",
       "name": "理想 Offer",
+      "title": "理想 Offer",
+      "subtitle": "之前改过无数次的简历，终于有了回音。",
       "priority": 10,
       "text": "offer 或录取通知终于到了手里。之前反复改过的简历和自述，总算有了回音。",
       "condition": {
@@ -12,11 +14,20 @@
           { "attr": "skill", "gte": 50 },
           { "attr": "exp", "gte": 40 }
         ]
+      },
+      "quickCondition": {
+        "all": [
+          { "attr": "study", "gte": 32 },
+          { "attr": "skill", "gte": 40 },
+          { "attr": "exp", "gte": 32 }
+        ]
       }
     },
     {
       "id": "steady_start",
       "name": "稳稳起步",
+      "title": "稳稳起步",
+      "subtitle": "专业书装进纸箱，台灯留给了下一届同学。",
       "priority": 20,
       "text": "离校手续办到一半，你回宿舍收拾东西。专业书装进纸箱，台灯留给了下一届同学。",
       "condition": {
@@ -34,11 +45,16 @@
             ]
           }
         ]
+      },
+      "quickCondition": {
+        "attr": "study", "gte": 40
       }
     },
     {
       "id": "slow_start",
       "name": "慢就业 · 先试试",
+      "title": "慢就业 · 先试试",
+      "subtitle": "今天没有面试，你仍按点起床，去食堂吃了早饭。",
       "priority": 30,
       "text": "你暂时还没定下去向，简历改到了第三版。今天没有面试，你仍按点起床，去食堂吃了早饭。",
       "condition": { "attr": "mood", "gte": 52 }
@@ -46,6 +62,8 @@
     {
       "id": "fallback",
       "name": "路还长",
+      "title": "路还长",
+      "subtitle": "你还没想清楚下一步，先把床铺和桌面收拾干净。",
       "priority": 99,
       "text": "你还没想清楚下一步，先把床铺和桌面收拾干净。离校手续单上只剩最后一个章，行李箱立在门边。",
       "always": true

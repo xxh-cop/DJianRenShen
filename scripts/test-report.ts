@@ -217,8 +217,8 @@ console.log('\n=== 报告数据 ===');
     { year: 2, term: 'spring', scene: 'teaching_building', event: 'major_harder', choice: 'team' },
     { year: 2, term: 'spring', scene: 'exam_hall', event: 'cet_exam', choice: 'push' },
     { year: 2, term: 'summer', scene: 'summer_choice', event: 'choose_path', choice: 'job' },
-    { year: 3, term: 'autumn', scene: 'office', event: 'first_internship', choice: 'plan' },
-    { year: 4, term: 'autumn', scene: 'job_fair', event: 'autumn_recruit', choice: 'target' },
+    { year: 3, term: 'autumn', scene: 'office', event: 'first_internship_job', choice: 'plan' },
+    { year: 4, term: 'summer', scene: 'job_fair', event: 'summer_internship_fair', choice: 'target' },
     { year: 4, term: 'spring', scene: 'auditorium', event: 'graduation', choice: 'photo' },
   ];
 
@@ -361,13 +361,13 @@ console.log('\n=== C7 三屏报告 / .ics / 岔路标签 ===');
 
 const C7_KEY_NODES: KeyNodeDef[] = [
   { id: 'kaoyan', stage: '大四下', title: '考研', when: '大四 9-12 月', prepare: '复习真题',
-    official: { name: '研招网', domain: 'yz.chsi.com.cn' }, tags: ['考研'], sourceCards: ['edu_kaoyan'], verified: false },
+    official: { name: '研招网', domain: 'yz.chsi.com.cn' }, tags: ['考研'], sourceCards: ['edu_kaoyan'], verified: true },
   { id: 'job', stage: '大四上', title: '秋招', when: '大四 7-10 月', prepare: '刷面经',
-    official: { name: '牛客网', domain: 'nowcoder.com' }, tags: ['就业'], sourceCards: ['edu_秋招'], verified: false },
+    official: { name: '牛客网', domain: 'nowcoder.com' }, tags: ['就业'], sourceCards: ['edu_秋招'], verified: true },
   { id: 'baoyan', stage: '大四上', title: '保研', when: '大四 9 月', prepare: '绩点+科研',
-    official: { name: '保研论坛', domain: 'baoyanforum.net' }, tags: ['保研'], sourceCards: ['edu_保研'], verified: false },
+    official: { name: '保研论坛', domain: 'baoyanforum.net' }, tags: ['保研'], sourceCards: ['edu_保研'], verified: true },
   { id: 'six', stage: '大二下', title: '英语六级', when: '6 月 / 12 月', prepare: '刷真题',
-    official: { name: '教育考试网', domain: 'cet.neea.edu.cn' }, tags: ['通用'], sourceCards: ['edu_CET'], verified: false },
+    official: { name: '教育考试网', domain: 'cet.neea.edu.cn' }, tags: ['通用'], sourceCards: ['edu_CET'], verified: true },
 ];
 const C7_SOURCES: SourceDef[] = [
   { id: 'edu_kaoyan', name: '研招网', domain: 'yz.chsi.com.cn', url: 'https://yz.chsi.com.cn' },

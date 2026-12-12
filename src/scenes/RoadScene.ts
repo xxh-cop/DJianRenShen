@@ -32,13 +32,12 @@ import {
   PLAYER_SCREEN_X,
   WALK_ACCELERATION,
   WALK_DECELERATION,
-  WALK_SPEED,
-  YEAR_SPEED,
 } from '../config';
+import { walkSpeedFor } from '../core/walkFeel';
 import { screenToGameX } from '../core/display';
 import {
+  createPlayerReturn,
   stationPlayerX,
-  stationProgress,
   stationTrackRange,
   updatePlayerReturn,
 } from '../core/stageShot';
@@ -50,7 +49,7 @@ import { isMinigameId, minigameDef } from '../core/minigames';
 import { RNG } from '../core/rng';
 import { defaultTimeForYear, resolveSceneArt, sceneLocalDistance, seasonFromTimeline } from '../core/scenery';
 import { catAllowedInScene, catShouldAppear, isCatFriend, resolveNpcProfile } from '../core/characters';
-import { normalizeGameMode, MODE_CONFIG } from '../core/mode';
+import { normalizeGameMode } from '../core/mode';
 import type { GameMode } from '../core/mode';
 import { DurationTracker, emptyDurationSummary } from '../core/duration';
 import { Cat } from '../game/characters/Cat';
@@ -149,8 +148,10 @@ export class RoadScene extends Phaser.Scene {
 
   /** C3 Phase 2：机会路牌（每场景 enterScene 时重建） */
   private windowSigns: Array<{ sign: WindowSign; view: WindowSignView }> = [];
-  /** 路牌首次出现时是否已弹出操作提示（W/上方向键走进去） */
-  private firstPromptShown = false;
+  /** F7 B36：全局一次性操作说明是否已弹过（跨 scene 只弹一次） */
+  private firstWindowPromptGlobal = false;
+  /** F7 B36：路牌触发的速度放缓（0.6s 内降到 50% 后自然回升） */
+  private windowSlowdown: { remaining: number; total: number } | null = null;
   /** C3 Phase 2：upKey 上一帧状态，用于 justDown 一次性触发 */
   private upKeyWasDown = false;
   /** C5 Phase 1：岔路口状态 */
@@ -179,6 +180,9 @@ export class RoadScene extends Phaser.Scene {
   private playerX = PLAYER_SCREEN_X;
   private playerReturn: PlayerReturnState | null = null;
   private timeFlipActive = false;
+  /** playSceneTransition 被调用后、Phaser timer 真正 start 之前，transition.isActive 还是 false。
+   *  这个 pending 标记用来拦住 walking 分支在 transition 即将开始的那一帧里跳变 playerX。 */
+  private transitionPending = false;
   private scenery: Scenery | null = null;
   private sceneryYear = 0;
   /** 新游戏序章：先以毕业站台开场，序章结束后切换为四年前的白天。 */
@@ -415,12 +419,15 @@ export class RoadScene extends Phaser.Scene {
       && (this.cutscene
         || this.forwardKey.isDown || this.rightKey.isDown || this.rightHalfTouches.size > 0);
 
-    // 学年越高走得越快；心态低时再乘一个减速；医学专业临床医学 5 年制梗 → 加速 20% 控制时长
-    const yearMul = YEAR_SPEED[this.state.year] ?? 1;
-    const majorMul = this.state.major === 'medicine' ? 1.2 : 1;
-    // 名场面按场景级 speed 放慢（默认 1）。
+    // F4 A'：行走速度全部走 walkFeel.walkSpeedFor() 纯函数
     const sceneSpeed = this.timeline.segments[this.segmentIndex]?.scenes[this.sceneIndex]?.speed ?? 1;
-    const baseSpeed = WALK_SPEED * yearMul * majorMul * (this.appearance?.speedMul ?? 1) * sceneSpeed * MODE_CONFIG[this.gameMode].walkSpeedMul;
+    const baseSpeed = walkSpeedFor({
+      year: this.state.year,
+      major: this.state.major,
+      mode: this.gameMode,
+      appearance: this.appearance,
+      sceneSpeed,
+    });
     let targetSpeed =
       isForwardHeld && !this.waiting && !this.finished && !this.transition.isActive
         ? baseSpeed
@@ -434,6 +441,18 @@ export class RoadScene extends Phaser.Scene {
       if (remaining <= brakeDistance) {
         targetSpeed = 0;
       }
+    }
+
+    // F7 B36：路牌首次进入 open_ready 时速度放缓 0.6s（从 50% 线性回升到 100%）
+    // 不是暂停——只是让玩家有时间看清"↑ W"提示。
+    if (this.windowSlowdown) {
+      this.windowSlowdown.remaining -= dt;
+      const progress = this.windowSlowdown.total > 0
+        ? Math.max(0, this.windowSlowdown.remaining / this.windowSlowdown.total)
+        : 0;
+      const factor = 0.5 + 0.5 * progress;
+      targetSpeed *= factor;
+      if (this.windowSlowdown.remaining <= 0) this.windowSlowdown = null;
     }
 
     const rate = targetSpeed > this.speed ? WALK_ACCELERATION : WALK_DECELERATION;
@@ -472,14 +491,20 @@ export class RoadScene extends Phaser.Scene {
       if (next) {
         const prevYear = this.state.year;
         const prevTerm = this.state.term;
+        const prevStation = this.stationKind;
         this.distance = this.sceneEnd;
         // 跨学期时按最新标记重新解析分支场景（例如秋招面试是否拿到 HR 通过）
         if (next.segmentIndex !== this.segmentIndex) {
           this.timeline = resolveTimeline(timelineForMode(this.gameMode), this.state);
         }
         this.enterScene(next.segmentIndex, next.sceneIndex);
-        // 不再用 playerReturn 过渡 —— 站台结束后 walking 分支 (L508-510) 直接设 playerX=PLAYER_SCREEN_X。
-        // playerReturn 与 walking 分支同时写 playerX 会在 transition 期间形成可见回退（I4 滑步根因）。
+        // 站台 → walking 过渡：createPlayerReturn 让 playerX 从站台末端（~448）
+        // 在动态时长（≈256/V）内 smoothstep 回 PLAYER_SCREEN_X（192）。
+        // 期间 distance 继续以 V 推进 → 主角相对地面位移 ≈ 0（追赶滚动的地面，不是后退）。
+        // walking 分支的 `!this.playerReturn` guard 保护不会覆盖 playerReturn 的过渡值。
+        if (prevStation && this.stationKind === null) {
+          this.playerReturn = createPlayerReturn(this.playerX, this.speed);
+        }
         this.playSceneTransition(prevYear, prevTerm);
       } else {
         this.distance = this.sceneEnd;
@@ -494,20 +519,21 @@ export class RoadScene extends Phaser.Scene {
     this.scenery?.update(sceneLocalDistance(this.distance, this.sceneStartDistance));
     if (this.stationKind) {
       if (!this.playerReturn) {
-        const progress = stationProgress({
-          distance: this.distance,
-          sceneStart: this.stationTrack.start,
-          sceneLength: this.stationTrack.length,
-        });
-        this.playerX = stationPlayerX(progress);
+        // F5：固定镜头段 playerDistance 只按当前 scene 的 start 计算。
+        // 跨连续 train_station 段 playerDistance 重新从 0 开始。
+        const playerDistance = this.distance - this.sceneStartDistance;
+        this.playerX = stationPlayerX(playerDistance);
         this.player.container.x = this.playerX;
       }
-    } else if (!this.playerReturn) {
+    } else if (!this.playerReturn && !this.transition.isActive && !this.transitionPending) {
+      // 只在 transition 既没 active 也没 pending 时写 PLAYER_SCREEN_X。
+      // transition 期间 + transition 即将 start 的那一帧（isActive 还是 false 但 timer 已创建）
+      // 都保持 playerX 不变，由 playSceneTransition 的 onDone 回调统一归位。
       this.playerX = PLAYER_SCREEN_X;
       this.player.container.x = PLAYER_SCREEN_X;
     }
 
-    this.player.setMoving(this.speed > 1 && !this.playerReturn && !this.timeFlipActive);
+    this.player.setMoving(this.speed > 1 && !this.playerReturn && !this.timeFlipActive, this.speed);
     this.updateWalkFeel(dt);
 
     // C3 Phase 2：按 W / 上方向键触发 takeWindow（isDown + wasDown 做 justDown 一次性触发）
@@ -855,14 +881,25 @@ export class RoadScene extends Phaser.Scene {
       // 同校步行不再用 250ms 路牌黑屏；过渡带由场景配置与路牌 / 行道树承接。
       return;
     }
+    const onTransitionDone = () => {
+      // transition 结束后显式归位 playerX —— transition 期间 walking 分支
+      // guard 不动 playerX，让它保持 enterScene 前的值（避免 I4 跳变）。
+      this.playerX = PLAYER_SCREEN_X;
+      this.player.container.x = PLAYER_SCREEN_X;
+      this.transitionPending = false;
+    };
     if (link === 'subway') {
-      this.transition.play('subway', label, () => undefined);
+      this.transitionPending = true;
+      this.transition.play('subway', label, onTransitionDone);
     } else if (link === 'train' || segment.term === 'winter' || segment.term === 'summer') {
-      this.transition.play('train', label, () => undefined);
+      this.transitionPending = true;
+      this.transition.play('train', label, onTransitionDone);
     } else if (link === 'timeskip' || segment.year !== prevYear || segment.term !== prevTerm) {
-      this.transition.play('semester', label, () => undefined);
+      this.transitionPending = true;
+      this.transition.play('semester', label, onTransitionDone);
     } else {
-      this.transition.play('scene', def?.name ?? scene?.scene ?? '', () => undefined);
+      this.transitionPending = true;
+      this.transition.play('scene', def?.name ?? scene?.scene ?? '', onTransitionDone);
     }
   }
 
@@ -931,7 +968,6 @@ export class RoadScene extends Phaser.Scene {
     // 先销毁旧路牌
     for (const w of this.windowSigns) w.view.destroy();
     this.windowSigns = [];
-    this.firstPromptShown = false;
 
     const candidates = windowsForScene(windowData.windows as WindowSign[], this.state, this.gameMode);
     const localDistance = this.distance - this.sceneStartDistance;
@@ -971,16 +1007,33 @@ export class RoadScene extends Phaser.Scene {
         w.view.update(this.distance, PLAYER_SCREEN_X, false);
         continue;
       }
+      const prevSt = w.view.status;
       const st = windowStatus(w.sign, this.state, localDistance);
       if (st === 'missed') {
         missWindow(w.sign, this.state, localDistance, 'passed');
+        // F7 B36：错过时 toast 路牌真实名字（不是 generic 的"已截止"）
+        if (prevSt !== 'missed') {
+          bus.emit('ui:toast', { text: `${w.sign.name} · 已截止`, duration: 1600 });
+        }
       }
       w.view.status = st;
 
-      // 首次 open_ready 弹出"↑ W"操作提示（≤10 字）
-      if (!this.firstPromptShown && st === 'open_ready') {
-        this.firstPromptShown = true;
-        bus.emit('ui:toast', { text: '按 W 走进去', duration: 1200 });
+      // F7 B36：**每块路牌第一次进入 open_ready 时**触发三件事：
+      //   1) 速度放缓 0.6s（从 50% 线性回升到 100%）——让玩家注意到
+      //   2) bike_bell 提示音——听觉钩子
+      //   3) "↑ W" 操作说明——全局只弹一次（第一块路牌），+ 当前路牌真实名字
+      if (prevSt !== 'open_ready' && st === 'open_ready') {
+        // 只对当前 open_ready 的路牌触发一次（用 prevSt 防重复）
+        this.windowSlowdown = { remaining: 0.6, total: 0.6 };
+        audio.playSfx('bike_bell');
+
+        // 全局一次性说明（只在第一块路牌弹）
+        if (!this.firstWindowPromptGlobal) {
+          this.firstWindowPromptGlobal = true;
+          bus.emit('ui:toast', { text: '↑ W 或点路牌 · 有机会', duration: 1800 });
+        }
+        // 当前路牌名字（每块路牌首次出现都显示）
+        bus.emit('ui:toast', { text: `机会：${w.sign.name}`, duration: 1400 });
       }
 
       w.view.update(this.distance, PLAYER_SCREEN_X, st === 'open_ready');
@@ -1150,6 +1203,15 @@ export class RoadScene extends Phaser.Scene {
     bus.emit(BUS.MINIGAME_START, { id, title: def.title, instruction: def.instruction });
     this.timing.setSpan({ category: 'minigame', minigameId: id, year: this.state.year, sceneId: this.state.sceneId });
     this.scene.pause();
+    // B38：进入小游戏前清掉 Phaser key state + 释放 DOM key state
+    // 玩家按住 D 不放时 DOM keydown 不会再发 → HrSix/Interview 永远收不到 D
+    this.resetAllKeys();
+    try {
+      // 模拟派发 keyup 让浏览器把 D/W/RIGHT 视为 released → 之后玩家按 D 会触发新 keydown
+      for (const k of ['d', 'D', 'w', 'W', 'ArrowRight']) {
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true }));
+      }
+    } catch { /* 某些无头环境下 dispatchEvent 可能失败，忽略 */ }
     this.scene.launch(MINIGAME_SCENES[id] ?? 'CourseGrab', {
       id,
       state: this.state,

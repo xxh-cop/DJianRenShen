@@ -85,15 +85,25 @@ export function seasonFromTimeline(season: string | undefined): ScenerySeason {
   return 'summer';
 }
 
-/** 旧 string ground 写法 → 新 GroundConfig 对象；按 asset key 派生 back/front 贴图。 */
-const GROUND_COMPANION: Record<string, { back?: string; front?: string }> = {
-  ground_campus_path: { back: 'ground_campus_pavement', front: 'ground_grass_strip' },
-  ground_city_road: { back: 'ground_city_roadside', front: 'ground_city_curb' },
-  ground_old_street: { back: 'ground_old_stone', front: 'ground_old_kerb' },
-  ground_station: { back: 'ground_station_platform', front: 'ground_station_curb' },
-  ground_grass: { back: 'ground_grass', front: 'ground_grass_strip' },
-  ground_snow: { back: 'ground_snow', front: 'ground_snow_strip' },
-  ground_leaves: { back: 'ground_roadside', front: 'ground_grass_strip' },
+/**
+ * B31 旧 string ground 写法 → 真实三带 key（与 generate-buildings.ts GROUND_SPECS 产出一致）。
+ * sceneArt.json 保持 ground: "ground_campus_path" 这种短写法即可，resolveGroundConfig 自动派生三带。
+ * track_rubber / station_tile / city_sidewalk / campus_paving 是新 spec 名（resolveGroundConfig 直接查表）。
+ */
+export const GROUND_COMPANION: Record<string, GroundConfig> = {
+  // 旧短名 → 新三带 key（全部来自 generate-buildings.ts GROUND_SPECS）
+  ground_campus_path: { walk: 'ground_campus_path', back: 'ground_back_campus_path', front: 'ground_front_campus_path' },
+  ground_city_road:   { walk: 'ground_city_road',   back: 'ground_back_city_roadside', front: 'ground_front_city_curb' },
+  ground_old_street:  { walk: 'ground_old_street',  back: 'ground_back_old_stone',    front: 'ground_front_old_kerb' },
+  ground_station:     { walk: 'ground_station',     back: 'ground_back_station',      front: 'ground_front_station' },
+  ground_grass:       { walk: 'ground_grass',       back: 'ground_back_grass',        front: 'ground_front_grass' },
+  ground_snow:        { walk: 'ground_snow',        back: 'ground_back_snow',         front: 'ground_front_snow' },
+  ground_leaves:      { walk: 'ground_leaves',      back: 'ground_back_leaves',       front: 'ground_front_leaves' },
+  // 新 spec 名（也支持直接在 sceneArt.json 里写）
+  track_rubber:       { walk: 'ground_walk_track_rubber', back: 'ground_back_track',      front: 'ground_front_track' },
+  station_tile:       { walk: 'ground_walk_station_tile', back: 'ground_back_station',    front: 'ground_front_station' },
+  city_sidewalk:      { walk: 'ground_walk_city_sidewalk', back: 'ground_back_city_roadside', front: 'ground_front_city_curb' },
+  campus_paving:      { walk: 'ground_walk_campus_paving', back: 'ground_back_campus_path', front: 'ground_front_campus_path' },
 };
 
 /** 季节 → 行走带覆盖层（冬雪 / 秋叶）；undefined 表示无覆盖。 */
@@ -108,11 +118,14 @@ const CURB_KEYS = new Set(['bollard', 'curb_hedge', 'curb_chain', 'railing_short
 
 export function resolveGroundConfig(field: GroundField): GroundConfig {
   if (typeof field === 'string') {
-    const companion = GROUND_COMPANION[field] ?? {};
+    // B31：GROUND_COMPANION 现在直接存完整 GroundConfig。
+    const mapped = GROUND_COMPANION[field];
+    if (mapped) return mapped;
+    // 兜底：把输入本身当 walk key，back/front 按命名派生
     return {
       walk: field,
-      back: companion.back ?? `ground_roadside_${field.replace('ground_', '')}`,
-      front: companion.front ?? 'ground_curb_default',
+      back: `ground_back_${field.replace('ground_', '')}`,
+      front: `ground_front_${field.replace('ground_', '')}`,
     };
   }
   return field;

@@ -401,6 +401,7 @@ for (const bot of args.bots) {
         resumes,
         interview,
         roommates,
+        gameMode: mode, // F11 B46：关键！让 state.mode = 'quick'，effects.ts 里才能查到 quick 的 effectMultiplier
         bot,
         seed: args.seed + index,
         collectSequence: true,

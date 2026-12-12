@@ -1,0 +1,12 @@
+[
+  {
+    "t": 1797057262202,
+    "type": "log-error",
+    "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+    "t": 1797057262204,
+    "type": "log-error",
+    "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  }
+]

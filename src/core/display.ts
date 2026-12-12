@@ -10,8 +10,8 @@ export interface DisplayLayout {
 }
 
 /**
- * fit >= 2 时只使用整数倍，保留大尺寸屏幕上的锐利像素；
- * fit < 2 时允许铺满，避免 1366×768 等笔记本只显示 640×360。
+ * fit >= 2 时向下取整到整数倍，保留大尺寸屏幕的锐利像素（2× / 3× / 4×）；
+ * fit < 2 时允许非整数倍铺满，避免 1366×768 笔记本或手机横屏只显示 640×360。
  */
 export function chooseDisplayScale(viewportWidth: number, viewportHeight: number): number {
   const fit = Math.min(viewportWidth / GAME_WIDTH, viewportHeight / GAME_HEIGHT);

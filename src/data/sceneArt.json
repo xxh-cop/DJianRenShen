@@ -292,7 +292,7 @@
                                                                          ]
                                                            }
                                                        ],
-                                             "ground":  "ground_grass",
+                                             "ground":  "track_rubber",
                                              "foreground":  [
                                                                 {
                                                                     "key":  "hedge",
@@ -891,7 +891,10 @@
                                                  },
                                          "sceneIdentity":  {
                                                                "firstScreenLandmarkAt":  0.05,
-                                                               "signboard":  "TODO(火车站进站口)"
+                                                               "signboard":  {
+                                                                                 "text":  "进站口",
+                                                                                 "verified":  false
+                                                                             }
                                                            }
                                      },
                    "school_gate":  {
@@ -1264,7 +1267,10 @@
                                                },
                                        "sceneIdentity":  {
                                                              "firstScreenLandmarkAt":  0.05,
-                                                             "signboard":  "TODO(XX大学东门)"
+                                                             "signboard":  {
+                                                                               "text":  "XX大学东门",
+                                                                               "verified":  true
+                                                                           }
                                                          }
                                    },
                    "dorm":  {
@@ -1693,7 +1699,10 @@
                                         },
                                 "sceneIdentity":  {
                                                       "firstScreenLandmarkAt":  0.05,
-                                                      "signboard":  "TODO(男生宿舍楼)"
+                                                      "signboard":  {
+                                                                        "text":  "学生公寓",
+                                                                        "verified":  true
+                                                                    }
                                                   }
                             },
                    "playground":  {
@@ -1771,7 +1780,7 @@
                                                                   ]
                                                     }
                                                 ],
-                                      "ground":  "ground_campus_path",
+                                      "ground":  "track_rubber",
                                       "foreground":  [
                                                          {
                                                              "key":  "hedge",
@@ -1848,7 +1857,7 @@
                                                                       "ambient":  [
                                                                                       "petals"
                                                                                   ],
-                                                                      "ground":  "ground_campus_path",
+                                                                      "ground":  "track_rubber",
                                                                       "skyTint":  "#ffd76a"
                                                                   },
                                                        "summer":  {
@@ -1908,7 +1917,7 @@
                                                                       "ambient":  [
                                                                                       "birds"
                                                                                   ],
-                                                                      "ground":  "ground_campus_path",
+                                                                      "ground":  "track_rubber",
                                                                       "skyTint":  "#e6e9f2"
                                                                   },
                                                        "autumn":  {
@@ -1968,7 +1977,7 @@
                                                                       "ambient":  [
                                                                                       "leaves"
                                                                                   ],
-                                                                      "ground":  "ground_leaves",
+                                                                      "ground":  "track_rubber",
                                                                       "skyTint":  "#d99e78"
                                                                   },
                                                        "winter":  {
@@ -2028,7 +2037,7 @@
                                                                       "ambient":  [
                                                                                       "snow_flakes"
                                                                                   ],
-                                                                      "ground":  "ground_snow",
+                                                                      "ground":  "track_rubber",
                                                                       "skyTint":  "#b9c2d8"
                                                                   }
                                                    },
@@ -2056,7 +2065,10 @@
                                               },
                                       "sceneIdentity":  {
                                                             "firstScreenLandmarkAt":  0.05,
-                                                            "signboard":  "TODO(田径场入场处)"
+                                                            "signboard":  {
+                                                                              "text":  "田径场",
+                                                                              "verified":  false
+                                                                          }
                                                         }
                                   },
                    "club_center":  {
@@ -2521,7 +2533,10 @@
                                                      },
                                              "sceneIdentity":  {
                                                                    "firstScreenLandmarkAt":  0.05,
-                                                                   "signboard":  "TODO(教学楼A)"
+                                                                   "signboard":  {
+                                                                                     "text":  "教学楼",
+                                                                                     "verified":  false
+                                                                                 }
                                                                }
                                          },
                    "library":  {
@@ -2943,7 +2958,10 @@
                                            },
                                    "sceneIdentity":  {
                                                          "firstScreenLandmarkAt":  0.05,
-                                                         "signboard":  "TODO(图书馆)"
+                                                         "signboard":  {
+                                                                           "text":  "图书馆",
+                                                                           "verified":  true
+                                                                       }
                                                      }
                                },
                    "canteen":  {
@@ -3365,7 +3383,10 @@
                                            },
                                    "sceneIdentity":  {
                                                          "firstScreenLandmarkAt":  0.05,
-                                                         "signboard":  "TODO(第一食堂)"
+                                                         "signboard":  {
+                                                                           "text":  "第一食堂",
+                                                                           "verified":  false
+                                                                       }
                                                      }
                                },
                    "hometown":  {
@@ -3485,7 +3506,10 @@
                                             },
                                     "sceneIdentity":  {
                                                           "firstScreenLandmarkAt":  0.05,
-                                                          "signboard":  "TODO(老家巷口)"
+                                                          "signboard":  {
+                                                                            "text":  "老家巷口",
+                                                                            "verified":  false
+                                                                        }
                                                       }
                                 },
                    "shopping_street":  {
@@ -3846,7 +3870,10 @@
                                                   },
                                           "sceneIdentity":  {
                                                                 "firstScreenLandmarkAt":  0.05,
-                                                                "signboard":  "TODO(XX学院)"
+                                                                "signboard":  {
+                                                                                  "text":  "XX学院",
+                                                                                  "verified":  false
+                                                                              }
                                                             }
                                       },
                    "convenience_store":  {
@@ -4091,7 +4118,10 @@
                                              },
                                      "sceneIdentity":  {
                                                            "firstScreenLandmarkAt":  0.05,
-                                                           "signboard":  "TODO(考场3号楼)"
+                                                           "signboard":  {
+                                                                             "text":  "考场3号楼",
+                                                                             "verified":  false
+                                                                         }
                                                        }
                                  },
                    "competition_arena":  {
@@ -4564,7 +4594,10 @@
                                           },
                                   "sceneIdentity":  {
                                                         "firstScreenLandmarkAt":  0.05,
-                                                        "signboard":  "TODO(辅导员办公室)"
+                                                        "signboard":  {
+                                                                          "text":  "辅导员办公室",
+                                                                          "verified":  false
+                                                                      }
                                                     }
                               },
                    "study_room":  {
@@ -4687,7 +4720,10 @@
                                               },
                                       "sceneIdentity":  {
                                                             "firstScreenLandmarkAt":  0.05,
-                                                            "signboard":  "TODO(自习室302)"
+                                                            "signboard":  {
+                                                                              "text":  "自习室",
+                                                                              "verified":  false
+                                                                          }
                                                         }
                                   },
                    "rental":  {
@@ -4932,7 +4968,10 @@
                                             },
                                     "sceneIdentity":  {
                                                           "firstScreenLandmarkAt":  0.05,
-                                                          "signboard":  "TODO(秋季招聘会)"
+                                                          "signboard":  {
+                                                                            "text":  "秋季招聘会",
+                                                                            "verified":  false
+                                                                        }
                                                       }
                                 },
                    "interview_building":  {
@@ -5059,7 +5098,10 @@
                                                       },
                                               "sceneIdentity":  {
                                                                     "firstScreenLandmarkAt":  0.05,
-                                                                    "signboard":  "TODO(面试楼)"
+                                                                    "signboard":  {
+                                                                                      "text":  "面试楼",
+                                                                                      "verified":  false
+                                                                                  }
                                                                 }
                                           },
                    "landmark":  {
@@ -5285,7 +5327,10 @@
                                               },
                                       "sceneIdentity":  {
                                                             "firstScreenLandmarkAt":  0.05,
-                                                            "signboard":  "TODO(大礼堂)"
+                                                            "signboard":  {
+                                                                              "text":  "大礼堂",
+                                                                              "verified":  false
+                                                                          }
                                                         }
                                   }
                }

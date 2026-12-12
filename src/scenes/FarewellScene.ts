@@ -3,11 +3,13 @@ import { bus, BUS } from '../bus';
 import { GAME_WIDTH, PLAYER_SCREEN_X } from '../config';
 import { computeAppearance } from '../core/appearance';
 import { resolveEnding } from '../core/endings';
-import { buildFarewellCast, farewellCastPositions } from '../core/farewell';
+import { buildFarewellCast } from '../core/farewell';
 import type { FarewellCastResult } from '../core/farewell';
 import { resolveRoommateOutcomes } from '../core/roommates';
 import { cloneState } from '../core/state';
 import type { GameState } from '../core/types';
+import { stationPlayerX, STATION_PLAYER_RANGE } from '../core/stageShot';
+import { walkSpeedFor } from '../core/walkFeel';
 import { Player } from '../game/Player';
 import { preloadPlayer } from '../game/playerAssets';
 import { createCharacterSprite } from '../game/characters/NpcView';
@@ -36,7 +38,8 @@ interface CastView {
   data: FarewellCastResult;
   container: Phaser.GameObjects.Container;
   bubble: Phaser.GameObjects.Text;
-  worldX: number;
+  /** F5：固定镜头，站位用屏幕坐标（不再跟 distance 滚动） */
+  screenX: number;
   shown: boolean;
 }
 
@@ -52,7 +55,8 @@ export interface FarewellBootData {
 export class FarewellScene extends Phaser.Scene {
   private state!: GameState;
   private elapsed = 0;
-  private distance = 0;
+  /** F5：固定镜头，主角在站台上的屏幕移动量（0→STATION_PLAYER_RANGE=256px） */
+  private playerDistance = 0;
   private speed = 0;
   private finished = false;
   private departed = false;
@@ -81,7 +85,7 @@ export class FarewellScene extends Phaser.Scene {
     );
     this.timing.setSpan({ category: 'farewell' });
     this.timing.start();
-    this.distance = 0;
+    this.playerDistance = 0;
     this.speed = 0;
     this.finished = false;
     this.departed = false;
@@ -189,13 +193,21 @@ export class FarewellScene extends Phaser.Scene {
     if (!this.departed) {
       const held =
         this.forwardKey.isDown || this.rightKey.isDown || this.rightHalfTouches.size > 0;
-      const target = held ? farewellData.walkSpeed : 0;
-      this.speed = target;
-      this.distance = Math.min(farewellData.length, this.distance + this.speed * dt);
-      if (this.distance >= farewellData.length) this.startDeparture();
+      // F5：用 walkSpeedFor 统一行走速度（和 RoadScene 同一套参数）
+      this.speed = held
+        ? walkSpeedFor({
+            year: this.state.year,
+            major: this.state.major,
+            mode: this.gameMode,
+          })
+        : 0;
+      this.playerDistance = Math.min(STATION_PLAYER_RANGE, this.playerDistance + this.speed * dt);
+      // F5：主角屏幕坐标由 stationPlayerX 统一规则得出
+      this.player.container.x = stationPlayerX(this.playerDistance);
+      if (this.playerDistance >= STATION_PLAYER_RANGE) this.startDeparture();
     }
 
-    this.player.setMoving(this.speed > 1);
+    this.player.setMoving(this.speed > 1, this.speed);
     this.updateCast();
   }
 
@@ -204,12 +216,17 @@ export class FarewellScene extends Phaser.Scene {
   }
 
   private buildCast(castData: FarewellCastResult[]): void {
-    const positions = farewellCastPositions(farewellData.length, castData.length);
+    // F5：固定镜头 → 站位直接用屏幕坐标，不再是 worldX - distance + PLAYER_SCREEN_X。
+    // 人等分站台上 [PLAYER_SCREEN_X+32, STATION_END_X-32] 之间。
+    const screenStart = PLAYER_SCREEN_X + 32;  // 224
+    const screenEnd = PLAYER_SCREEN_X + STATION_PLAYER_RANGE - 32; // 416
+    const positions = FarewellScene.screenPositions(castData.length, screenStart, screenEnd);
 
     castData.forEach((data, index) => {
-      const worldX = positions[index] ?? 300;
+      const screenX = positions[index] ?? screenStart;
       const feetY = data.side === 'left' ? LEFT_FEET_Y : RIGHT_FEET_Y;
-      const container = this.add.container(worldX, feetY).setDepth(data.side === 'left' ? 6 : 3);
+      // F6：送别 cast depth 按 feetY 设置，和 Player / NPC 同公式（主角 +1）。
+      const container = this.add.container(screenX, feetY).setDepth(310 + feetY);
       const isCat = data.id === 'cat';
       const isParents = data.id === 'parents';
 
@@ -269,19 +286,27 @@ export class FarewellScene extends Phaser.Scene {
         ease: 'Sine.easeInOut',
       });
 
-      this.cast.push({ data, container, bubble, worldX, shown: false });
+      this.cast.push({ data, container, bubble, screenX, shown: false });
     });
   }
 
-  private updateCast(): void {
-    for (const view of this.cast) {
-      const x = view.worldX - this.distance + PLAYER_SCREEN_X;
-      view.container.x = Math.round(x);
-      view.container.setVisible(x > -160 && x < GAME_WIDTH + 160);
+  /** F5：固定镜头，cast 站位用屏幕坐标直接等分。 */
+  private static screenPositions(count: number, start: number, end: number): number[] {
+    if (count <= 0) return [];
+    if (count === 1) return [Math.round((start + end) / 2)];
+    const step = (end - start) / (count - 1);
+    return Array.from({ length: count }, (_, i) => Math.round(start + i * step));
+  }
 
-      if (!view.shown && Math.abs(x - PLAYER_SCREEN_X) <= 76) {
+  private updateCast(): void {
+    // F5：固定镜头 cast 不滚动，用 screenX 直接判定主角是否走到面前
+    const playerX = stationPlayerX(this.playerDistance);
+    for (const view of this.cast) {
+      view.container.x = view.screenX;
+      view.container.setVisible(view.screenX > -160 && view.screenX < GAME_WIDTH + 160);
+
+      if (!view.shown && Math.abs(view.screenX - playerX) <= 76) {
         view.shown = true;
-        // 站位间距约 91px，触发窗口可能同时覆盖两人：先收起上一句，避免气泡叠在一起。
         if (this.activeBubble && this.activeBubble !== view) {
           this.tweens.killTweensOf(this.activeBubble.bubble);
           this.activeBubble.bubble.setAlpha(0);
@@ -306,7 +331,7 @@ export class FarewellScene extends Phaser.Scene {
 
   private skip(): void {
     if (this.departed) return;
-    this.distance = farewellData.length;
+    this.playerDistance = STATION_PLAYER_RANGE;
     this.speed = 0;
     this.startDeparture();
   }

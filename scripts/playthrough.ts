@@ -473,8 +473,47 @@ async function runOnce(
                 currentEventId: road.currentEventId || null,
                 endingId: st.endingId || null,
                 stationKind: road.stationKind || null,
-                signboardCount: road.signboardGroup ? road.signboardGroup.countActive(true) : 0,
-                audioStatus: Array.from(document.querySelectorAll('audio')).map(a => ({ src: a.src, paused: a.paused, err: a.error?.code || null, readyState: a.readyState })),
+                signboardCount: road.scenery?.signboardCount ?? 0,
+                playerReturnActive: !!road.playerReturn,
+                // I8：关键按钮遮挡/视口检查（用于 invariant I8 验证）
+                buttons: (() => {
+                  const BTN_SEL = '.screen-btn, .chip, .choice-btn, .hr-continue, .dialog-confirm, .event-skip';
+                  const out = [];
+                  const vw = window.innerWidth;
+                  const vh = window.innerHeight;
+                  document.querySelectorAll(BTN_SEL).forEach((el) => {
+                    const rect = el.getBoundingClientRect();
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+                    const visible = el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden';
+                    const belowViewport = rect.bottom > vh + 2 || rect.left > vw || rect.right < 0;
+                    // elementFromPoint：按钮中心点最顶层元素是不是按钮本身或其子元素
+                    const topEl = document.elementFromPoint(cx, cy);
+                    const coveredBy = topEl && topEl !== el && !el.contains(topEl)
+                      ? (topEl.tagName + (topEl.className ? '.' + topEl.className.split(' ')[0] : ''))
+                      : null;
+                    out.push({
+                      label: (el.textContent || '').trim().slice(0, 24),
+                      visible,
+                      belowViewport: visible && belowViewport,
+                      coveredBy: visible && !belowViewport ? coveredBy : null,
+                    });
+                  });
+                  return out;
+                })(),
+                audioStatus: (() => {
+                  // F1 I10：AudioManager 用游离 Audio 元素（不 appendChild），
+                  // document.querySelectorAll('audio') 永远返回 0。优先用 AudioManager 暴露的状态。
+                  const mgr = window.__dkeyAudio;
+                  if (mgr?.getDebugStatus) {
+                    const s = mgr.getDebugStatus();
+                    const out = [];
+                    const push = (el) => { if (el?.src) out.push({ src: el.src, paused: el.paused, err: null, readyState: el.readyState }); };
+                    push(s.music); push(s.ambience); push(s.weather);
+                    return out;
+                  }
+                  return Array.from(document.querySelectorAll('audio')).map(a => ({ src: a.src, paused: a.paused, err: a.error?.code || null, readyState: a.readyState }));
+                })(),
                 visibleText: (() => {
                   const ui = document.getElementById('ui');
                   if (!ui) return [];
@@ -511,8 +550,24 @@ async function runOnce(
                 if (vt.includes(p)) violations.push(`I2: "${vt.slice(0,40)}" 含 "${p}"`);
               }
             }
-            if (lastPlayerX >= 0 && state.playerX < lastPlayerX - 4) violations.push(`I4: playerX 从 ${lastPlayerX} 回退到 ${state.playerX}`);
+            // I4：playerX 相邻采样回退 ≤ 4px。豁免以下情况：
+            //   a) playerReturn 过渡期间（平滑归位，非 bug）
+            //   b) 上一条 playerReturn=true 本条=false（playerReturn 刚结束 → walking 分支接管，正常衔接）
+            // 注意：metrics.push 在上面，所以 metrics[length-1] 是当前 sample，length-2 才是上一条。
+            const prevRetActive = metrics.length > 1 && metrics[metrics.length - 2].playerReturnActive;
+            const retJustEnded = prevRetActive && !state.playerReturnActive;
+            if (lastPlayerX >= 0 && state.playerX < lastPlayerX - 4 && !state.playerReturnActive && !retJustEnded) {
+              violations.push(`I4: playerX 从 ${lastPlayerX} 回退到 ${state.playerX}`);
+            }
             lastPlayerX = state.playerX;
+
+            // I8：关键按钮在可视区域内且中心点未被其他元素遮挡
+            // sample eval 已经把 buttons 暴露到 state.buttons，逐个检查
+            for (const btn of state.buttons ?? []) {
+              if (!btn.visible) continue;
+              if (btn.belowViewport) violations.push(`I8: 按钮 "${btn.label}" 在视口外`);
+              if (btn.coveredBy) violations.push(`I8: 按钮 "${btn.label}" 中心点被 ${btn.coveredBy} 遮挡`);
+            }
 
             // 卡住检测
             const busy = state.waiting || state.forkActive || state.transitionActive || state.timeFlipActive || state.minigameActive || state.finished;

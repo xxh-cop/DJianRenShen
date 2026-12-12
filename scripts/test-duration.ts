@@ -26,7 +26,7 @@ const clock = () => now;
 section('模式配置');
 {
   check('完整模式速度 1、打字 24ms、完整报告', MODE_CONFIG.full.walkSpeedMul === 1 && MODE_CONFIG.full.typeIntervalMs === 24 && MODE_CONFIG.full.report === 'full');
-  check('快速模式速度 1.3、打字 12ms、精简报告', MODE_CONFIG.quick.walkSpeedMul === 1.3 && MODE_CONFIG.quick.typeIntervalMs === 12 && MODE_CONFIG.quick.report === 'quick');
+  check('快速模式速度 1.2、打字 12ms、精简报告', MODE_CONFIG.quick.walkSpeedMul === 1.2 && MODE_CONFIG.quick.typeIntervalMs === 12 && MODE_CONFIG.quick.report === 'quick');
   check('两种模式使用不同存档 key', MODE_CONFIG.full.saveKey !== MODE_CONFIG.quick.saveKey);
   check('未知 / 缺省模式回退 full', normalizeGameMode(undefined) === 'full' && normalizeGameMode('bad') === 'full' && normalizeGameMode('quick') === 'quick');
 }

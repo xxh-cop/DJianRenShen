@@ -22,6 +22,7 @@ export interface KeyNodeOfficial {
 
 export interface KeyNodeDef {
   id: string;
+  order: number;          // F8：整数排序，order 小的排前面
   stage: string;          // 大一上 / 大一下 / 大四下
   title: string;
   when: string;           // 相对时间描述（占位 TODO 也可）
@@ -350,6 +351,7 @@ export function buildReport(input: BuildReportInput): ReportModel {
     roadmap: input.keyNodes ? buildRoadmap(input) : undefined,
     windows: input.keyNodes ? buildTimeWindows(input) : undefined,
     keyNodes: input.keyNodes ? buildKeyNodesList(input) : undefined,
+    // F8：资料来源为空（verified 节点无引用 sourceCards）时 sources 返回 []；UI 检查长度跳过 section
     sources: input.sources ? buildSourcesList(input) : undefined,
   };
 }
@@ -417,6 +419,10 @@ function buildKeyNodesList(input: BuildReportInput): KeyNodeEntry[] {
   const { state, keyNodes } = input;
   if (!keyNodes) return [];
 
+  // F8：只显示 verified=true 的节点（内容团队核实过的）
+  const verifiedNodes = keyNodes.filter((kn) => kn.verified);
+  if (verifiedNodes.length === 0) return [];
+
   // 岔路 tags 匹配：state.forks 里所有 branch → 收集命中的 tags
   const matchedTags = new Set<string>();
   for (const fr of state.forks ?? []) {
@@ -438,7 +444,7 @@ function buildKeyNodesList(input: BuildReportInput): KeyNodeEntry[] {
     }
   }
 
-  const entries: KeyNodeEntry[] = keyNodes.map((kn) => ({
+  const entries: KeyNodeEntry[] = verifiedNodes.map((kn) => ({
     id: kn.id,
     nodeId: kn.id,
     title: kn.title,
@@ -452,14 +458,18 @@ function buildKeyNodesList(input: BuildReportInput): KeyNodeEntry[] {
     verified: kn.verified,
   }));
 
-  // 排序：matched=true 排前面，verified=true 次优先
+  // F8：按 order 字段排序（内容团队定义的时间顺序）；同 order 里 matched=true 排前面
   entries.sort((a, b) => {
+    const ka = keyNodes.find((k) => k.id === a.id);
+    const kb = keyNodes.find((k) => k.id === b.id);
+    const oa = ka?.order ?? 999;
+    const ob = kb?.order ?? 999;
+    if (oa !== ob) return oa - ob;
     if (a.matched !== b.matched) return a.matched ? -1 : 1;
-    if (a.verified !== b.verified) return a.verified ? -1 : 1;
     return a.stage.localeCompare(b.stage);
   });
 
-  // 限制 8–12 条
+  // 限制最多 12 条
   return entries.slice(0, 12);
 }
 

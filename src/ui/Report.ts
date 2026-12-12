@@ -252,7 +252,7 @@ export class Report {
         ...three, // C7：快速报告也加三屏（翻页呈现）
       ];
     }
-    return [
+    const sections: Section[] = [
       this.section('你的去向', () => this.renderEnding(model)),
       this.section('后日谈', () => this.renderAfterstory(model)),
       this.section('人生回放', () => this.renderReplays(model)),
@@ -261,8 +261,12 @@ export class Report {
       this.section('分享卡', () => this.renderShare(model)),
       this.section('图鉴', () => this.renderAtlas(atlas, model)),
       ...three, // C7：完整模式也加三屏
-      this.section('资料来源', () => this.renderSources(model)),
     ];
+    // F8：sources 为空时不显示"资料来自"
+    if (model.sources && model.sources.length > 0) {
+      sections.push(this.section('资料来源', () => this.renderSources(model)));
+    }
+    return sections;
   }
 
   /** C7：三屏 section 组装（你的四年路线图 / 时间窗口 / 关键节点清单） */
@@ -359,11 +363,14 @@ export class Report {
     titleCard.className = 'report-ending-title';
     const titleName = document.createElement('div');
     titleName.className = 'report-ending-title-name';
-    titleName.textContent = model.ending.name;
+    // F8：优先用 ending.title（可能和 mainTitle 不同——title 是结局卡名字，mainTitle 是全局人生标题）
+    titleName.textContent = model.ending.title ?? model.ending.name;
     const titleSub = document.createElement('div');
     titleSub.className = 'report-ending-title-sub';
-    // 用 ending.text 的前半句做副标题（原插画占位下方的 hint）
-    const subText = model.ending.text?.split(/[。\n]/)[0]?.trim() ?? '';
+    // F8：优先用 ending.subtitle；未提供时回退 ending.text 第一句
+    const subText = model.ending.subtitle
+      ?? model.ending.text?.split(/[。\n]/)[0]?.trim()
+      ?? '';
     titleSub.textContent = subText;
     titleCard.append(titleName, titleSub);
 
@@ -911,7 +918,8 @@ export class Report {
     if (!model.keyNodes || model.keyNodes.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'report-empty';
-      empty.textContent = '本局没有关键节点数据';
+      // F8：没有 verified 节点时显示"资料整理中"（内容团队还在核实日期/来源）
+      empty.textContent = '关键节点资料整理中';
       wrap.appendChild(empty);
       return wrap;
     }

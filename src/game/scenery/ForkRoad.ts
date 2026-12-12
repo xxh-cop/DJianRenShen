@@ -52,7 +52,7 @@ export class ForkRoad {
     const laneEndX = PLAYER_SCREEN_X + 340;
 
     fork.branches.forEach((branch) => {
-      const container = this.scene.add.container(0, 0).setDepth(8);
+      const container = this.scene.add.container(0, 0).setDepth(800);
       const isRd = isReady(branch);
 
       // 车道视觉：斜条
@@ -72,14 +72,16 @@ export class ForkRoad {
 
       const labelText = stripTodo(branch.label);
       const label = this.scene.add.text(0, 0, labelText, {
-        fontFamily: 'bold 10px "Microsoft YaHei", sans-serif',
+        fontFamily: '"Microsoft YaHei", sans-serif',
+        fontSize: 'bold 11px',
         color: isRd ? '#2a1a0c' : '#666666',
       }).setOrigin(0.5, 0.5);
 
       // 锁定提示气泡
       const hintText = branch.hint ? stripTodo(branch.hint) : '';
       const hint = this.scene.add.text(0, 0, hintText, {
-        fontFamily: '9px sans-serif',
+        fontFamily: '"Microsoft YaHei", sans-serif',
+        fontSize: '10px',
         color: '#993333',
         backgroundColor: '#fff5f5',
         padding: { x: 3, y: 1 },

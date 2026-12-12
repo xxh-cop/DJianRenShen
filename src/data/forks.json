@@ -1,39 +1,84 @@
 {
   "forks": [
     {
-      "id": "c5_senior_fork",
-      "year": 3,
+      "id": "c3_sophomore_fork_quick",
+      "year": 2,
       "term": "spring",
-      "scene": "job_fair",
-      "at": 620,
+      "scene": "major_building",
+      "at": 100,
+      "modes": ["quick"],
       "branches": [
         {
-          "id": "kaoyan",
-          "label": "TODO(考研)",
-          "require": { "attr": "study", "gte": 60 },
-          "effect": { "flag": ["branch_kaoyan"], "attrs": { "study": 6, "mood": -2 } },
-          "flag": "branch_kaoyan",
+          "id": "study",
+          "label": "深造",
+          "effect": { "path": "study", "attrs": { "study": 4 } },
+          "flag": "branch_study",
           "companion": "lin",
-          "laneHint": "up",
-          "hint": "TODO(成绩前 30% 再冲)"
+          "laneHint": "up"
         },
         {
           "id": "job",
-          "label": "TODO(实习就业)",
-          "effect": { "flag": ["branch_job"], "attrs": { "skill": 6, "exp": 4 } },
+          "label": "就业",
+          "effect": { "path": "job", "attrs": { "skill": 3, "exp": 2 } },
           "flag": "branch_job",
           "companion": "chen",
           "laneHint": "mid"
         },
         {
-          "id": "gpa_exchange",
-          "label": "TODO(保研/考公)",
-          "require": { "attr": "study", "gte": 75 },
-          "effect": { "flag": ["branch_baoyan"], "attrs": { "study": 4, "mood": 2 } },
-          "flag": "branch_baoyan",
+          "id": "civil",
+          "label": "考公",
+          "effect": { "path": "civil", "attrs": { "study": 3, "mood": 2 } },
+          "flag": "branch_civil",
           "companion": "juan",
-          "laneHint": "down",
-          "hint": "TODO(得进前 20%)"
+          "laneHint": "down"
+        },
+        {
+          "id": "free",
+          "label": "自由",
+          "effect": { "path": "free", "attrs": { "skill": 3, "mood": 2 } },
+          "flag": "branch_free",
+          "laneHint": "down"
+        }
+      ]
+    },
+    {
+      "id": "c3_sophomore_fork_full",
+      "year": 2,
+      "term": "spring",
+      "scene": "major_building",
+      "at": 180,
+      "modes": ["full"],
+      "branches": [
+        {
+          "id": "study",
+          "label": "深造",
+          "effect": { "path": "study", "attrs": { "study": 4 } },
+          "flag": "branch_study",
+          "companion": "lin",
+          "laneHint": "up"
+        },
+        {
+          "id": "job",
+          "label": "就业",
+          "effect": { "path": "job", "attrs": { "skill": 3, "exp": 2 } },
+          "flag": "branch_job",
+          "companion": "chen",
+          "laneHint": "mid"
+        },
+        {
+          "id": "civil",
+          "label": "考公",
+          "effect": { "path": "civil", "attrs": { "study": 3, "mood": 2 } },
+          "flag": "branch_civil",
+          "companion": "juan",
+          "laneHint": "down"
+        },
+        {
+          "id": "free",
+          "label": "自由",
+          "effect": { "path": "free", "attrs": { "skill": 3, "mood": 2 } },
+          "flag": "branch_free",
+          "laneHint": "down"
         }
       ]
     }

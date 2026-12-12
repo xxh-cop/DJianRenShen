@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH } from '../../config';
 // 复用 core 的同一公式，避免布局预算和渲染坐标漂移。
 import { PARALLAX_FACTORS } from '../../core/sceneryTypes';
-import type { LayoutInstance, SceneryLayer, SceneryTime } from '../../core/sceneryTypes';
+import type { LayoutInstance, SceneryBand, SceneryLayer, SceneryTime } from '../../core/sceneryTypes';
 import { atlasTextureKey, sceneryManifest } from './assets';
 
 interface PooledSprite {
@@ -31,15 +31,18 @@ export class ParallaxLayer {
     factors: Record<SceneryLayer, number> = PARALLAX_FACTORS,
     yOffset = 0,
     elapsed = 0,
+    /** F6：Band 级系数实时表。名场面拉远时跟着插值，地面 tile 和物件共用。 */
+    bandFactors?: Record<SceneryBand, number>,
   ): void {
     if (this.layer === 'sky' || this.layer === 'ground') return;
     // 拉远时只有远景层整体下移，露出更多天空；道具 / 前景与地面保持对齐。
     const offsetY = this.layer === 'skyline' ? yOffset : 0;
-    // L1 为 band 级 factor 预留；L2 逐步切到 item.factor。这里做安全 fallback：
-    // item.factor 存在就用，否则回退到旧 PARALLAX_FACTORS[item.layer]。
+    // F6：优先用实时 bandFactors 查 band 系数。band 不存在时回退 Layer 级。
+    // 完全不信任固化的 item.factor——那样会导致名场面拉远时物件相对地面滑动。
     const visible = instances
       .map((item) => {
-        const factor = item.factor ?? factors[item.layer];
+        const band = (item.band ?? this.layer) as SceneryBand;
+        const factor = bandFactors?.[band] ?? factors[item.layer] ?? item.factor ?? 1.0;
         return { item, factor, x: Math.round(192 + (item.x - distance) * factor) };
       })
       .filter(({ x }) => x > -320 && x < GAME_WIDTH + 320);
@@ -87,31 +90,21 @@ export class ParallaxLayer {
       sprite.setOrigin(0.5, 1);
       sprite.setScale(item.scale);
 
-      // depth：按 band 语义排序；同 band 内按 y 升序（远→近）。
-      // 旧 layer 级硬编码作为 band 缺省时的 fallback。
+      // F6 深度 / alpha：统一从 item.band 取（渲染循环内重新声明，避免 map 闭包作用域）。
       const band = (item.band ?? this.layer) as string;
-      const BAND_DEPTH_BASE: Record<string, number> = {
-        skyline: -80,
-        buildings: 276,
-        landmark: 270,
-        props_back: 284,
-        props_walk: 320,
-        props_front: 340,
-        canopy: 60,
-        curb_silhouette: 345,
-        foreground_old: 340,
+      const WALK_BANDS = new Set(['props_back', 'props_walk', 'props_front', 'curb_silhouette', 'foreground_old']);
+      const BAND_FIXED_DEPTH_BASE: Record<string, number> = {
+        skyline: 200,
+        buildings: 280,
+        landmark: 280,
+        canopy: 800,
       };
-      const baseDepth = BAND_DEPTH_BASE[band] ?? (
-        item.layer === 'foreground' ? 340
-        : item.kind === 'landmark' ? 270
-        : item.kind === 'skyline' ? -80
-        : item.layer === 'buildings' ? 276
-        : item.y
-      );
+      const baseDepth = WALK_BANDS.has(band)
+        ? 310
+        : (BAND_FIXED_DEPTH_BASE[band] ?? 310);
       sprite.setDepth(baseDepth + item.y);
 
-      // alpha：band 级规则。canopy / curb_silhouette 完全不透明；
-      // 旧半透明灌木前景（foreground_old）和天际线保留 0.72 过渡值。
+      // alpha：band 级规则。
       const bandAlpha: Record<string, number> = {
         canopy: 1.0,
         props_front: 1.0,

@@ -39,6 +39,11 @@ export function createCharacterSprite(scene: Phaser.Scene, lookId: string, scale
   return sprite;
 }
 
+/** F6：所有"站在行走带上"的对象按脚底 y 设置 depth，Phaser 自动排序。
+ * 统一基准 310 + feetY；和 ParallaxLayer 的 props_walk/props_back/props_front 同一深度区间。
+ * 主角额外 +1 保证同 y 时在 NPC 之上。 */
+const DEPTH_WALK_BASE = 310;
+
 export class NpcView {
   readonly container: Phaser.GameObjects.Container;
   readonly sprite: Phaser.GameObjects.Sprite;
@@ -76,7 +81,11 @@ export class NpcView {
       align: 'center',
     }).setOrigin(0.5, 1).setAlpha(0);
 
-    this.container = scene.add.container(PLAYER_SCREEN_X, feetY, [this.sprite, this.umbrella, this.bubble]).setDepth(4);
+    // F6：按脚底 y 设置 depth，Phaser 自动按 depth 渲染（大的后画，靠近镜头）。
+    // 主角和 NPC 都用同一公式，主角同 y 时再 +1 保证在 NPC 之上。
+    this.container = scene.add
+      .container(PLAYER_SCREEN_X, feetY, [this.sprite, this.umbrella, this.bubble])
+      .setDepth(DEPTH_WALK_BASE + feetY);
     this.container.setData('lookId', spawn.lookId);
   }
 

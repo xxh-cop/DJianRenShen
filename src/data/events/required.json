@@ -174,29 +174,48 @@
       ]
     },
     {
-      "id": "first_internship",
+      "id": "first_internship_job",
       "type": "fixed",
       "category": "转折",
-      "title": "第一份实习或备考",
-      "text": "白天实习或刷题，晚上倒头就睡。",
-      "key": { "replay": "第一份实习或备考的节奏", "ifNot": "计划排满时，也留出吃饭和睡觉的时间" },
+      "line": "career",
+      "where": ["office", "job_fair"],
+      "title": "第一份实习",
+      "text": "白天工位上摸文档、接需求，晚上回住处改简历。",
+      "key": { "replay": "第一份实习的节奏", "ifNot": "计划排满时，也留出吃饭和睡觉的时间" },
       "options": [
-        { "id": "plan", "text": "按计划推进", "feedback": "每天回住处很晚，还是划掉了几项待办。", "effect": { "attrs": { "exp": 4, "skill": 3, "mood": -3 }, "counter": { "examPrep": 1 }, "flag": ["internship_done"] } },
-        { "id": "adjust", "text": "边做边调整", "feedback": "计划改了三版，你删掉两项不急的任务。", "effect": { "attrs": { "exp": 3, "mood": 1 }, "counter": { "examPrep": 1 }, "flag": ["internship_done"] } },
+        { "id": "plan", "text": "按计划推进", "feedback": "每天回住处很晚，还是划掉了几项待办。", "effect": { "attrs": { "exp": 4, "skill": 3, "mood": -3 }, "flag": ["internship_done"] } },
+        { "id": "adjust", "text": "边做边调整", "feedback": "计划改了三版，你删掉两项不急的任务。", "effect": { "attrs": { "exp": 3, "mood": 1 }, "flag": ["internship_done"] } },
         { "id": "rest", "text": "先躺两天", "feedback": "你睡了两个长觉，重排了下周计划。", "effect": { "attrs": { "mood": 4, "exp": -1 }, "flag": ["internship_done"] } }
       ]
     },
     {
-      "id": "autumn_recruit",
+      "id": "first_prep_study",
       "type": "fixed",
       "category": "转折",
-      "title": "秋招或考试",
-      "text": "现场人挤人。",
-      "frame": "checklist",
-      "checklist": { "title": "今天的清单", "items": [{ "text": "打印简历", "done": true }, { "text": "确认岗位" }, { "text": "自我介绍" }], "remaining": "还有三家没投递。" },
-      "key": { "replay": "秋招时怎么投简历", "ifNot": "每投一家，记下岗位要求和自己改了哪段简历" },
+      "line": "study",
+      "where": ["study_room", "library", "major_building"],
+      "title": "第一次大规模备考",
+      "text": "白天教室刷题，晚上回到宿舍倒头就睡。",
+      "key": { "replay": "第一次大规模备考的节奏", "ifNot": "计划排满时，也留出吃饭和睡觉的时间" },
       "options": [
-        { "id": "spread", "text": "海投三十家", "feedback": "回信零散，你把没回应的公司标成灰色。", "effect": { "attrs": { "exp": 4, "mood": -3 } } },
+        { "id": "plan", "text": "按计划推进", "feedback": "每天回宿舍很晚，还是划掉了几项待办。", "effect": { "attrs": { "study": 4, "skill": 2, "mood": -2 }, "counter": { "examPrep": 1 }, "flag": ["prep_done"] } },
+        { "id": "adjust", "text": "边做边调整", "feedback": "计划改了三版，你删掉两项不急的科目。", "effect": { "attrs": { "study": 3, "mood": 1 }, "counter": { "examPrep": 1 }, "flag": ["prep_done"] } },
+        { "id": "rest", "text": "先躺两天", "feedback": "你睡了两个长觉，重排了下周计划。", "effect": { "attrs": { "mood": 4, "study": -1 }, "flag": ["prep_done"] } }
+      ]
+    },
+    {
+      "id": "summer_internship_fair",
+      "type": "fixed",
+      "category": "转折",
+      "line": "career",
+      "where": ["job_fair", "office"],
+      "title": "暑期实习招聘会",
+      "text": "展位前挤满人，HR 在发宣传册和简历模板。",
+      "frame": "checklist",
+      "checklist": { "title": "今天的清单", "items": [{ "text": "打印简历", "done": true }, { "text": "确认意向岗位" }, { "text": "和 HR 说上几句" }], "remaining": "还有四家展位没来得及逛。" },
+      "key": { "replay": "暑期实习招聘会怎么逛", "ifNot": "每投一家，记下岗位要求和自己改了哪段简历" },
+      "options": [
+        { "id": "spread", "text": "海投十几家", "feedback": "回信零散，你把没回应的公司标成灰色。", "effect": { "attrs": { "exp": 4, "mood": -3 } } },
         { "id": "target", "text": "只投最想去的", "feedback": "你改完简历，又练了自我介绍，邮箱仍没新邮件。", "effect": { "attrs": { "skill": 3, "mood": 1 } } },
         { "id": "watch", "text": "先观望", "feedback": "你在场外转了一圈，带回一沓宣传单。", "effect": { "attrs": { "mood": -2, "exp": 1 } } }
       ]
@@ -218,13 +237,15 @@
       "id": "departure",
       "type": "fixed",
       "category": "毕业",
+      "line": "graduation",
+      "where": ["train_station"],
       "title": "离校",
-      "text": "最后一次拉上宿舍门，钥匙要还给宿管。",
-      "key": { "replay": "离开宿舍时怎么告别", "ifNot": "和室友约顿饭，或者回头看一眼住了四年的房间" },
+      "text": "站台上行李箱立着，人群在叫亲友的名字。",
+      "key": { "replay": "离开学校时怎么告别", "ifNot": "和室友约顿饭，或者回头看一眼学校的方向" },
       "options": [
-        { "id": "look", "text": "回头看一眼", "feedback": "空荡的宿舍里，阳光落在原来的床位上。", "effect": { "attrs": { "mood": 4 } } },
-        { "id": "straight", "text": "直接去车站", "feedback": "你没回头，箱子轮子碾过走廊，声音很响。", "effect": { "attrs": { "exp": 2, "mood": -1 } } },
-        { "id": "dinner", "text": "约室友吃饭", "feedback": "四个人吃了很久，谁也没先走。", "effect": { "attrs": { "mood": 5, "social": 3 }, "rel": { "parents": 2 } } }
+        { "id": "look", "text": "回头看一眼学校的方向", "feedback": "列车鸣笛，你把视线收回来。", "effect": { "attrs": { "mood": 4 } } },
+        { "id": "straight", "text": "直接上车", "feedback": "你没回头，行李箱轮子碾过站台，声音很响。", "effect": { "attrs": { "exp": 2, "mood": -1 } } },
+        { "id": "dinner", "text": "和室友去吃最后一顿", "feedback": "四个人吃了很久，谁也没先走。", "effect": { "attrs": { "mood": 5, "social": 3 }, "rel": { "parents": 2 } } }
       ]
     }
   ]

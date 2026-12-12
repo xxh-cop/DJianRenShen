@@ -29,7 +29,7 @@ import { resolveLocalized } from './text';
 import { nextSceneRef, resolveTimeline, sceneLink, sceneStart } from './timeline';
 import type { TimelineData } from './timeline';
 import type { EventOption, GameEvent, GameState } from './types';
-import { WALK_SPEED, YEAR_SPEED } from '../config';
+import { walkSpeedFor } from './walkFeel';
 import { MODE_CONFIG } from './mode';
 import type { GameMode } from './mode';
 
@@ -430,11 +430,15 @@ export function simulateRun(input: SimulationInput): SimulationResult {
     }
     firstScene = false;
 
-    // 行走时间按场景开始时的外观速度估算
+    // F4 A'：行走时间全部走 walkFeel.walkSpeedFor()，与 RoadScene 保持一致
     const speedMul = computeAppearance(state, input.appearance).speedMul;
-    // 与 RoadScene 保持一致：医学专业学制梗，整体行走时长缩短约 20%。
-    const majorMul = state.major === 'medicine' ? 1.2 : 1;
-    const speed = WALK_SPEED * (YEAR_SPEED[state.year] ?? 1) * majorMul * speedMul * (scene.speed ?? 1) * modeConfig.walkSpeedMul;
+    const speed = walkSpeedFor({
+      year: state.year,
+      major: state.major,
+      mode: gameMode,
+      appearance: { speedMul },
+      sceneSpeed: scene.speed ?? 1,
+    });
     const sceneWalkSeconds = scene.length / Math.max(1, speed);
     walkSeconds += sceneWalkSeconds;
     addDuration(segment.year, `walk:${scene.scene}${scene.vista ? `:${scene.vista}` : ''}`, sceneWalkSeconds);
@@ -550,7 +554,7 @@ export function simulateRun(input: SimulationInput): SimulationResult {
     sceneIndex = next.sceneIndex;
   }
 
-  const ending = resolveEnding(state, input.endings);
+  const ending = resolveEnding(state, input.endings, gameMode);
   const interviewGrade =
     (['interview_A', 'interview_B', 'interview_C'].find((flag) => state.flags.includes(flag)) ?? '')
       .replace('interview_', '');

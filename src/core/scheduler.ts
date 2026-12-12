@@ -82,7 +82,8 @@ export function scheduleScene(params: {
     // C6-4：fixed 事件也要过 require/when 条件（如 crushPref !== 'off'）
     if (event.when && !scene.allowWhen && !check(event.when, state, rng)) continue;
     if (event.require && !check(event.require, state, rng)) continue;
-    if (state.crushPref === 'off' && event.id.startsWith('crush_')) continue; // C6-4 跳过心动线
+    // F10 B43：过滤依据从 id 前缀 crush_ 改成数据字段 line，避免漏网（例如将来加非 crush_ 前缀但 line="crush" 的事件）
+    if (state.crushPref === 'off' && (event as any).line === 'crush') continue;
     fixedEntries.push({ eventId: event.id, localAt: fixed.at });
     used.add(event.id);
     if (event.once && !state.seenEvents.includes(event.id)) {

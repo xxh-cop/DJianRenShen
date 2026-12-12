@@ -58,6 +58,7 @@ export class Screens {
     this.titlePanel = document.createElement('div');
     this.titlePanel.className = 'screen hidden';
     this.titlePanel.innerHTML = `
+      <div class="screen-title">D键人生</div>
       <div class="screen-title-sub">按住 D，走完大学四年</div>
       <div class="screen-buttons">
         <button type="button" class="screen-btn primary" data-action="quick">5 分钟体验（推荐）</button>
@@ -151,6 +152,7 @@ export class Screens {
     this.setupPanel.innerHTML = `
       <div class="setup-card">
         <div class="setup-title">开学前</div>
+        <div class="setup-scroll">
         <div class="setup-mode"></div>
         <div class="setup-row">
           <span class="setup-label">专业</span>
@@ -185,8 +187,8 @@ export class Screens {
           <div class="trait-desc"></div>
           <div class="trait-effect"></div>
         </div>
+        </div>
         <button type="button" class="screen-btn primary wide" data-action="confirm">走进大学</button>
-        <button type="button" class="audio-enable-btn ghost" data-action="enable-audio">🔊 启用声音（浏览器拦截了？）</button>
       </div>
     `;
     this.nameInput = this.setupPanel.querySelector('.name-input') as HTMLInputElement;
@@ -201,6 +203,29 @@ export class Screens {
     this.titlePanel.querySelector('[data-action="continue"]')?.classList.toggle('hidden', !hasSave);
     this.titlePanel.querySelector('[data-action="continue-quick"]')?.classList.toggle('hidden', !hasQuickSave);
     this.titlePanel.classList.remove('hidden');
+
+    // B11：标题页操作提示 —— 触屏/键盘差异化显示，3 秒后淡出
+    this.showInputHint();
+  }
+
+  /** B11：显示一次性操作提示（键盘/触屏差异化），3 秒后淡出 */
+  private showInputHint(): void {
+    // 只显示一次（本 session 内）
+    if ((window as any).__dkeyInputHintShown) return;
+    (window as any).__dkeyInputHintShown = true;
+
+    const isTouch = typeof window !== 'undefined'
+      && window.matchMedia?.('(pointer: coarse)')?.matches;
+
+    const hint = document.createElement('div');
+    hint.className = 'input-hint';
+    hint.textContent = isTouch
+      ? '点击「5 分钟体验」开始'
+      : '按 D 开始 · 空格继续';
+
+    document.getElementById('ui')?.appendChild(hint);
+    window.setTimeout(() => hint.classList.add('input-hint-fade'), 2800);
+    window.setTimeout(() => hint.remove(), 3300);
   }
 
   showSetup(gameMode: unknown = 'full'): void {

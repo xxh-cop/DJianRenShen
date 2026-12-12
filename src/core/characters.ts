@@ -92,14 +92,23 @@ export interface ResolvedNpcProfile {
   outfit: Outfit;
 }
 
-/** NPC 三条线：后（远）/ 中（主角）/ 前（近）；深度按 lane 排序。 */
+/**
+ * NPC 三条线：后（远）/ 中（主角）/ 前（近）；深度按 lane 排序。
+ * 行走带范围 y ≈ 292～346，三档站位均匀分布：
+ *   back  312 — 后排，远处大气感（tint 0xd8d8e0 压暗）
+ *   mid   330 — 主角所在线（Player feetY=330）
+ *   front 346 — 前排，最靠近镜头
+ */
 export type NpcLane = 'back' | 'mid' | 'front';
 
-/** 主角位于 lane='mid'（y=330）。NPC 三条线的 y 常量。 */
+/**
+ * 主角位于 lane='mid'（y=330）。NPC 三条线的 y 常量。
+ * 同一 lane 上的 NPC 不能与主角相向穿过（由 assignNpcLane 保证）。
+ */
 export const NPC_LANE_Y: Record<NpcLane, number> = {
-  back: 320,    // 后排（视觉上更远）
+  back: 312,    // 后排（视觉上更远）
   mid: 330,     // 主角所在线
-  front: 341,   // 前排（视觉上更近）
+  front: 346,   // 前排（视觉上更近，最靠近镜头）
 };
 
 /** 后排 NPC 整体浅 tint，模拟远处大气感；主 / 前排不 tint。 */

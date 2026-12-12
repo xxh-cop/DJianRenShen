@@ -4,6 +4,7 @@
       "id": "crush_talk",
       "type": "fixed",
       "category": "宿舍",
+      "line": "crush",
       "title": "宿舍卧谈",
       "text": "室友忽然问：「大学想谈恋爱吗？」",
       "options": [

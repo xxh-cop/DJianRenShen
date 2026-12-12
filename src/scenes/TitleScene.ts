@@ -3,7 +3,7 @@ import { bus, BUS } from '../bus';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { loadGame } from '../game/save';
 
-/** 标题页：画面由画布负责，开始 / 继续按钮在 HTML 层 */
+/** 标题页：画面由画布负责（星空+地平线，不渲染文字）；主副标题和按钮全部走 HTML DOM */
 export class TitleScene extends Phaser.Scene {
   constructor() {
     super('TitleScene');
@@ -12,7 +12,7 @@ export class TitleScene extends Phaser.Scene {
   create(): void {
     this.cameras.main.setBackgroundColor('#10141f');
 
-    // 简单的地平线与星点，占位美术
+    // B08：canvas 只画星空背景，主标题由 HTML DOM 渲染（避免两层技术栈在不同视口下重叠）
     const sky = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x1b2233).setOrigin(0);
     const hill = this.add.rectangle(0, GAME_HEIGHT - 70, GAME_WIDTH, 70, 0x141a26).setOrigin(0);
     hill.setDepth(1);
@@ -23,18 +23,6 @@ export class TitleScene extends Phaser.Scene {
       this.add.rectangle(x, y, 2, 2, 0x8fa4c8).setAlpha(0.5 + ((i % 3) * 0.15));
     }
 
-    const title = this.add
-      .text(GAME_WIDTH / 2, 130, 'D键人生', {
-        fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
-        fontSize: '52px',
-        color: '#f2f5ff',
-        stroke: '#38405a',
-        strokeThickness: 8,
-      })
-      .setOrigin(0.5);
-    title.setDepth(2);
-
-    // 副标题只由 HTML #ui 显示，避免与画布文字形成重影。
     sky.setDepth(0);
 
     bus.emit(BUS.UI_SCREEN, {

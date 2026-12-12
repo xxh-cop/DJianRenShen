@@ -99,8 +99,8 @@ console.log('\n=== 必经事件 ===');
   });
   const gateStart = sceneStart(full, 0, gateIndex);
   assert(
-    scheduled.some((item) => item.eventId === 'report_arrival' && item.at - gateStart === 263),
-    '报到固定出现在校门约 350px 经阶段 26 压缩后的 263px 处',
+    scheduled.some((item) => item.eventId === 'report_arrival' && item.at - gateStart === 219),
+    '报到固定出现在校门后约 219px 处',
   );
 
   const last = full.segments[full.segments.length - 1].scenes.at(-1)!;
@@ -139,7 +139,7 @@ console.log('\n=== 调度 ===');
 
   const dormStart = sceneStart(full, 0, dormIndex);
   const fixed = a.find((item) => item.eventId === 'meet_roommates');
-  assert(fixed !== undefined && fixed.at - dormStart === 135, '认识室友固定出现在原 180px 压缩后的 135px 处');
+  assert(fixed !== undefined && fixed.at - dormStart === 113, '认识室友固定出现在宿舍后约 113px 处');
 
   const state = stateFor();
   const first = scheduleScene({

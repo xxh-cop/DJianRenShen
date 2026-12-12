@@ -27,9 +27,10 @@ export class Cat {
     ensureCatAnimations(scene);
     this.worldX = worldX;
     this.following = following;
+    // F6：橘猫 depth 和 NPC / Player 同公式——310 + feetY。
     this.sprite = scene.add.sprite(following ? PLAYER_SCREEN_X + 190 : 0, feetY, 'characters-cat', 4)
       .setOrigin(0.5, 1)
-      .setDepth(6);
+      .setDepth(310 + feetY);
     this.setMode(following ? 'follow' : 'sit');
   }
 

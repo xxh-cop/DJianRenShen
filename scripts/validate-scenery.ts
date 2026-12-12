@@ -1,7 +1,7 @@
 /** sceneArt / 图集 / 时间轴 link 校验，供 validate 与负例测试复用。 */
 import { existsSync, readFileSync } from 'node:fs';
 import { WALK_SPEED, YEAR_SPEED } from '../src/config';
-import { buildSceneLayout, resolveSceneArt } from '../src/core/scenery';
+import { buildSceneLayout, resolveSceneArt, GROUND_COMPANION } from '../src/core/scenery';
 import {
   AMBIENT_KINDS,
   ART_PALETTE,
@@ -158,7 +158,16 @@ export function validateScenery(input: ArtValidationInput): string[] {
     if (!config.landmark?.key) errors.push(`场景 ${id} 缺少地标`);
     else checkAsset(id, config.landmark.key);
     if (!config.ground) errors.push(`场景 ${id} 缺少 ground`);
-    else checkAsset(id, config.ground);
+    else {
+      // B31：ground 可以是字符串（resolveGroundConfig 自动派生成三带）或对象。
+      // checkAsset 只能查 frame key，所以先 resolve 再逐个查 walk/back/front。
+      const gc = typeof config.ground === 'string'
+        ? (GROUND_COMPANION[config.ground] ?? { walk: config.ground })
+        : config.ground;
+      if (gc.walk) checkAsset(id, gc.walk);
+      if (gc.back) checkAsset(id, gc.back);
+      if (gc.front) checkAsset(id, gc.front);
+    }
     if (!Array.isArray(config.buildings) || config.buildings.length === 0) errors.push(`场景 ${id} 缺少建筑配置`);
     if (!Array.isArray(config.props)) errors.push(`场景 ${id} 缺少 props`);
     if (!Array.isArray(config.foreground)) errors.push(`场景 ${id} 缺少 foreground`);
@@ -416,7 +425,18 @@ export function validateScenery(input: ArtValidationInput): string[] {
       const resolved = resolveSceneArt(baseConfig as SceneArtConfig, { vista: scene.vista, vistas });
       if (!art.palettes[resolved.palette]) errors.push(`${label} 的 palette 不存在：${resolved.palette}`);
       checkAsset(scene.scene, resolved.landmark.key);
-      checkAsset(scene.scene, resolved.ground);
+      // B31：resolveSceneArt 已经把 ground resolve 成 GroundConfig 对象。
+      const rcG = (resolved.ground as any) ?? {};
+      if (typeof rcG === 'string') {
+        const g2 = GROUND_COMPANION[rcG] ?? { walk: rcG };
+        if (g2.walk) checkAsset(scene.scene, g2.walk);
+        if (g2.back) checkAsset(scene.scene, g2.back);
+        if (g2.front) checkAsset(scene.scene, g2.front);
+      } else {
+        if (rcG.walk) checkAsset(scene.scene, rcG.walk);
+        if (rcG.back) checkAsset(scene.scene, rcG.back);
+        if (rcG.front) checkAsset(scene.scene, rcG.front);
+      }
       for (const prop of [...resolved.props, ...resolved.foreground]) checkAsset(scene.scene, prop.key);
       checkAmbient(label, resolved.ambient);
       checkMotion(label, resolved as SceneArtConfig, scene.length, segment.year);

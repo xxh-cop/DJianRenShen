@@ -7,9 +7,9 @@ import {
 } from '../src/core/display';
 import {
   STATION_END_X,
+  STATION_PLAYER_RANGE,
   createPlayerReturn,
   stationPlayerX,
-  stationProgress,
   stationTrackRange,
   updatePlayerReturn,
 } from '../src/core/stageShot';
@@ -64,39 +64,44 @@ console.log('\n=== 触摸 / 逻辑坐标 ===');
   check('纵向逆换算使用同一 scale', screenToGameY(layout.top + GAME_HEIGHT * scale, layout.top, scale) === GAME_HEIGHT);
 }
 
-console.log('\n=== 站台固定镜头 ===');
+console.log('\n=== 站台固定镜头（F5） ===');
 {
-  const short = { distance: 100, sceneStart: 0, sceneLength: 311 };
-  const long = { distance: 1600, sceneStart: 1000, sceneLength: 1560 };
-  check('短段起点进度为 0、x=192', stationProgress({ ...short, distance: 0 }) === 0 && stationPlayerX(0) === PLAYER_SCREEN_X);
-  check('短段中点在 0～1 内', stationProgress(short) > 0 && stationProgress(short) < 1);
-  check('长段使用局部距离而非全局距离', Math.abs(stationProgress(long) - 600 / 1560) < 1e-9);
-  check('超出段尾钳制为 1、x=448', stationProgress({ ...long, distance: 5000 }) === 1 && stationPlayerX(1) === STATION_END_X);
-  check('异常长度安全落到终点', stationProgress({ distance: 0, sceneStart: 0, sceneLength: 0 }) === 1);
-  check('任何进度都不会越过画面 70%', stationPlayerX(0.5) < STATION_END_X && stationPlayerX(2) === STATION_END_X);
+  // F5：旧 stationProgress(distance, start, length) → 新 stationPlayerX(playerDistance)
+  // playerDistance = distance - stationStart；不再依赖轨道长度
+  check('起点 playerDistance=0 → x=192', stationPlayerX(0) === PLAYER_SCREEN_X);
+  check('中间 playerDistance=128 → x=320', stationPlayerX(128) === PLAYER_SCREEN_X + 128);
+  check('playerDistance 超过 256 后钳制到 448', stationPlayerX(STATION_PLAYER_RANGE) === STATION_END_X);
+  check('playerDistance 负安全钳制到 192', stationPlayerX(-500) === PLAYER_SCREEN_X);
+  check('任何 playerDistance 都不会越过画面 70%', stationPlayerX(9999) === STATION_END_X);
 
   const scenes = [
     { scene: 'auditorium', length: 1200 },
-    { scene: 'train_station', length: 1560 },
+    { scene: 'train_station', length: 400 },
     { scene: 'train_station', length: 311 },
   ];
   const range = stationTrackRange(scenes, 1);
-  check('相邻站台段预先合并总长度', range.firstIndex === 1 && range.lastIndex === 2 && range.length === 1871);
-  const atFirstEnd = stationPlayerX(stationProgress({ distance: 1560, sceneStart: 0, sceneLength: range.length }));
-  const atSecondStart = stationPlayerX(stationProgress({ distance: 1560, sceneStart: 0, sceneLength: range.length }));
-  check('进入告别段时主角 x 不回跳', atFirstEnd === atSecondStart && atFirstEnd < STATION_END_X);
+  check('相邻站台段预先合并总长度', range.firstIndex === 1 && range.lastIndex === 2 && range.length === 711);
+  // 进入第二段时 playerDistance 连续 → x 不回跳
+  const atFirstEnd = stationPlayerX(400);
+  const atSecondStart = stationPlayerX(400);
+  check('进入告别段时主角 x 不回跳', atFirstEnd === atSecondStart && atFirstEnd >= STATION_END_X);
   check('非车站段不合并轨道', stationTrackRange(scenes, 0).length === 0);
 }
 
-console.log('\n=== 主角归位 ===');
+console.log('\n=== 主角归位（F5 动态 duration） ===');
 {
-  const start = createPlayerReturn(STATION_END_X);
-  const half = updatePlayerReturn(start, 0.11);
+  // createPlayerReturn 默认 duration=0.7s；或传 walkSpeed 动态计算
+  const start = createPlayerReturn(STATION_END_X);  // duration 0.7s
+  const half = updatePlayerReturn(start, 0.35);
   check('归位中段位于起点与 192 之间', half.x < STATION_END_X && half.x > PLAYER_SCREEN_X && !half.finished);
-  const end = updatePlayerReturn(half.state, 0.2);
+  const end = updatePlayerReturn(half.state, 0.5);  // 累计 0.85s > 0.7s
   check('归位完成精确回到 192', end.finished && end.x === PLAYER_SCREEN_X && end.state === null);
   const idle = updatePlayerReturn(null, 1);
   check('无归位状态保持 192 且不重复完成', idle.x === PLAYER_SCREEN_X && !idle.finished);
+  // 动态 duration 测试：高速度 → duration 短
+  const fast = createPlayerReturn(STATION_END_X, 800);  // walkSpeed 800 → duration ≈ 0.32s
+  const doneFast = updatePlayerReturn(fast, 0.5);
+  check('高 walkSpeed 时归位快速完成', doneFast.finished && doneFast.x === PLAYER_SCREEN_X);
 }
 
 if (failures === 0) {

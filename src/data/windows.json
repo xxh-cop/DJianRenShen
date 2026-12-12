@@ -1,291 +1,68 @@
 {
   "windows": [
     {
-      "id": "quick_apply_tutorial",
-      "name": "TODO(大一入学礼包)",
-      "year": 1,
-      "term": "autumn",
-      "scene": "school_gate",
-      "at": 500,
-      "span": 400,
-      "hint": "TODO(大一报到，顺手领一个礼包)",
-      "onTake": { "flag": ["took_quick_apply"], "attrs": { "mood": 3 } },
-      "onMiss": { "attrs": { "mood": -1 } },
-      "report": {
-        "when": "TODO(大一上学期开学报到日)",
-        "prepare": "TODO(提前关注学校迎新公告)",
-        "official": "TODO(学校迎新站点)"
-      },
-      "verified": false,
-      "modes": ["quick"]
-    },
-    {
-      "id": "quick_intern_summer",
-      "name": "TODO(暑期实习网申)",
-      "year": 2,
-      "term": "spring",
-      "scene": "teaching_building",
-      "at": 600,
-      "span": 500,
-      "require": { "flag": "major_confirmed" },
-      "hint": "TODO(先确认专业方向再看实习)",
-      "onTake": { "flag": ["intern_apply_submitted"], "attrs": { "skill": 5 } },
-      "onMiss": { "attrs": { "mood": -3 } },
-      "report": {
-        "when": "TODO(大二下学期春季 → 大三暑期)",
-        "prepare": "TODO(2 月底到 4 月底，准备简历+笔试)",
-        "official": "TODO(牛客 / 实习僧 / 各厂官网)"
-      },
-      "verified": false,
-      "modes": ["quick"]
-    },
-    {
-      "id": "quick_c5_fork_branch",
-      "name": "TODO(大四去向选择)",
-      "year": 3,
-      "term": "spring",
-      "scene": "library",
-      "at": 550,
-      "span": 400,
-      "hint": "TODO(这个决定影响后续路)",
-      "onTake": { "flag": ["c5_fork_reached"] },
-      "onMiss": {},
-      "report": {
-        "when": "TODO(大三下学期春季)",
-        "prepare": "TODO(想清楚读研/就业/考公/自由)",
-        "official": "TODO(C5 岔路口系统)"
-      },
-      "verified": false,
-      "modes": ["quick"]
-    },
-
-    {
-      "id": "full_first_week_registration",
-      "name": "TODO(新生注册)",
-      "year": 1,
-      "term": "autumn",
-      "scene": "school_gate",
-      "at": 380,
-      "span": 350,
-      "hint": "TODO(报到第一天记得去)",
-      "onTake": { "flag": ["registered"], "attrs": { "mood": 2 } },
-      "onMiss": { "attrs": { "mood": -2 } },
-      "report": {
-        "when": "TODO(大一开学报到日)",
-        "prepare": "TODO(带齐录取通知书+证件)",
-        "official": "TODO(学校官网)"
-      },
-      "verified": false
-    },
-    {
-      "id": "full_dorm_assignment",
-      "name": "TODO(宿舍分配确认)",
-      "year": 1,
-      "term": "autumn",
-      "scene": "dorm",
-      "at": 400,
-      "span": 350,
-      "onTake": { "flag": ["dorm_assigned"] },
-      "report": {
-        "when": "TODO(大一开学前 2 周)",
-        "prepare": "TODO(线上填宿舍申请)",
-        "official": "TODO(学校学生公寓中心)"
-      },
-      "verified": false
-    },
-    {
-      "id": "full_library_card",
-      "name": "TODO(图书馆办卡)",
-      "year": 1,
-      "term": "autumn",
-      "scene": "library",
-      "at": 360,
-      "span": 320,
-      "onTake": { "flag": ["library_member"] },
-      "report": {
-        "when": "TODO(大一第一周)",
-        "prepare": "TODO(带学生证)",
-        "official": "TODO(校图书馆入口)"
-      },
-      "verified": false
-    },
-    {
-      "id": "full_scholarship_apply",
-      "name": "TODO(奖学金申请)",
-      "year": 1,
-      "term": "spring",
-      "scene": "office",
-      "at": 350,
-      "span": 300,
-      "require": { "attr": "study", "gte": 60 },
-      "hint": "TODO(成绩靠前再来)",
-      "onTake": { "flag": ["scholarship_applied"], "money": 2000 },
-      "onMiss": { "money": -200 },
-      "report": {
-        "when": "TODO(大一下学期 3 月)",
-        "prepare": "TODO(提交成绩单+申请书)",
-        "official": "TODO(学校学工部)"
-      },
-      "verified": false
-    },
-    {
-      "id": "full_club_fair",
-      "name": "TODO(百团大战)",
+      "id": "quick_club_recruit",
+      "name": "社团招新·本周截止",
       "year": 1,
       "term": "autumn",
       "scene": "playground",
-      "at": 420,
-      "span": 380,
-      "onTake": { "flag": ["club_joined"], "attrs": { "social": 4 } },
-      "report": {
-        "when": "TODO(大一开学后第二周)",
-        "prepare": "TODO(想好想参加什么社团)",
-        "official": "TODO(操场百团现场)"
-      },
-      "verified": false
-    },
-    {
-      "id": "full_major_declaration",
-      "name": "TODO(专业确认)",
-      "year": 2,
-      "term": "autumn",
-      "scene": "major_building",
-      "at": 380,
-      "span": 320,
-      "onTake": { "flag": ["major_confirmed"] },
-      "takeEvent": "major_declared",
-      "report": {
-        "when": "TODO(大二上学期)",
-        "prepare": "TODO(了解各专业课程)",
-        "official": "TODO(学院教务办)"
-      },
-      "verified": false
-    },
-    {
-      "id": "full_bilingual_program",
-      "name": "TODO(双语班报名)",
-      "year": 2,
-      "term": "spring",
-      "scene": "major_building",
-      "at": 460,
-      "span": 360,
-      "require": { "any": [ { "flag": "major_confirmed" }, { "attr": { "skill": { "gte": 55 } } } ] },
-      "hint": "TODO(需要基础)",
-      "onTake": { "flag": ["bilingual_accepted"] },
-      "report": {
-        "when": "TODO(大二下学期 3-4 月)",
-        "prepare": "TODO(准备英语面试)",
-        "official": "TODO(各学院官网)"
-      },
-      "verified": false
-    },
-    {
-      "id": "full_professional_cert",
-      "name": "TODO(考证报名)",
-      "year": 2,
-      "term": "spring",
-      "scene": "study_room",
-      "at": 320,
-      "span": 300,
-      "onTake": { "flag": ["cert_enrolled"] },
-      "report": {
-        "when": "TODO(大二下学期)",
-        "prepare": "TODO(了解证书科目)",
-        "official": "TODO(各行业协会官网)"
-      },
-      "verified": false
-    },
-    {
-      "id": "full_fall_intern",
-      "name": "TODO(秋招提前批)",
-      "year": 3,
-      "term": "autumn",
-      "scene": "job_fair",
-      "at": 400,
-      "span": 450,
-      "require": { "attr": { "skill": { "gte": 50 } } },
-      "hint": "TODO(简历先磨一下)",
-      "onTake": { "flag": ["fall_intern_submitted"], "attrs": { "skill": 6, "exp": 4 } },
-      "onMiss": { "attrs": { "mood": -3 } },
-      "report": {
-        "when": "TODO(大三上学期 8-10 月)",
-        "prepare": "TODO(6-7 月准备简历+项目)",
-        "official": "TODO(牛客 / Boss直聘)"
-      },
-      "verified": false
-    },
-    {
-      "id": "full_保研_info_session",
-      "name": "TODO(保研宣讲会)",
-      "year": 3,
-      "term": "spring",
-      "scene": "auditorium",
-      "at": 380,
-      "span": 320,
-      "require": { "attr": "study", "gte": 75 },
-      "hint": "TODO(成绩得进前 20%)",
-      "onTake": { "flag": ["保研_shortlist"], "attrs": { "mood": 3 } },
-      "report": {
-        "when": "TODO(大三下学期春季)",
-        "prepare": "TODO(看排名+了解目标院校)",
-        "official": "TODO(各高校研招网)"
-      },
-      "verified": false
-    },
-    {
-      "id": "full_postgrad_exam",
-      "name": "TODO(考研报名)",
-      "year": 3,
-      "term": "autumn",
-      "scene": "exam_hall",
-      "at": 350,
-      "span": 400,
-      "onTake": { "flag": ["考研_registered"], "attrs": { "mood": -2, "study": 4 } },
+      "at": 300,
+      "span": 97,
+      "hint": "操场上各社团摆着摊位",
+      "onTake": { "flag": ["club_joined"], "attrs": { "social": 3, "mood": 2 } },
       "onMiss": { "attrs": { "mood": -1 } },
       "report": {
-        "when": "TODO(大四上学期 9-10 月)",
-        "prepare": "TODO(确定目标院校+科目)",
-        "official": "TODO(研招网)"
+        "when": "大一上学期 9 月开学初",
+        "prepare": "提前关注社联公众号的招新推文",
+        "official": "操场百团现场"
       },
-      "verified": false
+      "verified": true,
+      "modes": ["quick"]
     },
     {
-      "id": "full_foreign_exchange",
-      "name": "TODO(交换生申请)",
+      "id": "quick_competition_signup",
+      "name": "学科竞赛组队报名",
       "year": 2,
       "term": "spring",
-      "scene": "interview_building",
-      "at": 380,
-      "span": 340,
-      "require": { "attr": { "skill": { "gte": 60 } } },
-      "hint": "TODO(英语成绩要好)",
-      "onTake": { "flag": ["exchange_application"] },
+      "scene": "major_building",
+      "at": 300,
+      "span": 95,
+      "require": { "flag": "club_joined" },
+      "hint": "大一加过社团才有组过队的经验",
+      "onTake": { "flag": ["competition_joined"], "attrs": { "study": 4, "skill": 2 } },
+      "onMiss": { "attrs": { "mood": -2 } },
       "report": {
-        "when": "TODO(大二下学期 / 大三上学期)",
-        "prepare": "TODO(准备外语+推荐信)",
-        "official": "TODO(学校国际合作处)"
+        "when": "大二下学期 3 月中旬",
+        "prepare": "看清楚赛题再选队友",
+        "official": "学院赛事公告栏"
       },
-      "verified": false
+      "verified": true,
+      "modes": ["quick"]
     },
     {
-      "id": "full_final_interview",
-      "name": "TODO(终面通知)",
-      "year": 4,
-      "term": "autumn",
-      "scene": "interview_building",
-      "at": 420,
-      "span": 360,
-      "require": { "flag": ["fall_intern_submitted"] },
-      "hint": "TODO(先网申过了再来)",
-      "onTake": { "flag": ["final_interview_completed"] },
-      "takeEvent": "final_offer_evaluation",
+      "id": "quick_intern_spring",
+      "name": "暑期实习网申（3 月截止）",
+      "year": 3,
+      "term": "spring",
+      "scene": "job_fair",
+      "at": 400,
+      "span": 250,
+      "require": { "any": [
+        { "flag": "branch_job" },
+        { "flag": "branch_study" },
+        { "flag": "branch_civil" },
+        { "flag": "branch_free" }
+      ]},
+      "hint": "大二下选方向之后，才有方向投实习",
+      "onTake": { "flag": ["intern_spring_submitted"], "attrs": { "exp": 3, "skill": 3 } },
+      "onMiss": { "attrs": { "mood": -3 } },
       "report": {
-        "when": "TODO(大四上学期 11-12 月)",
-        "prepare": "TODO(整理项目+自我介绍)",
-        "official": "TODO(Boss直聘 / 公司 HR 邮件)"
+        "when": "大三下学期 3 月",
+        "prepare": "2 月底到 3 月底，准备简历+项目经历",
+        "official": "牛客 / Boss直聘 / 各厂官网"
       },
-      "verified": false
+      "verified": true,
+      "modes": ["quick"]
     }
   ]
 }
-

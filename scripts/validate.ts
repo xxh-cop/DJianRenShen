@@ -235,6 +235,13 @@ const interview = load<RawInterviewData>('../src/data/interview.json');
 const majors = load<{ majors: { id: string; attrs?: Record<string, number>; money?: number }[] }>('../src/data/majors.json').majors;
 const traits = load<{ traits: { id: string; attrs?: Record<string, number>; money?: number; flags?: string[] }[] }>('../src/data/traits.json').traits;
 const roommates = load<RawRoommateData>('../src/data/chains/roommates.json');
+// F7：岔路口 + 路牌数据
+const forks = load<{ forks: Array<{ id: string; year: number; term: string; scene: string; at: number; modes?: string[] }> }>(
+  '../src/data/forks.json',
+).forks;
+const windows = load<{ windows: Array<{ id: string; year: number; term: string; scene: string; at: number; span: number; modes?: string[] }> }>(
+  '../src/data/windows.json',
+).windows;
 const majorComputerEvents = load<{ events: RawEvent[] }>(
   '../src/data/events/major_computer.json',
 ).events;
@@ -374,8 +381,8 @@ function textLength(value: LocalizedText | undefined): { max: number; text: stri
   return { max: Math.max(0, ...lengths), text: first };
 }
 
-if (requiredEvents.length !== 18) {
-  errors.push(`必经事件应为 18 个，当前 ${requiredEvents.length} 个`);
+if (requiredEvents.length !== 19) {
+  errors.push(`必经事件应为 19 个，当前 ${requiredEvents.length} 个（first_internship 拆成 job/study 两个）`);
 }
 if (campusEvents.length < 15 || campusEvents.length > 20) {
   errors.push(`校内共享事件应保留 15～20 个，当前 ${campusEvents.length} 个`);
@@ -557,8 +564,11 @@ const quickTimeline = quickTimelineRaw as unknown as TimelineData;
 const quickEventById = new Map(allEvents.map((event) => [event.id, event as unknown as GameEvent]));
 const quickRequired = [
   'intro_train_station', 'meet_roommates', 'sticky_first_night', 'crush_talk',
-  'first_final', 'spring_festival', 'choose_path', 'hr_six_seconds', 'graduation', 'departure',
+  'first_final', 'spring_festival', 'hr_six_seconds', 'graduation', 'departure',
 ];
+// F7：岔路口在 data/forks.json（不再是 timeline 里的事件），单独验证
+const quickRequiredForks = ['c3_sophomore_fork_quick'];
+const quickRequiredWindows = ['quick_club_recruit', 'quick_competition_signup', 'quick_intern_spring'];
 errors.push(...validateQuickTimeline(quickTimeline, {
   sceneIds,
   events: allEvents as unknown as GameEvent[],
@@ -571,7 +581,68 @@ errors.push(...validateQuickTimeline(quickTimeline, {
   }))),
 }));
 
-/* ---------------- C7：关键节点 & 资料来源字段校验 ---------------- */
+/* ---------------- F7：岔路口 & 路牌可达性 ---------------- */
+{
+  // 把 timeline 解析成 Map<year_term_scene, sceneLength> 方便查
+  function collectSceneLengths(tl: { segments: any[] }): Map<string, number> {
+    const m = new Map<string, number>();
+    for (const seg of tl.segments) {
+      const keyBase = `${seg.year}/${seg.term}`;
+      let cursor = 0;
+      for (const sc of seg.scenes ?? []) {
+        const len = sc.length ?? 0;
+        m.set(`${keyBase}/${sc.scene}`, Math.max(m.get(`${keyBase}/${sc.scene}`) ?? 0, len));
+        cursor += len;
+      }
+    }
+    return m;
+  }
+  const quickSceneLens = collectSceneLengths(quickTimeline as any);
+  const fullSceneLens = collectSceneLengths(timeline as any);
+
+  // Required forks / windows 存在
+  for (const id of quickRequiredForks) {
+    if (!forks.find((f) => f.id === id)) errors.push(`❌ 缺少必需岔路口: ${id}`);
+  }
+  for (const id of quickRequiredWindows) {
+    if (!windows.find((w) => w.id === id)) errors.push(`❌ 缺少必需路牌: ${id}`);
+  }
+
+  // 每个 fork 场景可达 & at + 余量 ≤ scene length
+  for (const f of forks) {
+    const key = `${f.year}/${f.term}/${f.scene}`;
+    const modes = f.modes ?? ['quick', 'full'];
+    for (const mode of modes) {
+      const lens = mode === 'quick' ? quickSceneLens : fullSceneLens;
+      const sceneLen = lens.get(key);
+      if (sceneLen === undefined) {
+        errors.push(`❌ 岔路口 ${f.id}(${mode}) 场景不存在: ${key}`);
+        continue;
+      }
+      const buffer = 80;
+      if (f.at + buffer > sceneLen) {
+        errors.push(`❌ 岔路口 ${f.id}(${mode}) at=${f.at}+缓冲=${f.at + buffer} 超出场景长度 ${sceneLen}`);
+      }
+    }
+  }
+
+  // 每个 window 场景可达 & at + span ≤ scene length
+  for (const w of windows) {
+    const key = `${w.year}/${w.term}/${w.scene}`;
+    const modes = w.modes ?? ['quick', 'full'];
+    for (const mode of modes) {
+      const lens = mode === 'quick' ? quickSceneLens : fullSceneLens;
+      const sceneLen = lens.get(key);
+      if (sceneLen === undefined) {
+        errors.push(`❌ 路牌 ${w.id}(${mode}) 场景不存在: ${key}`);
+        continue;
+      }
+      if (w.at + w.span > sceneLen) {
+        errors.push(`❌ 路牌 ${w.id}(${mode}) at=${w.at}+span=${w.span}=${w.at + w.span} 超出场景长度 ${sceneLen}`);
+      }
+    }
+  }
+}
 const KN = (keyNodesRaw as unknown as { nodes: any[] }).nodes ?? [];
 const KN_FIELDS: Array<[string, (v: unknown) => boolean]> = [
   ['id', (v) => typeof v === 'string' && v.length > 0],

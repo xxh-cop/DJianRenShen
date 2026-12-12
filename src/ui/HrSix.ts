@@ -96,6 +96,8 @@ export class HrSix {
     if (!this.active || event.repeat) return;
     if (event.key !== 'd' && event.key !== 'D') return;
     event.preventDefault();
+    // B38 intro 期间忽略 D —— 等 phase='card' 才真正接受
+    if (this.phase === 'intro') return;
     this.advance();
   };
 

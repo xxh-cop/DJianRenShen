@@ -82,9 +82,9 @@ function install(): void {
         forks: (state?.forks ?? []).map((f: any) => ({ id: f.id, branch: f.branch })),
         endingId: state?.endingId ?? null,
         visibleSignboards: safe('signboards', () => {
-          // Phaser group count
-          const g = (scene as any)?.signboardGroup;
-          return g ? g.countActive(true) : 0;
+          // F2 招牌系统：SignboardManager.entries 数量（通过 Scenery.signboardCount 暴露）
+          // 站台场景 / verified=false 跳过的场景都返回 0
+          return (scene as any)?.scenery?.signboardCount ?? 0;
         }) ?? 0,
         visibleNpcs: safe('npcs', () => {
           const group = (scene as any)?.npcGroup;
@@ -117,6 +117,22 @@ function install(): void {
       }
     },
     getAudioStatus() {
+      // F1 I10：优先用 AudioManager.getDebugStatus() —— AudioManager 用 new Audio()
+      // 创建的元素是游离的（不 appendChild），document.querySelectorAll('audio') 永远拿不到。
+      const mgr = (window as any).__dkeyAudio;
+      if (mgr?.getDebugStatus) {
+        const s = mgr.getDebugStatus();
+        // 展开 music/ambience/weather 为扁平数组，保持与原接口兼容
+        const out: Array<{ src: string; paused: boolean; error: number | null; readyState: number }> = [];
+        const push = (el: { src: string; paused: boolean; readyState: number } | null) => {
+          if (el?.src) out.push({ src: el.src, paused: el.paused, error: null, readyState: el.readyState });
+        };
+        push(s.music);
+        push(s.ambience);
+        push(s.weather);
+        return out;
+      }
+      // fallback：DOM query（手动 devtools 调试时 AudioManager 可能没挂到 window）
       return Array.from(document.querySelectorAll('audio')).map((a: HTMLAudioElement) => ({
         src: a.src, paused: a.paused, error: a.error?.code ?? null, readyState: a.readyState,
       }));

@@ -2,17 +2,20 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, FEATURE_SIGNBOARDS } from '../../config';
 import { buildSceneLayout, seasonFromTimeline, seasonalFrame, seasonalGroundFrame } from '../../core/scenery';
 import {
+  BAND_PARALLAX,
   PARALLAX_FACTORS,
   SCENERY_BUILDING_Y,
   SCENERY_GROUND_Y,
   SCENERY_MAX_VISIBLE_OBJECTS,
   VISTA_PULLBACK_OFFSET_Y,
   WEATHER_PARTICLE_LIMITS,
+  parallaxBandFactorsFor,
   parallaxFactorsFor,
 } from '../../core/sceneryTypes';
 import type {
   SceneArtConfig,
   SceneLayout,
+  SceneryBand,
   SceneryFrameKind,
   SceneryLayer,
   ScenerySeason,
@@ -28,12 +31,6 @@ import { atlasTextureKey, memoryEstimateForYear, preloadNextYear, sceneryManifes
 const AMBIENT_PARTICLE_BUDGET = 40;
 /** 季节天空色调的混合强度：1 会把白天压暗，0.3 只带一点季节倾向。 */
 const SKY_TINT_STRENGTH = 0.3;
-/**
- * C3 E4 增强：这些 prop 也能挂小招牌（非地标类）。
- * street_sign / campus_sign / bus_sign / neon_sign_f* —— 本来就是招牌资产，叠一层招牌属于"招牌上再挂招牌"，视觉冗余 → **不加入**。
- * lamp_* —— 路灯柱子上可以挂小招牌，baseY 会自动用 prop 的 y（lamp 通常落在 props_walk band y=292 左右）。
- */
-const SIGNBOARD_PROP_KEYS = ['lamp_campus', 'lamp_city', 'lamp_old'] as const;
 
 export interface SceneryOptions {
   config: SceneArtConfig;
@@ -79,7 +76,7 @@ export class Scenery {
   private readonly skyBodies: Phaser.GameObjects.Graphics;
   private readonly clouds: Phaser.GameObjects.TileSprite;
   private ground: Phaser.GameObjects.TileSprite | null = null;
-  /** P2：地面三带 + 可选覆盖层（back / walk / front + overlay）。 */
+  /** F6：地面三带 + 可选覆盖层（back / walk / front + overlay）。 */
   private groundTiles: {
     back?: Phaser.GameObjects.TileSprite | null;
     walk?: Phaser.GameObjects.TileSprite | null;
@@ -99,6 +96,8 @@ export class Scenery {
   private fps = 60;
   private visible = true;
   private factors: Record<SceneryLayer, number> = PARALLAX_FACTORS;
+  /** F6：Band 级系数，地面 tile 和 ParallaxLayer 物件共用。名场面拉远时一起插值。 */
+  private bandFactors: Record<SceneryBand, number> = BAND_PARALLAX;
   private vistaMix = 0;
   private vistaTween: Phaser.Tweens.Tween | null = null;
   private readonly ambientObjects: Phaser.GameObjects.GameObject[] = [];
@@ -110,6 +109,9 @@ export class Scenery {
   private reflectionTimer: Phaser.Time.TimerEvent | null = null;
   /** C3 招牌管理器：为地标家族挂 Canvas 纹理招牌；F0 止血阶段可整体关闭 */
   private signboard?: SignboardManager;
+
+  /** 对外暴露 signboard 数量供 testHooks / autotest 检查 */
+  get signboardCount(): number { return this.signboard?.entryCount ?? 0; }
 
   constructor(private readonly scene: Phaser.Scene, options: SceneryOptions) {
     this.time = options.time ?? options.config.time ?? 'day';
@@ -132,19 +134,8 @@ export class Scenery {
     });
     this.chunkBuilder = new ChunkBuilder(this.layout);
     this.factors = parallaxFactorsFor(options.pullback ?? 0);
+    this.bandFactors = parallaxBandFactorsFor(options.pullback ?? 0);
     this.vistaMix = options.pullback ?? 0;
-
-    // C3 招牌：为所有地标家族实例 + 指定 prop（商铺门面/灯箱）准备 Texture + Sprite
-    // F0 止血阶段：FEATURE_SIGNBOARDS=false 时整块跳过，不创建任何招牌 Sprite
-    if (FEATURE_SIGNBOARDS) {
-      this.signboard = new SignboardManager(scene, {
-        time: this.time,
-        season: this.season,
-        manifest: sceneryManifest,
-        propKeys: SIGNBOARD_PROP_KEYS,
-      });
-      this.signboard.prepare(this.layout.instances, this.config.sceneIdentity?.signboard);
-    }
 
     this.sky = scene.add.image(-16, 0, this.skyTexture(this.time)).setOrigin(0).setDepth(-100).setDisplaySize(GAME_WIDTH + 32, GAME_HEIGHT);
     this.stars = scene.add.graphics().setDepth(-99);
@@ -159,6 +150,19 @@ export class Scenery {
       new ParallaxLayer(scene, 'props', 0),
       new ParallaxLayer(scene, 'foreground', 20),
     ];
+
+    // F2 招牌：为唯一的主地标准备 Texture + Sprite，挂到 buildings layer.container 里
+    if (FEATURE_SIGNBOARDS) {
+      const buildingsLayer = this.layers.find((l) => l.layer === 'buildings');
+      this.signboard = new SignboardManager(scene, {
+        time: this.time,
+        season: this.season,
+        manifest: sceneryManifest,
+        layer: buildingsLayer,
+      });
+      this.signboard.prepare(this.layout.instances, this.config.sceneIdentity?.signboard, this.config.id);
+    }
+
     this.setGround(this.layout.ground);
     this.setWeather(this.weather);
     this.setAmbient(this.layout.ambient);
@@ -413,14 +417,26 @@ export class Scenery {
     const elapsed = this.scene.time.now / 1000;
     for (const layer of this.layers) {
       const instances = result.instances.filter((item) => item.layer === layer.layer);
-      layer.update(distance, instances, this.time, this.layout.lights.windows, this.factors, offsetY, elapsed);
+      // F6：同时传 factors（Layer 级，ChunkBuilder 兼容）和 bandFactors（Band 级，实例 x 计算用）。
+      // ParallaxLayer 优先用 bandFactors 实时查 band 系数，不再信任固化的 item.factor。
+      layer.update(
+        distance, instances, this.time, this.layout.lights.windows,
+        this.factors, offsetY, elapsed, this.bandFactors,
+      );
     }
     if (this.ground) this.ground.tilePositionX = Math.round(distance);
+    // F6：地面三带 tile 和它上面的 band 物件用同一个系数——"脚下那条地面带的速度"。
+    // 地面带 ↔ band 映射：back→props_back, walk→props_walk, front→props_front, overlay→props_walk。
     if (this.groundTiles) {
-      (['back', 'walk', 'front', 'overlay'] as const).forEach((k) => {
-        const tile = this.groundTiles?.[k];
-        if (tile) tile.tilePositionX = Math.round(distance);
-      });
+      const bandMap = {
+        back: this.bandFactors.props_back,
+        walk: this.bandFactors.props_walk,
+        front: this.bandFactors.props_front,
+        overlay: this.bandFactors.props_walk,
+      } as const;
+      for (const [k, tile] of Object.entries(this.groundTiles)) {
+        if (tile) tile.tilePositionX = Math.round(distance * bandMap[k as keyof typeof bandMap]);
+      }
     }
     if (this.reflection) this.reflection.tilePositionX = Math.round(distance);
     this.clouds.tilePositionX = Math.round(distance * this.factors.sky);
@@ -528,6 +544,8 @@ export class Scenery {
   private applyVistaMix(mix: number): void {
     this.vistaMix = mix;
     this.factors = parallaxFactorsFor(mix);
+    // F6：Band 级系数也要插值，地面 tile 和 ParallaxLayer 物件实时共用。
+    this.bandFactors = parallaxBandFactorsFor(mix);
     // 系数变化会改变可见块范围，必须重算块集合。
     this.chunkBuilder.reset();
     if (this.visible) this.update(this.distance);
@@ -552,6 +570,9 @@ export class Scenery {
   destroy(): void {
     this.vistaTween?.stop();
     this.vistaTween = null;
+    // F2 B01：招牌必须在 ParallaxLayer destroy 之前清理 sprite（否则 container.destroy 会先把子对象带走）
+    this.signboard?.destroy();
+    this.signboard = undefined;
     this.clearAmbient();
     this.clearWeather();
     this.reflectionTimer?.remove(false);

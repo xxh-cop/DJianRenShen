@@ -55,6 +55,29 @@ export class AudioManager {
     this.settings = this.loadSettings();
     this.bindBus();
     this.bindLifecycle();
+    // F1 I10：autotest 模式自动解锁 —— headless Edge 下没有 pointerdown/keydown
+    // 触发 unlock，必须在 AudioManager 构造函数里强制解锁才能让音乐/环境音启动。
+    if ((import.meta.env as any).MODE === 'autotest') {
+      void this.autoUnlock();
+    }
+  }
+
+  /** F1 I10：autotest 自动解锁，完整走通 context.resume + refreshMusic + refreshAmbience。 */
+  private async autoUnlock(): Promise<void> {
+    try {
+      const AudioContextCtor = window.AudioContext
+        ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioContextCtor) {
+        if (!this.context) this.context = new AudioContextCtor();
+        await this.context.resume();
+      }
+      this.unlocked = true;
+      this.refreshMusic(true);
+      this.refreshAmbience(true);
+      if (import.meta.env.DEV) console.log('[AudioManager] autotest autoUnlock 完成');
+    } catch (err) {
+      if (import.meta.env.DEV) console.warn('[AudioManager] autotest autoUnlock 失败：', err);
+    }
   }
 
   /* ------------------------------ 设置 ------------------------------ */
@@ -159,8 +182,15 @@ export class AudioManager {
     wrap.appendChild(closeBtn);
     document.getElementById('ui')?.appendChild(wrap);
     this.unlockPrompt = wrap;
-    // C8-3 兜底：不再 3s 自动收起（用户可能没点到 + 不知道声音在哪开）
-    // 用户可以点"点击启用"开声音，或点 × 关掉提示去"更多 → 声音与手感"手动开
+
+    // B12：3 秒后自动收起为右上角小图标，避免遮挡标题页/开局设定面板
+    window.setTimeout(() => {
+      if (this.unlockPrompt?.isConnected && !this.unlocked) {
+        this.unlockPrompt.classList.add('collapsed');
+        // collapsed 状态下整点击启用声音
+        this.unlockPrompt.addEventListener('click', () => void this.unlock(), { once: true });
+      }
+    }, 3000);
   }
 
   private hideUnlockPrompt(): void {
@@ -526,6 +556,35 @@ export class AudioManager {
     this.ambience?.pause();
     this.weatherEl?.pause();
   }
+
+  /** F1 I10：暴露调试状态供 playthrough/testHooks 检查音频是否真在播放。 */
+  getDebugStatus(): {
+    unlocked: boolean;
+    muted: boolean;
+    currentCue: MusicCue | null;
+    music: { playing: boolean; paused: boolean; readyState: number; volume: number; src: string };
+    ambience: { playing: boolean; paused: boolean; readyState: number; volume: number; src: string } | null;
+    weather: { playing: boolean; paused: boolean; readyState: number; volume: number; src: string } | null;
+    cacheSize: number;
+  } {
+    const snapshot = (el: AudioElement | null) => el
+      ? { playing: !el.paused && !!(el.currentTime > 0), paused: el.paused, readyState: el.readyState, volume: el.volume, src: el.currentSrc || el.src }
+      : { playing: false, paused: true, readyState: 0, volume: 0, src: '' };
+    return {
+      unlocked: this.unlocked,
+      muted: this.settings.muted,
+      currentCue: this.currentCue,
+      music: snapshot(this.music),
+      ambience: this.ambience ? snapshot(this.ambience) : null,
+      weather: this.weatherEl ? snapshot(this.weatherEl) : null,
+      cacheSize: this.cache.size,
+    };
+  }
 }
 
 export const audio = new AudioManager();
+
+// F1 I10：autotest 模式下挂 AudioManager 到 window，供 testHooks / playthrough 检查音频状态
+if ((import.meta.env as any).MODE === 'autotest') {
+  (window as any).__dkeyAudio = audio;
+}

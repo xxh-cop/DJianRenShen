@@ -45,11 +45,17 @@ export class Player {
   private signature = '';
   private gray = false;
 
+  /**
+   * F6：主角 depth 和 NPC / ParallaxLayer 行走带物件统一公式。
+   * 基准 310 + y（脚底）+ 1，保证同 y 时主角画在 NPC 之上。
+   */
+  private static readonly DEPTH_BASE = 310;
+
   constructor(private readonly scene: Phaser.Scene, x: number, y: number) {
     ensurePlayerFallback(scene);
     ensurePlayerAnimations(scene);
 
-    this.container = scene.add.container(x, y).setDepth(5);
+    this.container = scene.add.container(x, y).setDepth(Player.DEPTH_BASE + y + 1);
     ensureLuggageTexture(scene);
     this.luggage = scene.add.image(-24, 0, LUGGAGE_TEXTURE)
       .setOrigin(0.5, 1)
@@ -99,8 +105,28 @@ export class Player {
     }
   }
 
-  setMoving(moving: boolean): void {
+  /**
+   * 切走/停走动画。
+   * @param moving 是否走路
+   * @param speed  当前实际速度（px/s），用于 F4 timeScale 跟随。不传则不调 timeScale。
+   */
+  setMoving(moving: boolean, speed?: number): void {
     this.play(moving ? 'walk' : 'idle');
+    // F4 A'：根据实际速度调整动画 timeScale，让走路动画和地面滚动同步
+    // timeScale = speed / WALK_MATCH_SPEED（320 px/s），封顶 1.5
+    if (moving && typeof speed === 'number' && speed > 0) {
+      const ts = Math.min(1.5, Math.max(0.5, speed / 320));
+      for (const layer of LAYERS) {
+        const sprite = this.sprites.get(layer);
+        if (sprite?.anims) sprite.anims.timeScale = ts;
+      }
+    } else {
+      // idle / 停下 → 恢复 1.0
+      for (const layer of LAYERS) {
+        const sprite = this.sprites.get(layer);
+        if (sprite?.anims) sprite.anims.timeScale = 1;
+      }
+    }
   }
 
   /** 四年前报到时的随行行李；进入下一学年段后由 RoadScene 隐藏。 */

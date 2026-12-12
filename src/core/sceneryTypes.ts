@@ -41,7 +41,7 @@ export type SceneryBand =
   | 'ground_back'      // 后带（1.0）
   | 'ground_walk'      // 行走带（1.0）
   | 'ground_front'     // 前带（1.0）
-  | 'foreground_old';  // 兼容：旧半透明灌木前景（P2 逐步淘汰）
+  | 'foreground_old';  // 兼容：旧半透明灌木前景（F6 后逐步淘汰，新场景不再使用）
 
 /** 环境动态词表：ambient 只能取这些值，由渲染层实现。 */
 export const AMBIENT_KINDS = [
@@ -131,8 +131,13 @@ export interface SceneryLandmarkConfig {
 
 /** 场景辨识签名：每场景至少 1 个专属建筑模板、3 个专属道具、1 个招牌。 */
 export interface SceneIdentityConfig {
-  /** 招牌运行时用像素字体渲染文字；TODO(content) 标可后续改名 */
-  signboard?: string;
+  /**
+   * 招牌配置。支持两种写法：
+   *   - string —— 旧格式，自动视为 verified=false（占位）
+   *   - { text, verified } —— 新格式。verified=false 的不渲染
+   * TODO(content) 包裹的自动剥掉并标记 verified=false
+   */
+  signboard?: string | { text: string; verified?: boolean };
   /** 强制前置地标位置（at≤0.15） */
   firstScreenLandmarkAt?: number;
 }
@@ -295,7 +300,7 @@ export interface LayoutInstance {
   layer: Exclude<SceneryLayer, 'sky' | 'ground'>;
   /** 物件的落点带（buildSceneLayout 计算）；渲染层按此决定 factor 与深度。 */
   band: SceneryBand;
-  /** band→视差系数（buildSceneLayout 写入，P2 起渲染层读此）。 */
+  /** band→视差系数（F6 buildSceneLayout 写入，渲染层读此）。 */
   factor: number;
   /** 世界坐标（场景局部距离），不是屏幕坐标 */
   x: number;
@@ -387,7 +392,7 @@ export const PARALLAX_FACTORS: Record<SceneryLayer, number> = {
   foreground: 1.25,
 };
 
-/** Band 级视差系数（buildSceneLayout 写入每个 instance.factor，P2 起渲染层读此）。 */
+/** Band 级视差系数（F6 buildSceneLayout 写入每个 instance.factor，渲染层读此）。 */
 export const BAND_PARALLAX: Record<SceneryBand, number> = {
   sky: 0.02,
   skyline: 0.15,

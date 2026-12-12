@@ -6,9 +6,8 @@
  * 输入 timeline 只含 fixed events（剧情里有明确事件 id 的）；
  * 随机 slots 因为事件内容不确定，不计入统计。
  */
-import { WALK_SPEED, YEAR_SPEED } from '../config';
+import { walkSpeedFor } from './walkFeel';
 import type { GameMode } from './mode';
-import { MODE_CONFIG } from './mode';
 import type { TimelineData } from './timeline';
 
 export interface WalkGap {
@@ -55,15 +54,13 @@ export function computeWalkGaps(
   } = {},
 ): WalkGapAnalysis {
   const threshold = options.thresholdSeconds ?? 4;
-  const modeConfig = MODE_CONFIG[gameMode];
-  const majorMul = options.isMedicine ? 1.2 : 1;
+  const major = options.isMedicine ? 'medicine' : 'cs';
 
   const gaps: WalkGap[] = [];
 
   for (const segment of timeline.segments) {
     const year = segment.year;
     const term = segment.term;
-    const yearSpeed = YEAR_SPEED[year] ?? 1;
 
     for (const scene of segment.scenes) {
       // 收集阅读点局部距离：0（scene 起点）+ 每个 fixed event at + scene.length（scene 终点）
@@ -77,8 +74,13 @@ export function computeWalkGaps(
       }
       const sorted = [...points].sort((a, b) => a - b);
 
-      // 速度（和 simulate.ts / RoadScene 保持一致的链路）
-      const speed = WALK_SPEED * yearSpeed * majorMul * (scene.speed ?? 1) * modeConfig.walkSpeedMul;
+      // F4 A'：所有速度走 walkFeel.walkSpeedFor()，与 RoadScene / simulation 完全一致
+      const speed = walkSpeedFor({
+        year,
+        major,
+        mode: gameMode,
+        sceneSpeed: scene.speed ?? 1,
+      });
 
       for (let i = 0; i < sorted.length - 1; i++) {
         const startLocal = sorted[i];
