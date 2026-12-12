@@ -17,5 +17,5 @@ Thumbs.db
 *.log
 
 # Chrome DevTools / 开发临时目录
-.tmp-*/
+.tmp-*
 *.bak-*
