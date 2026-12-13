@@ -4,8 +4,10 @@ import type { LayerName } from '../core/appearance';
 
 export const PLAYER_FRAME_WIDTH = 32;
 export const PLAYER_FRAME_HEIGHT = 48;
-export const WALK_FRAMES = 6;
+/** T1：侧视 8 帧走路循环 */
+export const WALK_FRAMES = 8;
 export const IDLE_FRAMES = 2;
+export const WALK_FPS = 12;
 
 /** 每个图层可用的款式，必须与 public/assets/player 下的文件一致 */
 export const PLAYER_LAYERS: Record<LayerName, string[]> = {
@@ -123,7 +125,7 @@ export function ensurePlayerAnimations(scene: Phaser.Scene): void {
         scene.anims.create({
           key: walkKey,
           frames: scene.anims.generateFrameNumbers(key, { start: 0, end: WALK_FRAMES - 1 }),
-          frameRate: 10,
+          frameRate: WALK_FPS,
           repeat: -1,
         });
       }

@@ -23,7 +23,7 @@ import type { BodyType, CharacterLook, HairStyle } from '../src/core/characters'
 
 const W = 32;
 const H = 48;
-const FRAMES = 12; // walk 0-5 / idle 6-7 / sit 8-9 / bike 10-11
+const FRAMES = 14; // walk 0-7（8帧） / idle 8-9 / sit 10-11 / bike 12-13
 const PORTRAIT = 64;
 
 const COLORS = {
@@ -70,20 +70,21 @@ interface Metrics {
   armX: number;
 }
 
+/** T1 侧视朝右：身体偏画布右侧（head ~ x=20-27, foot ~ x=22-30） */
 function metrics(body: BodyType, bob: number): Metrics {
   switch (body) {
     case 'slim':
-      return { headX: 11, headY: 6 + bob, headW: 11, headH: 12, torsoX: 11, torsoY: 19 + bob, torsoW: 10, torsoH: 13, legY: 32, legLen: 14, armX: 8 };
+      return { headX: 20, headY: 5 + bob, headW: 7, headH: 10, torsoX: 19, torsoY: 15 + bob, torsoW: 7, torsoH: 14, legY: 29 + bob, legLen: 16, armX: 17 };
     case 'stocky':
-      return { headX: 10, headY: 7 + bob, headW: 12, headH: 11, torsoX: 9, torsoY: 19 + bob, torsoW: 14, torsoH: 13, legY: 32, legLen: 14, armX: 6 };
+      return { headX: 19, headY: 6 + bob, headW: 8, headH: 9, torsoX: 17, torsoY: 15 + bob, torsoW: 9, torsoH: 14, legY: 29 + bob, legLen: 16, armX: 15 };
     case 'short':
-      return { headX: 10, headY: 11 + bob, headW: 12, headH: 12, torsoX: 10, torsoY: 23 + bob, torsoW: 12, torsoH: 11, legY: 34, legLen: 12, armX: 7 };
+      return { headX: 19, headY: 10 + bob, headW: 8, headH: 10, torsoX: 18, torsoY: 19 + bob, torsoW: 8, torsoH: 12, legY: 31 + bob, legLen: 14, armX: 16 };
     case 'child':
-      return { headX: 10, headY: 14 + bob, headW: 12, headH: 11, torsoX: 11, torsoY: 25 + bob, torsoW: 10, torsoH: 10, legY: 35, legLen: 11, armX: 8 };
+      return { headX: 19, headY: 13 + bob, headW: 8, headH: 9, torsoX: 18, torsoY: 21 + bob, torsoW: 8, torsoH: 11, legY: 33 + bob, legLen: 12, armX: 16 };
     case 'elder':
-      return { headX: 11, headY: 7 + bob, headW: 11, headH: 12, torsoX: 10, torsoY: 20 + bob, torsoW: 12, torsoH: 13, legY: 33, legLen: 13, armX: 7 };
+      return { headX: 20, headY: 6 + bob, headW: 7, headH: 10, torsoX: 18, torsoY: 16 + bob, torsoW: 8, torsoH: 14, legY: 30 + bob, legLen: 15, armX: 16 };
     default:
-      return { headX: 10, headY: 6 + bob, headW: 12, headH: 12, torsoX: 10, torsoY: 19 + bob, torsoW: 12, torsoH: 13, legY: 32, legLen: 14, armX: 7 };
+      return { headX: 19, headY: 5 + bob, headW: 8, headH: 10, torsoX: 18, torsoY: 15 + bob, torsoW: 9, torsoH: 14, legY: 29 + bob, legLen: 16, armX: 16 };
   }
 }
 
@@ -136,14 +137,41 @@ class Canvas {
   }
 }
 
-function poseOf(frame: number): { bob: number; swing: number; seated: boolean; cycling: boolean } {
-  if (frame < 6) {
-    const t = (frame / 6) * Math.PI * 2;
-    return { bob: Math.round(Math.abs(Math.sin(t))), swing: Math.round(Math.sin(t) * 2), seated: false, cycling: false };
+function poseOf(frame: number): {
+  bob: number;
+  rightLeg: number;  // 侧视朝右：+前伸 -后缩（-5 ~ +5）
+  leftLeg: number;   // 侧视朝右：+前伸 -后缩
+  rightArm: number;  // 侧视朝右：+前摆 -后摆
+  leftArm: number;
+  seated: boolean;
+  cycling: boolean;
+} {
+  // 侧视 8 帧走路循环：右腿前腿 → 收回 → 左腿前腿 → 收回
+  const WALK8: Array<{ bob: number; rL: number; lL: number; rA: number; lA: number }> = [
+    { bob: 0, rL: +4, lL: -3, rA: -3, lA: +3 },  // 0: 右脚前伸着地
+    { bob: 1, rL: +5, lL: -5, rA: -4, lA: +4 },  // 1: 右脚着地下压最深
+    { bob: 0, rL: +2, lL: -2, rA: -2, lA: +2 },  // 2: 右脚离地收回，左腿跟上
+    { bob: 0, rL: 0,  lL: +2, rA: 0,  lA: -2 },  // 3: 右腿中立，左腿前伸准备着地
+    { bob: 0, rL: -3, lL: +4, rA: +3, lA: -3 },  // 4: 左脚前伸着地
+    { bob: 1, rL: -5, lL: +5, rA: +4, lA: -4 },  // 5: 左脚着地下压最深
+    { bob: 0, rL: -2, lL: +2, rA: +2, lA: -2 },  // 6: 左脚离地收回，右腿跟上
+    { bob: 0, rL: +2, lL: 0,  rA: -2, lA: 0   },  // 7: 左腿中立，右腿前伸 → 回 0
+  ];
+
+  if (frame < 8) {
+    const p = WALK8[frame];
+    return { bob: p.bob, rightLeg: p.rL, leftLeg: p.lL, rightArm: p.rA, leftArm: p.lA, seated: false, cycling: false };
   }
-  if (frame < 8) return { bob: frame === 7 ? 1 : 0, swing: 0, seated: false, cycling: false };
-  if (frame < 10) return { bob: 0, swing: frame === 9 ? 1 : 0, seated: true, cycling: false };
-  return { bob: 0, swing: frame === 11 ? 2 : -1, seated: false, cycling: true };
+  if (frame < 10) {
+    // idle 8-9：微 bob
+    return { bob: frame === 9 ? 1 : 0, rightLeg: 0, leftLeg: 0, rightArm: 0, leftArm: 0, seated: false, cycling: false };
+  }
+  if (frame < 12) {
+    // sit 10-11
+    return { bob: 0, rightLeg: 0, leftLeg: frame === 11 ? 1 : 0, rightArm: 0, leftArm: 0, seated: true, cycling: false };
+  }
+  // bike 12-13
+  return { bob: 0, rightLeg: frame === 13 ? 4 : -4, leftLeg: frame === 13 ? -4 : 4, rightArm: frame === 13 ? 2 : -2, leftArm: frame === 13 ? -2 : 2, seated: true, cycling: true };
 }
 
 function outfitColors(look: CharacterLook): { top: RGBA; shade: RGBA } {
@@ -288,94 +316,105 @@ function drawAccessoryFront(c: Canvas, m: Metrics, look: CharacterLook, seated: 
 }
 
 function drawCharacter(c: Canvas, look: CharacterLook, frame: number): void {
-  const { bob, swing, seated, cycling } = poseOf(frame);
-  const m = metrics(look.body, bob);
+  const pose = poseOf(frame);
+  const m = metrics(look.body, pose.bob);
   const skin = COLORS.skin[look.skin % COLORS.skin.length];
   const hairColor = look.body === 'elder' || look.grayHair
     ? COLORS.grayHair[Math.min(1, Math.max(0, look.hairColor - 1))]
     : COLORS.hair[look.hairColor % COLORS.hair.length];
   const { top, shade } = outfitColors(look);
 
-  // 脚底阴影
-  c.rect(10, 46, 13, 1, hex('#0a0a12', 60));
+  // T1：脚底椭圆阴影（约 14×4，透明度 0.35）
+  for (let dx = -6; dx <= 7; dx++) {
+    const x = 22 + dx;
+    const y = 45;
+    const w = Math.round(7 - Math.abs(dx) * 0.7);
+    c.rect(x, y, 1, 1, hex('#0a0a12', Math.round(90 * w / 7)));
+  }
+  // 阴影最宽的中间行
+  c.rect(20, 46, 10, 1, hex('#0a0a12', 100));
+  c.rect(21, 47, 8, 1, hex('#0a0a12', 60));
 
-  if (cycling) {
+  if (pose.cycling) {
     // 自行车：两个车轮 + 车架，人物腿部做踩蹬动作。
-    for (const cx of [7, 25]) {
+    for (const cx of [10, 26]) {
       c.outline(cx - 5, 35, 10, 10, COLORS.bagDark);
       c.rect(cx - 4, 36, 8, 1, COLORS.bag);
       c.rect(cx - 4, 43, 8, 1, COLORS.bag);
-      c.rect(cx - 5, 37, 1, 6, COLORS.bag);
-      c.rect(cx + 4, 37, 1, 6, COLORS.bag);
     }
-    c.line(7, 40, 16, 34, COLORS.bagDark);
-    c.line(16, 34, 25, 40, COLORS.bagDark);
-    c.line(7, 40, 20, 40, COLORS.bagDark);
-    c.line(20, 40, 16, 34, COLORS.bagDark);
+    c.line(10, 40, 18, 34, COLORS.bagDark);
+    c.line(18, 34, 26, 40, COLORS.bagDark);
+    c.line(10, 40, 22, 40, COLORS.bagDark);
   }
 
   drawAccessoryBehind(c, m, look);
 
-  // 腿：坐姿时大腿前伸，骑车时交替弯曲。
   const legColor = COLORS.bottom[look.bottom % COLORS.bottom.length];
-  if (seated) {
-    c.rect(m.torsoX + 2, m.legY, 5, 7, legColor);
-    c.rect(m.torsoX + 7, m.legY, 5, 7, legColor);
-    c.rect(m.torsoX + 6, m.legY + 6, 9, 4, legColor);
-    c.rect(m.torsoX + 11, m.legY + 6, 8, 4, legColor);
-    c.rect(m.torsoX + 13, 43, 5, 2, COLORS.shoe);
-    c.rect(m.torsoX + 18, 43, 5, 2, COLORS.shoe);
+
+  if (pose.seated) {
+    // 坐姿侧视：大腿前伸
+    c.rect(m.torsoX, m.legY, 10, 5, legColor);
+    c.rect(m.torsoX + 8, m.legY + 3, 8, 4, legColor);
+    c.rect(m.torsoX + 14, m.legY + 6, 6, 2, COLORS.shoe);
   } else {
-    const leftX = m.torsoX + 1 + swing;
-    const rightX = m.torsoX + m.torsoW - 5 - swing;
-    c.rect(leftX, m.legY, 4, m.legLen, legColor);
-    c.rect(rightX, m.legY, 4, m.legLen, legColor);
-    c.rect(leftX, 44, 5, 2, COLORS.shoe);
-    c.rect(rightX, 44, 5, 2, COLORS.shoe);
-    c.rect(leftX, 46, 5, 1, COLORS.sole);
-    c.rect(rightX, 46, 5, 1, COLORS.sole);
+    // T1 侧视走路：后腿（朝画布左）先画，前腿（朝画布右）后画
+    // 后腿（左边那条）
+    const backLegX = m.torsoX + pose.leftLeg;
+    c.rect(backLegX, m.legY, 4, m.legLen, legColor);
+    c.rect(backLegX - 1, 44, 5, 2, COLORS.shoe);
+    c.rect(backLegX - 1, 46, 5, 1, COLORS.sole);
+    // 前腿（右边那条）
+    const frontLegX = m.torsoX + pose.rightLeg + 3;
+    c.rect(frontLegX, m.legY, 4, m.legLen, legColor);
+    c.rect(frontLegX - 1, 44, 5, 2, COLORS.shoe);
+    c.rect(frontLegX - 1, 46, 5, 1, COLORS.sole);
   }
 
-  // 手臂与躯干（深色外轮廓 + 衣服填充）
-  c.rect(m.armX - 1, m.torsoY, 4, 11, COLORS.outline);
-  c.rect(m.torsoX + m.torsoW - 3, m.torsoY, 4, 11, COLORS.outline);
-  c.rect(m.armX, m.torsoY + 1, 2, 9, top);
-  c.rect(m.torsoX + m.torsoW - 2, m.torsoY + 1, 2, 9, top);
-  c.rect(m.armX, m.torsoY + 9, 2, 3, skin);
-  c.rect(m.torsoX + m.torsoW - 2, m.torsoY + 9, 2, 3, skin);
-
-  c.rect(m.torsoX - 1, m.torsoY - 1, m.torsoW + 2, m.torsoH + 2, COLORS.outline);
+  // 躯干（侧视朝右：前面在 x+ 方向）
   c.rect(m.torsoX, m.torsoY, m.torsoW, m.torsoH, top);
+  c.rect(m.torsoX - 1, m.torsoY - 1, m.torsoW + 1, m.torsoH + 2, COLORS.outline);
+  // 衣服阴影（侧面）
   c.rect(m.torsoX, m.torsoY + m.torsoH - 3, m.torsoW, 3, shade);
   if (look.outfit === 'sport') {
     c.rect(m.torsoX, m.torsoY + 3, m.torsoW, 2, COLORS.white);
   }
   if (look.outfit === 'intern_shirt' || look.outfit === 'shirt') {
-    c.rect(m.torsoX + Math.floor(m.torsoW / 2) - 1, m.torsoY, 2, 5, COLORS.bottom[0]);
+    c.rect(m.torsoX, m.torsoY, m.torsoW, 5, COLORS.white);
+    c.rect(m.torsoX + Math.floor(m.torsoW / 2), m.torsoY, 1, 5, COLORS.bottom[0]);
   }
   if (look.outfit === 'gown') {
-    c.rect(m.torsoX + 3, m.torsoY, 2, 4, COLORS.white);
-    c.rect(m.torsoX + m.torsoW - 5, m.torsoY, 2, 4, COLORS.white);
+    c.rect(m.torsoX, m.torsoY, m.torsoW, m.torsoH, COLORS.outlineSoft);
     c.rect(m.torsoX, m.torsoY + m.torsoH - 1, m.torsoW, 1, COLORS.yellow);
   }
 
-  // 脖子和头
-  c.rect(m.headX + Math.floor(m.headW / 2) - 2, m.headY + m.headH, 4, 3, skin);
-  c.rect(m.headX - 1, m.headY - 1, m.headW + 2, m.headH + 2, COLORS.outline);
+  // 手臂（侧视：上臂在身体后侧/前侧摆）
+  const backArmX = m.torsoX + pose.leftArm;
+  const frontArmX = m.torsoX + m.torsoW - 1 + pose.rightArm;
+  if (pose.seated) {
+    c.rect(backArmX, m.torsoY + 2, 3, 8, top);
+    c.rect(frontArmX - 2, m.torsoY + 2, 3, 8, top);
+  } else {
+    c.rect(backArmX, m.torsoY + 1, 3, 10, top);
+    c.rect(frontArmX, m.torsoY + 1, 3, 10, top);
+  }
+  c.rect(backArmX + 1, m.torsoY + 9, 2, 3, skin);
+  c.rect(frontArmX + 1, m.torsoY + 9, 2, 3, skin);
+
+  // 脖子
+  c.rect(m.headX + 2, m.headY + m.headH, 3, 3, skin);
+
+  // 头（侧视朝右：头顶 + 脸朝右侧有眼睛、嘴，后脑勺左侧头发覆盖）
   c.rect(m.headX, m.headY, m.headW, m.headH, skin);
   c.rect(m.headX, m.headY + m.headH - 2, m.headW, 2, COLORS.skin[1]);
+  c.rect(m.headX - 1, m.headY - 1, m.headW + 1, m.headH + 2, COLORS.outline);
 
-  // 五官：眼睛位置随头部宽度居中
-  const eyeY = m.headY + 7;
-  const leftEye = m.headX + 3;
-  const rightEye = m.headX + m.headW - 5;
-  c.rect(leftEye, eyeY, 2, 2, COLORS.eye);
-  c.rect(rightEye, eyeY, 2, 2, COLORS.eye);
-  c.rect(m.headX + Math.floor(m.headW / 2) - 1, eyeY + 4, 3, 1, COLORS.mouth);
+  // 侧视五官：眼睛在头部右侧 2px，嘴在眼睛下方
+  c.rect(m.headX + m.headW - 3, m.headY + 6, 2, 2, COLORS.eye);
+  c.rect(m.headX + m.headW - 4, m.headY + 10, 2, 1, COLORS.mouth);
 
   drawHair(c, m, look.hair, hairColor);
   if (look.hat) drawHat(c, m, look.hat);
-  drawAccessoryFront(c, m, look, seated);
+  drawAccessoryFront(c, m, look, pose.seated);
 }
 
 /* ------------------------------ 头像 ------------------------------ */
@@ -640,7 +679,7 @@ const manifest = {
   frameHeight: H,
   framesPerLook: FRAMES,
   animations: {
-    walk: [0, 5], idle: [6, 7], sit: [8, 9], bike: [10, 11],
+    walk: [0, 7], idle: [8, 9], sit: [10, 11], bike: [12, 13],
   },
   npcs: npcPack,
   characters: characterPack,

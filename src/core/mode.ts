@@ -6,8 +6,7 @@ export interface ModeConfig {
   id: GameMode;
   label: string;
   saveKey: string;
-  /** 与 RoadScene 的学年速度、医学加速相乘
-   *  F4 A'：quick walkSpeedMul 旧 1.3 → 新 1.2（让大四 quick 比值 1.52 → 1.29） */
+  /** 与 RoadScene 的学年速度、医学加速相乘；T1 删除 quick mul（=1），时长由 T7 重排时间轴 */
   walkSpeedMul: number;
   /** 对话框逐字间隔；完整模式保持 24ms */
   typeIntervalMs: number;
@@ -38,7 +37,7 @@ export const MODE_CONFIG: Record<GameMode, ModeConfig> = {
     id: 'quick',
     label: '快速模式',
     saveKey: 'dkey-life-save-quick',
-    walkSpeedMul: 1.2,
+    walkSpeedMul: 1, // T1：删除压缩时长的走速倍率
     typeIntervalMs: 12,
     report: 'quick',
     reportSeconds: 25,

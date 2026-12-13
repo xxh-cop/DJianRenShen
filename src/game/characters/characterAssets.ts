@@ -27,7 +27,7 @@ export const characterManifest = manifestRaw as unknown as CharacterManifest;
 const BASE = '/assets/characters/';
 const loaded = new Set<string>();
 const ANIM_RATE: Record<string, number> = {
-  walk: 9, idle: 2, sit: 2, bike: 12, run: 14,
+  walk: 12, idle: 2, sit: 2, bike: 10, run: 14,
   cat_walk: 8, cat_sit: 2, cat_lie: 2, cat_rub: 5, cat_follow: 9,
 };
 

@@ -6,6 +6,7 @@ import { RNG } from '../src/core/rng';
 import { scheduleScene } from '../src/core/scheduler';
 import { createBaseState } from '../src/core/state';
 import { resolveTimeline, sceneLink, sceneStart, totalDistance, vistaGroups, findSceneEntry } from '../src/core/timeline';
+import { VISTA_SPEED } from '../src/core/sceneryTypes';
 import type { TimelineData } from '../src/core/timeline';
 import type { GameEvent, GameState, Path } from '../src/core/types';
 
@@ -185,8 +186,8 @@ console.log('\n=== 名场面 ===');
     '名场面条目不携带事件与随机空位',
   );
   assert(
-    groups.every((group) => group.entries.every((entry) => entry.scene.speed === 0.8)),
-    '名场面条目速度倍率为 0.8',
+    groups.every((group) => group.entries.every((entry) => entry.scene.speed === VISTA_SPEED)),
+    `名场面条目速度倍率为 ${VISTA_SPEED}`,
   );
   assert(groups.find((group) => group.id === 'graduation_night')?.entries.length === 2, '毕业夜由礼堂外与站台两段组成');
   assert(findSceneEntry(full, 0, 'school_gate')?.vista === undefined, '按场景 id 查找优先取非名场面条目');
@@ -224,8 +225,8 @@ console.log('\n=== 名场面 ===');
     '名场面条目不带固定事件与随机空位',
   );
   assert(
-    groups.every((group) => group.entries.every((entry) => entry.scene.speed === 0.8)),
-    '名场面速度统一为 0.8 倍',
+    groups.every((group) => group.entries.every((entry) => entry.scene.speed === VISTA_SPEED)),
+    `名场面速度统一为 ${VISTA_SPEED} 倍`,
   );
   assert(
     groups.find((group) => group.id === 'graduation_night')?.entries.length === 2,

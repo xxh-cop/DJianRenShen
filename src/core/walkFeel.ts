@@ -4,23 +4,16 @@
  * 所有 RoadScene / simulation / walkGap / FarewellScene 都必须走这里，
  * 不能再复制粘贴公式，否则改一处漏一处。
  *
- * === 测量依据 ===
- * body-base.png（256×48）走路 6 帧 × 10fps = 0.6s/循环；帧间距 32px；
- * 循环位移 192px → 动画匹配地面速度 V_match = 192 / 0.6 = 320 px/s
+ * === T1 侧视帧 v1 参数（2026-12-13）===
+ *   WALK_SPEED = 100（正常步行，6.4s 走完一屏 640px）
+ *   WALK_MATCH_SPEED = 100（侧视帧 8×12fps，循环位移 66.7px / 0.667s = 100 px/s）
+ *   YEAR_SPEED: 1:1.00, 2:1.08, 3:1.12, 4:1.15（封顶 1.15）
+ *   quick mul = 1（删除压缩时长倍率，T7 重排时间轴）
  *
- * === A' 参数 ===
- *   WALK_SPEED      = 300（旧 250）
- *   YEAR_SPEED:     1:1.00, 2:1.08, 3:1.12, 4:1.15（封顶 1.15，旧最高 1.5）
- *   quick mul       = 1.2（旧 1.3）
- *
- * === 新比值区间（actual / V_match=320）===
- *   非医学: 0.94 ~ 1.29     — Player timeScale 跟随，动画不失真
- *   医学  : 1.35 ~ 1.55     — 5 年制梗，略快合理，timeScale 自然跟随
- *
- * === 旧比值 ===
- *   非医学 full: 0.78 ~ 1.17    — 大一原地踏步（动画比地面快 22%）
- *   非医学 quick: 1.02 ~ 1.52   — 大四滑步（地面比动画快 52%）
- *   医学 quick: 1.22 ~ 1.83     — 飞出画面
+ * === 比值区间 ===
+ *   大一 full: 100/100 = 1.0（完美匹配）
+ *   大四 full: 115/100 = 1.15
+ *   大四 medical: 138/100 = 1.38（timeScale 封顶 1.5）
  */
 
 import { WALK_SPEED, YEAR_SPEED, WALK_MATCH_SPEED } from '../config';

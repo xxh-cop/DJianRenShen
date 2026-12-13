@@ -6,18 +6,18 @@ export const GAME_WIDTH = 640;
 export const GAME_HEIGHT = 360;
 
 /** 行走速度（像素 / 秒）与加减速（像素 / 秒²）
- * F4 A' 参数：
- *   - V_match = 320 px/s（body-base.png 走路 6 帧 × 10fps，帧间距 32px，循环位移 192px/0.6s）
- *   - 新 WALK_SPEED = 300（旧 250）：让大一 full 比值 0.78→0.94，更接近 V_match
- *   - YEAR_SPEED 封顶 1.15（旧 1.5）：学年加速主要靠音乐/过场/环境变化体现
- *   - 目标比值区间 0.94～1.29（全模式非医学），医学+quick 1.35～1.55（5 年制梗）
- *   - Player 动画 timeScale = actualSpeed / V_match，0.9～1.2 区间内自然跟随
+ * T1 侧视帧 v1 参数（2026-12-13）：
+ *   - WALK_SPEED = 100 px/s（正常步行，6.4s 走完 640 像素一屏）
+ *   - 侧视帧 8 帧 × 12fps = 0.667s/循环，循环位移 66.7px → V_match = 100 px/s
+ *   - YEAR_SPEED 封顶 1.15，大四 = 115 px/s
+ *   - quick walkSpeedMul 删除（=1），时长由 T7 重排时间轴
+ *   - Player 动画 timeScale = actualSpeed / WALK_MATCH_SPEED，大一 full = 1.0，大四 = 1.15
  */
-export const WALK_SPEED = 300;
-export const WALK_ACCELERATION = 360;
-export const WALK_DECELERATION = 480;
-/** 动画感知的"正确地面速度"（body-base.png 走路动画匹配值） */
-export const WALK_MATCH_SPEED = 320;
+export const WALK_SPEED = 100;
+export const WALK_ACCELERATION = 120;
+export const WALK_DECELERATION = 160;
+/** 侧视帧 8×12fps 匹配的循环位移速度 = 100 px/s */
+export const WALK_MATCH_SPEED = 100;
 
 /** 学年行走速度倍率：封顶 1.15（旧 1.5），不再激进加速 */
 export const YEAR_SPEED: Record<number, number> = {

@@ -56,8 +56,9 @@ export const AMBIENT_KINDS = [
 ] as const;
 export type AmbientKind = (typeof AMBIENT_KINDS)[number];
 
-/** 名场面：速度倍率与单段时长范围（秒）。 */
-export const VISTA_SPEED = 0.8;
+/** 名场面：速度倍率与单段时长范围（秒）。
+ *  T1 把 WALK_SPEED 从 300 改成 100（×1/3），speed 倍率乘 3 让 duration 范围不变。 */
+export const VISTA_SPEED = 2.4;
 export const VISTA_MIN_SECONDS = 8;
 export const VISTA_MAX_SECONDS = 15;
 /** 名场面数量的验收值。 */

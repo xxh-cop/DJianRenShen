@@ -2,23 +2,23 @@
   "version": 1,
   "frameWidth": 32,
   "frameHeight": 48,
-  "framesPerLook": 12,
+  "framesPerLook": 14,
   "animations": {
     "walk": [
       0,
-      5
-    ],
-    "idle": [
-      6,
       7
     ],
-    "sit": [
+    "idle": [
       8,
       9
     ],
-    "bike": [
+    "sit": [
       10,
       11
+    ],
+    "bike": [
+      12,
+      13
     ]
   },
   "npcs": {

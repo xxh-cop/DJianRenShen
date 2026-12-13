@@ -112,16 +112,15 @@ export class Player {
    */
   setMoving(moving: boolean, speed?: number): void {
     this.play(moving ? 'walk' : 'idle');
-    // F4 A'：根据实际速度调整动画 timeScale，让走路动画和地面滚动同步
-    // timeScale = speed / WALK_MATCH_SPEED（320 px/s），封顶 1.5
+    // F4 A'：timeScale = speed / WALK_MATCH_SPEED（100 px/s），封顶 1.5
+    // 大一 full: 100/100=1.0；大四 full: 115/100=1.15；大四 medical: 138/100=1.38
     if (moving && typeof speed === 'number' && speed > 0) {
-      const ts = Math.min(1.5, Math.max(0.5, speed / 320));
+      const ts = Math.min(1.5, Math.max(0.5, speed / 100));
       for (const layer of LAYERS) {
         const sprite = this.sprites.get(layer);
         if (sprite?.anims) sprite.anims.timeScale = ts;
       }
     } else {
-      // idle / 停下 → 恢复 1.0
       for (const layer of LAYERS) {
         const sprite = this.sprites.get(layer);
         if (sprite?.anims) sprite.anims.timeScale = 1;

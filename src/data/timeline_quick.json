@@ -40,7 +40,7 @@
                     "link": "walk",
                     "vista": "ginkgo_avenue",
                     "vistaKind": "walk",
-                    "speed": 0.8,
+                    "speed": 2.4,
                     "pullback": 0.6,
                     "musicCue": "vista_soft",
                     "time": "dusk"
@@ -109,7 +109,7 @@
                     "link": "walk",
                     "vista": "winter_library",
                     "vistaKind": "walk",
-                    "speed": 0.8,
+                    "speed": 2.4,
                     "pullback": 0.5,
                     "musicCue": "vista_soft",
                     "time": "night",
@@ -132,7 +132,7 @@
                     "link": "train",
                     "vista": "train_home",
                     "vistaKind": "cutscene",
-                    "speed": 0.8,
+                    "speed": 2.4,
                     "pullback": 0.4,
                     "musicCue": "vista_train",
                     "time": "dusk"
@@ -408,7 +408,7 @@
                     "link": "walk",
                     "vista": "graduation_night",
                     "vistaKind": "walk",
-                    "speed": 0.8,
+                    "speed": 2.4,
                     "pullback": 0.7,
                     "musicCue": "vista_graduation",
                     "time": "night"
@@ -430,7 +430,7 @@
                     "link": "train",
                     "vista": "graduation_night",
                     "vistaKind": "walk",
-                    "speed": 0.8,
+                    "speed": 2.4,
                     "pullback": 0.5,
                     "musicCue": "vista_graduation",
                     "time": "night"
