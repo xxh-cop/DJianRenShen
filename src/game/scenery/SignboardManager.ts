@@ -304,26 +304,42 @@ export class SignboardManager {
 export function parseSignboard(raw: SceneIdentityConfig['signboard']): { text: string; verified: boolean } | null {
   if (!raw) return null;
 
-  // 旧 string 写法
+  let text = '';
+  let verified = false;
+
   if (typeof raw === 'string') {
-    let s = raw.trim();
-    if (s.startsWith('TODO(') && s.endsWith(')')) s = s.slice(5, -1).trim();
-    if (!s || s.toUpperCase() === 'TODO') return null;
-    return { text: s, verified: false };
+    text = raw.trim();
+    verified = false;
+  } else if (typeof raw === 'object' && raw !== null) {
+    text = ((raw as any).text ?? '').trim();
+    verified = Boolean((raw as any).verified);
   }
 
-  // 新对象写法
-  if (typeof raw === 'object' && raw !== null) {
-    const text = (raw as any).text;
-    const verified = Boolean((raw as any).verified);
-    if (typeof text !== 'string' || !text.trim()) return null;
-    let s = text.trim();
-    if (s.startsWith('TODO(') && s.endsWith(')')) s = s.slice(5, -1).trim();
-    if (!s || s.toUpperCase() === 'TODO') return null;
-    return { text: s, verified };
-  }
+  // T2 sanitizeVisibleText：过滤内部占位 / 内部 id / 禁用词
+  text = sanitizeVisibleText(text);
+  if (!text) return null;
 
-  return null;
+  return { text, verified };
+}
+
+/** T2 统一可见文字 sanitize。
+ * 过滤："XX" 开头、"TODO("、"占位"、"example."、内部 id（study/branch_ 等下划线前缀）、禁用称呼（TA/小美/小帅）
+ * 所有招牌 / 名牌 / 岔路牌 / 车次 / 报告卡片文字都应该走这里。 */
+export function sanitizeVisibleText(s: string): string {
+  if (!s) return '';
+  let t = s.trim();
+  // 剥 TODO(xxx) 包裹
+  if (t.startsWith('TODO(') && t.endsWith(')')) t = t.slice(5, -1).trim();
+  if (!t || t.toUpperCase() === 'TODO') return '';
+  // "XX" 开头一律不显示
+  if (t.startsWith('XX')) return '';
+  // 禁用词：小美/小帅/TA 单独出现
+  if (/\bTA\b|小美|小帅/.test(t)) return '';
+  // 内部 id 样式：下划线前缀（branch_xxx, study_xxx）
+  if (/^[a-z]+_\w+/.test(t)) return '';
+  // 占位 / example
+  if (/^(占位|example\.?)/i.test(t)) return '';
+  return t;
 }
 
 /**

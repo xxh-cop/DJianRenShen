@@ -564,6 +564,11 @@ interface GroundPalette {
 }
 
 const GROUND_PALETTES: Record<string, GroundPalette> = {
+  campus_sidewalk: {
+    walkBase: '#b8b19e', walkAccent: '#3a3344',
+    backGrass: '#5d8a48', backBase: '#a89d80',
+    frontGrass: '#2d5a34', frontBase: '#a89d80',
+  },
   campus: {
     walkBase: '#9a9384', walkAccent: '#2f3550',
     backGrass: '#79a85f', backBase: '#9a9384',
@@ -603,6 +608,7 @@ const GROUND_PALETTES: Record<string, GroundPalette> = {
   },
 };
 function groundPaletteFor(key: string): GroundPalette {
+  if (key.includes('campus_paving') || key.includes('campus_sidewalk')) return GROUND_PALETTES.campus_sidewalk;
   if (key.includes('campus') || key === 'ground_campus_path') return GROUND_PALETTES.campus;
   if (key.includes('rubber') || key === 'ground_track_rubber') return GROUND_PALETTES.track;
   if (key.includes('station') || key === 'ground_station') return GROUND_PALETTES.station;
@@ -612,23 +618,69 @@ function groundPaletteFor(key: string): GroundPalette {
   return GROUND_PALETTES.default;
 }
 
+/** T2：校园人行道——横向砖缝为主、行高从上到下渐大（远暗近亮）、路沿。
+ * 行高 6/8/10/12/14/14... 累计铺完 tileH；砖宽 32 交错；无连续深色横线。 */
+function drawCampusSidewalk(c: PixelCanvas, tileH: number, pal: GroundPalette): void {
+  // 底：砖缝深色调
+  c.rect(0, 0, 128, tileH, hex(pal.walkAccent));
+  const rowHeights = [6, 8, 10, 12, 14]; // 从上到下渐大
+  let ry = 0;
+  let t = 0;
+  while (ry < tileH) {
+    const rh = rowHeights[Math.min(rowHeights.length - 1, Math.floor((ry / tileH) * (rowHeights.length - 1)))];
+    const brickH = rh - 1; // 缝 1px
+    const brickW = 32;
+    const offsetX = ((ry / Math.max(1, rh)) % 2 === 0) ? 0 : brickW / 2;
+    // alpha：上方 0.55（远暗灰）→ 下方 1.0（近亮）
+    const tNorm = Math.min(1, ry / Math.max(1, tileH - 14));
+    const brickAlpha = Math.round(220 + 35 * tNorm);
+    const accentAlpha = Math.round(160 + 90 * tNorm);
+    for (let bx = -offsetX % brickW; bx < 128; bx += brickW) {
+      c.rect(Math.max(0, bx), ry, brickW - 1, brickH, hex(pal.walkBase, brickAlpha));
+      // 砖右 1px 暗竖缝（避免连续横线）
+      c.pixel(bx + brickW - 2, ry, hex(pal.walkAccent, Math.round(accentAlpha * 0.4)));
+      c.pixel(bx, ry + brickH - 1, hex(pal.walkAccent, Math.round(accentAlpha * 0.6)));
+    }
+    ry += rh;
+    t++;
+  }
+  // 路沿：近前带（tile 底部 y=tileH-2）画一条 1px 亮带 + 1px 暗带
+  c.rect(0, tileH - 2, 128, 1, hex(pal.walkAccent, 120)); // 路沿阴影
+  c.rect(0, tileH - 3, 128, 1, hex(pal.walkBase, 255));   // 路沿亮边
+}
+
 // walk：交错方砖铺装；无 ≥12px 连续横线。
+// T2：循环条件改成 ry < tileH（之前 ry + brickH <= tileH 只画一行砖，y=32~54 留成深色带）。
+// T2：砖从上到下 alpha 渐增（远暗近亮）。
 function groundWalkTile(key: string, tileH = 54): PixelCanvas {
   const c = new PixelCanvas(128, tileH);
   const pal = groundPaletteFor(key);
   // 底（砖缝深色调）
   c.rect(0, 0, 128, tileH, hex(pal.walkAccent));
+
+  // T2 校园人行道专用：行高从上到下渐大 + 横向砖缝 + 路沿
+  // manifest key 是 ground_walk_campus_paving，也匹配 campus_sidewalk
+  if (key.includes('campus_paving') || key.includes('campus_sidewalk')) {
+    drawCampusSidewalk(c, tileH, pal);
+    return c;
+  }
+
   // 交错方砖：y 每 32px 一行，砖高 31，缝 1；每行砖宽 32，横向错位 16px 交错排列。
   const rowH = 32;
   const brickH = rowH - 1;
   const brickW = 32;
-  for (let ry = 0; ry + brickH <= tileH; ry += rowH) {
+  // T2 循环条件修复：之前 ry + brickH <= tileH 只画一行，改成 ry < tileH
+  for (let ry = 0; ry < tileH; ry += rowH) {
     const offsetX = (ry / rowH) % 2 === 0 ? 0 : brickW / 2;
+    // T2 砖的 alpha：上方 0.45（远处暗）→ 下方 1.0（近处亮），线性插值
+    const t = Math.min(1, ry / Math.max(1, tileH - rowH));
+    const brickAlpha = Math.round(200 + 55 * t); // 200 → 255
+    const accentAlpha = Math.round(140 + 80 * t); // 远暗近亮
     for (let bx = -offsetX % brickW; bx < 128; bx += brickW) {
-      c.rect(Math.max(0, bx), ry, brickW - 1, brickH, hex(pal.walkBase));
+      c.rect(Math.max(0, bx), ry, brickW - 1, brickH, hex(pal.walkBase, brickAlpha));
       // 砖角高光（1px 深色调做交叉阴影，避免连续横线）
-      c.pixel(bx + brickW - 2, ry, hex(pal.walkAccent, 60));
-      c.pixel(bx, ry + brickH - 1, hex(pal.walkAccent, 80));
+      c.pixel(bx + brickW - 2, ry, hex(pal.walkAccent, Math.round(accentAlpha * 0.4)));
+      c.pixel(bx, ry + brickH - 1, hex(pal.walkAccent, Math.round(accentAlpha * 0.6)));
     }
   }
   // 塑胶跑道 / 站台地砖特殊处理

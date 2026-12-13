@@ -8,6 +8,8 @@ import { atlasTextureKey, sceneryManifest } from './assets';
 interface PooledSprite {
   sprite: Phaser.GameObjects.Image;
   instanceId: string;
+  /** T2：是否直接 scene.add（不进 container）。这些 sprite 的 depth 在场景全局坐标系里比较。 */
+  directScene?: boolean;
 }
 
 /** 一个视差层：只维护当前可见块的精灵，离开范围即回收。 */
@@ -71,12 +73,20 @@ export class ParallaxLayer {
         const frame = sceneryManifest.frames[item.frame] ?? sceneryManifest.frames[item.asset];
         if (!frame) continue;
         const atlas = atlasTextureKey(frame.atlas);
-        const pool = this.poolFor(`main:${atlas}`);
+        // T2：决定 sprite 是直接 scene.add（不进 container）还是进 container。
+        // WALK_BANDS + canopy + curb_silhouette 直接 scene.add——这些的 depth
+        // 要和 Player container depth 在同一个坐标系里比较。
+        const band = (item.band ?? this.layer) as string;
+        const DIRECT_BANDS = new Set(['props_back', 'props_walk', 'props_front', 'curb_silhouette', 'canopy']);
+        const directScene = DIRECT_BANDS.has(band);
+        const pool = this.poolFor(`main:${atlas}:${directScene ? 'direct' : 'container'}`);
         pooled = pool.pop();
         if (!pooled) {
           const sprite = this.scene.add.image(0, 0, atlas, frame.frame);
-          this.container.add(sprite);
-          pooled = { sprite, instanceId: '' };
+          if (!directScene) this.container.add(sprite);
+          pooled = { sprite, instanceId: '', directScene };
+        } else {
+          pooled.directScene = directScene;
         }
         pooled.instanceId = item.id;
         pooled.sprite.setTexture(atlas, frame.frame);
@@ -138,20 +148,21 @@ export class ParallaxLayer {
         if (glowFrame) {
           let glowSprite = this.glow.get(glowId);
           const atlas = atlasTextureKey(glowFrame.atlas);
+          const sourceDirectScene = pooled.directScene === true; // T2：glow 跟 source 同是否 directScene
           if (!glowSprite || glowSprite.texture.key !== atlas) {
             if (glowSprite) {
               glowSprite.setVisible(false);
-              this.poolFor(`glow:${glowSprite.texture.key}`).push({ sprite: glowSprite, instanceId: glowId });
+              this.poolFor(`glow:${atlas}:${sourceDirectScene ? 'direct' : 'container'}`).push({ sprite: glowSprite, instanceId: glowId });
               this.glow.delete(glowId);
             }
-            const pool = this.poolFor(`glow:${atlas}`);
+            const pool = this.poolFor(`glow:${atlas}:${sourceDirectScene ? 'direct' : 'container'}`);
             const reused = pool.pop();
             if (reused) {
               glowSprite = reused.sprite;
               glowSprite.setTexture(atlas, glowFrame.frame);
             } else {
               glowSprite = this.scene.add.image(0, 0, atlas, glowFrame.frame);
-              this.container.add(glowSprite);
+              if (!sourceDirectScene) this.container.add(glowSprite);
             }
             glowSprite.setOrigin(0.5, 1).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.82);
             this.glow.set(glowId, glowSprite);

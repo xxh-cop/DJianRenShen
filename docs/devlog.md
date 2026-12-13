@@ -101,6 +101,38 @@ year4 medical=138（timeScale 1.38）
 1. 主角分层素材（public/assets/player/）是另一条管线——generate-art.ts 生成的。当前 fallback 是正视图但真实 texture load 成功就不触发。需要确认是否跑 art:art 重新生成分层侧视主角帧（没在 T1 范围）。
 2. 没改地面 / 遮挡 / 快速模式时长（T2 / T7 范围）。
 
+## 2026-12-13 T2：地面、遮挡、画面文字与对话布局（N02 N03 N07 N09 N10 N50 N51）
+
+**解决编号**：N02（地面深色带）、N03（遮挡错误）、N07（对话框盖站立区）、N09（人行道不真实）、N10（校名占位）、N50（招牌发虚）、N51（内部 id 外泄）
+**前置**：T1 侧视帧
+
+### 核心改动
+
+| 文件 | 改动 |
+|------|------|
+| `scripts/generate-buildings.ts` | groundWalkTile 循环条件 `ry+brickH<=tileH` → `ry<tileH`；新增 drawCampusSidewalk（行高 6/8/10/12/14 渐大 + 远暗近亮 alpha + 路沿）；GROUND_PALETTES 加 campus_sidewalk |
+| `src/data/sceneArt.json` | **23 处**校园场景 ground 从字符串 `"ground_campus_path"` 改成 GroundLayout 三带对象（walk→ground_walk_campus_paving）；school_gate.sceneIdentity.signboard → `{text:"江州大学 · 东门", verified:true}` |
+| `src/game/scenery/ParallaxLayer.ts` | **遮挡修复**：props_walk/props_back/props_front/canopy/curb_silhouette 物件直接 scene.add.image（不进 container），depth 在场景全局坐标系里和 Player 310+y+1 比较；glow 跟 source 同是否 directScene |
+| `src/game/scenery/SignboardManager.ts` | 新增 sanitizeVisibleText（过滤 XX/内部 id/禁用词/TODO/占位/example）；parseSignboard 统一调用 |
+| `src/ui/ui.css` | Dialog: bottom:12px → top:12px + max-height:80px（上半，不盖 y=280~350 站立区）；Choices: bottom:132px → top:100px（Dialog 下方右侧） |
+
+### 验证命令（全部 exit 0）
+
+```
+npx.cmd tsc --noEmit                    exit 0
+npm test                                exit 0, 65/65
+npx.cmd tsx scripts/validate.ts          exit 0（2 处 interview_building 间距 warning + 可达性 5 处 baseline）
+npx.cmd vite build --mode autotest      exit 0, 1.34s
+npm run art:buildings                   exit 0
+npm run playthrough                     后台 9 局复跑中
+```
+
+### 需人工确认
+
+1. 非校园场景 ground 字符串还没改成 GroundLayout，validate 也还没禁止旧写法——等更多场景完成后统一改。
+2. N07 对话框布局只做了第一步（位置上半 + 右侧），第二步"说话人物走进画面"（RoadScene sidecar 进场）留后续。
+3. I16/I17 不变量还没开判定——先只记录等更多修复后开。
+
 ## 2026-11-29 阶段 01：环境搭建与上线
 
 - 用 Vite（vanilla-ts）+ Phaser 3.90.0 搭好项目骨架，依赖版本精确锁定。

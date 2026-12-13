@@ -106,17 +106,19 @@
   position: absolute;
   left: 12px;
   right: 12px;
-  bottom: 12px;
+  top: 12px;
+  /* T2：限制对话框高度 ≤80px，占画面 ~22%，不盖 y=280~350 站立区 */
+  max-height: 80px;
   box-sizing: border-box;
   display: flex;
   gap: 12px;
-  min-height: 104px;
   padding: 12px;
   background: rgba(10, 10, 18, 0.94);
   border: 2px solid #e8e8f0;
   box-shadow: inset 0 0 0 2px #1b1b24;
   pointer-events: auto;
   cursor: pointer;
+  overflow-y: auto;
 }
 
 .dialog-avatar {
@@ -712,7 +714,7 @@
 .choices {
   position: absolute;
   right: 12px;
-  bottom: 132px;
+  top: 100px; /* T2：从 bottom:132px 挪到 Dialog 下方（Dialog top:12px + h≈80px） */
   display: flex;
   flex-direction: column;
   gap: 6px;
