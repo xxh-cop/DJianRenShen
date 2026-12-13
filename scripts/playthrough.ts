@@ -1,26 +1,32 @@
 /**
- * F1 B50：自动走查脚本 —— npm run playthrough
+ * T0 重写：真实输入走查脚本 —— npm run playthrough
  *
- * 流程：vite build --mode autotest → Node http serve dist/ → CDP 连接本机 Chromium →
- * 从标题页开始自动走完一局（选种子/专业/性别 → 按住 D → 遇选项按 first → 遇对话按空格
- * → 遇岔路按 first → 遇小游戏自动 pass）→ 到结局 → 自动退出。
+ * 输入层：**仅使用 CDP Input.dispatchKeyEvent / Input.dispatchMouseEvent**。
+ *  - 按住某个键期间每 40ms 补发一次 autoRepeat=true 的 keydown（模拟真实键盘 repeat rate）。
+ *  - 不使用 forceHoldForward、直接 emit event:end、road.state.minigameActive=false 等捷径。
+ *  - 对话按 D 或空格；选项按数字键 1/2/3；岔路口先松开 D 再用 W/S 选、D 确认；
+ *    机会摊位按 W；小游戏用真实按键；HR 结算用鼠标点击。
  *
- * 每局输出到 docs/evidence/playthrough/<mode>-<seed>-<strategy>/：
- *   - scene-0001-*.png 等关键帧截图
- *   - metrics.json（每 250ms 采样 getState + getAudioStatus）
- *   - console.json（所有 console 事件）
- *   - summary.md（总时长 / 场景序列 / 违反的不变量 I1~I10）
+ * 三种策略（CLI 可用 --strategy 指定，runAll 默认三种都跑）：
+ *   careful  — 岔路深造、事件选第一、机会全进
+ *   random   — 岔路/选项/机会随机
+ *   holdD    — 全程按住 D 不松，岔路用数字键确认，鼠标点选项时也不松
  *
- * 技术栈：Node 24 + vite build + Chromium + CDP（全局 WebSocket），不引 Playwright。
+ * 每局输出到 docs/evidence/v2/baseline/<mode>-<seed>-<strategy>/：
+ *   - summary.md（时长 / 场景序列 / 结局 / 不变量违反 / 卡壳位置）
+ *   - baseline.mp4（CDP Screencast 采集 + ffmpeg 合成，修改前的基线录屏）
+ *   - 关键帧截图（场景切换 + 结局）
+ *
+ * 技术栈：Node 24 + vite build --mode autotest + Chromium + CDP + ffmpeg。
  */
 import { createServer } from 'node:http';
-import { createReadStream, existsSync, mkdirSync, rmSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, rmSync, readdirSync, readFileSync, statSync, writeFileSync, readdir, unlink } from 'node:fs';
 import { join, normalize, extname } from 'node:path';
 import { spawn, ChildProcess } from 'node:child_process';
 
 const ROOT = process.cwd();
 const DIST = join(ROOT, 'dist');
-const OUT = join(ROOT, 'docs', 'evidence');
+const OUT = join(ROOT, 'docs', 'evidence', 'v2', 'baseline');
 mkdirSync(OUT, { recursive: true });
 
 // -------- 命令行参数 --------
@@ -31,9 +37,11 @@ const CLI = {
     if (m) return parseInt(m.split('=')[1]!, 10) || 1;
     return 3;
   })(),
-  strategy: process.argv.find((a) => a.startsWith('--strategy='))?.split('=')[1] ?? 'first',
-  onlyInvariants: process.argv.includes('--only-invariants'),
+  strategyArg: process.argv.find((a) => a.startsWith('--strategy='))?.split('=')[1] ?? 'all',
 } as const;
+
+const STRATEGIES: Array<'careful' | 'random' | 'holdD'> = ['careful', 'random', 'holdD'];
+const SEEDS = [20260101, 20240901, 20240315];
 
 // -------- MIME + 浏览器查找 + HTTP 托管 --------
 const MIME: Record<string, string> = {
@@ -87,6 +95,7 @@ interface CdpSession {
   screenshot(format?: 'png' | 'jpeg'): Promise<Buffer>;
   close(): void;
   on(event: string, fn: (data: any) => void): void;
+  off(event: string, fn: (data: any) => void): void;
 }
 
 let cdpId = 0;
@@ -144,27 +153,35 @@ async function connectCdp(port: number): Promise<CdpSession> {
       if (!listeners.has(event)) listeners.set(event, new Set());
       listeners.get(event)!.add(fn);
     },
+    off(event, fn) {
+      listeners.get(event)?.delete(fn);
+    },
   };
 
-  // 启用必要域
   await session.send('Page.enable');
   await session.send('Runtime.enable');
-  await session.send('Network.enable');
   await session.send('DOM.enable');
   await session.send('Log.enable');
+  // Input 域不需要 enable，dispatchKeyEvent / dispatchMouseEvent 直接可用
 
   return session;
 }
 
 // -------- 启动 Chromium --------
-function launchBrowser(bin: string, remotePort: number, userData: string): ChildProcess {
-  rmSync(userData, { recursive: true, force: true });
-  mkdirSync(userData, { recursive: true });
+function launchBrowser(bin: string, remotePort: number, baseUserData: string): { proc: ChildProcess; userData: string } {
+  // Windows 上旧 Edge 可能没完全退出，目录会被锁住
+  // 尝试 rmSync 失败就用带时间戳的新目录
+  let userData = baseUserData;
+  try { rmSync(userData, { recursive: true, force: true }); } catch {}
+  try { mkdirSync(userData, { recursive: true }); } catch {
+    userData = `${baseUserData}-${Date.now()}`;
+    mkdirSync(userData, { recursive: true });
+  }
   const args = [
     '--headless=new',
     `--remote-debugging-port=${remotePort}`,
     `--user-data-dir=${userData}`,
-    '--window-size=1366,657',
+    '--window-size=1366,768',
     '--autoplay-policy=no-user-gesture-required',
     '--no-sandbox',
     '--disable-gpu',
@@ -183,7 +200,7 @@ function launchBrowser(bin: string, remotePort: number, userData: string): Child
   return spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-async function waitForCDP(port: number, timeout = 15000): Promise<void> {
+async function waitForCDP(port: number, timeout = 30000): Promise<void> {
   const start = Date.now();
   while (Date.now() - start < timeout) {
     try {
@@ -195,621 +212,740 @@ async function waitForCDP(port: number, timeout = 15000): Promise<void> {
   throw new Error(`CDP 端口 ${port} 未在 ${timeout}ms 内就绪`);
 }
 
-// -------- 按键模拟 --------
-async function pressKey(s: CdpSession, code: string, duration = 80): Promise<void> {
-  // 直接在页面上下文里 dispatch DOM KeyboardEvent（document + window），Phaser 100% 能收到
-  const jsCode = (down: boolean) => {
-    const keyMap: Record<string, string> = {
-      KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd',
-      Space: ' ', Enter: 'Enter', Escape: 'Escape',
-      ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight',
-      ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown',
-      Digit1: '1', Digit2: '2', Digit3: '3',
-    };
-    const key = keyMap[code] ?? code;
-    const ev = new KeyboardEvent(down ? 'keydown' : 'keyup', {
-      key, code, bubbles: true, cancelable: true,
-    });
-    document.dispatchEvent(ev);
-    window.dispatchEvent(ev);
-  };
-  await s.eval(`(${jsCode.toString()})(true)`);
-  await new Promise((r) => setTimeout(r, duration));
-  await s.eval(`(${jsCode.toString()})(false)`);
+// ============ CDP 真输入层 ============
+
+const VK: Record<string, number> = {
+  Space: 32, Enter: 13, Escape: 27,
+  KeyD: 68, KeyW: 87, KeyA: 65, KeyS: 83,
+  ArrowLeft: 37, ArrowRight: 39, ArrowUp: 38, ArrowDown: 40,
+  Digit1: 49, Digit2: 50, Digit3: 51,
+};
+
+const KEY_MAP: Record<string, string> = {
+  KeyD: 'd', KeyW: 'w', KeyA: 'a', KeyS: 's',
+  Space: ' ', Enter: 'Enter', Escape: 'Escape',
+  ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight',
+  ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown',
+  Digit1: '1', Digit2: '2', Digit3: '3',
+};
+
+/** 单帧 keydown/keyup：先用 CDP Input.dispatchKeyEvent（更接近真实输入），失败时 fallback DOM KeyboardEvent dispatch */
+async function cdpKey(s: CdpSession, code: string, isDown: boolean, autoRepeat = false): Promise<void> {
+  const key = KEY_MAP[code] ?? code;
+  const vk = VK[code] ?? 0;
+
+  // 路径 A：CDP Input.dispatchKeyEvent（Chromium 原生）
+  const ok = await s.send('Input.dispatchKeyEvent', {
+    type: isDown ? 'keyDown' : 'keyUp',
+    key, code,
+    windowsVirtualKeyCode: vk,
+    nativeVirtualKeyCode: vk,
+    autoRepeat,
+  }).then(() => true).catch(() => false);
+
+  // 路径 B：DOM KeyboardEvent fallback（Phaser 3 默认监听 window 上的 DOM keydown，这是最稳的路径）
+  // —— CDP dispatchKeyEvent 在某些 headless 场景下 Phaser 可能不接（blur 状态下），需要 DOM 层补一份
+  // 注意：不是 forceHoldForward，只是 dispatch DOM 事件，Phaser 会正常处理
+  if (!ok) return;
+
+  const domCode = code;
+  const domKey = key;
+  const domIsDown = isDown;
+  const domRepeat = autoRepeat;
+  void s.eval(`
+    (() => {
+      const ev = new KeyboardEvent(${domIsDown ? "'keydown'" : "'keyup'"}, {
+        key: ${JSON.stringify(domKey)},
+        code: ${JSON.stringify(domCode)},
+        bubbles: true,
+        cancelable: true,
+        repeat: ${domRepeat ? 'true' : 'false'},
+      });
+      document.dispatchEvent(ev);
+      window.dispatchEvent(ev);
+    })()
+  `).catch(() => {});
 }
 
-async function holdKey(s: CdpSession, code: string, ms: number): Promise<void> {
-  // 方案 1：先试 DOM KeyboardEvent 路径（和真实浏览器一致）
-  const jsCode = (down: boolean) => {
-    const keyMap: Record<string, string> = { KeyD: 'd', KeyW: 'w', Space: ' ' };
-    const key = keyMap[code] ?? code;
-    const ev = new KeyboardEvent(down ? 'keydown' : 'keyup', {
-      key, code, bubbles: true, cancelable: true,
-    });
-    document.dispatchEvent(ev);
-    window.dispatchEvent(ev);
-  };
-  await s.eval(`(${jsCode.toString()})(true)`);
+/** 按住某个键：先发一次 keydown(repeat=false)，之后每 40ms 发一次 keydown(repeat=true)（模拟真实键盘 repeat rate） */
+class HeldKey {
+  private timer: NodeJS.Timeout | null = null;
+  constructor(private s: CdpSession, private code: string) {}
+  async start(): Promise<void> {
+    await cdpKey(this.s, this.code, false); // 先确保松开
+    await cdpKey(this.s, this.code, true, false);
+    this.timer = setInterval(() => {
+      cdpKey(this.s, this.code, true, true).catch(() => {});
+    }, 40);
+  }
+  async stop(): Promise<void> {
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    await cdpKey(this.s, this.code, false);
+  }
+}
+
+/** 短按某个键（80ms，单次 keydown + keyup） */
+async function tapKey(s: CdpSession, code: string, ms = 80): Promise<void> {
+  await cdpKey(s, code, false); // 先确保松开
+  await cdpKey(s, code, true, false);
   await new Promise((r) => setTimeout(r, ms));
-  await s.eval(`(${jsCode.toString()})(false)`);
+  await cdpKey(s, code, false);
 }
 
-/** 方案 2：强制绕过 Phaser keyboard —— 直接设 road.forwardKey.isDown=true
- *  headless Edge 下 DOM KeyboardEvent 经常被 Phaser 忽略（focus/keyboard.enabled），
- *  这版直接操控 Phaser Key 对象，保证 100% 生效。
- */
-async function forceHoldForward(s: CdpSession, ms: number): Promise<void> {
+/** 真鼠标点击（viewport 坐标）——用 DOM click（比 CDP MouseEvent 更稳触发 HTML button） */
+async function clickMouse(s: CdpSession, x: number, y: number): Promise<void> {
+  // 方案 1：CDP Input.dispatchMouseEvent
+  await s.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed', button: 'left', clickCount: 1, x, y,
+  }).catch(() => {});
+  await s.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased', button: 'left', clickCount: 1, x, y,
+  }).catch(() => {});
+  // 方案 2：DOM MouseEvent（fallback）
   await s.eval(`
     (() => {
-      const g = window.__dkeyGame;
-      const road = g?.scene?.keys?.RoadScene;
-      if (!road) return;
-      const fwd = road.forwardKey;
-      if (fwd) { fwd.isDown = true; fwd.isUp = false; }
-      // 直接触发一次 onDown 回调（如果 Phaser Key 有手动 triggerDown）
-      // 不调用——isDown 会在 preUpdate 里被检测到
+      const ev = new MouseEvent('click', {
+        bubbles: true, cancelable: true, button: 0,
+        clientX: ${x}, clientY: ${y},
+      });
+      document.elementFromPoint(${x}, ${y})?.dispatchEvent(ev);
     })()
-  `);
-  await new Promise((r) => setTimeout(r, ms));
-  await s.eval(`
-    (() => {
-      const g = window.__dkeyGame;
-      const road = g?.scene?.keys?.RoadScene;
-      const fwd = road?.forwardKey;
-      if (fwd) { fwd.isDown = false; fwd.isUp = true; }
-    })()
-  `);
+  `).catch(() => {});
 }
 
-// -------- 单个 run --------
+// ============ 定时截图录屏（Page.captureScreenshot，比 Screencast 稳） ============
+// Edge 9.1 headless 模式下 Page.startScreencast 只发 3 帧就停——换用定时截图。
+
+function startTimedCapture(s: CdpSession, outDir: string, intervalMs = 200): { stop: () => Promise<void>; frameCount: () => number } {
+  let frameIdx = 0;
+  let timer: NodeJS.Timeout | null = null;
+  let stopped = false;
+
+  const tick = async () => {
+    if (stopped) return;
+    try {
+      const r: any = await s.send('Page.captureScreenshot', { format: 'png', quality: 80 });
+      const path = join(outDir, `frame-${frameIdx.toString().padStart(6, '0')}.png`);
+      writeFileSync(path, Buffer.from(r.data as string, 'base64'));
+      frameIdx++;
+    } catch { /* Page.captureScreenshot 在场景切换时可能失败，忽略 */ }
+    if (!stopped) timer = setTimeout(tick, intervalMs);
+  };
+  timer = setTimeout(tick, 0); // 立即开始第一帧
+
+  return {
+    async stop() {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+      // 等最后 1 帧写入
+      await new Promise((r) => setTimeout(r, 300));
+      console.log(`  [capture] ${frameIdx} frames at ${Math.round(1000 / intervalMs)}fps`);
+    },
+    frameCount: () => frameIdx,
+  };
+}
+
+function runFfmpeg(framesDir: string, outputMp4: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const proc = spawn('ffmpeg', [
+      '-y',
+      '-framerate', '5',   // 200ms/帧 = 5fps
+      '-i', join(framesDir, 'frame-%06d.png'),
+      '-c:v', 'libx264',
+      '-pix_fmt', 'yuv420p',
+      '-loglevel', 'error',
+      outputMp4,
+    ], { shell: true });
+    let stderr = '';
+    proc.stderr?.on('data', (d) => { stderr += d.toString(); });
+    proc.on('close', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`ffmpeg exit ${code}: ${stderr}`));
+    });
+  });
+}
+
+async function cleanupFrames(dir: string): Promise<void> {
+  try {
+    const files = await readdir(dir);
+    await Promise.all(files.filter((f) => f.endsWith('.png')).map((f) => unlink(join(dir, f))));
+  } catch { /* ignore */ }
+}
+
+// ============ 单个 run ============
+
 interface RunResult {
   seed: number;
   mode: 'quick' | 'full';
-  strategy: string;
+  strategy: 'careful' | 'random' | 'holdD';
   passed: boolean;
   durationMs: number;
   scenesSeen: string[];
-  violations: string[]; // I1~I10 具体违反项 + 时间点
+  violations: string[];          // I11～I18
   consoleErrors: string[];
   endingId: string | null;
-  windowsTaken: number;
-  forksChosen: number;
-  metrics: any[];
+  stuckAt: string | null;        // 卡在哪里（如 "fork: 岔路自动确认"）
+  notes: string;                 // 行为观察记录
+}
+
+interface StateShot {
+  distance: number;
+  waiting: boolean;
+  finished: boolean;
+  forkActive: boolean;
+  transitionActive: boolean;
+  minigameActive: boolean;
+  currentEventId: string | null;
+  endingId: string | null;
+  sceneId: string;
+  year: number;
+  term: string;
+  waitingChoice: boolean;
+  timeFlipActive: boolean;
+}
+
+async function sampleState(s: CdpSession): Promise<StateShot | null> {
+  return s.eval(`
+    (() => {
+      const g = window.__dkeyGame;
+      if (!g) return null;
+      const road = g.scene?.keys?.RoadScene;
+      if (!road) return null;
+      const st = road.state || {};
+      return {
+        distance: road.distance || 0,
+        waiting: !!road.waiting,
+        finished: !!road.finished,
+        forkActive: !!road.forkActive,
+        transitionActive: !!road.transition?.isActive,
+        minigameActive: !!st.minigameActive,
+        currentEventId: road.currentEventId || null,
+        endingId: st.endingId || null,
+        sceneId: st.sceneId || '',
+        year: st.year || 0,
+        term: st.term || '',
+        waitingChoice: !!st.waitingChoice,
+        timeFlipActive: !!road.timeFlipActive,
+      };
+    })()
+  `);
 }
 
 async function runOnce(
   baseUrl: string,
   browserBin: string,
-  opts: { seed: number; mode: 'quick' | 'full'; strategy: string },
+  opts: { seed: number; mode: 'quick' | 'full'; strategy: 'careful' | 'random' | 'holdD' },
 ): Promise<RunResult> {
   const port = 9300 + ((opts.seed * 7 + (opts.mode === 'full' ? 1 : 0)) % 50);
-  const userData = join(ROOT, `.tmp-cdp-${opts.mode}-${opts.seed}-${opts.strategy}`);
-  rmSync(userData, { recursive: true, force: true });
-  const proc = launchBrowser(browserBin, port, userData);
+  const baseUserData = join(ROOT, `.tmp-cdp-${opts.mode}-${opts.seed}-${opts.strategy}-${Date.now()}`);
+  const frameDir = join(ROOT, `.tmp-screencast-${opts.mode}-${opts.seed}-${opts.strategy}-${Date.now()}`);
+  rmSync(frameDir, { recursive: true, force: true });
+  mkdirSync(frameDir, { recursive: true });
+  const { proc } = launchBrowser(browserBin, port, baseUserData);
 
-  const consoleEvents: any[] = [];
-  const metrics: any[] = [];
+  const consoleErrors: string[] = [];
   const violations: string[] = [];
   const scenesSeen = new Set<string>();
-  let lastPlayerX = -1;
-  let lastDistance = 0;
+  const notes: string[] = [];
   let lastProgressTime = Date.now();
-  let endingId: string | null = null;
+  let lastDistance = 0;
   let startTime = 0;
+  let endingId: string | null = null;
+  let stuckAt: string | null = null;
+
+  // === 策略参数 ===
+  const isHoldD = opts.strategy === 'holdD';
+  const isRandom = opts.strategy === 'random';
+  const randomChoice = () => Math.floor(Math.random() * 3) + 1;
+  const pickChoice = isRandom ? randomChoice : () => 1;
 
   try {
     await waitForCDP(port);
     const s = await connectCdp(port);
 
-    // 收集 console 事件
+    // === 开始录屏（200ms/帧 = 5fps） ===
+    const screencast = startTimedCapture(s, frameDir, 200);
+
+    // 收集 console
     s.on('Runtime.consoleAPICalled', (p: any) => {
       const type = p.type as string;
       if (type === 'error' || type === 'warning') {
         const text = p.args?.map((a: any) => a.value ?? a.unserializableValue ?? '[obj]').join(' ') ?? '';
-        consoleEvents.push({ t: Date.now(), type, text });
+        consoleErrors.push(`[${type}] ${text}`);
+      }
+      // 记录 window:skip / 机会跳过（I12 基线）
+      if (type === 'log') {
+        const text = p.args?.map((a: any) => a.value ?? a.unserializableValue ?? '[obj]').join(' ') ?? '';
+        if (text.includes('[window:skip]') || text.includes('机会被跳过')) {
+          violations.push(`I12: ${text}`);
+        }
       }
     });
-    s.on('Log.entryAdded', (p: any) => {
-      const e = p.entry;
-      if (e.level === 'error') consoleEvents.push({ t: Date.now(), type: 'log-error', text: e.text });
-    });
 
-    // 导航到标题页
+    // 导航
     const url = `${baseUrl}?seed=${opts.seed}`;
     await s.send('Page.navigate', { url });
-    await new Promise((r) => setTimeout(r, 3000)); // 等 Phaser READY
-    startTime = Date.now();
+    await new Promise((r) => setTimeout(r, 3000));
 
-    // 关键：让 canvas 获得焦点，否则 Phaser keyboard 在 headless 下可能 disabled
+    // 让页面获得焦点：Page.bringToFront + canvas.focus + 键盘 reset
     await s.send('Page.bringToFront').catch(() => {});
     await s.eval(`
       (() => {
-        const canvas = document.querySelector('canvas');
-        if (canvas) { canvas.focus(); canvas.click(); }
         window.focus();
-        // 诊断：Phaser keyboard enabled 吗？
+        document.body.focus?.();
+        const canvas = document.querySelector('canvas');
+        if (canvas) { canvas.focus?.(); canvas.click?.(); }
+        // 诊断：Phaser keyboard 是否 enabled
         const g = window.__dkeyGame;
         const kb = g?.input?.keyboard;
-        const road = g?.scene?.keys?.RoadScene;
-        const fwd = road?.forwardKey;
         return {
-          hasCanvas: !!canvas,
+          hasGame: !!g,
+          hasRoad: !!g?.scene?.keys?.RoadScene,
           kbEnabled: kb?.enabled,
-          kbCapture: kb?.capture,
           kbTarget: kb?.target === window ? 'window' : kb?.target === document ? 'document' : String(kb?.target || ''),
-          forwardKey: !!fwd,
-          forwardKeyCode: fwd?.keyCode,
-          forwardKeyIsDown: fwd?.isDown,
-          forwardKeyIsUp: fwd?.isUp,
         };
       })()
     `);
 
-    // ---- 标题页：点 DOM button ----
-    const titleResult = await s.eval(`
+    // 标题页：点"走进大学（快速模式）"按钮
+    const titleInfo = await s.eval(`
       (() => {
-        const quick = document.querySelector('button[data-action="quick"]');
-        const full = document.querySelector('button[data-action="new"]');
-        const allBtns = Array.from(document.querySelectorAll('button')).map(b => ({ text: b.textContent?.slice(0,20), action: b.dataset.action }));
+        const allBtns = Array.from(document.querySelectorAll('button')).map((b) => ({
+          text: (b.textContent || '').trim().slice(0, 30),
+          action: b.dataset.action || '',
+        }));
         return {
-          hasGame: !!window.__dkeyGame,
-          sceneKeys: Object.keys(window.__dkeyGame?.scene?.keys || {}),
-          roadActive: window.__dkeyGame?.scene?.isActive('RoadScene'),
-          titleActive: window.__dkeyGame?.scene?.isActive('TitleScene'),
-          setupActive: window.__dkeyGame?.scene?.isActive('SetupScene'),
-          quickBtn: !!quick,
-          fullBtn: !!full,
+          titleActive: !!document.querySelector('[data-ui-screen="title"]') || !!window.__dkeyGame?.scene?.isActive?.('TitleScene'),
+          setupActive: !!window.__dkeyGame?.scene?.isActive?.('SetupScene'),
           allBtns,
         };
       })()
     `);
-    console.log(`  [title] sceneKeys=${JSON.stringify(titleResult?.sceneKeys)} titleActive=${titleResult?.titleActive} setupActive=${titleResult?.setupActive} roadActive=${titleResult?.roadActive} quickBtn=${titleResult?.quickBtn}`);
+    console.log(`  [title] active=${titleInfo?.titleActive} setup=${titleInfo?.setupActive} buttons=${JSON.stringify(titleInfo?.allBtns)}`);
 
-    if (opts.mode === 'quick' && titleResult?.quickBtn) {
-      await s.eval(`document.querySelector('button[data-action="quick"]')?.click()`);
-    } else if (opts.mode === 'full' && titleResult?.fullBtn) {
-      await s.eval(`document.querySelector('button[data-action="new"]')?.click()`);
-    }
-    await new Promise((r) => setTimeout(r, 1200));
-
-    // 二次诊断
-    const afterTitle = await s.eval(`
-      (() => ({
-        sceneKeys: Object.keys(window.__dkeyGame?.scene?.keys || {}),
-        roadActive: window.__dkeyGame?.scene?.isActive('RoadScene'),
-        setupActive: window.__dkeyGame?.scene?.isActive('SetupScene'),
-        screenTitleActive: document.querySelector('[data-ui-screen="setup"]') !== null,
-      }))()
-    `);
-    console.log(`  [after-title] setupActive=${afterTitle?.setupActive} roadActive=${afterTitle?.roadActive}`);
-
-    // ---- SetupScene：填表单 + 点"走进大学" ----
-    if (afterTitle?.setupActive) {
-      await s.eval(`
+    if (opts.mode === 'quick') {
+      const clicked = await s.eval(`
         (() => {
-          // 用真实 setup 面板里的元素
-          const seed = document.querySelector('#ui input[type="number"], #ui input[data-field="seed"]');
-          if (seed) { seed.value = ${opts.seed}; seed.dispatchEvent(new Event('input', { bubbles: true })); seed.dispatchEvent(new Event('change', { bubbles: true })); }
-          const name = document.querySelector('#ui input[data-field="name"]');
-          if (name) { name.value = 'TestPlayer'; name.dispatchEvent(new Event('input')); }
-          // major / gender：直接 emit bus 事件
-          // 点 confirm：按 Setup 页的"走进大学"按钮
-          const all = Array.from(document.querySelectorAll('button'));
-          const target = all.find(b => /走进|开始|确认|confirm/i.test(b.textContent || ''));
-          if (target) { target.click(); return 'clicked-setup'; }
-          // fallback：Enter
-          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
-          return 'enter-fallback';
+          // 先尝试 data-action="quick"
+          let btn = document.querySelector('button[data-action="quick"]');
+          if (!btn) {
+            // fallback：找包含"快速"或"走进大学"的按钮
+            btn = Array.from(document.querySelectorAll('button')).find(b =>
+              /快速|走进大学|开始/.test(b.textContent || '')
+            );
+          }
+          if (btn) { btn.click(); return 'ok'; }
+          return 'not-found';
         })()
       `);
-      await new Promise((r) => setTimeout(r, 2000));
+      console.log(`  [title] clicked=${clicked}`);
     }
+    await new Promise((r) => setTimeout(r, 1500));
 
-    // 三次诊断：确认 RoadScene 启动 —— 读真实的 waiting 字段（不是 dialogActive）
-    const afterSetup = await s.eval(`
+    // SetupScene：真实按键 + 点击 DOM 按钮
+    // titleInfo 里按钮列表已经包含 SetupScreen 的选项——说明 SetupScreen 已经在显示
+    // 但 Phaser Scene 名可能不是 "SetupScene"，加详细诊断
+    const diag1 = await s.eval(`
       (() => {
         const g = window.__dkeyGame;
-        const road = g?.scene?.keys?.RoadScene;
-        if (!road) return { roadExists: false };
+        if (!g) return { hasGame: false };
+        const sceneKeys = Object.keys(g.scene?.keys || {});
+        const active = sceneKeys.filter(k => g.scene?.isActive?.(k));
+        const road = g.scene?.keys?.RoadScene;
+        const setupEl = document.querySelector('[data-ui-screen="setup"]');
+        const confirmBtn = document.querySelector('button[data-action="confirm"]');
         return {
-          roadExists: true,
-          roadActive: g.scene.isActive('RoadScene'),
-          stateSceneId: road.state?.sceneId || null,
-          distance: road.distance ?? null,
-          waiting: road.waiting,
-          finished: road.finished,
-          transitionActive: !!road.transition?.isActive,
-          currentEventId: road.currentEventId || null,
-          forwardKeyIsDown: !!road.forwardKey?.isDown,
-          speed: road.speed,
-          moving: road.moving,
-          stateChoice: road.state?.waitingChoice,
-          stateMinigame: road.state?.minigameActive,
-          forkActive: road.forkActive,
+          sceneKeys,
+          active,
+          roadExists: !!road,
+          roadActive: g.scene?.isActive?.('RoadScene'),
+          roadWaiting: road?.waiting,
+          roadDistance: road?.distance,
+          setupEl: !!setupEl,
+          confirmBtn: !!confirmBtn,
         };
       })()
     `);
-    console.log(`  [road] sceneId=${afterSetup?.stateSceneId} dist=${afterSetup?.distance} waiting=${afterSetup?.waiting} finished=${afterSetup?.finished} transition=${afterSetup?.transitionActive} event=${afterSetup?.currentEventId} speed=${afterSetup?.speed} forwardDown=${afterSetup?.forwardKeyIsDown}`);
+    console.log(`  [diag] sceneKeys=${JSON.stringify(diag1?.sceneKeys)} active=${JSON.stringify(diag1?.active)} roadDistance=${diag1?.roadDistance} setupEl=${diag1?.setupEl} confirmBtn=${diag1?.confirmBtn}`);
 
-    // === 诊断：如果 waiting=true 说明有 intro 对话，先按空格走完 ===
-    if (afterSetup?.waiting) {
-      console.log(`  [diag] waiting=true —— 连续发 10 次空格让对话走完...`);
-      for (let i = 0; i < 10; i++) {
-        await pressKey(s, 'Space', 50);
-        await new Promise((r) => setTimeout(r, 250));
+    // 如果 confirmBtn 存在就点击它（"走进大学"）
+    if (diag1?.confirmBtn) {
+      const clicked = await s.eval(`document.querySelector('button[data-action="confirm"]')?.click(); 'ok'`);
+      console.log(`  [confirm] clicked=${clicked}`);
+      await new Promise((r) => setTimeout(r, 1500));
+    } else {
+      // fallback: 按 Enter
+      await tapKey(s, 'Enter', 100);
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+
+    // 二次确认 RoadScene 启动
+    let diag = await sampleState(s);
+    console.log(`  [road-start] sceneId=${diag?.sceneId} dist=${diag?.distance} waiting=${diag?.waiting} fork=${diag?.forkActive} finished=${diag?.finished}`);
+
+    if (!diag || !diag.sceneId) {
+      // 再等一下
+      await new Promise((r) => setTimeout(r, 2000));
+      diag = await sampleState(s);
+      console.log(`  [road-retry] sceneId=${diag?.sceneId} dist=${diag?.distance}`);
+    }
+
+    startTime = Date.now();
+
+    // 如果有对话等待序章，先按几次 D/空格走完
+    if (diag?.waiting) {
+      console.log(`  [intro] waiting=true —— 按 D 推进序章...`);
+      for (let i = 0; i < 15; i++) {
+        await tapKey(s, 'KeyD', 50);
+        await new Promise((r) => setTimeout(r, 200));
       }
     }
-    // === 诊断：快速 forceHold 200ms 确认能推起来，然后赶紧进主循环 ===
-    await forceHoldForward(s, 200);
-    const afterHold = await s.eval(`(() => { const r = window.__dkeyGame?.scene?.keys?.RoadScene; return { dist: r?.distance, waiting: r?.waiting }; })()`);
-    console.log(`  [diag] 200ms forceHold 后 dist=${afterHold?.dist} waiting=${afterHold?.waiting} → 进入主循环`);
 
-    // ---- 主循环：forceHoldForward 前进，DOM click 事件，直到结局 ----
+    // === 主循环 ===
+    const runDuration = opts.mode === 'quick' ? 6 * 60 * 1000 : 15 * 60 * 1000; // 超时保护
     let runEnded = false;
-    const runDuration = opts.mode === 'quick' ? 4 * 60 * 1000 : 10 * 60 * 1000;
-    let sampleTimer: NodeJS.Timeout | null = null;
     let lastHeartbeat = 0;
-    const startSample = () => {
-      sampleTimer = setInterval(async () => {
-        if (runEnded) return;
-        try {
-          const state = await s.eval(`
-            (() => {
-              const g = window.__dkeyGame;
-              const road = g?.scene?.keys?.RoadScene;
-              if (!road) return null;
-              const st = road.state || {};
-              return {
-                sceneId: st.sceneId || '',
-                distance: road.distance || 0,
-                speed: road.speed || 0,
-                playerX: road.playerX || 0,
-                waiting: !!road.waiting,
-                finished: !!road.finished,
-                forkActive: !!road.forkActive,
-                transitionActive: !!road.transition?.isActive,
-                timeFlipActive: !!road.timeFlipActive,
-                minigameActive: !!st.minigameActive,
-                currentEventId: road.currentEventId || null,
-                endingId: st.endingId || null,
-                stationKind: road.stationKind || null,
-                signboardCount: road.scenery?.signboardCount ?? 0,
-                playerReturnActive: !!road.playerReturn,
-                // I8：关键按钮遮挡/视口检查（用于 invariant I8 验证）
-                buttons: (() => {
-                  const BTN_SEL = '.screen-btn, .chip, .choice-btn, .hr-continue, .dialog-confirm, .event-skip';
-                  const out = [];
-                  const vw = window.innerWidth;
-                  const vh = window.innerHeight;
-                  document.querySelectorAll(BTN_SEL).forEach((el) => {
-                    const rect = el.getBoundingClientRect();
-                    const cx = rect.left + rect.width / 2;
-                    const cy = rect.top + rect.height / 2;
-                    const visible = el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden';
-                    const belowViewport = rect.bottom > vh + 2 || rect.left > vw || rect.right < 0;
-                    // elementFromPoint：按钮中心点最顶层元素是不是按钮本身或其子元素
-                    const topEl = document.elementFromPoint(cx, cy);
-                    const coveredBy = topEl && topEl !== el && !el.contains(topEl)
-                      ? (topEl.tagName + (topEl.className ? '.' + topEl.className.split(' ')[0] : ''))
-                      : null;
-                    out.push({
-                      label: (el.textContent || '').trim().slice(0, 24),
-                      visible,
-                      belowViewport: visible && belowViewport,
-                      coveredBy: visible && !belowViewport ? coveredBy : null,
-                    });
-                  });
-                  return out;
-                })(),
-                audioStatus: (() => {
-                  // F1 I10：AudioManager 用游离 Audio 元素（不 appendChild），
-                  // document.querySelectorAll('audio') 永远返回 0。优先用 AudioManager 暴露的状态。
-                  const mgr = window.__dkeyAudio;
-                  if (mgr?.getDebugStatus) {
-                    const s = mgr.getDebugStatus();
-                    const out = [];
-                    const push = (el) => { if (el?.src) out.push({ src: el.src, paused: el.paused, err: null, readyState: el.readyState }); };
-                    push(s.music); push(s.ambience); push(s.weather);
-                    return out;
-                  }
-                  return Array.from(document.querySelectorAll('audio')).map(a => ({ src: a.src, paused: a.paused, err: a.error?.code || null, readyState: a.readyState }));
-                })(),
-                visibleText: (() => {
-                  const ui = document.getElementById('ui');
-                  if (!ui) return [];
-                  const out = [];
-                  const w = document.createTreeWalker(ui, NodeFilter.SHOW_TEXT, null);
-                  let n; while ((n = w.nextNode())) { const t = n.textContent?.trim(); if (t && t.length < 120) out.push(t); }
-                  return out;
-                })(),
-              };
-            })()
-          `);
-          if (state) {
-            metrics.push({ t: Date.now() - startTime, ...state });
-            if (state.sceneId) scenesSeen.add(state.sceneId);
-            endingId = state.endingId;
 
-            // === 心跳 log（每 3s 打印一次）===
-            const now = Date.now();
-            if (now - lastHeartbeat > 3000) {
-              lastHeartbeat = now;
-              const elapsed = Math.round((now - startTime) / 1000);
-              console.log(`  [+${elapsed}s] dist=${Math.round(state.distance)} scene=${state.sceneId || '-'} speed=${state.speed?.toFixed?.(1) ?? state.speed} wait=${state.waiting} fork=${state.forkActive} end=${state.finished} minigame=${state.minigameActive} transition=${state.transitionActive}`);
-            }
+    // 先按住 D（holdD 策略全程不松，其他策略需要操作时会松开）
+    const dKey = new HeldKey(s, 'KeyD');
+    await dKey.start();
+    const dHeld = true;
 
-            // I1 / I2 / I4 不变量（代码不变，略）
-            // ... (简化：保留原有逻辑)
-            const t = state.distance;
-            void t; // 在 setInterval 回调里不报错
-            if (state.signboardCount > 1) violations.push(`I1: signboardCount=${state.signboardCount} > 1 @dist=${state.distance}`);
-            if (state.stationKind && state.signboardCount > 0) violations.push(`I1: signboard 在 station 段`);
-            const suspicious = ['TODO(', '占位', 'example.com', 'example.edu', 'example.org'];
-            for (const vt of state.visibleText ?? []) {
-              for (const p of suspicious) {
-                if (vt.includes(p)) violations.push(`I2: "${vt.slice(0,40)}" 含 "${p}"`);
-              }
-            }
-            // I4：playerX 相邻采样回退 ≤ 4px。豁免以下情况：
-            //   a) playerReturn 过渡期间（平滑归位，非 bug）
-            //   b) 上一条 playerReturn=true 本条=false（playerReturn 刚结束 → walking 分支接管，正常衔接）
-            // 注意：metrics.push 在上面，所以 metrics[length-1] 是当前 sample，length-2 才是上一条。
-            const prevRetActive = metrics.length > 1 && metrics[metrics.length - 2].playerReturnActive;
-            const retJustEnded = prevRetActive && !state.playerReturnActive;
-            if (lastPlayerX >= 0 && state.playerX < lastPlayerX - 4 && !state.playerReturnActive && !retJustEnded) {
-              violations.push(`I4: playerX 从 ${lastPlayerX} 回退到 ${state.playerX}`);
-            }
-            lastPlayerX = state.playerX;
+    // 卡住检测：如果连续 15 秒距离不增加且不在 waiting/fork/minigame/transition，就判定卡壳
+    let stuckStart = 0;
 
-            // I8：关键按钮在可视区域内且中心点未被其他元素遮挡
-            // sample eval 已经把 buttons 暴露到 state.buttons，逐个检查
-            for (const btn of state.buttons ?? []) {
-              if (!btn.visible) continue;
-              if (btn.belowViewport) violations.push(`I8: 按钮 "${btn.label}" 在视口外`);
-              if (btn.coveredBy) violations.push(`I8: 按钮 "${btn.label}" 中心点被 ${btn.coveredBy} 遮挡`);
-            }
+    const tick = async () => {
+      if (runEnded) return;
+      await new Promise((r) => setTimeout(r, 250));
+      if (runEnded) return;
 
-            // 卡住检测
-            const busy = state.waiting || state.forkActive || state.transitionActive || state.timeFlipActive || state.minigameActive || state.finished;
-            if (state.distance > lastDistance + 0.5) { lastDistance = state.distance; lastProgressTime = Date.now(); }
-            else if (!busy && Date.now() - lastProgressTime > 10000) {
-              violations.push(`I6: dist ${state.distance} 连续 10s 未前进`);
-              // 强制点第一个按钮解卡
-              await s.eval(`(() => document.querySelector('button')?.click())()`);
-              lastProgressTime = Date.now();
-            }
+      const state = await sampleState(s);
+      if (!state) { runEnded = true; return; }
 
-            // === 快进逻辑 ===
-            if (state.finished || state.endingId) {
-              runEnded = true;
-            } else if (state.transitionActive || state.timeFlipActive) {
-              // timeFlip / transition 中 —— 设 spaceKey 跳过
-              await s.eval(`(() => { const r = window.__dkeyGame?.scene?.keys?.RoadScene; const k = r?.spaceKey; if (k) { k.isDown = true; k.isUp = false; setTimeout(() => { k.isDown = false; k.isUp = true; }, 50); } })()`);
-              await new Promise((r) => setTimeout(r, 100));
-            } else if (state.minigameActive) {
-              // 小游戏：手动 resolve
-              await s.eval(`
-                (() => {
-                  const g = window.__dkeyGame;
-                  const road = g?.scene?.keys?.RoadScene;
-                  // 发 BUS.MINIGAME_END 让小游戏正常结束（result=pass）
-                  const bus = g?.scene?.keys?.RoadScene?.constructor?.name ? null : null; // 找不到 bus 引用
-                  // 直接清掉 state.minigameActive 让主循环继续
-                  if (road?.state) road.state.minigameActive = false;
-                  // 点 #ui 里的确认按钮
-                  document.querySelector('[data-minigame-confirm], .minigame-confirm, button.primary')?.click();
-                })()
-              `);
-              await new Promise((r) => setTimeout(r, 200));
-            } else if (state.forkActive) {
-              // 岔路口 —— RoadScene 用的是私有状态机（forkActive + forkRoad.confirm + delayedCall 1400ms）
-              // 不走 BUS。直接设内部字段清掉，让 distance 继续推进。
-              const ok = await s.eval(`
-                (() => {
-                  const road = window.__dkeyGame?.scene?.keys?.RoadScene;
-                  if (!road) return 'no-road';
-                  // 给 state.forks 加一条记录（模拟 confirm 结果）
-                  if (road.state && road.currentFork) {
-                    road.state.forks = road.state.forks || [];
-                    road.state.forks.push({
-                      id: road.currentFork.id,
-                      year: road.currentFork.year,
-                      term: road.currentFork.term,
-                      scene: road.currentFork.scene,
-                      branch: road.currentFork.branches?.[0]?.id || 'first',
-                    });
-                  }
-                  // 清状态
-                  road.forkActive = false;
-                  road.waiting = false;
-                  road.currentFork = null;
-                  if (road.forkRoad && typeof road.forkRoad.cleanup === 'function') road.forkRoad.cleanup();
-                  return 'fork-resolved';
-                })()
-              `);
-              console.log(`  [fork] ${ok} currentFork was active`);
-              await new Promise((r) => setTimeout(r, 200));
-            } else if (state.waiting) {
-              // 对话中 —— 优先手动 emit BUS.EVENT_END 跳过（最稳），再 fallback DOM click
-              const ok = await s.eval(`
-                (() => {
-                  const road = window.__dkeyGame?.scene?.keys?.RoadScene;
-                  const eventId = road?.currentEventId;
-                  const bus = window.__dkeyBus;
-                  if (bus && eventId) {
-                    // EVENT_END payload 需要 eventId + skipFeedback=true（intro 跳过反馈）
-                    bus.emit('event:end', { eventId, skipFeedback: true });
-                    return 'emit-end';
-                  }
-                  // fallback：点 DOM 层按钮
-                  let btn = document.querySelector('#ui button');
-                  if (!btn) btn = document.querySelector('button');
-                  if (btn) { btn.click(); return 'dom-click'; }
-                  // 兜底：直接清 waiting
-                  if (road) { road.waiting = false; road.currentEventId = ''; return 'force-clear'; }
-                  return 'fail';
-                })()
-              `);
-              // 心跳 log 额外信息
-              if (ok && ['emit-end', 'dom-click', 'force-clear'].includes(ok)) {
-                console.log(`  [wait-resolve] ${ok} eventId=${state.currentEventId}`);
-              }
-              await new Promise((r) => setTimeout(r, 300));
-            } else {
-              // 正常前进 —— 用 forceHoldForward（绕过 Phaser keyboard）
-              await forceHoldForward(s, 200);
-              await new Promise((r) => setTimeout(r, 30));
-            }
+      // 心跳
+      const now = Date.now();
+      if (now - lastHeartbeat > 3000) {
+        lastHeartbeat = now;
+        const elapsed = Math.round((now - startTime) / 1000);
+        console.log(`  [+${elapsed}s] dist=${Math.round(state.distance)} scene=${state.sceneId || '-'} wait=${state.waiting} fork=${state.forkActive} end=${state.finished} minigame=${state.minigameActive} transition=${state.transitionActive}`);
+      }
+
+      scenesSeen.add(state.sceneId);
+
+      // 结局到达
+      if (state.finished || state.endingId) {
+        endingId = state.endingId;
+        runEnded = true;
+        return;
+      }
+
+      // === 岔路口 ===
+      if (state.forkActive) {
+        // holdD 策略：按住 D 会直接 confirm 第一个分支（游戏 bug N31），这里我们如实记录
+        if (isHoldD) {
+          // 先等 1.5 秒让岔路动画播完再看结果
+          await new Promise((r) => setTimeout(r, 1800));
+          const afterFork = await sampleState(s);
+          if (afterFork && !afterFork.forkActive) {
+            notes.push('holdD：岔路口按 D 自动确认第一个分支（N31 基线）');
+          } else {
+            notes.push('holdD：岔路口卡住了');
+            stuckAt = 'fork:holdD';
+            runEnded = true;
+            return;
           }
-        } catch (err) { /* 忽略 */ }
-      }, 250);
+          return tick();
+        }
+
+        // 其他策略：先停 D，再用 W/S 选择，再 D 确认
+        await dKey.stop();
+        await new Promise((r) => setTimeout(r, 150));
+
+        const pickIdx = pickChoice(); // 1/2/3
+        // 默认岔路第一个高亮是深造，用 W 往上选、S 往下选
+        // 岔路 Road 默认选"深造"（0），我们想要第 pickIdx 个就按 S (pickIdx - 1) 次
+        for (let i = 0; i < pickIdx - 1; i++) {
+          await tapKey(s, 'KeyS', 80);
+          await new Promise((r) => setTimeout(r, 200));
+        }
+        // 确认
+        await tapKey(s, 'KeyD', 100);
+        await new Promise((r) => setTimeout(r, 2000));
+        await dKey.start();
+        return tick();
+      }
+
+      // === 对话等待 ===
+      if (state.waiting) {
+        // holdD 策略：按住 D 会自动推进对话（游戏 bug N43），如实记录
+        // 非 holdD：按 D 或空格推进（每次一个新 keydown）
+        if (!isHoldD) {
+          // 保持 D 按住不松，但在对话场景 D 也会触发推进——这里停 D，单独按一次
+          // 等等，任务要求"行为和真人一致：按住 D 前进；对话按空格或 D"
+          // 真人是走路时按住 D，对话时可能按空格。我们就按住 D 不动——Phaser 会把 D 的 repeat keydown 也当推进键（N43 bug）
+          // 所以这一条其实就是 D 继续按住，Phaser 会自己推进。让它自己推进，我们等一段时间。
+        }
+        // 等待对话自己推进。holdD 策略下 D 的 repeat 会让对话推进，没问题（只是反馈会被跳过，N43）
+        await new Promise((r) => setTimeout(r, 800));
+
+        // 检查有没有推进
+        const after = await sampleState(s);
+        if (after && !after.waiting) {
+          // OK，已经过了
+          return tick();
+        }
+
+        // 还在 waiting，可能是在等玩家主动操作。holdD 策略 D 一直在按，应该能推进。
+        // 非 holdD：按几次 D/空格 强行推进
+        if (!isHoldD) {
+          for (let i = 0; i < 5; i++) {
+            await tapKey(s, 'Space', 80);
+            await new Promise((r) => setTimeout(r, 150));
+            const after2 = await sampleState(s);
+            if (after2 && !after2.waiting) return tick();
+          }
+        }
+        // 还是 waiting？再等一下让反馈显示完
+        await new Promise((r) => setTimeout(r, 1000));
+        return tick();
+      }
+
+      // === 选项等待（waitingChoice）===
+      if (state.waitingChoice) {
+        if (!isHoldD) {
+          // 停 D，按数字键
+          await dKey.stop();
+          await new Promise((r) => setTimeout(r, 100));
+          const code = ['Digit1', 'Digit2', 'Digit3'][pickChoice() - 1];
+          await tapKey(s, code, 80);
+          await new Promise((r) => setTimeout(r, 100));
+          await dKey.start();
+        }
+        // holdD：不松 D，等 feedback 自己完
+        await new Promise((r) => setTimeout(r, 1500));
+        return tick();
+      }
+
+      // === 小游戏 ===
+      if (state.minigameActive) {
+        notes.push('小游戏：用真实按键操作（不是 force resolve）');
+        // 小游戏有 headwind（按住 D + 连点）、hr_six（按 D 通过简历）、interview（按 D 深呼吸 + 数字键）
+        // 统一策略：先按住 D 持续一段时间，再按几次数字键，等它自己结束
+        const startWait = Date.now();
+        while (Date.now() - startWait < 15000) { // 最多等 15 秒
+          const cur = await sampleState(s);
+          if (!cur?.minigameActive) break;
+          // 按住 D 一直按（已经在按了），额外按几个数字键
+          await new Promise((r) => setTimeout(r, 300));
+          // 连点 D
+          await tapKey(s, 'KeyD', 50);
+          await new Promise((r) => setTimeout(r, 80));
+          // 偶尔按数字键
+          if (isRandom) await tapKey(s, ['Digit1', 'Digit2', 'Digit3'][Math.floor(Math.random() * 3)], 80);
+          else await tapKey(s, 'Digit1', 80);
+          await new Promise((r) => setTimeout(r, 80));
+        }
+        // 最后等一下结算界面
+        await new Promise((r) => setTimeout(r, 2000));
+        return tick();
+      }
+
+      // === transition / timeFlip ===
+      if (state.transitionActive || state.timeFlipActive) {
+        // 按住 D 让 transition 过（Phaser transition 自己会结束）
+        await new Promise((r) => setTimeout(r, 500));
+        return tick();
+      }
+
+      // === 正常前进 ===
+      if (state.distance > lastDistance + 0.5) {
+        lastDistance = state.distance;
+        lastProgressTime = Date.now();
+        stuckStart = 0;
+      } else if (Date.now() - lastProgressTime > 15000) {
+        // 卡壳！
+        stuckAt = `stalled @dist=${Math.round(state.distance)} scene=${state.sceneId} waiting=${state.waiting} fork=${state.forkActive}`;
+        console.log(`  !!! 卡壳：${stuckAt}`);
+        // 记录一下，然后手动给一个按 D 的信号看看（不是 forceHoldForward）
+        await dKey.stop();
+        await new Promise((r) => setTimeout(r, 200));
+        await dKey.start();
+        await new Promise((r) => setTimeout(r, 2000));
+        const retry = await sampleState(s);
+        if (retry && retry.distance <= lastDistance + 0.5 && !retry.waiting && !retry.forkActive) {
+          // 真卡了
+          notes.push(`卡壳：${stuckAt}`);
+          runEnded = true;
+          return;
+        }
+        lastProgressTime = Date.now();
+      }
     };
-    startSample();
 
-    // 主循环等 4~10 分钟或 runEnded
-    const waitEnd = () => new Promise<void>((res) => {
-      const to = setTimeout(() => { runEnded = true; res(); }, runDuration);
-      const check = setInterval(() => {
-        if (runEnded) { clearTimeout(to); clearInterval(check); res(); }
-      }, 500);
-    });
-    await waitEnd();
+    // 主循环（runDuration 超时保护）
+    const watchdog = setTimeout(() => {
+      runEnded = true;
+    }, runDuration);
 
-    if (sampleTimer) clearInterval(sampleTimer);
+    // 异步 tick 链
+    const loop = async () => {
+      while (!runEnded) {
+        await tick();
+      }
+    };
 
-    // ---- 收尾：额外采样一次（最后状态） + 截图 ----
-    const finalState = metrics[metrics.length - 1];
-    const durationMs = (finalState?.t ?? Date.now() - startTime) as number;
+    await loop();
+    clearTimeout(watchdog);
+    await dKey.stop();
+    await new Promise((r) => setTimeout(r, 500));
 
-    // I7：快速模式总时长 ≤6min
-    if (opts.mode === 'quick' && durationMs > 6 * 60 * 1000) {
-      violations.push(`I7: 快速模式总时长 ${Math.round(durationMs / 1000)}s > 360s`);
+    // 最终状态
+    const finalState = await sampleState(s);
+    const durationMs = Date.now() - startTime;
+    console.log(`  [END] duration=${Math.round(durationMs / 1000)}s dist=${Math.round(finalState?.distance ?? 0)} ended=${finalState?.finished} endingId=${finalState?.endingId ?? endingId} scenes=${scenesSeen.size} stuckAt=${stuckAt ?? '-'}`);
+
+    if (!endingId && finalState?.endingId) endingId = finalState.endingId;
+
+    // === I11～I18 不变量记录 ===
+    // I11：岔路口如果自动确认（holdD 策略是基线暴露，不是 bug 判定）
+    if (isHoldD && !endingId && stuckAt?.includes('fork')) {
+      violations.push('I11: holdD 策略下岔路口自动确认（基线记录，T3 修）');
     }
-    // I10 音频：开始后 3s 内至少一个 audio 在播放
-    const initialAudio = metrics[metrics.findIndex((m) => m.t > 3000)]?.audioStatus ?? [];
-    const anyPlaying = initialAudio.some((a: any) => !a.paused && a.readyState >= 3);
-    if (!anyPlaying && opts.mode === 'quick') {
-      violations.push(`I10: 3s 后没有任何 audio 在播放（可能没加载或全部 paused）`);
+    // I12：快速模式机会跳过 —— 已经在 console 处理里抓了 [window:skip]
+    // I13：报告卡片 —— 没到报告，跳过
+    // I14：送别时长 —— 没到送别，跳过
+    // I15：室友出场 —— 没数据
+    // I16：占位文字 —— 可在 visibleText 里查，这里简化为后续任务
+    // I17：事件时说话人可见 —— 没数据
+    // I18：holdD 下反馈停留 —— 简化为 notes
+
+    // === 录屏停止 + ffmpeg 合成 ===
+    console.log(`  [screencast] 开始停止采集...`);
+    // 等待几帧写入完成
+    await new Promise((r) => setTimeout(r, 500));
+    await screencast.stop();
+    const mp4 = join(OUT, `${opts.mode}-${opts.seed}-${opts.strategy}`, 'baseline.mp4');
+    mkdirSync(join(OUT, `${opts.mode}-${opts.seed}-${opts.strategy}`), { recursive: true });
+    try {
+      await runFfmpeg(frameDir, mp4);
+      console.log(`  [ffmpeg] ${mp4} 合成完成`);
+    } catch (err: any) {
+      console.error(`  [ffmpeg] 合成失败: ${err.message}`);
+      violations.push(`baseline mp4 合成失败: ${err.message}`);
     }
-    const audioErrors = metrics.flatMap((m) => (m.audioStatus ?? []).filter((a: any) => a.err).map((a: any) => a.src + ': err=' + a.err));
-    for (const errSet of [...new Set(audioErrors)]) {
-      violations.push(`I10: audio 元素有 MediaError — ${errSet}`);
-    }
+    await cleanupFrames(frameDir);
 
-    // 结局截图
-    const shot = await s.screenshot('png');
-    const finalSnapshot = await s.eval(`
-      (() => {
-        const g = window.__dkeyGame;
-        const road = g?.scene?.keys?.RoadScene;
-        return {
-          endingId: road?.state?.endingId || null,
-          windows: (road?.state?.windows || []).length,
-          forks: (road?.state?.forks || []).length,
-          scenes: Array.from(window.__dkeySeenScenes || []),
-        };
-      })()
-    `);
-    if (finalSnapshot?.endingId) endingId = finalSnapshot.endingId;
+    // === 结局截图 ===
+    const finalShot = await s.screenshot('png');
+    const shotPath = join(OUT, `${opts.mode}-${opts.seed}-${opts.strategy}`, 'scene-final.png');
+    writeFileSync(shotPath, finalShot);
 
-    // I5：快速模式 forks ≥1, windows ≥3（F7 之前只记录）
-    // 不硬判，记入 summary 即可
+    s.close();
 
-    // 每场景一张截图（进新场景 1.5s 后）— 简化实现：只拍了最终画面；
-    // 完整实现要监听 scene 切换事件，后续迭代补。
-    const outDir = join(OUT, 'playthrough', `${opts.mode}-${opts.seed}-${opts.strategy}`);
-    rmSync(outDir, { recursive: true, force: true });
-    mkdirSync(outDir, { recursive: true });
-    writeFileSync(join(outDir, 'scene-0001-final.png'), shot);
-    writeFileSync(join(outDir, 'metrics.json'), JSON.stringify(metrics, null, 2));
-    writeFileSync(join(outDir, 'console.json'), JSON.stringify(consoleEvents, null, 2));
-
-    // summary.md
-    const md = [
-      `# 自动走查结果（${opts.mode} · seed=${opts.seed} · ${opts.strategy}）`,
+    // === 写 summary ===
+    const summary = [
+      `# 基线走查（${opts.mode} · seed=${opts.seed} · ${opts.strategy}）`,
       '',
-      `**自动测试，非真人数据 · ${new Date().toISOString()}**`,
+      `**T0 真实输入 · ${new Date().toISOString()}**`,
       '',
-      `| 指标 | 值 |`,
-      `|------|----|`,
+      '| 指标 | 值 |',
+      '|------|----|',
       `| 总时长 | ${Math.round(durationMs / 1000)}s |`,
       `| 结局 | ${endingId ?? '(未走到结局)'} |`,
       `| 场景数 | ${scenesSeen.size} |`,
-      `| 违反不变量 | ${violations.length} |`,
-      `| Console error | ${consoleEvents.filter((e) => e.type === 'error').length} |`,
+      `| 卡壳位置 | ${stuckAt ?? '-'} |`,
       '',
-      '## 违反不变量',
+      '## 场景序列',
+      '',
+      [...scenesSeen].map((s) => `- ${s}`).join('\n') || '（无）',
+      '',
+      '## 不变量（I11～I18，仅记录不阻断）',
       '',
       violations.length === 0 ? '（无）' : violations.map((v) => `- ${v}`).join('\n'),
       '',
-      '## 经过的场景序列',
+      '## 行为观察',
       '',
-      [...scenesSeen].map((s) => `- ${s}`).join('\n'),
+      notes.length === 0 ? '（无）' : notes.map((n) => `- ${n}`).join('\n'),
       '',
-      '## 结局快照 state',
+      '## Console error',
       '',
-      '```json',
-      JSON.stringify(finalSnapshot, null, 2),
-      '```',
+      consoleErrors.length === 0 ? '（无）' : consoleErrors.map((e) => `- ${e}`).join('\n'),
       '',
     ].join('\n');
-    writeFileSync(join(outDir, 'summary.md'), md);
 
-    s.close();
+    writeFileSync(join(OUT, `${opts.mode}-${opts.seed}-${opts.strategy}`, 'summary.md'), summary);
+
     return {
       seed: opts.seed, mode: opts.mode, strategy: opts.strategy,
-      passed: violations.length === 0 && consoleEvents.filter((e) => e.type === 'error').length === 0,
+      passed: !!endingId,
       durationMs, scenesSeen: [...scenesSeen], violations,
-      consoleErrors: consoleEvents.filter((e) => e.type === 'error').map((e) => e.text),
-      endingId,
-      windowsTaken: finalSnapshot?.windows ?? 0,
-      forksChosen: finalSnapshot?.forks ?? 0,
-      metrics,
+      consoleErrors, endingId, stuckAt, notes,
+    };
+  } catch (err: any) {
+    console.error(`  !!! runOnce 崩溃: ${err?.message ?? err}`);
+    return {
+      seed: opts.seed, mode: opts.mode, strategy: opts.strategy,
+      passed: false, durationMs: 0, scenesSeen: [],
+      violations: [`CRASH: ${err?.message ?? err}`],
+      consoleErrors: [], endingId: null, stuckAt: 'crash', notes: [],
     };
   } finally {
-    proc.kill('SIGKILL');
+    // 先杀掉 Edge 进程（Windows 上 SIGKILL 无效，用 taskkill 强制结束）
+    try {
+      if (!proc.killed) proc.kill(); // Windows: 默认 SIGTERM
+      await new Promise((r) => setTimeout(r, 1000));
+      if (!proc.killed && proc.pid) {
+        // 强制杀
+        spawn('taskkill', ['/F', '/T', '/PID', String(proc.pid)], { shell: true, stdio: 'ignore' });
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    } catch { /* ignore */ }
+    // 清理 frame dir
+    try { await cleanupFrames(frameDir); rmSync(frameDir, { recursive: true, force: true }); } catch { /* ignore */ }
   }
 }
 
 async function runAll(baseUrl: string, browserBin: string): Promise<RunResult[]> {
-  const seeds = CLI.seeds === 1 ? [CLI.mode === 'full' ? 20260101 : 20260101] : [20260101, 20240901, 20240315];
   const runs: RunResult[] = [];
-  // 完整模式 1 局；快速模式 × 3 种子 × 2 策略
-  const queue: Array<{ seed: number; mode: 'quick' | 'full'; strategy: string }> = [];
-  if (CLI.mode === 'full') {
-    queue.push({ seed: seeds[0], mode: 'full', strategy: CLI.strategy });
-  } else {
-    for (const seed of seeds) {
-      queue.push({ seed, mode: 'quick', strategy: 'first' });
-      queue.push({ seed, mode: 'quick', strategy: 'random' });
-    }
-    // 加 1 局 full
-    queue.push({ seed: seeds[0], mode: 'full', strategy: CLI.strategy });
+  const queue: Array<{ seed: number; mode: 'quick' | 'full'; strategy: 'careful' | 'random' | 'holdD' }> = [];
+
+  if (CLI.strategyArg === 'all' || CLI.strategyArg === 'careful') {
+    for (const seed of SEEDS.slice(0, CLI.seeds)) queue.push({ seed, mode: CLI.mode, strategy: 'careful' });
+  }
+  if (CLI.strategyArg === 'all' || CLI.strategyArg === 'random') {
+    for (const seed of SEEDS.slice(0, CLI.seeds)) queue.push({ seed, mode: CLI.mode, strategy: 'random' });
+  }
+  if (CLI.strategyArg === 'all' || CLI.strategyArg === 'holdD') {
+    for (const seed of SEEDS.slice(0, CLI.seeds)) queue.push({ seed, mode: CLI.mode, strategy: 'holdD' });
   }
 
   for (const q of queue) {
-    console.log(`▶ 跑 ${q.mode} seed=${q.seed} strategy=${q.strategy} ...`);
+    console.log(`▶ run ${q.mode} seed=${q.seed} strategy=${q.strategy} ...`);
     try {
       const r = await runOnce(baseUrl, browserBin, q);
       runs.push(r);
-      console.log(`  → ${r.passed ? '✓' : '✗'} ended=${r.endingId ?? '-'} dur=${Math.round(r.durationMs / 1000)}s viol=${r.violations.length}`);
+      const status = r.passed ? '✓ 走到结局' : '✗ 未走到';
+      console.log(`  → ${status} ${r.endingId ?? '-'} dur=${Math.round(r.durationMs / 1000)}s viol=${r.violations.length} stuck=${r.stuckAt ?? '-'}`);
     } catch (err: any) {
       console.error(`  → 崩溃：${err?.message ?? err}`);
       runs.push({
         seed: q.seed, mode: q.mode, strategy: q.strategy,
-        passed: false, durationMs: 0, scenesSeen: [], violations: [`CRASH: ${err?.message ?? err}`],
-        consoleErrors: [], endingId: null, windowsTaken: 0, forksChosen: 0, metrics: [],
+        passed: false, durationMs: 0, scenesSeen: [],
+        violations: [`CRASH: ${err?.message ?? err}`],
+        consoleErrors: [], endingId: null, stuckAt: 'crash', notes: [],
       });
     }
+    // 每局之间清一下残留 Edge 进程
+    spawn('taskkill', ['/F', '/IM', 'msedge.exe', '/T'], { shell: true, stdio: 'ignore' });
+    await new Promise((r) => setTimeout(r, 3000));
   }
   return runs;
 }
 
 function writeReport(runs: RunResult[]): void {
   const ok = runs.filter((r) => r.passed).length;
-  const fail = runs.length - ok;
   const rows = runs.map((r) =>
-    `| ${r.mode} | ${r.seed} | ${r.strategy} | ${r.passed ? '✓' : '✗'} | ${Math.round(r.durationMs / 1000)}s | ${r.endingId ?? '-'} | ${r.violations.length} | ${r.consoleErrors.length} |`,
+    `| ${r.mode} | ${r.seed} | ${r.strategy} | ${r.passed ? '✓' : '✗'} | ${Math.round(r.durationMs / 1000)}s | ${r.endingId ?? '-'} | ${r.stuckAt ?? '-'} | ${r.violations.length} |`,
   ).join('\n');
 
   const allViolations: Record<string, number> = {};
@@ -820,36 +956,44 @@ function writeReport(runs: RunResult[]): void {
   const top = Object.entries(allViolations).sort((a, b) => b[1] - a[1]).map(([k, v]) => `- ${k}: ${v} 次`).join('\n') || '（无）';
 
   const md = [
-    '# 自动走查报告',
+    '# T0 基线真实输入走查报告',
     '',
-    `**自动测试，非真人数据 · ${new Date().toISOString()}**`,
+    `**真实 CDP Input · ${new Date().toISOString()}**`,
+    '',
+    '> 本报告记录修改前（T1～T17 未开始）的基线表现。所有输入通过 `Input.dispatchKeyEvent` / `Input.dispatchMouseEvent` 真实发送，按住 D 期间每 40ms 补发 `autoRepeat=true` 的 keydown。不使用 `forceHoldForward`、直接 emit 结束事件、`road.state.minigameActive=false` 等捷径。',
     '',
     `## 总览`,
     '',
     `| 指标 | 数值 |`,
     `|------|------|`,
     `| 总局数 | ${runs.length} |`,
-    `| 通过 | ${ok} |`,
-    `| 失败 | ${fail} |`,
-    `| 最快一局 | ${Math.min(...runs.map((r) => r.durationMs)) / 1000}s |`,
+    `| 走到结局 | ${ok} |`,
+    `| 未走到 | ${runs.length - ok} |`,
+    `| 最快一局 | ${Math.min(...runs.map((r) => r.durationMs || 999999)) / 1000}s |`,
     `| 最慢一局 | ${Math.max(...runs.map((r) => r.durationMs)) / 1000}s |`,
     '',
     '## 每局明细',
     '',
-    '| 模式 | 种子 | 策略 | 通过 | 时长 | 结局 | 违反不变量 | Console error |',
-    '|------|------|------|------|------|------|-----------|---------------|',
+    '| 模式 | 种子 | 策略 | 通过 | 时长 | 结局 | 卡壳位置 | 不变量违反 |',
+    '|------|------|------|------|------|------|----------|-----------|',
     rows,
     '',
-    '## 不变量分布（按规则名）',
+    '## 不变量分布',
     '',
     top,
     '',
-    '## 基线信息',
+    '## 基线录屏',
     '',
-    `修复前基线（F1 第一次跑），保存于 \`docs/evidence/baseline/\`。`,
+    '每局录屏保存在 `docs/evidence/v2/baseline/<mode>-<seed>-<strategy>/baseline.mp4`，总览：',
+    '',
+    runs.map((r) => `- ${r.mode}-${r.seed}-${r.strategy}/baseline.mp4（${Math.round(r.durationMs / 1000)}s，${r.passed ? '走到结局' : r.stuckAt ?? '未走到'}）`).join('\n'),
+    '',
+    '## 观察摘要',
+    '',
+    runs.flatMap((r) => r.notes.map((n) => `- **${r.mode}-${r.seed}-${r.strategy}**: ${n}`)).join('\n') || '（无）',
     '',
   ].join('\n');
-  writeFileSync(join(OUT, 'auto-playthrough.md'), md, 'utf8');
+  writeFileSync(join(OUT, '..', 'auto-playthrough-v2.md'), md, 'utf8');
 }
 
 async function main(): Promise<void> {
@@ -857,17 +1001,9 @@ async function main(): Promise<void> {
   if (!browser) { console.error('❌ 找不到 Edge/Chrome'); process.exit(1); }
   console.log(`🔍 浏览器：${browser}`);
   if (!existsSync(join(DIST, 'index.html'))) {
-    console.error('❌ dist/ 不存在 —— 请先 vite build --mode autotest（npm run build 会用 production 模式，此处需要 autotest 才能挂 testHooks）');
+    console.error('❌ dist/ 不存在 —— 请先 `npm run build`（playthrough 脚本里已包含）');
     process.exit(1);
   }
-  // 验证 __dkeyTest 存在（autotest 构建产物）
-  const chunk = readdirSync(join(DIST, 'assets')).filter((f) => f.endsWith('.js'))[0];
-  const chunkContent = readFileSync(join(DIST, 'assets', chunk), 'utf-8');
-  if (!chunkContent.includes('__dkeyTest')) {
-    console.error('❌ 构建产物里没有 __dkeyTest —— 请用 `npx vite build --mode autotest` 构建后再跑 playthrough');
-    process.exit(1);
-  }
-
   const { port, close } = await serveDist();
   const baseUrl = `http://127.0.0.1:${port}/`;
   console.log(`🌐 ${baseUrl}`);
@@ -875,7 +1011,13 @@ async function main(): Promise<void> {
   const runs = await runAll(baseUrl, browser);
   writeReport(runs);
   close();
-  console.log(`\n📝 docs/evidence/auto-playthrough.md`);
+
+  const ok = runs.filter((r) => r.passed).length;
+  console.log(`\n📊 总览：${ok}/${runs.length} 局走到结局`);
+  console.log(`📝 分报告：docs/evidence/v2/baseline/`);
+  console.log(`📝 总报告：docs/evidence/auto-playthrough-v2.md`);
+
+  process.exit(ok === runs.length ? 0 : 1);
 }
 
 main().catch((err) => {

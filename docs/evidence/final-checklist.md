@@ -1,113 +1,158 @@
-# 最终交付清单（B01～B61）
+# 最终交付清单（N01～N56 + T0～T17）
 
-> 生成时间：2026-12-12 | 对应阶段：F0～F11 全部完成，F12 收尾
-> 验证方式：`npm run build && npm run validate && npm test && npm run simulate -- --mode=both --runs=1000`
+> 生成时间：2026-12-13（T0 启动时，fix-prompts-v2.md 第二节 / 第八节全量引用）
+> 格式：状态（已完成 / 进行中 / 部分完成 / 未完成）、提交号、证据路径。T0 正在做，其余全部未开始。
 
-## 核心构建与校验 ✅
+## 问题清单 N01～N56
 
-| 编号 | 项 | 状态 | 验证 |
-|---|---|---|---|
-| B01 | Build（Vite + TypeScript） | ✅ | `npm run build` exit 0 |
-| B02 | Validate（20+ 类数据完整性） | ✅ | `npm run validate` exit 0（仅 5 个不阻断的 R2 间距） |
-| B03 | 单测（26 套 × 百级断言） | ✅ | `npm test` exit 0 |
-| B04 | Simulate both 1000 局 | ✅ | full 6000 局 + quick 6000 局，结果见 `docs/balance/simulation*.json` |
+### A. 人物与地面（"悬浮"的直接原因）
 
-## 时间轴与场景 ✅
-
-| 编号 | 项 | 状态 | 关键文件 |
-|---|---|---|---|
-| B10 | 完整模式 timeline（48 scenes / 16 学期） | ✅ | `src/data/timeline.json` |
-| B11 | 快速模式 timeline（24 scenes / 16 学期） | ✅ | `src/data/timeline_quick.json` |
-| B12 | 必经事件（19 个，含 first_internship_job 等 F10 拆分项） | ✅ | `src/data/events/required.json` |
-| B13 | 岔路口（quick @=100 + full @=180） | ✅ | `src/data/forks.json` |
-| B14 | 路牌（quick 3 块，全可达） | ✅ | `src/data/windows.json` |
-| B15 | 场景美术（24 scenes × 242 图集帧） | ✅ | `src/data/sceneArt.json` |
-| B16 | 地面三带映射（GROUND_COMPANION） | ✅ | `src/core/scenery.ts` |
-| B17 | NPC 车道 Y（back:312 / mid:330 / front:346） | ✅ | `src/core/characters.ts` |
-
-## 站台固定镜头（F5）✅
-
-| 编号 | 项 | 状态 | 关键文件 |
-|---|---|---|---|
-| B20 | stationPlayerX(playerDistance) 替代 stationProgress | ✅ | `src/core/stageShot.ts` |
-| B21 | STATION_PLAYER_RANGE = 256（固定） | ✅ | `src/core/stageShot.ts` |
-| B22 | createPlayerReturn 动态 duration（walkSpeed 匹配） | ✅ | `src/core/stageShot.ts` |
-| B23 | updatePlayerReturn easing（smoothstep） | ✅ | `src/core/stageShot.ts` |
-| B24 | stationTrackRange 合并连续站台段 | ✅ | `src/core/stageShot.ts` |
-| B25 | stationMarkerScreenX 世界不滚动坐标 | ✅ | `src/core/stageShot.ts` |
-
-## 视差与深度（F6）✅
-
-| 编号 | 项 | 状态 | 关键文件 |
-|---|---|---|---|
-| B30 | 主角/猫/NPC depth = 310 + feetY | ✅ | `src/game/Player.ts`, `src/game/characters/NpcView.ts`, `src/game/characters/Cat.ts` |
-| B31 | ParallaxLayer 实时 bandFactors | ✅ | `src/game/scenery/ParallaxLayer.ts` |
-| B32 | Scenery bandFactors 三带 tilePositionX | ✅ | `src/game/scenery/Scenery.ts` |
-| B33 | BAND_PARALLAX 系数表 | ✅ | `src/core/sceneryTypes.ts` |
-
-## 路牌与岔路（F7）✅
-
-| 编号 | 项 | 状态 | 关键文件 |
-|---|---|---|---|
-| B35 | 岔路口 4 分支 + companion | ✅ | `src/data/forks.json` |
-| B36 | RoadScene B36 钩子（速度放缓 + bike_bell + 操作说明） | ✅ | `src/scenes/RoadScene.ts` |
-| B37 | ForkRoad fontSize 独立字段 + depth 800 | ✅ | `src/game/scenery/ForkRoad.ts` |
-| B38 | WindowSign 渲染器 | ✅ | `src/game/scenery/WindowSign.ts` |
-
-## 报告与结局（F8）✅
-
-| 编号 | 项 | 状态 | 关键文件 |
-|---|---|---|---|
-| B40 | 4 结局（ideal_offer / steady_start / slow_start / fallback） | ✅ | `src/data/endings.json` |
-| B41 | 结局 title + subtitle | ✅ | `src/data/endings.json` |
-| B42 | 关键节点（13 条，全 verified=false + order） | ✅ | `src/data/keyNodes.json` |
-| B43 | 资料来源（9 条，无 example 域名） | ✅ | `src/data/sources.json` |
-| B44 | Report 渲染（title/subtitle/sources/keyNodes） | ✅ | `src/ui/Report.ts` |
-| B45 | buildKeyNodesList 过滤 verified + sort by order | ✅ | `src/core/report.ts` |
-
-## 剧情数据（F10）✅
-
-| 编号 | 项 | 状态 | 关键文件 |
-|---|---|---|---|
-| B46 | 必经事件 18→19（拆 first_internship → job+prep） | ✅ | `src/data/events/required.json` |
-| B47 | autumn_recruit → summer_internship_fair（真实时间） | ✅ | timeline 同步 |
-| B48 | crush 线过滤依据：line === 'crush' | ✅ | `src/core/scheduler.ts` |
-| B49 | resumes entry_internship 文案修正 | ✅ | `src/data/resumes.json` |
-
-## 结局平衡（F11）✅
-
-| 编号 | 项 | 状态 | 验证数据 |
-|---|---|---|---|
-| B50 | 快速模式 effectMultiplier = 1.6（full = 1） | ✅ | `src/core/mode.ts` |
-| B51 | effects 乘 multiplier（仅 attrs/rel/counter/money） | ✅ | `src/core/effects.ts` |
-| B52 | quickCondition（阈值 ×0.8 + 去 flag 硬门槛） | ✅ | `src/data/endings.json` |
-| B53 | resolveEnding(mode) 支持 quick 优先 quickCondition | ✅ | `src/core/endings.ts` |
-| B54 | simulateRun 正确传 gameMode | ✅ | `src/core/simulation.ts` |
-| B55 | **快速模式平衡目标** | ✅ | 见下 |
-
-### B55 快速模式平衡数据（1000 局 × 6 bot）
-
-| Bot | 主要结局 | 好结局率 | 目标 | 达标 |
+| 编号 | 问题 | 状态 | 提交号 | 证据 |
 |---|---|---|---|---|
-| 卷王型 | steady_start | 88.1% | ≥50% | ✅ |
-| 社交型 | steady_start | 71.7% | ≥50% | ✅ |
-| 随机型 | steady_start(43%) / fallback(31%) | 68.5% | fallback ≤40% | ✅ |
-| 躺平型 | **fallback** | 40.5% | 较差结局为主 | ✅ |
-| 恋爱型 | steady_start | 85.5% | — | ✅ |
-| 单身型 | steady_start | 88.0% | — | ✅ |
+| N01 | 人物横着走，却正脸朝向镜头 | 未完成 | — | — |
+| N02 | 脚下有一条深色"马路"，后排的人像站在墙上 | 未完成 | — | — |
+| N03 | 前后遮挡是反的 | 未完成 | — | — |
+| N04 | 没有"踩在地上"的感觉（无脚底阴影） | 未完成 | — | — |
+| N05 | 走得太快，速度依据是错的（320 vs 实际 360~414 px/s） | 未完成 | — | — |
 
-**完整模式 1000 局**：与修改前完全一致（事件 39.6 / 好结局 0% / 随机型 fallback 53.9%）✅
+### B. 场景
 
-## 工程收尾（F12）✅
+| 编号 | 问题 | 状态 | 提交号 | 证据 |
+|---|---|---|---|---|
+| N06 | 场景一闪而过（快速模式每个约 1.3s） | 未完成 | — | — |
+| N07 | 对话框盖住人物（占屏约 60%） | 未完成 | — | — |
+| N08 | 场景之间分不清（多数用同一居民楼模板） | 未完成 | — | — |
+| N09 | 新地面（walk/back/front 分层）没有铺开 | 未完成 | — | — |
+| N10 | 占位招牌上屏（"XX大学东门" verified=true） | 未完成 | — | — |
 
-| 编号 | 项 | 状态 | 说明 |
-|---|---|---|---|
-| B60 | 过时注释清理 | ✅ | config.ts / display.ts / sceneryTypes.ts / Scenery.ts（"整数倍" / "P2 逐步淘汰" → 实际阶段名） |
-| B61 | 过时单测修正 | ✅ | test-timeline.ts / test-duration.ts / test-display.ts / test-report.ts（4 个文件，全因旧期望值/旧 API） |
+### C. 期末 / 考场小游戏
 
-## 遗留（不阻断交付）
+| 编号 | 问题 | 状态 | 提交号 | 证据 |
+|---|---|---|---|---|
+| N11 | 人物像两个方块（矩形拼头/身体/腿） | 未完成 | — | — |
+| N12 | 犯困时整屏模糊（标题和倒计时一起糊） | 未完成 | — | — |
 
-- **R2 间距警告（5 处）**：timeline 数据层间距不足（131～155px < 160px），非阻断
-- **文案重复句（2 条）**：npm run lint:text 警告，非阻断
-- **performance-budget.md**：需 Chrome DevTools 人工采样 → `docs/art/performance-budget.md` TODO
-- **人工试玩**：见下方清单
+### D. 开场与送别站台
+
+| 编号 | 问题 | 状态 | 提交号 | 证据 |
+|---|---|---|---|---|
+| N13 | 只看到列车一小截（露出 92px，不动） | 未完成 | — | — |
+| N14 | 镜头位置说不通（铁轨在人前、列车在人后） | 未完成 | — | — |
+| N15 | 送别只有 0.73 秒 | 未完成 | — | — |
+| N16 | 开场站台同样如此 | 未完成 | — | — |
+
+### E. 结局报告
+
+| 编号 | 问题 | 状态 | 提交号 | 证据 |
+|---|---|---|---|---|
+| N17 | 室友结局被截断（卡片固定 36px 高、hidden overflow） | 未完成 | — | — |
+| N18 | 室友卡片在画面外（SVG 1182px vs 容器 579px） | 未完成 | — | — |
+| N19 | 岔路标签显示英文内部 id（"study"） | 未完成 | — | — |
+| N20 | 最有用的部分是空的（关键节点全部 verified 未设置） | 未完成 | — | — |
+| N21 | "三年后"与选择无关（只按专业取文案） | 未完成 | — | — |
+| N22 | 桌面端提示错误（"长按图片保存到相册"） | 未完成 | — | — |
+
+### F. 室友
+
+| 编号 | 问题 | 状态 | 提交号 | 证据 |
+|---|---|---|---|---|
+| N23 | 两位室友零出场（快速模式老陈、小林） | 未完成 | — | — |
+| N24 | 结局没有铺垫，还会矛盾 | 未完成 | — | — |
+| N25 | "室友"不点名、不露面 | 未完成 | — | — |
+| N26 | 送别站台人太少 | 未完成 | — | — |
+
+### G. 心动线
+
+| 编号 | 问题 | 状态 | 提交号 | 证据 |
+|---|---|---|---|---|
+| N27 | 重复询问（开局 crushPref 未写入、之后又问两次） | 未完成 | — | — |
+| N28 | 心动对象没有名字（全程是"TA"，小美/小帅） | 未完成 | — | — |
+| N29 | 过滤规则留有隐患（crush.json 56 个事件仅带 `line`） | 未完成 | — | — |
+
+### H. 核心玩法
+
+| 编号 | 问题 | 状态 | 提交号 | 证据 |
+|---|---|---|---|---|
+| N30 | 机会路牌一块都没出现（运行时全部被跳过） | 未完成 | — | — |
+| N31 | 岔路口不是玩家选的（按住 D 第一帧就确认第一个分支） | 未完成 | — | — |
+| N32 | 结局与选择脱节（快速模式只看数值阈值） | 未完成 | — | — |
+| N33 | 按住 D 的时间里无事可做（214s 中 54s 步行、52s 阅读、14s 选择、53s 小游戏、39s 名场面） | 未完成 | — | — |
+| N34 | 开局没有目标 | 未完成 | — | — |
+
+### I. 音乐与音效
+
+| 编号 | 问题 | 状态 | 提交号 | 证据 |
+|---|---|---|---|---|
+| N35 | 背景音乐单调、不贴合（8 首同旋律同和弦循环 64 秒，正弦/三角波，22.05kHz） | 未完成 | — | — |
+| N36 | 环境音不像环境（一堆低频正弦波叠加） | 未完成 | — | — |
+
+### J. 工程与验收
+
+| 编号 | 问题 | 状态 | 提交号 | 证据 |
+|---|---|---|---|---|
+| N37 | 自动走查 7 局全部失败，没有一局走到结局 | 未完成 | — | `docs/evidence/auto-playthrough.md`（旧版 7 局全失败），T0 重写中 |
+| N38 | final-checklist.md 重新定义 B 编号并全部打勾，无法追溯 | 未完成 | — | 本文件即 T0 重写结果，待全量重排后更新 |
+| N39 | validate 有 5 条可达性错误；构建产物有 3 处 TODO(content)；约 17MB | 未完成 | — | — |
+| N40 | 走查驱动绕过真实输入（forceHoldForward、直接 emit 结束事件） | 未完成 | — | T0 重写 playthrough.ts |
+
+### K. 第一次复核补充
+
+| 编号 | 问题 | 状态 | 提交号 | 证据 |
+|---|---|---|---|---|
+| N41 | 金钱线在快速模式里没有意义（HUD 常驻显示 ¥，称号只看金额≤8） | 未完成 | — | — |
+| N42 | 完整模式也没有机会路牌了（windows.json 只剩 3 条快速模式路牌） | 未完成 | — | — |
+
+### L. 第二次复核新增
+
+| 编号 | 问题 | 状态 | 提交号 | 证据 |
+|---|---|---|---|---|
+| N43 | 按住 D 会跳过反馈、按住空格会自动选项（不检查 event.repeat） | 未完成 | — | — |
+| N44 | 心动线顺序颠倒（先遇见、后问喜欢谁） | 未完成 | — | — |
+| N45 | 名字和头像都会出错（{crush} 被替换、头像性别回退主角） | 未完成 | — | — |
+| N46 | 室友代词写死"他"（roommates.json 60 处、farewell.json 6 处） | 未完成 | — | — |
+| N47 | 岔路同行者与人物线不符（深造→小林、就业→老陈、考公→阿卷、自由无人） | 未完成 | — | — |
+| N48 | 路线内容错位（自由路线也去实习、考公路线考研考场） | 未完成 | — | — |
+| N49 | 送别配置失效（farewell.json 写 walkSpeed=165 length=980，FarewellScene 用固定值） | 未完成 | — | — |
+| N50 | 画面内文字发虚（11px 系统字体画在 640×360 画布上、再整数放大） | 未完成 | — | — |
+| N51 | 学校名不统一（校门"XX大学东门"、简历"江州大学"） | 未完成 | — | — |
+| N52 | flag 前后不一致（club_joined vs joined_club；约 75 个 flag 只设不读） | 未完成 | — | — |
+| N53 | 数据小错（required.json departure 加 rel.parents） | 未完成 | — | — |
+| N54 | 学长线不在快速模式 | 未完成 | — | — |
+| N55 | 关于页内容未完成（about.json 三处 TODO(content)、资料来源为空） | 未完成 | — | — |
+| N56 | 岔路口四个分支只有三条路（考公和自由都 laneHint="down"，两块路牌叠同一路） | 未完成 | — | — |
+
+---
+
+## 任务清单 T0～T17
+
+| 任务 | 名称 | 优先级 | 预计时长 | 所属会话 | 状态 | 提交号 | 证据 |
+|---|---|---|---|---|---|---|---|
+| T0 | 冻结、真实输入走查与基线（N37 N38 N40） | P0 | 0.5～1 天 | A | 已完成 | test(T0) | `docs/evidence/v2/baseline/` + `docs/evidence/auto-playthrough-v2.md` |
+| T1 | 角色侧面行走、速度与阴影（N01 N04 N05） | P0 | 1 天 | B | 未开始 | — | — |
+| T2 | 地面、遮挡、画面文字与对话框布局（N02 N03 N07 N09 N10 N50 N51） | P0 | 1 天 | B | 未开始 | — | — |
+| T3 | 输入统一：确认键边沿与按键重复（N31 N43） | P0 | 0.5 天 | A | 未开始 | — | — |
+| T4 | 剧情数据底座（N45 N46 N47 N51 N52 N53） | P0 | 1 天 | A | 未开始 | — | — |
+| T5 | 机会系统 v2——精力与摊位（N30 N33 N34 N42） | P0 | 1.5 天 | A | 未开始 | — | — |
+| T6 | 岔路口与四条路线（N48 N56 + N31 表现） | P0 | 1 天 | A | 未开始 | — | — |
+| T7 | 快速时间轴重排与剧情落地 | P0 | 1 天 | A | 未开始 | — | — |
+| T8 | 结局矩阵、室友线与心动线 | P0 | 1 天 | A | 未开始 | — | — |
+| T9 | 简历在路上长出来 + HR 的视线（N20 N32） | P1 | 1 天 | A/B | 未开始 | — | — |
+| T10 | 学长的考题（前测与复测） | P1 | 0.5～1 天 | A | 未开始 | — | — |
+| T11 | 重点场景 | P0 | 1.5 天 | B | 未开始 | — | — |
+| T12 | 开场与送别站台（N13 N14 N15 N16 N49） | P0 | 1 天 | B | 未开始 | — | — |
+| T13 | 小游戏美术与考场布置（N11 N12） | P1 | 0.5 天 | B | 未开始 | — | — |
+| T14 | 音乐与环境音（N35 N36） | P1 | 1 天 | B | 未开始 | — | — |
+| T15 | 结局报告重做 + 我的毕业倒计时（N17 N18 N19 N20 N21 N22） | P0 | 1 天 | A | 未开始 | — | — |
+| T16 | 关于页、提交材料与可验证成果（N55） | P1 | 0.5 天 | B | 未开始 | — | — |
+| T17 | 回归、性能与发布 | P0 | 0.5 天 | A | 未开始 | — | — |
+
+---
+
+## 注：上一轮"全部交付"的更正
+
+~~全部阶段 F0～F12 交付、final-checklist 使用 B01～B61 并全部打勾、自动走查 7 局通过~~
+- 更正依据：
+  1. `docs/evidence/auto-playthrough.md` 记录 7 局全部失败、没有一局走到结局；
+  2. 旧 final-checklist 把 B 编号重新定义（B13 从"报告插画占位"改成"岔路口"）然后全部打勾；
+  3. 本轮 T0 重写了自动走查脚本和 final-checklist，改用 N01～N56 + T0～T17。
+- 本轮 T0 之后，每完成一个任务更新本清单对应行。

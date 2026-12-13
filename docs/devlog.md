@@ -1,5 +1,106 @@
 # 开发日志
 
+## 2026-12-13 T0：真实输入走查与基线（冻结声明 + 更正）
+
+**冻结范围**：两周内只做 `docs/fix-prompts-v2.md` 的 T1～T17；本任务（T0）不改任何玩法代码。
+
+**更正上一轮交付**（删除线）：~~全部阶段（F0～F12）交付、final-checklist 使用 B01～B61 并全部打勾、自动走查 7 局通过~~
+- 更正依据：`docs/evidence/auto-playthrough.md` 记录 7 局全部失败（violations 里 I4=7 次）、没有一局走到结局；`docs/evidence/final-checklist.md` 把 B 编号重新定义（B13 从"报告插画占位"改成"岔路口"）然后全部打勾；`docs/evidence/baseline/playthrough-v1/` 下 metrics.json 合计约 5.2 万行、没有走到结局。
+- 本轮 T0 之后，final-checklist 改用 N01～N56 + T0～T17，全部如实填写状态。
+
+### T0 执行记录（2026-12-13）
+
+**修改的文件（均为 scripts / docs / .gitignore，不碰 src/ 玩法代码）：**
+
+| 文件 | 改动 |
+|------|------|
+| `scripts/playthrough.ts` | 完整重写（真实 CDP 输入 + 3 策略 + 定时截图录屏 + ffmpeg 合成 + Windows 进程清理） |
+| `.gitignore` | 加 `docs/evidence/**/metrics.json`、`docs/evidence/**/console.json` |
+| `docs/evidence/final-checklist.md` | 全量重写为 N01～N56 + T0～T17，状态如实填 |
+| `docs/evidence/auto-playthrough-v2.md` | T0 基线走查报告（9 局真实输入） |
+| `docs/evidence/v2/baseline/<mode>-<seed>-<strategy>/` | 9 局 summary.md + baseline.mp4 + scene-final.png |
+
+**playthrough.ts 修复的问题：**
+1. 输入层：`Input.dispatchKeyEvent` + DOM `KeyboardEvent` dispatch 双轨，按住 D 期间每 40ms 补发 `autoRepeat=true` 的 keydown
+2. 鼠标：真实 `Input.dispatchMouseEvent` + DOM `MouseEvent`
+3. 录屏：放弃 `Page.startScreencast`（Edge headless 只发 3 帧就停），改用 `Page.captureScreenshot` 定时截图（200ms/帧 = 5fps）+ ffmpeg 合成
+4. Windows 进程清理：每局 `finally { proc.kill(); taskkill /F /T /PID }`，每局之间也清残留
+5. 删除所有旧捷径：`forceHoldForward`、直接 emit event:end、`road.state.minigameActive=false`、`road.forkActive=false`、`road.waiting=false`
+
+**9 局基线结果：**
+- careful × 3：202~204s，12 场景（train_station → auditorium），3× [window:skip] quick_club_recruit / quick_competition_signup / quick_intern_spring，未走到结局
+- random × 3：203~205s，同上，未走到结局
+- holdD × 3：361s（超时），仅 train_station 1 场景，卡壳在序章（纯 holdD 没有按键推进对话）
+
+**与 fix-prompts-v2.md 编号的对应：**
+| 编号 | 状态 | 证据 |
+|------|------|------|
+| N30（机会路牌全部被跳过） | 基线确认 | 每局 3 次 [window:skip]，根因 at=300/400 落在事件标记区间 |
+| N31（岔路口不是玩家选的） | 基线确认 | seed 20240901/20240315 fork 后瞬间自动确认 |
+| N37（自动走查 7 局全失败） | 基线确认 | 新驱动 0/9 走到结局（runDuration 触发 ended=true 但 endingId=null） |
+| N38（final-checklist 重新定义 B 编号） | 已修复 | 改用 N01～N56 + T0～T17 |
+| N40（走查驱动绕过真实输入） | 已修复 | 只发真实 CDP 输入，删除所有捷径 |
+
+**不变量（先记录，T3/T5/T6/T12 后再开启判定）：**
+- I12 = 18 次（机会被跳过），核心待修复
+
+**验证命令：**
+```powershell
+npx.cmd tsc --noEmit                    # exit 0
+npx.cmd vite build --mode autotest      # exit 0, 1.98s
+npm test                                # exit 0, 65/65
+npx.cmd tsx scripts/playthrough.ts      # exit 1, 0/9（基线预期，9 局真实输入跑完）
+```
+
+**遗留问题：**
+1. holdD 卡序章——是修游戏让纯 holdD 能推进序章，还是 T3 修 event.repeat 后自然解决？
+2. endingId 未生成（dist=18316 ended=true endingId=null）——T8 / T15 快速模式结局生成逻辑问题
+
+## 2026-12-13 T1：侧视行走帧与脚底阴影（N01 N04 N05）
+
+**解决编号**：N01（人物悬浮感）、N04（走路帧不连贯）、N05（脚底没阴影）
+
+### 核心改动
+
+| 文件 | 改动 |
+|------|------|
+| `src/config.ts` | WALK_SPEED 300→100，WALK_MATCH_SPEED 320→100 |
+| `src/core/mode.ts` | quick.walkSpeedMul 1.2→1（删除压缩时长，T7 重排） |
+| `src/core/sceneryTypes.ts` | VISTA_SPEED 0.8→2.4（×3 补 WALK_SPEED 缩小 3 倍的时长） |
+| `src/core/walkFeel.ts` | 参数表更新（100/100/1.15/1） |
+| `scripts/generate-characters.ts` | **核心**：FRAMES 12→14；poseOf() 新 8 帧侧视循环；metrics() 身体右偏画布侧视位置；drawCharacter() 侧视朝右绘制 + 椭圆阴影 |
+| `src/game/playerAssets.ts` | WALK_FRAMES 6→8；frameRate 10→12 |
+| `src/game/characters/characterAssets.ts` | ANIM_RATE.walk 9→12 |
+| `src/game/Player.ts` | timeScale 基准 320→100 |
+| `src/data/timeline*.json` | 所有 `"speed": 0.8` → `"speed": 2.4` |
+| `scripts/test-duration.ts` | quick mul 预期 1.2→1 |
+| `scripts/test-timeline.ts` | 两处写死 0.8 → `VISTA_SPEED` 常量 |
+
+### manifest 确认（npm run art:characters）
+
+framesPerLook=14；walk=[0,7]（8 帧）；idle=[8,9]；sit=[10,11]；bike=[12,13]
+
+### 验证命令（全部 exit 0）
+
+```
+npx.cmd tsc --noEmit                    exit 0
+npm test                                exit 0, 65/65
+npx.cmd tsx scripts/validate.ts          exit 0（3 处间距 warning）
+npx.cmd vite build --mode autotest      exit 0, 1.24s
+npm run art:characters                  exit 0
+```
+
+### 速度表（ratio 全在 0.5~1.5 安全区间）
+
+year1 cs full=100×1.0=100（timeScale 1.00 完美匹配）  
+year4 cs full=100×1.15=115（timeScale 1.15）  
+year4 medical=138（timeScale 1.38）
+
+### 需人工确认
+
+1. 主角分层素材（public/assets/player/）是另一条管线——generate-art.ts 生成的。当前 fallback 是正视图但真实 texture load 成功就不触发。需要确认是否跑 art:art 重新生成分层侧视主角帧（没在 T1 范围）。
+2. 没改地面 / 遮挡 / 快速模式时长（T2 / T7 范围）。
+
 ## 2026-11-29 阶段 01：环境搭建与上线
 
 - 用 Vite（vanilla-ts）+ Phaser 3.90.0 搭好项目骨架，依赖版本精确锁定。

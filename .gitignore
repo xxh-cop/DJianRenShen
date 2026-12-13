@@ -19,3 +19,7 @@ Thumbs.db
 # Chrome DevTools / 开发临时目录
 .tmp-*
 *.bak-*
+
+# 自动走查采样数据（只提交 summary.md、截图、录屏）
+docs/evidence/**/metrics.json
+docs/evidence/**/console.json
