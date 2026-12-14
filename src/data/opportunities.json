@@ -14,7 +14,8 @@
       "cost": 1,
       "takeText": "走进摊位，挑一项喜欢的",
       "missText": "摊位收了，传单飘在地上。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "大一社团招新，加入一个社团", "strong": "大一加了话剧社，大二当了外联部长，跑了 11 家赞助" }
     },
     {
       "id": "study_group",
@@ -85,7 +86,8 @@
       "lockedText": "需要：先过四级",
       "takeText": "报名",
       "missText": "网页关了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "考了英语六级", "strong": "CET-6 560 分，能读英文文档写邮件" }
     },
     {
       "id": "club_officer",
@@ -100,7 +102,8 @@
       "lockedText": "需要：先加入社团",
       "takeText": "上台说两句",
       "missText": "换届会开完了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "在社团里当了点什么", "strong": "大二当了社团副社长，带 8 个人办了 2 场活动" }
     },
     {
       "id": "course_project",
@@ -128,7 +131,8 @@
       "lockedText": "需要：学业 ≥ 30",
       "takeText": "准备材料、交表",
       "missText": "截止了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "拿了奖学金", "strong": "GPA 3.8/4.0，专业前 10%，国家奖学金" }
     },
     {
       "id": "career_talk",
@@ -141,7 +145,8 @@
       "cost": 1,
       "takeText": "去听一下",
       "missText": "会场散了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "听了生涯规划讲座", "strong": "听了生涯规划讲座，大三规划变得具体" }
     },
     {
       "id": "counseling",
@@ -169,7 +174,8 @@
       "paths": ["study"],
       "takeText": "找老师、进组",
       "missText": "名额满了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "帮导师做了点研究工作", "strong": "在实验室待了 6 个月，co-author workshop 论文一篇" }
     },
     {
       "id": "summer_camp",
@@ -190,7 +196,8 @@
       "lockedText": "需要：学业 ≥ 35 且有六级/竞赛/科研之一",
       "takeText": "填表、写材料",
       "missText": "夏令营报名截止了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "参加暑期夏令营", "strong": "参营 4 周，导师 co-author 了一篇 workshop 论文" }
     },
     {
       "id": "pre_recommend",
@@ -206,7 +213,8 @@
       "lockedText": "需要：夏令营或科研",
       "takeText": "填系统",
       "missText": "推免系统关了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "夏令营拿到预推免资格", "strong": "夏令营拿到 A 档，导师名额留了一个" }
     },
     {
       "id": "kaoyan_signup",
@@ -265,7 +273,8 @@
       "lockedText": "需要：先网申",
       "takeText": "去面试、拿 offer",
       "missText": "岗位被抢了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "做了一份实习", "strong": "实习 3 个月，整理 120 条用户反馈，推动 2 个功能上线" }
     },
     {
       "id": "early_batch",
@@ -282,7 +291,8 @@
       "unlocks": ["interview_A"],
       "takeText": "填网申",
       "missText": "提前批结束了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "投递秋招提前批", "strong": "提前批进面，HR 聊了 40 分钟，拿到口头 offer" }
     },
     {
       "id": "autumn_recruit",
@@ -325,7 +335,8 @@
       "paths": ["civil"],
       "takeText": "报名、去考",
       "missText": "模考结束。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "参加公考模拟", "strong": "模考 3 次稳定在 145+，行测 78" }
     },
     {
       "id": "civil_camp",
@@ -353,7 +364,8 @@
       "paths": ["civil"],
       "takeText": "去听一下",
       "missText": "宣讲会开完。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "听了选调生宣讲", "strong": "参加选调生宣讲，拿到定向岗位推荐" }
     },
     {
       "id": "guokao_signup",
@@ -367,7 +379,8 @@
       "paths": ["civil"],
       "takeText": "填系统、选岗",
       "missText": "国考报名截止。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "报名了国考", "strong": "国考报名，考点学校门口排了半小时" }
     },
     {
       "id": "shengkao",
@@ -396,7 +409,8 @@
       "paths": ["free"],
       "takeText": "写作品、部署",
       "missText": "没时间了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "整理了一份作品集", "strong": "作品集 8 个作品，被 2 家工作室引用" }
     },
     {
       "id": "innovation_contest",
@@ -412,7 +426,8 @@
       "lockedText": "需要：作品集或课程项目",
       "takeText": "组队、做 Demo、参赛",
       "missText": "校赛截止。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "做了一个作品参赛", "strong": "创新创业大赛进决赛，作品估值 20 万" }
     },
     {
       "id": "studio_offer",
@@ -428,7 +443,8 @@
       "lockedText": "需要：先有作品集",
       "takeText": "聊聊、决定",
       "missText": "工作室满了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": { "plain": "收到独立工作室邀约", "strong": "作品集第一份付费单 5000 元，30 天完成" }
     }
   ]
 }
