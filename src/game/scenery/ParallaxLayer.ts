@@ -101,17 +101,21 @@ export class ParallaxLayer {
       sprite.setScale(item.scale);
 
       // F6 深度 / alpha：统一从 item.band 取（渲染循环内重新声明，避免 map 闭包作用域）。
+      // T6：props_front > props_walk > Player(307+y+1) > props_back，形成前/中/后层次。
       const band = (item.band ?? this.layer) as string;
-      const WALK_BANDS = new Set(['props_back', 'props_walk', 'props_front', 'curb_silhouette', 'foreground_old']);
       const BAND_FIXED_DEPTH_BASE: Record<string, number> = {
         skyline: 200,
         buildings: 280,
         landmark: 280,
         canopy: 800,
+        // T6：层次化——props_front(312) > props_walk(310) > Player(307+y+1=308+y) > props_back(307)
+        props_front: 312,
+        props_walk: 310,
+        props_back: 307,
+        curb_silhouette: 313,   // 路边剪影应最前（> props_front）
+        foreground_old: 311,    // 兼容旧资产（半透明过渡）
       };
-      const baseDepth = WALK_BANDS.has(band)
-        ? 310
-        : (BAND_FIXED_DEPTH_BASE[band] ?? 310);
+      const baseDepth = BAND_FIXED_DEPTH_BASE[band] ?? 310;
       sprite.setDepth(baseDepth + item.y);
 
       // alpha：band 级规则。
