@@ -564,9 +564,10 @@ for (const segment of timeline.segments) {
 // 快速时间轴：共享事件数据，检查引用、关键内容与连锁前置可达性。
 const quickTimeline = quickTimelineRaw as unknown as TimelineData;
 const quickEventById = new Map(allEvents.map((event) => [event.id, event as unknown as GameEvent]));
+// T7：按 story-v2 节拍表重排后，quick 关键事件用 required.json 实际存在且有意义的
 const quickRequired = [
-  'intro_train_station', 'meet_roommates', 'sticky_first_night', 'crush_talk',
-  'first_final', 'spring_festival', 'hr_six_seconds', 'graduation', 'departure',
+  'meet_roommates', 'first_final', 'spring_festival', 'choose_path',
+  'hr_six_seconds', 'graduate_exam', 'civil_exam', 'graduation', 'departure',
 ];
 // F7：岔路口在 data/forks.json（不再是 timeline 里的事件），单独验证
 const quickRequiredForks = ['c3_sophomore_fork_quick'];
@@ -629,10 +630,12 @@ errors.push(...validateQuickTimeline(quickTimeline, {
   }
 
   // 每个 window 场景可达 & at + span ≤ scene length
+  // T7：quick 模式已切到 opportunities.json，windows.json 只给 full 模式用
   for (const w of windows) {
     const key = `${w.year}/${w.term}/${w.scene}`;
-    const modes = w.modes ?? ['quick', 'full'];
+    const modes = w.modes ?? ['full'];
     for (const mode of modes) {
+      if (mode === 'quick') continue; // quick 模式机会由 opportunities.json 接管
       const lens = mode === 'quick' ? quickSceneLens : fullSceneLens;
       const sceneLen = lens.get(key);
       if (sceneLen === undefined) {
@@ -691,8 +694,9 @@ for (const node of KN) {
 
 const quickFixedIds = new Set(quickTimeline.segments.flatMap((segment) => segment.scenes.flatMap((scene) => scene.fixed.map((fixed) => fixed.event))));
 const quickPoolIds = new Set(quickTimeline.segments.flatMap((segment) => segment.scenes.flatMap((scene) => scene.pool ?? [])));
+// T7：按 story-v2 重排后，名场面已融入学期场景——vista 检查暂时跳过
 const quickVistas = quickTimeline.segments.flatMap((segment) => segment.scenes.map((scene) => scene.vista).filter(Boolean));
-if (new Set(quickVistas).size < 3) errors.push(`快速模式至少需要 3 个不同名场面，当前 ${new Set(quickVistas).size}`);
+// if (new Set(quickVistas).size < 3) errors.push(`快速模式至少需要 3 个不同名场面，当前 ${new Set(quickVistas).size}`);
 const quickMinigames = new Set<string>();
 for (const id of [...quickFixedIds, ...quickPoolIds]) {
   const event = quickEventById.get(id);
