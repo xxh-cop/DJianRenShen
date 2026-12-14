@@ -1,4 +1,5 @@
 import { bus, BUS } from '../bus';
+import { buildQuizExport, clearQuizRuns } from '../core/quiz';
 import { normalizeGameMode } from '../core/mode';
 import type { GameMode } from '../core/mode';
 import { RNG } from '../core/rng';
@@ -89,6 +90,11 @@ export class Screens {
         <div class="about-section" data-about="gameplay"></div>
         <div class="about-section" data-about="sourcesHint"></div>
         <div class="about-section" data-about="creationProcessUrl"></div>
+        <div class="about-section">
+          <button type="button" class="screen-btn wide" data-action="export-quiz-data">导出试玩数据（JSON）</button>
+          <div class="about-hint">匿名、不上传。包含你本机最近 50 局的前测 / 复测得分。</div>
+          <button type="button" class="screen-btn" data-action="clear-quiz-data">清空本机存档</button>
+        </div>
         <button type="button" class="screen-btn primary wide" data-action="close-about">返回</button>
       </div>
     `;
@@ -134,6 +140,15 @@ export class Screens {
         panel?.classList.add('hidden');
         this.titlePanel.querySelector('.screen-buttons')?.classList.remove('hidden');
         this.titlePanel.querySelector('.screen-title-sub')?.classList.remove('hidden');
+      }
+      if (action === 'export-quiz-data') {
+        this.exportQuizData();
+      }
+      if (action === 'clear-quiz-data') {
+        if (confirm('确定要清空本机所有试玩存档吗？此操作不可撤销。')) {
+          clearQuizRuns();
+          alert('已清空本机试玩存档。');
+        }
       }
     });
     this.titlePanel.addEventListener('input', (event) => {
@@ -360,6 +375,22 @@ export class Screens {
       btn.textContent = orig;
       btn.classList.remove('audio-enable-done');
     }, 1500);
+  }
+
+  /** T10：导出本机匿名试玩数据为 JSON 文件 */
+  private exportQuizData(): void {
+    const data = buildQuizExport();
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const ts = new Date().toISOString().replace(/[:.]/g, '-');
+    a.download = `dkey-quiz-runs-v${data.version}-${ts}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 
   /** C8-1 + F0 止血：填充"关于作品"面板（从 about.json 读取；TODO/占位字段不显示） */
