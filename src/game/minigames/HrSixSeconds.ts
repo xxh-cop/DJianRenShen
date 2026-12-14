@@ -4,6 +4,7 @@ import type { HrDonePayload } from '../../bus';
 import { apply } from '../../core/effects';
 import { hrSixResult } from '../../core/minigames';
 import { buildOwnResume } from '../../core/resume';
+import opportunitiesData from '../../data/opportunities.json' with { type: 'json' };
 import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
 import { resumeData } from '../loadStory';
 import type { MinigameLaunchData } from './MinigameScene';
@@ -39,7 +40,7 @@ export class HrSixSeconds extends Phaser.Scene {
       .setDepth(1);
 
     const { state, eventId, debug } = this.launchData;
-    const own = buildOwnResume(state, resumeData);
+    const own = buildOwnResume(state, resumeData, opportunitiesData.opportunities);
     bus.emit(BUS.HR_START, {
       eventId,
       debug,

@@ -198,13 +198,6 @@ export function dwellWeightFor(text: string, explicitStrong: boolean): number {
 // 静态条目辅助
 // ═══════════════════════════════════════════════════════════
 
-function hasEvent(state: GameState, eventId: string): boolean {
-  return (
-    state.seenEvents.includes(eventId) ||
-    state.history.some((entry) => entry.event === eventId)
-  );
-}
-
 function onJobPath(state: GameState): boolean {
   return state.path === 'job' || state.path === 'free';
 }

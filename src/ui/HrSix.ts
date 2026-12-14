@@ -4,11 +4,17 @@
  * Phaser 场景只负责暂停主场景、接收结果并把属性变化写回 core。
  */
 import type { FictionalResume, OwnResume } from '../core/resume';
+import { dwellWeightFor, analyzeResumeGap } from '../core/resume';
 import type { HrDecision, HrStartPayload } from '../bus';
 
 const CARD_SECONDS = 6;
+const CARD_MS = CARD_SECONDS * 1000;
 const INTRO_MS = 2000;
 const SWITCH_MS = 320;
+/** 扫过一行普通行（弱停留） */
+const DWEAK_MS = 60;
+/** 停在 strong / 有数字的行 */
+const DWEAK_STRONG_MS = 380;
 
 export type HrComplete = (decisions: HrDecision[]) => void;
 
@@ -34,6 +40,10 @@ export class HrSix {
   private cardLocked = false;
   private canFinish = false;
   private complete?: HrComplete;
+  /** T9：视线动画 */
+  private sweep?: EyeSweep;
+  /** T9：视线停留结论（结果页用） */
+  private sweepAnalysis?: { topDwell: string[]; missing: string | null; tip: string };
 
   constructor(parent: HTMLElement) {
     this.layer = document.createElement('div');
@@ -87,9 +97,11 @@ export class HrSix {
     if (this.timer !== undefined) window.clearTimeout(this.timer);
     if (this.switchTimer !== undefined) window.clearTimeout(this.switchTimer);
     if (this.finishTimer !== undefined) window.clearTimeout(this.finishTimer);
+    this.sweep?.stop();
     this.timer = undefined;
     this.switchTimer = undefined;
     this.finishTimer = undefined;
+    this.sweep = undefined;
   }
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
@@ -167,18 +179,27 @@ export class HrSix {
         <div class="hr-body">${this.sectionsHtml(card.sections)}</div>
         <div class="hr-timer"><span class="hr-bar"></span></div>
         <div class="hr-hint">按 <b>D</b> / 点屏幕 = 通过 · 6 秒后自动淘汰</div>
-      </div>`;
+      </div>
+      <div class="hr-eyebox"></div>`;
     this.startBar();
+    this.sweep = new EyeSweep(this.stage.querySelector('.hr-paper')!, CARD_MS);
+    this.sweep.start();
   }
 
-  private sectionsHtml(sections: { title: string; lines: string[] }[]): string {
+  private sectionsHtml(sections: { title: string; lines: string[] }[], own?: OwnResume): string {
     return sections
       .map(
         (section) => `
         <div class="hr-section">
           <div class="hr-section-title">${escapeHtml(section.title)}</div>
           ${section.lines
-            .map((line) => `<div class="hr-line">${escapeHtml(line)}</div>`)
+            .map((line) => {
+              // T9：每行加 data-dwell，视线动画用
+              const dynEntry = own?.dynamicEntries.find((d) => d.text === line);
+              const w = dynEntry ? dynEntry.dwellWeight : dwellWeightFor(line, false);
+              const strong = dynEntry?.strong ?? false;
+              return `<div class="hr-line${strong ? ' hr-line-strong' : ''}" data-dwell="${w}">${escapeHtml(line)}</div>`;
+            })
             .join('')}
         </div>`,
       )
@@ -219,25 +240,17 @@ export class HrSix {
     this.phase = 'own';
     this.currentCard = null;
     const own = this.own;
-    const sections = own.empty
+
+    // T9：用统一 sectionsHtml（给每行 data-dwell）
+    const body = own.empty
       ? `<div class="hr-empty">${escapeHtml(own.emptyHint)}</div>`
-      : own.sections
-          .map(
-            (section) => `
-          <div class="hr-section">
-            <div class="hr-section-title">${escapeHtml(section.title)}</div>
-            ${section.entries
-              .map(
-                (entry) => `
-                <div class="hr-entry">
-                  <div class="hr-entry-title">${entry.time ? `<span class="hr-time">${escapeHtml(entry.time)}</span>` : ''}${escapeHtml(entry.title)}</div>
-                  ${entry.bullets.map((line) => `<div class="hr-line">· ${escapeHtml(line)}</div>`).join('')}
-                </div>`,
-              )
-              .join('')}
-          </div>`,
-          )
-          .join('');
+      : this.sectionsHtml(
+          own.sections.map((s) => ({
+            title: s.title,
+            lines: s.entries.map((e) => e.title), // entries.title 就是动态条目 text
+          })),
+          own,
+        );
 
     this.stage.innerHTML = `
       <div class="hr-paper hr-slide hr-own-paper">
@@ -249,15 +262,32 @@ export class HrSix {
         <div class="hr-body">
           <div class="hr-section">
             <div class="hr-section-title">教育背景</div>
-            <div class="hr-line">${escapeHtml(own.education)}</div>
+            <div class="hr-line" data-dwell="0">${escapeHtml(own.education)}</div>
           </div>
-          ${sections}
+          ${body}
         </div>
         <div class="hr-timer"><span class="hr-bar"></span></div>
         <div class="hr-hint">HR 正在用同样的 6 秒看它…</div>
-      </div>`;
+      </div>
+      <div class="hr-eyebox"></div>`;
     this.startBar();
+
+    // T9：启动视线动画 + 6 秒后收集停留结论
+    this.sweep = new EyeSweep(this.stage.querySelector('.hr-paper')!, CARD_MS);
+    this.sweep.onDone = (visitedIndices) => this.collectSweepAnalysis(visitedIndices);
+    this.sweep.start();
     this.timer = window.setTimeout(() => this.showResult(), CARD_SECONDS * 1000);
+  }
+
+  /** T9：视线停完后，收集 top2 停留行 + missing + tip */
+  private collectSweepAnalysis(visitedIndices: number[]): void {
+    if (!this.own) return;
+    const topIdx = visitedIndices.slice(-2); // EyeSweep 按 dwell 排序 visited，最后两个就是最重的
+    const topText = topIdx
+      .map((i) => this.stage.querySelectorAll('.hr-line')[i]?.textContent?.trim() ?? '')
+      .filter((t) => t);
+    const { missing, tip } = analyzeResumeGap({ attrs: this.own.score, path: this.own.passed ? 'job' : 'free' } as any, this.own);
+    this.sweepAnalysis = { topDwell: topText, missing, tip };
   }
 
   private showResult(): void {
@@ -291,6 +321,16 @@ export class HrSix {
       return card && decision.passed === (card.verdict === 'pass');
     }).length;
 
+    const sweep = this.sweepAnalysis;
+    const sweepHtml = sweep
+      ? `<div class="hr-sweep-analysis">
+          <div class="hr-sweep-title">HR 的 6 秒视线</div>
+          ${sweep.topDwell.length > 0 ? `<div class="hr-sweep-row">停得最久：${sweep.topDwell.map((t) => `<b>${escapeHtml(t)}</b>`).join(' · ')}</div>` : ''}
+          ${sweep.missing ? `<div class="hr-sweep-row">缺了一项：<b>${escapeHtml(sweep.missing)}</b></div>` : ''}
+          <div class="hr-sweep-row">改写建议：${escapeHtml(sweep.tip)}</div>
+        </div>`
+      : '';
+
     this.stage.innerHTML = `
       <div class="hr-result">
         <div class="hr-result-title">6 秒结束 · 你筛了 ${this.shown.length} 份，判断对了 ${matches} 份</div>
@@ -304,6 +344,7 @@ export class HrSix {
             <div class="hr-own-score">得分 ${own.score} / 门槛 ${own.threshold} · 经历 ${own.minExp > 0 ? `${own.minExp}+` : '不限'}</div>
             <div class="hr-review-verdict">${escapeHtml(own.verdictText)}</div>
             <div class="hr-review-analysis">${escapeHtml(own.advice)}</div>
+            ${sweepHtml}
           </div>
         </div>
         <button class="hr-continue" type="button">继续（D）</button>
@@ -320,5 +361,91 @@ export class HrSix {
     const complete = this.complete;
     this.hide();
     complete?.(decisions);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// T9：HR 视线分段动画（ExperienceRecall 100031044 提醒用分段时间线）
+//   - 扫过普通行 ~60ms（快速掠过）
+//   - 停留 strong/有数字行 ~380ms（停下来看）
+//   - 总时长硬限 totalMs，扫不完就停在最后一行
+//   - 不走 CSS transition（单条匀速扫 = 无重点）
+// ═══════════════════════════════════════════════════════════
+
+class EyeSweep {
+  private readonly paper: HTMLElement;
+  private readonly totalMs: number;
+  private rafId = 0;
+  private startTs = 0;
+  private visited: Array<{ idx: number; dwell: number }> = [];
+  /** 给 HrSix 回调：排序后 top2 停留行 */
+  public onDone?: (visitedIndices: number[]) => void;
+
+  constructor(paper: HTMLElement, totalMs: number) {
+    this.paper = paper;
+    this.totalMs = totalMs;
+  }
+
+  start(): void {
+    this.startTs = performance.now();
+    this.visited = [];
+    const box = document.createElement('div');
+    box.className = 'hr-eye-highlight';
+    this.paper.appendChild(box);
+    this.rafId = requestAnimationFrame((t) => this.frame(t, box, 0));
+  }
+
+  stop(): void {
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.rafId = 0;
+    const box = this.paper.querySelector('.hr-eye-highlight');
+    box?.remove();
+  }
+
+  private frame(now: number, box: HTMLElement, lineIdx: number): void {
+    if (!this.paper.isConnected) { this.stop(); return; }
+    const elapsed = now - this.startTs;
+    if (elapsed >= this.totalMs || lineIdx >= this.lineCount()) {
+      box.remove();
+      if (this.onDone) {
+        // 按停留时长排序 → top2
+        const sorted = this.visited
+          .sort((a, b) => b.dwell - a.dwell)
+          .map((v) => v.idx);
+        this.onDone(sorted);
+      }
+      return;
+    }
+    const line = this.paper.querySelectorAll<HTMLElement>('.hr-line')[lineIdx];
+    if (!line) {
+      this.rafId = requestAnimationFrame((t) => this.frame(t, box, lineIdx + 1));
+      return;
+    }
+    // 移动高亮框到这行
+    const r = line.getBoundingClientRect();
+    const paperR = this.paper.getBoundingClientRect();
+    box.style.top = `${r.top - paperR.top - 2}px`;
+    box.style.left = `${r.left - paperR.left - 4}px`;
+    box.style.width = `${r.width + 8}px`;
+    box.style.height = `${r.height + 4}px`;
+    // 停留时长：strong 行按 dwellWeight 分配，普通行 60ms
+    const dwell = this.dwellFor(line);
+    this.visited.push({ idx: lineIdx, dwell });
+    // 跳到下一行
+    const nextAt = Math.min(dwell, this.totalMs - elapsed);
+    setTimeout(() => {
+      this.rafId = requestAnimationFrame((t) => this.frame(t, box, lineIdx + 1));
+    }, nextAt);
+  }
+
+  private lineCount(): number {
+    return this.paper.querySelectorAll('.hr-line').length;
+  }
+
+  private dwellFor(line: HTMLElement): number {
+    const w = Number(line.dataset.dwell ?? '0');
+    if (line.classList.contains('hr-line-strong') || w >= 4) return DWEAK_STRONG_MS;
+    if (w >= 2) return 160;
+    return DWEAK_MS;
   }
 }
