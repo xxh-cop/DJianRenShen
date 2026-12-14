@@ -1,19 +1,21 @@
 /**
- * 机会路牌的 Phaser 渲染组件。
- * 是一个自包含的 Container：招牌立柱 + 顶部面板 + 状态驱动的 Tint / Alpha / 发光。
+ * 机会路牌 / 摊位的 Phaser 渲染组件。
+ * 自包含 Container：招牌立柱 + 顶部面板 + 状态驱动的 Tint / Alpha / 发光。
  *
- * 状态 → 视觉：
+ * 状态 → 视觉（T5 扩展 previewed）：
  *   upcoming    → 隐藏（还没到 at 位置）
+ *   previewed   → 灰色预告牌 "下周截止"（情报预告提前一屏出现）
  *   open_ready  → 正常显示 + 发光环 + "↑ W" 提示气泡（主角头顶）
- *   open_blocked → 正常显示 + hint 气泡（靠近时）
+ *   open_blocked → 正常显示 + 上锁 + hint 气泡（靠近时）
  *   taken       → 淡出 + 向上滑 + 消失
  *   missed      → 变灰 + "已截止" 红标
- *
- * 路牌立在后带（y=284），panel 顶部抬到 y≈240，不挡主角（y=330）。
  */
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '../../config';
 import type { WindowSign, WindowStatus } from '../../core/types';
+
+/** T5：机会状态机的 6 种状态（比旧 WindowStatus 多 previewed） */
+export type OpportunityViewStatus = WindowStatus | 'previewed';
 
 const POLE_COLOR = 0x6e4a2e;     // 立柱深棕
 const SIGN_BG = 0xf5e6b8;        // 面板浅米黄
@@ -31,7 +33,10 @@ export class WindowSignView {
 
   /** 当前世界坐标（local distance in scene） */
   public worldX = 0;
-  public status: WindowStatus = 'upcoming';
+  /** T5：扩展为 6 种状态（含 previewed） */
+  public status: OpportunityViewStatus = 'upcoming';
+  /** 机会的前置条件未满足原因（T5 open_blocked 时显示） */
+  public lockedText = '';
   /** 进入 open_ready/open_blocked 时是否已播过摇晃动画 */
   private shaken = false;
 
@@ -46,7 +51,7 @@ export class WindowSignView {
     this.badge = scene.add.image(0, 0, '__blank_pixel').setOrigin(0.5, 0.5).setDisplaySize(56, 14).setTint(0xffffff).setAlpha(0);
 
     // 面板文字（路牌上的短名）
-    const label = scene.add.text(0, -1, sign.name.replace(/^TODO\(|\)$/g, ''), {
+    const label = scene.add.text(0, -1, signLabel(sign), {
       fontFamily: '10px "Microsoft YaHei", "PingFang SC", sans-serif',
       color: '#2a1a0c',
       fontStyle: 'bold',
@@ -104,12 +109,25 @@ export class WindowSignView {
         this.prompt.setAlpha(0);
         break;
 
+      case 'previewed':
+        // T5：情报预告牌——灰色半透明，显示"下周截止"
+        this.container.setAlpha(0.55);
+        this.panel.setTint(0xdddddd);
+        this.glow.setAlpha(0);
+        this.prompt.setAlpha(0);
+        expired.setAlpha(0);
+        label.setText(`${signLabel(this.sign)} · 预告`);
+        label.setColor('#888888');
+        break;
+
       case 'open_ready':
         this.container.setAlpha(1);
         this.panel.setTint(SIGN_BG);
         this.glow.setAlpha(0.45 + Math.sin(this.scene.time.now / 200) * 0.15); // 呼吸发光
         this.prompt.setAlpha(isPlayerReady ? 1 : 0);
         expired.setAlpha(0);
+        label.setText(signLabel(this.sign));
+        label.setColor('#2a1a0c');
         this.shakeOnce();
         break;
 
@@ -119,6 +137,8 @@ export class WindowSignView {
         this.glow.setAlpha(0);
         this.prompt.setAlpha(0);
         expired.setAlpha(0);
+        label.setText(`🔒 ${signLabel(this.sign)}`);
+        label.setColor('#993333');
         this.shakeOnce();
         break;
 
@@ -166,4 +186,11 @@ export class WindowSignView {
     this.container.destroy();
     this.prompt.destroy();
   }
+}
+
+/** 路牌短名：剥掉 TODO(content) 占位壳，返回 player 可见的名字 */
+function signLabel(sign: WindowSign | { name: string }): string {
+  let s = sign.name ?? '';
+  s = s.trim().replace(/^TODO\(|\)$/g, '');
+  return s || '机会';
 }

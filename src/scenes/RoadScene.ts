@@ -19,8 +19,17 @@ import {
   windowStatus,
   windowsForScene,
 } from '../core/windows';
+// T5：机会系统 v2 —— 快速模式用新系统
+import {
+  isOpportunityActive,
+  opportunityDeadline,
+  opportunityStatus,
+  opportunitiesForScene,
+  tryTakeOpportunity,
+} from '../core/opportunities';
+import type { Opportunity } from '../core/opportunities';
 import { ForkRoad } from '../game/scenery/ForkRoad';
-import { WindowSignView } from '../game/scenery/WindowSign';
+import { WindowSignView, type OpportunityViewStatus } from '../game/scenery/WindowSign';
 import type {
   EventChoicePayload,
   EventEndPayload,
@@ -613,6 +622,8 @@ export class RoadScene extends Phaser.Scene {
 
     this.state.year = segment.year;
     this.state.term = segment.term;
+    // T5：每学期开始重置精力为 3
+    this.state.energy = 3;
     this.state.sceneIndex = sceneIndex;
     this.state.sceneId = scene.scene;
     this.state.mode = this.gameMode;
@@ -967,101 +978,194 @@ export class RoadScene extends Phaser.Scene {
     }
   }
 
-  /** C3 Phase 2：为当前场景重建路牌列表（进场景时调用） */
+  /** C3/T5：为当前场景重建路牌列表（进场景时调用） */
   private initWindowSigns(scene: { scene: string; length: number; fixed: { at: number; event: string }[]; slots: number }): void {
-    // 先销毁旧路牌
     for (const w of this.windowSigns) w.view.destroy();
     this.windowSigns = [];
 
-    const candidates = windowsForScene(windowData.windows as WindowSign[], this.state, this.gameMode);
+    // T5：快速模式走新 opportunities 系统；完整模式暂时继续读旧 windows.json（N42）
+    const candidates = this.gameMode === 'quick'
+      ? opportunitiesForScene(this.state.year, this.state.term, this.state.sceneId)
+          .filter((o) => isOpportunityActive(o, this.state.year, this.state.term, this.state.path))
+          .map((o) => ({ sign: o as any, isOpportunity: true }))
+      : windowsForScene(windowData.windows as WindowSign[], this.state, this.gameMode)
+          .map((sign) => ({ sign, isOpportunity: false }));
+
     const localDistance = this.distance - this.sceneStartDistance;
 
-    for (const sign of candidates) {
-      // 跟场景事件标记做最小间隔检查（≥160px）；冲突时跳过
+    for (const { sign } of candidates) {
+      // 冲突检查
       const gap = windowHasMinGap(sign.at, scene.length, scene.fixed, scene.slots);
       if (!gap.ok) {
-        console.log(`[window:skip] ${sign.id} at=${sign.at} 与事件标记冲突 @${gap.conflict?.at} (${gap.conflict?.kind})`);
+        console.log(`[window:skip] ${sign.id} at=${sign.at} 与事件标记冲突 @${gap.conflict?.at}`);
         continue;
       }
 
-      const record = findRecord(this.state, sign.id);
       const view = new WindowSignView(this, sign);
       view.worldX = this.sceneStartDistance + sign.at;
-      view.status = record ? record.result : 'upcoming';
+
+      // 初始状态：快速模式用 opportunityStatus（含 previewed），完整模式用 windowStatus
+      if (this.gameMode === 'quick') {
+        view.status = opportunityStatus(sign as Opportunity, localDistance, this.state) as any;
+      } else {
+        view.status = (findRecord(this.state, sign.id)?.result ?? 'upcoming') as any;
+      }
+
       this.windowSigns.push({ sign, view });
       console.log(`[window:add] ${sign.id} @${sign.at} status=${view.status}`);
     }
 
-    // 初始化时如果 distance 已经走过路牌位置（还原存档），要补 miss
+    // 初始化时如果 distance 已经走过路牌位置（还原存档），补 missed
     for (const w of this.windowSigns) {
-      if (!findRecord(this.state, w.sign.id) && localDistance >= w.sign.at + (w.sign.span ?? DEFAULT_WINDOW_SPAN)) {
-        missWindow(w.sign, this.state, localDistance, 'passed');
-        w.view.status = 'missed';
+      const sign = w.sign as any;
+      if (this.gameMode === 'quick') {
+        // 新系统：走过 deadline 算 missed（neverExpires 除外）
+        const dl = opportunityDeadline(sign as Opportunity);
+        if (dl !== null && localDistance >= dl) {
+          w.view.status = 'missed';
+        }
+      } else {
+        if (!findRecord(this.state, sign.id) && localDistance >= sign.at + (sign.span ?? DEFAULT_WINDOW_SPAN)) {
+          missWindow(sign as WindowSign, this.state, localDistance, 'passed');
+          w.view.status = 'missed';
+        }
       }
     }
   }
 
-  /** C3 Phase 2：每帧更新路牌状态（update 里紧跟 updateMarkers 之后调用） */
+  /** C3/T5：每帧更新路牌状态（update 里紧跟 updateMarkers 之后调用） */
   private updateWindowSigns(): void {
     if (this.windowSigns.length === 0) return;
     const localDistance = this.distance - this.sceneStartDistance;
+    const isQuick = this.gameMode === 'quick';
+
     for (const w of this.windowSigns) {
-      // 已处理过（taken / missed） → 不动状态
-      if (findRecord(this.state, w.sign.id)) {
-        w.view.update(this.distance, PLAYER_SCREEN_X, false);
-        continue;
-      }
-      const prevSt = w.view.status;
-      const st = windowStatus(w.sign, this.state, localDistance);
-      if (st === 'missed') {
-        missWindow(w.sign, this.state, localDistance, 'passed');
-        // F7 B36：错过时 toast 路牌真实名字（不是 generic 的"已截止"）
-        if (prevSt !== 'missed') {
-          bus.emit('ui:toast', { text: `${w.sign.name} · 已截止`, duration: 1600 });
+      const sign = w.sign as any;
+
+      // 已 taken 的不再更新
+      if (isQuick) {
+        if (this.state.flags.includes(`opt_${sign.id}_taken`)) {
+          w.view.update(this.distance, PLAYER_SCREEN_X, false);
+          continue;
+        }
+      } else {
+        if (findRecord(this.state, w.sign.id)) {
+          w.view.update(this.distance, PLAYER_SCREEN_X, false);
+          continue;
         }
       }
+
+      const prevSt = w.view.status;
+      const st: OpportunityViewStatus = isQuick
+        ? opportunityStatus(sign as Opportunity, localDistance, this.state)
+        : (windowStatus(sign, this.state, localDistance) as OpportunityViewStatus);
+
+      // missed 处理
+      if (isQuick) {
+        if (st === 'missed' && prevSt !== 'missed') {
+          // T5：自动算错过（neverExpires 不会到这里）
+          const missedText = (sign as Opportunity).missText || `${sign.name} · 已截止`;
+          bus.emit('ui:toast', { text: missedText, duration: 1600 });
+        }
+        // open_blocked 时传 lockedText 给 view
+        if (st === 'open_blocked') {
+          w.view.lockedText = (sign as Opportunity).lockedText ?? '条件未满足';
+        } else {
+          w.view.lockedText = '';
+        }
+      } else {
+        if (st === 'missed') {
+          missWindow(sign, this.state, localDistance, 'passed');
+          if (prevSt !== 'missed') {
+            bus.emit('ui:toast', { text: `${sign.name} · 已截止`, duration: 1600 });
+          }
+        }
+      }
+
       w.view.status = st;
 
-      // F7 B36：**每块路牌第一次进入 open_ready 时**触发三件事：
-      //   1) 速度放缓 0.6s（从 50% 线性回升到 100%）——让玩家注意到
-      //   2) bike_bell 提示音——听觉钩子
-      //   3) "↑ W" 操作说明——全局只弹一次（第一块路牌），+ 当前路牌真实名字
+      // T5 B36：**每块路牌第一次进入 open_ready 时**触发降速 + 提示音 + 操作说明
       if (prevSt !== 'open_ready' && st === 'open_ready') {
-        // 只对当前 open_ready 的路牌触发一次（用 prevSt 防重复）
-        this.windowSlowdown = { remaining: 0.6, total: 0.6 };
+        this.windowSlowdown = { remaining: 0.8, total: 0.8 };
         audio.playSfx('bike_bell');
 
         // 全局一次性说明（只在第一块路牌弹）
         if (!this.firstWindowPromptGlobal) {
           this.firstWindowPromptGlobal = true;
-          bus.emit('ui:toast', { text: '↑ W 或点路牌 · 有机会', duration: 1800 });
+          // T5：第一机会（club_fair）教学：降速 30% + 操作说明
+          if (isQuick && (sign as Opportunity).id === 'club_fair') {
+            this.windowSlowdown = { remaining: 1.2, total: 1.2 };
+            bus.emit('ui:toast', { text: 'W 走进去（●●●精力），按住 D 继续走', duration: 2600 });
+          } else {
+            bus.emit('ui:toast', { text: '↑ W 或点路牌 · 有机会', duration: 1800 });
+          }
         }
         // 当前路牌名字（每块路牌首次出现都显示）
-        bus.emit('ui:toast', { text: `机会：${w.sign.name}`, duration: 1400 });
+        bus.emit('ui:toast', { text: `机会：${sign.name}`, duration: 1400 });
       }
 
       w.view.update(this.distance, PLAYER_SCREEN_X, st === 'open_ready');
     }
   }
 
-  /** C3 Phase 2：按 W / 上方向键触发 takeWindow（只处理当前 open_ready 路牌） */
+  /** C3/T5：按 W / 上方向键触发进入机会（只处理当前 open_ready 路牌） */
   private tryTakeWindowSign(): boolean {
     if (this.waiting || this.finished || this.timeFlipActive || this.playerReturn !== null) return false;
     const localDistance = this.distance - this.sceneStartDistance;
+    const isQuick = this.gameMode === 'quick';
+
     // 取最近一个 open_ready 的路牌（at ≤ localDistance ≤ at+span）
-    let best: { sign: WindowSign; view: WindowSignView; dist: number } | null = null;
+    let best: { sign: any; view: WindowSignView; dist: number } | null = null;
     for (const w of this.windowSigns) {
-      const st = windowStatus(w.sign, this.state, localDistance);
+      const st: OpportunityViewStatus = isQuick
+        ? opportunityStatus(w.sign as unknown as Opportunity, localDistance, this.state)
+        : (windowStatus(w.sign as WindowSign, this.state, localDistance) as OpportunityViewStatus);
       if (st !== 'open_ready') continue;
-      const d = localDistance - w.sign.at;
+      const d = localDistance - (w.sign as any).at;
       if (!best || d < best.dist) best = { ...w, dist: d };
     }
     if (!best) return false;
 
-    takeWindow(best.sign, this.state, localDistance);
-    best.view.status = 'taken';
-    // 可选：播放提示音（TODO: audio.play('sign_appear')，先占位）
-    console.log(`[window:take] ${best.sign.id}`);
+    if (isQuick) {
+      // T5 新系统：走 tryTakeOpportunity
+      const result = tryTakeOpportunity(best.sign as Opportunity, this.state);
+      if (!result.ok) {
+        // open_blocked 不会走到这里（前面过滤了 open_ready），但保险起见
+        bus.emit('ui:toast', { text: result.blockedReason ?? '条件未满足', duration: 1500 });
+        return false;
+      }
+
+      // 应用 changes 到 state
+      for (const c of result.changes) {
+        if (c.key === 'energy') {
+          this.state.energy = (c.value as number) ?? 0;
+        } else if (c.key.startsWith('flag:')) {
+          const flag = c.key.slice(5);
+          if ((c.value as boolean) === true && !this.state.flags.includes(flag)) this.state.flags.push(flag);
+        } else if (c.key.startsWith('rel:')) {
+          const id = c.key.slice(4);
+          this.state.rel[id] = (this.state.rel[id] ?? 0) + (c.delta ?? 0);
+        } else if ((c.key as any) in this.state.attrs) {
+          (this.state.attrs as any)[c.key] = Math.max(0, Math.min(99, (this.state.attrs as any)[c.key] + (c.delta ?? 0)));
+        } else if (c.key === 'money') {
+          this.state.money = Math.max(0, this.state.money + (c.delta ?? 0));
+        }
+      }
+
+      best.view.status = 'taken';
+
+      // T5：硬撑警告
+      if (result.hardPush) {
+        bus.emit('ui:toast', { text: '⚠ 精力不足，硬撑进去（心态 −10）', duration: 2000 });
+      }
+
+      console.log(`[opportunity:take] ${best.sign.id} hardPush=${result.hardPush}`);
+    } else {
+      takeWindow(best.sign, this.state, localDistance);
+      best.view.status = 'taken';
+      console.log(`[window:take] ${best.sign.id}`);
+    }
+
     return true;
   }
 

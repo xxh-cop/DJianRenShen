@@ -21,6 +21,7 @@ export class Hud {
   private readonly root: HTMLDivElement;
   private readonly termEl: HTMLDivElement;
   private readonly moneyEl: HTMLDivElement;
+  private readonly energyEl: HTMLDivElement;
   private readonly bars = new Map<AttrKey, { fill: HTMLDivElement; value: HTMLSpanElement; box: HTMLDivElement }>();
 
   constructor(parent: HTMLElement) {
@@ -39,7 +40,13 @@ export class Hud {
     this.moneyEl.className = 'hud-money';
     this.moneyEl.textContent = '¥ 0';
 
-    top.append(this.termEl, this.moneyEl);
+    // T5：精力显示 ●●●
+    this.energyEl = document.createElement('div');
+    this.energyEl.className = 'hud-energy';
+    this.energyEl.title = '本学精力：走进机会会消耗';
+    this.energyEl.textContent = '●●●';
+
+    top.append(this.termEl, this.moneyEl, this.energyEl);
 
     const bars = document.createElement('div');
     bars.className = 'hud-bars';
@@ -107,6 +114,11 @@ export class Hud {
       this.shownValues.set(key, value);
     }
     this.moneyEl.textContent = `¥ ${state.money}`;
+    // T5：精力 ●●● / ●●○ / ●○○ / ○○○
+    const e = state.energy ?? 3;
+    const dots = '●'.repeat(e) + '○'.repeat(Math.max(0, 3 - e));
+    this.energyEl.textContent = dots;
+    this.energyEl.style.opacity = e <= 1 ? '0.6' : '1';
   }
 
   setVisible(visible: boolean): void {
