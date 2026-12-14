@@ -25,7 +25,9 @@ export class Choices {
   private onPick: ((optionId: string) => void) | null = null;
   private visible = false;
   private timerId: number | null = null;
-  private deadline = 0;
+  // T3：限时计时改为"有效时间"——页面 hidden 时暂停
+  private remainingMs = 0;
+  private lastTickMs = 0;
   private selected = 0;
 
   // T3：InputGate 闸门 + 键跟踪
@@ -114,11 +116,21 @@ export class Choices {
     timer.className = 'choice-timer';
     timer.textContent = `剩 ${Math.ceil(timeLimit)} 秒`;
     this.root.prepend(timer);
-    this.deadline = Date.now() + timeLimit * 1000;
+    // T3："有效时间"计时——页面 hidden 时不消耗 remainingMs
+    // 旧写法：deadline = Date.now() + timeLimit*1000，后台 wall clock 继续走
+    this.remainingMs = timeLimit * 1000;
+    this.lastTickMs = performance.now();
 
     this.timerId = window.setInterval(() => {
-      const left = this.deadline - Date.now();
-      if (left <= 0) {
+      const now = performance.now();
+      // 页面可见才消耗时间；hidden 时只更新锚点，避免回来时一次性吃掉后台 delta
+      if (document.visibilityState === 'visible') {
+        this.remainingMs -= now - this.lastTickMs;
+      }
+      this.lastTickMs = now;
+
+      if (this.remainingMs <= 0) {
+        this.remainingMs = 0;
         this.stopTimer();
         const target =
           this.items.find((item) => item.id === timeoutOptionId) ?? this.items[this.items.length - 1];
@@ -128,7 +140,7 @@ export class Choices {
         }
         return;
       }
-      timer.textContent = `剩 ${Math.ceil(left / 1000)} 秒`;
+      timer.textContent = `剩 ${Math.ceil(this.remainingMs / 1000)} 秒`;
     }, 100);
   }
 
