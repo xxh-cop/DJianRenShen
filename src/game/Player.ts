@@ -47,9 +47,10 @@ export class Player {
 
   /**
    * F6：主角 depth 和 NPC / ParallaxLayer 行走带物件统一公式。
-   * 基准 310 + y（脚底）+ 1，保证同 y 时主角画在 NPC 之上。
+   * 基准 307 + y（脚底）+ 1，让同 y 的 props_walk/foreground_old 在主角前方 ✓
+   * （ParallaxLayer 行走带 baseDepth=310，310+y 永远大于 307+y+1）。
    */
-  private static readonly DEPTH_BASE = 310;
+  private static readonly DEPTH_BASE = 307;
 
   constructor(private readonly scene: Phaser.Scene, x: number, y: number) {
     ensurePlayerFallback(scene);

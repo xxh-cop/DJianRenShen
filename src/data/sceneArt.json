@@ -330,7 +330,26 @@
           ]
         }
       ],
-      "ground": "track_rubber",
+      "ground": {
+        "key": "ground_track_rubber",
+        "bands": {
+          "back": {
+            "frame": "ground_back_track",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_track",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_track_rubber",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "hedge",
@@ -434,7 +453,26 @@
           ]
         }
       ],
-      "ground": "ground_grass",
+      "ground": {
+        "key": "ground_grass",
+        "bands": {
+          "back": {
+            "frame": "ground_back_grass",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_grass",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_back_grass",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "railing",
@@ -539,7 +577,26 @@
           ]
         }
       ],
-      "ground": "ground_city_road",
+      "ground": {
+        "key": "ground_city_road",
+        "bands": {
+          "back": {
+            "frame": "ground_back_city_roadside",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_city_curb",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_city_sidewalk",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "railing",
@@ -904,7 +961,26 @@
           ]
         }
       ],
-      "ground": "ground_station",
+      "ground": {
+        "key": "ground_station",
+        "bands": {
+          "back": {
+            "frame": "ground_back_station",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_station",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_station_tile",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "railing",
@@ -1283,7 +1359,31 @@
           "ambient": [
             "leaves"
           ],
-          "ground": "ground_leaves",
+          "ground": {
+            "key": "ground_leaves",
+            "bands": {
+              "back": {
+                "frame": "ground_back_leaves",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_leaves",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_back_leaves",
+                "y": 292,
+                "height": 54
+              }
+            },
+            "overlay": {
+              "frame": "ground_overlay_leaves",
+              "y": 340,
+              "height": 24
+            }
+          },
           "skyTint": "#d99e78"
         },
         "winter": {
@@ -1343,7 +1443,31 @@
           "ambient": [
             "snow_flakes"
           ],
-          "ground": "ground_snow",
+          "ground": {
+            "key": "ground_snow",
+            "bands": {
+              "back": {
+                "frame": "ground_back_snow",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_snow",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_back_snow",
+                "y": 292,
+                "height": 54
+              }
+            },
+            "overlay": {
+              "frame": "ground_overlay_snow",
+              "y": 340,
+              "height": 24
+            }
+          },
           "skyTint": "#b9c2d8"
         }
       },
@@ -1778,7 +1902,31 @@
           "ambient": [
             "leaves"
           ],
-          "ground": "ground_leaves",
+          "ground": {
+            "key": "ground_leaves",
+            "bands": {
+              "back": {
+                "frame": "ground_back_leaves",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_leaves",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_back_leaves",
+                "y": 292,
+                "height": 54
+              }
+            },
+            "overlay": {
+              "frame": "ground_overlay_leaves",
+              "y": 340,
+              "height": 24
+            }
+          },
           "skyTint": "#d99e78"
         },
         "winter": {
@@ -1838,7 +1986,31 @@
           "ambient": [
             "snow_flakes"
           ],
-          "ground": "ground_snow",
+          "ground": {
+            "key": "ground_snow",
+            "bands": {
+              "back": {
+                "frame": "ground_back_snow",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_snow",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_back_snow",
+                "y": 292,
+                "height": 54
+              }
+            },
+            "overlay": {
+              "frame": "ground_overlay_snow",
+              "y": 340,
+              "height": 24
+            }
+          },
           "skyTint": "#b9c2d8"
         }
       },
@@ -1951,7 +2123,26 @@
           ]
         }
       ],
-      "ground": "track_rubber",
+      "ground": {
+        "key": "ground_track_rubber",
+        "bands": {
+          "back": {
+            "frame": "ground_back_track",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_track",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_track_rubber",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "hedge",
@@ -2028,7 +2219,26 @@
           "ambient": [
             "petals"
           ],
-          "ground": "track_rubber",
+          "ground": {
+            "key": "ground_track_rubber",
+            "bands": {
+              "back": {
+                "frame": "ground_back_track",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_track",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_walk_track_rubber",
+                "y": 292,
+                "height": 54
+              }
+            }
+          },
           "skyTint": "#ffd76a"
         },
         "summer": {
@@ -2088,7 +2298,26 @@
           "ambient": [
             "birds"
           ],
-          "ground": "track_rubber",
+          "ground": {
+            "key": "ground_track_rubber",
+            "bands": {
+              "back": {
+                "frame": "ground_back_track",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_track",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_walk_track_rubber",
+                "y": 292,
+                "height": 54
+              }
+            }
+          },
           "skyTint": "#e6e9f2"
         },
         "autumn": {
@@ -2148,7 +2377,26 @@
           "ambient": [
             "leaves"
           ],
-          "ground": "track_rubber",
+          "ground": {
+            "key": "ground_track_rubber",
+            "bands": {
+              "back": {
+                "frame": "ground_back_track",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_track",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_walk_track_rubber",
+                "y": 292,
+                "height": 54
+              }
+            }
+          },
           "skyTint": "#d99e78"
         },
         "winter": {
@@ -2208,7 +2456,26 @@
           "ambient": [
             "snow_flakes"
           ],
-          "ground": "track_rubber",
+          "ground": {
+            "key": "ground_track_rubber",
+            "bands": {
+              "back": {
+                "frame": "ground_back_track",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_track",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_walk_track_rubber",
+                "y": 292,
+                "height": 54
+              }
+            }
+          },
           "skyTint": "#b9c2d8"
         }
       },
@@ -2696,7 +2963,31 @@
           "ambient": [
             "leaves"
           ],
-          "ground": "ground_leaves",
+          "ground": {
+            "key": "ground_leaves",
+            "bands": {
+              "back": {
+                "frame": "ground_back_leaves",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_leaves",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_back_leaves",
+                "y": 292,
+                "height": 54
+              }
+            },
+            "overlay": {
+              "frame": "ground_overlay_leaves",
+              "y": 340,
+              "height": 24
+            }
+          },
           "skyTint": "#d99e78"
         },
         "winter": {
@@ -2756,7 +3047,31 @@
           "ambient": [
             "snow_flakes"
           ],
-          "ground": "ground_snow",
+          "ground": {
+            "key": "ground_snow",
+            "bands": {
+              "back": {
+                "frame": "ground_back_snow",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_snow",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_back_snow",
+                "y": 292,
+                "height": 54
+              }
+            },
+            "overlay": {
+              "frame": "ground_overlay_snow",
+              "y": 340,
+              "height": 24
+            }
+          },
           "skyTint": "#b9c2d8"
         }
       },
@@ -3170,7 +3485,31 @@
           "ambient": [
             "leaves"
           ],
-          "ground": "ground_leaves",
+          "ground": {
+            "key": "ground_leaves",
+            "bands": {
+              "back": {
+                "frame": "ground_back_leaves",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_leaves",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_back_leaves",
+                "y": 292,
+                "height": 54
+              }
+            },
+            "overlay": {
+              "frame": "ground_overlay_leaves",
+              "y": 340,
+              "height": 24
+            }
+          },
           "skyTint": "#d99e78"
         },
         "winter": {
@@ -3230,7 +3569,31 @@
           "ambient": [
             "snow_flakes"
           ],
-          "ground": "ground_snow",
+          "ground": {
+            "key": "ground_snow",
+            "bands": {
+              "back": {
+                "frame": "ground_back_snow",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_snow",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_back_snow",
+                "y": 292,
+                "height": 54
+              }
+            },
+            "overlay": {
+              "frame": "ground_overlay_snow",
+              "y": 340,
+              "height": 24
+            }
+          },
           "skyTint": "#b9c2d8"
         }
       },
@@ -3652,7 +4015,31 @@
           "ambient": [
             "leaves"
           ],
-          "ground": "ground_leaves",
+          "ground": {
+            "key": "ground_leaves",
+            "bands": {
+              "back": {
+                "frame": "ground_back_leaves",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_leaves",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_back_leaves",
+                "y": 292,
+                "height": 54
+              }
+            },
+            "overlay": {
+              "frame": "ground_overlay_leaves",
+              "y": 340,
+              "height": 24
+            }
+          },
           "skyTint": "#d99e78"
         },
         "winter": {
@@ -3712,7 +4099,31 @@
           "ambient": [
             "snow_flakes"
           ],
-          "ground": "ground_snow",
+          "ground": {
+            "key": "ground_snow",
+            "bands": {
+              "back": {
+                "frame": "ground_back_snow",
+                "y": 270,
+                "height": 22
+              },
+              "front": {
+                "frame": "ground_front_snow",
+                "y": 346,
+                "height": 14
+              },
+              "walk": {
+                "frame": "ground_back_snow",
+                "y": 292,
+                "height": 54
+              }
+            },
+            "overlay": {
+              "frame": "ground_overlay_snow",
+              "y": 340,
+              "height": 24
+            }
+          },
           "skyTint": "#b9c2d8"
         }
       },
@@ -3832,7 +4243,26 @@
           ]
         }
       ],
-      "ground": "ground_old_street",
+      "ground": {
+        "key": "ground_old_street",
+        "bands": {
+          "back": {
+            "frame": "ground_back_old_stone",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_old_kerb",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_old_street_stone",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "hedge",
@@ -3960,7 +4390,26 @@
           ]
         }
       ],
-      "ground": "ground_city_road",
+      "ground": {
+        "key": "ground_city_road",
+        "bands": {
+          "back": {
+            "frame": "ground_back_city_roadside",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_city_curb",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_city_sidewalk",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "hedge",
@@ -4091,7 +4540,26 @@
           ]
         }
       ],
-      "ground": "ground_city_road",
+      "ground": {
+        "key": "ground_city_road",
+        "bands": {
+          "back": {
+            "frame": "ground_back_city_roadside",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_city_curb",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_city_sidewalk",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "hedge",
@@ -4343,7 +4811,26 @@
           ]
         }
       ],
-      "ground": "ground_city_road",
+      "ground": {
+        "key": "ground_city_road",
+        "bands": {
+          "back": {
+            "frame": "ground_back_city_roadside",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_city_curb",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_city_sidewalk",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "hedge",
@@ -4734,7 +5221,26 @@
           ]
         }
       ],
-      "ground": "ground_city_road",
+      "ground": {
+        "key": "ground_city_road",
+        "bands": {
+          "back": {
+            "frame": "ground_back_city_roadside",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_city_curb",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_city_sidewalk",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "hedge",
@@ -4855,7 +5361,26 @@
           ]
         }
       ],
-      "ground": "ground_station",
+      "ground": {
+        "key": "ground_station",
+        "bands": {
+          "back": {
+            "frame": "ground_back_station",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_station",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_station_tile",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "railing",
@@ -4978,7 +5503,26 @@
           ]
         }
       ],
-      "ground": "ground_city_road",
+      "ground": {
+        "key": "ground_city_road",
+        "bands": {
+          "back": {
+            "frame": "ground_back_city_roadside",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_city_curb",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_city_sidewalk",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "hedge",
@@ -5107,7 +5651,26 @@
           ]
         }
       ],
-      "ground": "ground_city_road",
+      "ground": {
+        "key": "ground_city_road",
+        "bands": {
+          "back": {
+            "frame": "ground_back_city_roadside",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_city_curb",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_city_sidewalk",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "hedge",
@@ -5224,7 +5787,26 @@
           ]
         }
       ],
-      "ground": "ground_old_street",
+      "ground": {
+        "key": "ground_old_street",
+        "bands": {
+          "back": {
+            "frame": "ground_back_old_stone",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_old_kerb",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_old_street_stone",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "hedge",
@@ -5343,7 +5925,26 @@
           ]
         }
       ],
-      "ground": "ground_city_road",
+      "ground": {
+        "key": "ground_city_road",
+        "bands": {
+          "back": {
+            "frame": "ground_back_city_roadside",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_city_curb",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_city_sidewalk",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "hedge",
@@ -5481,7 +6082,26 @@
           ]
         }
       ],
-      "ground": "ground_city_road",
+      "ground": {
+        "key": "ground_city_road",
+        "bands": {
+          "back": {
+            "frame": "ground_back_city_roadside",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_city_curb",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_city_sidewalk",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "hedge",
@@ -5602,7 +6222,26 @@
           ]
         }
       ],
-      "ground": "ground_old_street",
+      "ground": {
+        "key": "ground_old_street",
+        "bands": {
+          "back": {
+            "frame": "ground_back_old_stone",
+            "y": 270,
+            "height": 22
+          },
+          "front": {
+            "frame": "ground_front_old_kerb",
+            "y": 346,
+            "height": 14
+          },
+          "walk": {
+            "frame": "ground_walk_old_street_stone",
+            "y": 292,
+            "height": 54
+          }
+        }
+      },
       "foreground": [
         {
           "key": "hedge",

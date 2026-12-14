@@ -225,8 +225,8 @@ export class FarewellScene extends Phaser.Scene {
     castData.forEach((data, index) => {
       const screenX = positions[index] ?? screenStart;
       const feetY = data.side === 'left' ? LEFT_FEET_Y : RIGHT_FEET_Y;
-      // F6：送别 cast depth 按 feetY 设置，和 Player / NPC 同公式（主角 +1）。
-      const container = this.add.container(screenX, feetY).setDepth(310 + feetY);
+      // F6：送别 cast depth 和 Player 同公式（Player=307+y+1，这里=309+y，差 1 保证 cast 略前）
+      const container = this.add.container(screenX, feetY).setDepth(309 + feetY);
       const isCat = data.id === 'cat';
       const isParents = data.id === 'parents';
 
