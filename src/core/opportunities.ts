@@ -37,7 +37,8 @@ export interface Opportunity {
   companion?: string;
   nodeId?: string;
   neverExpires?: boolean;
-  quizId?: string;
+  /** T10：对应学长考题 quiz 的 id 数组，路牌显示「学长的考题 · 答案在这里」 */
+  quizIds?: string[];
   previewWith?: string;
 }
 

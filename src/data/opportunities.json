@@ -87,6 +87,7 @@
       "takeText": "报名",
       "missText": "网页关了。",
       "neverExpires": false,
+      "quizIds": ["q_cet6"],
       "resumeLine": { "plain": "考了英语六级", "strong": "CET-6 560 分，能读英文文档写邮件" }
     },
     {
@@ -212,8 +213,9 @@
       "requires": { "any": [{ "flag": "camp" }, { "flag": "research" }] },
       "lockedText": "需要：夏令营或科研",
       "takeText": "填系统",
-      "missText": "推免系统关了。",
+      "missText": "夏令营系统关了。",
       "neverExpires": false,
+      "quizIds": ["q_baoyan_camp"],
       "resumeLine": { "plain": "夏令营拿到预推免资格", "strong": "夏令营拿到 A 档，导师名额留了一个" }
     },
     {
@@ -228,7 +230,8 @@
       "paths": ["study"],
       "takeText": "填报名表、交费",
       "missText": "报名截止。",
-      "neverExpires": false
+      "neverExpires": false,
+      "quizIds": ["q_kaoyan_exam", "q_kaoyan_signup"]
     },
 
     {
@@ -257,7 +260,8 @@
       "paths": ["job"],
       "takeText": "填网申、传简历",
       "missText": "岗位关了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "quizIds": ["q_intern_summer"]
     },
     {
       "id": "internship",
@@ -292,6 +296,7 @@
       "takeText": "填网申",
       "missText": "提前批结束了。",
       "neverExpires": false,
+      "quizIds": ["q_job_autumn"],
       "resumeLine": { "plain": "投递秋招提前批", "strong": "提前批进面，HR 聊了 40 分钟，拿到口头 offer" }
     },
     {
@@ -306,7 +311,8 @@
       "paths": ["job"],
       "takeText": "投简历",
       "missText": "秋招收尾了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "quizIds": ["q_job_autumn"]
     },
     {
       "id": "spring_recruit",
@@ -320,7 +326,8 @@
       "paths": ["job"],
       "takeText": "最后试一下",
       "missText": "春招也结束了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "quizIds": ["q_job_spring"]
     },
 
     {
@@ -380,6 +387,7 @@
       "takeText": "填系统、选岗",
       "missText": "国考报名截止。",
       "neverExpires": false,
+      "quizIds": ["q_gwy_signup"],
       "resumeLine": { "plain": "报名了国考", "strong": "国考报名，考点学校门口排了半小时" }
     },
     {
