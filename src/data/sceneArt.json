@@ -925,17 +925,17 @@
     },
     "school_gate": {
       "id": "school_gate",
-      "palette": "campus_warm",
+      "palette": "old_town",
       "skyline": {
         "style": "campus_low",
         "seed": 1177
       },
       "landmark": {
         "key": "landmark_school_gate",
-        "at": 0.78,
+        "at": 0.82,
         "scale": 1,
-        "leadExtend": true,
-        "midMarker": true
+        "leadExtend": false,
+        "midMarker": false
       },
       "buildings": [
         {
@@ -1427,9 +1427,10 @@
       },
       "landmark": {
         "key": "landmark_dorm",
-        "at": 0.6,
+        "at": 0.68,
         "scale": 1,
-        "leadExtend": true
+        "leadExtend": false,
+        "midMarker": false
       },
       "buildings": [
         {
@@ -1896,9 +1897,10 @@
       },
       "landmark": {
         "key": "landmark_playground_stage",
-        "at": 0.55,
-        "scale": 1.05,
-        "leadExtend": true
+        "at": 0.22,
+        "scale": 1.15,
+        "leadExtend": false,
+        "midMarker": false
       },
       "buildings": [
         {
@@ -2470,16 +2472,17 @@
     },
     "teaching_building": {
       "id": "teaching_building",
-      "palette": "campus_warm",
+      "palette": "old_town",
       "skyline": {
         "style": "campus_low",
         "seed": 1793
       },
       "landmark": {
         "key": "landmark_teaching_main",
-        "at": 0.55,
-        "scale": 0.9,
-        "leadExtend": true
+        "at": 0.42,
+        "scale": 0.92,
+        "leadExtend": false,
+        "midMarker": false
       },
       "buildings": [
         {
@@ -2924,16 +2927,17 @@
     },
     "library": {
       "id": "library",
-      "palette": "campus_warm",
+      "palette": "city_cool",
       "skyline": {
         "style": "campus_low",
         "seed": 774
       },
       "landmark": {
         "key": "landmark_library",
-        "at": 0.35,
-        "scale": 0.95,
-        "leadExtend": true
+        "at": 0.32,
+        "scale": 1.05,
+        "leadExtend": false,
+        "midMarker": false
       },
       "buildings": [
         {
@@ -3414,9 +3418,10 @@
       },
       "landmark": {
         "key": "landmark_canteen",
-        "at": 0.45,
-        "scale": 0.95,
-        "leadExtend": true
+        "at": 0.48,
+        "scale": 1,
+        "leadExtend": false,
+        "midMarker": false
       },
       "buildings": [
         {
@@ -3512,7 +3517,7 @@
       },
       "foreground": [],
       "ambient": [
-        "leaves"
+        "steam"
       ],
       "lights": {
         "windows": true,
@@ -4314,16 +4319,17 @@
     },
     "major_building": {
       "id": "major_building",
-      "palette": "campus_warm",
+      "palette": "city_grey",
       "skyline": {
         "style": "campus_low",
         "seed": 1495
       },
       "landmark": {
         "key": "landmark_major_building",
-        "at": 0.55,
-        "scale": 0.9,
-        "leadExtend": true
+        "at": 0.6,
+        "scale": 0.95,
+        "leadExtend": false,
+        "midMarker": true
       },
       "buildings": [
         {
@@ -5560,8 +5566,8 @@
       "landmark": {
         "key": "landmark_job_fair",
         "at": 0.5,
-        "scale": 1.05,
-        "leadExtend": true,
+        "scale": 1.12,
+        "leadExtend": false,
         "midMarker": true
       },
       "buildings": [
@@ -5978,17 +5984,17 @@
     },
     "auditorium": {
       "id": "auditorium",
-      "palette": "campus_warm",
+      "palette": "old_town",
       "skyline": {
         "style": "campus_low",
         "seed": 1108
       },
       "landmark": {
         "key": "landmark_auditorium",
-        "at": 0.7,
-        "scale": 1,
+        "at": 0.75,
+        "scale": 1.05,
         "leadExtend": true,
-        "midMarker": true
+        "midMarker": false
       },
       "buildings": [
         {
