@@ -636,127 +636,20 @@
       "reflection": true
     },
     "graduation_night": {
-      "base": "auditorium",
-      "palette": "campus_warm",
+      "base": "train_station",
+      "palette": "station_dusk",
       "skyline": {
-        "style": "campus_low",
-        "seed": 9080
+        "style": "station",
+        "seed": 2025
       },
       "landmark": {
-        "key": "landmark_auditorium",
+        "key": "landmark_train_station",
         "at": 0.5,
         "scale": 1
       },
-      "buildings": [
-        {
-          "style": [
-            "teaching",
-            "dorm"
-          ],
-          "floors": [
-            2,
-            4
-          ],
-          "every": [
-            360,
-            520
-          ],
-          "scale": [
-            0.82,
-            0.94
-          ]
-        }
-      ],
-      "props": [
-        {
-          "key": "tree_plane",
-          "every": [
-            140,
-            220
-          ]
-        },
-        {
-          "key": "lamp_campus",
-          "every": [
-            240,
-            320
-          ]
-        },
-        {
-          "key": "bench",
-          "every": [
-            420,
-            560
-          ]
-        },
-        {
-          "key": "flowerbed",
-          "every": [
-            380,
-            520
-          ]
-        },
-        {
-          "key": "notice_board",
-          "every": [
-            520,
-            680
-          ]
-        },
-        {
-          "key": "trash_can",
-          "every": [
-            520,
-            680
-          ]
-        },
-        {
-          "key": "flag",
-          "every": [
-            420,
-            620
-          ]
-        }
-      ],
-      "ground": {
-        "key": "ground_campus_path",
-        "bands": {
-          "back": {
-            "frame": "ground_back_campus_path",
-            "y": 270,
-            "height": 22
-          },
-          "walk": {
-            "frame": "ground_walk_campus_paving",
-            "y": 292,
-            "height": 54
-          },
-          "front": {
-            "frame": "ground_front_campus_path",
-            "y": 346,
-            "height": 14
-          }
-        }
-      },
-      "foreground": [
-        {
-          "key": "hedge",
-          "every": [
-            360,
-            560
-          ]
-        }
-      ],
       "ambient": [
         "fireworks"
-      ],
-      "lights": {
-        "windows": true,
-        "lamps": true
-      },
-      "time": "night",
-      "weather": "clear",
-      "season": "summer"
+      ]
     }
   },
   "palettes": {
@@ -1039,8 +932,8 @@
       },
       "landmark": {
         "key": "landmark_school_gate",
-        "at": 0.05,
-        "scale": 0.92,
+        "at": 0.78,
+        "scale": 1,
         "leadExtend": true,
         "midMarker": true
       },
@@ -1066,42 +959,64 @@
       ],
       "props": [
         {
-          "key": "tree_camphor",
-          "at": [
-            0.16
-          ]
-        },
-        {
-          "key": "bench",
-          "at": [
-            0.4
+          "key": "tree_ginkgo",
+          "every": [
+            100,
+            160
           ]
         },
         {
           "key": "lamp_campus",
-          "at": [
-            0.64
+          "every": [
+            260,
+            340
+          ]
+        },
+        {
+          "key": "bench",
+          "every": [
+            420,
+            560
+          ]
+        },
+        {
+          "key": "bike",
+          "every": [
+            380,
+            520
+          ]
+        },
+        {
+          "key": "shared_bike",
+          "every": [
+            380,
+            520
           ]
         },
         {
           "key": "notice_board",
           "every": [
-            150,
-            260
+            520,
+            680
+          ]
+        },
+        {
+          "key": "flag",
+          "at": [
+            0.72
+          ]
+        },
+        {
+          "key": "flowerbed",
+          "at": [
+            0.3
           ]
         },
         {
           "key": "trash_can",
           "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "flag",
-          "every": [
-            420,
-            620
+            520,
+            680
           ]
         }
       ],
@@ -1125,15 +1040,7 @@
           }
         }
       },
-      "foreground": [
-        {
-          "key": "hedge",
-          "every": [
-            360,
-            560
-          ]
-        }
-      ],
+      "foreground": [],
       "ambient": [
         "leaves"
       ],
@@ -1520,10 +1427,9 @@
       },
       "landmark": {
         "key": "landmark_dorm",
-        "at": 0.05,
-        "scale": 0.92,
-        "leadExtend": true,
-        "midMarker": true
+        "at": 0.6,
+        "scale": 1,
+        "leadExtend": true
       },
       "buildings": [
         {
@@ -1548,103 +1454,44 @@
       ],
       "props": [
         {
-          "key": "tree_ginkgo",
-          "at": [
-            0.16
-          ]
-        },
-        {
-          "key": "tree_camphor",
-          "at": [
-            0.4
-          ]
-        },
-        {
-          "key": "bench",
-          "at": [
-            0.64
-          ]
-        },
-        {
-          "key": "bike",
+          "key": "tree_plane",
           "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "bike_shed",
-          "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "trash_can",
-          "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "parcel_locker",
-          "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "food_locker",
-          "every": [
-            150,
-            260
+            200,
+            340
           ]
         },
         {
           "key": "lamp_campus",
           "every": [
-            150,
-            260
+            260,
+            360
           ]
         },
         {
-          "key": "notice_board",
+          "key": "bench",
           "every": [
-            150,
-            260
+            420,
+            580
           ]
         },
         {
-          "key": "railing",
+          "key": "shared_bike",
           "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "flowerbed",
-          "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "bike_rack",
-          "at": [
-            0.72
-          ]
-        },
-        {
-          "key": "map_board",
-          "at": [
-            0.28
+            320,
+            440
           ]
         },
         {
           "key": "laundry",
+          "at": [
+            0.65
+          ]
+        },
+        {
+          "key": "trash_can",
           "every": [
-            420,
-            620
+            500,
+            660
           ]
         }
       ],
@@ -1668,15 +1515,7 @@
           }
         }
       },
-      "foreground": [
-        {
-          "key": "hedge",
-          "every": [
-            360,
-            560
-          ]
-        }
-      ],
+      "foreground": [],
       "ambient": [
         "leaves"
       ],
@@ -2057,10 +1896,9 @@
       },
       "landmark": {
         "key": "landmark_playground_stage",
-        "at": 0.05,
-        "scale": 0.92,
-        "leadExtend": true,
-        "midMarker": true
+        "at": 0.55,
+        "scale": 1.05,
+        "leadExtend": true
       },
       "buildings": [
         {
@@ -2084,42 +1922,45 @@
       ],
       "props": [
         {
-          "key": "tree_camphor",
-          "at": [
-            0.16
-          ]
-        },
-        {
-          "key": "bench",
-          "at": [
-            0.4
+          "key": "tree_plane",
+          "every": [
+            200,
+            340
           ]
         },
         {
           "key": "lamp_campus",
-          "at": [
-            0.64
+          "every": [
+            320,
+            480
           ]
         },
         {
-          "key": "notice_board",
+          "key": "bench",
           "every": [
-            150,
-            260
+            400,
+            580
+          ]
+        },
+        {
+          "key": "flowerbed",
+          "every": [
+            120,
+            200
+          ]
+        },
+        {
+          "key": "kite",
+          "at": [
+            0.5,
+            0.7
           ]
         },
         {
           "key": "trash_can",
           "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "kite",
-          "every": [
-            420,
-            620
+            500,
+            700
           ]
         }
       ],
@@ -2143,17 +1984,10 @@
           }
         }
       },
-      "foreground": [
-        {
-          "key": "hedge",
-          "every": [
-            360,
-            560
-          ]
-        }
-      ],
+      "foreground": [],
       "ambient": [
-        "birds"
+        "birds",
+        "kite"
       ],
       "lights": {
         "windows": true,
@@ -2643,10 +2477,9 @@
       },
       "landmark": {
         "key": "landmark_teaching_main",
-        "at": 0.05,
-        "scale": 0.92,
-        "leadExtend": true,
-        "midMarker": true
+        "at": 0.55,
+        "scale": 0.9,
+        "leadExtend": true
       },
       "buildings": [
         {
@@ -2670,42 +2503,38 @@
       ],
       "props": [
         {
-          "key": "tree_camphor",
-          "at": [
-            0.16
-          ]
-        },
-        {
-          "key": "bench",
-          "at": [
-            0.4
+          "key": "tree_plane",
+          "every": [
+            200,
+            340
           ]
         },
         {
           "key": "lamp_campus",
-          "at": [
-            0.64
+          "every": [
+            280,
+            380
+          ]
+        },
+        {
+          "key": "bench",
+          "every": [
+            440,
+            600
           ]
         },
         {
           "key": "notice_board",
           "every": [
-            150,
-            260
+            520,
+            680
           ]
         },
         {
           "key": "trash_can",
           "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "flag",
-          "every": [
-            420,
-            620
+            520,
+            680
           ]
         }
       ],
@@ -2729,15 +2558,7 @@
           }
         }
       },
-      "foreground": [
-        {
-          "key": "hedge",
-          "every": [
-            360,
-            560
-          ]
-        }
-      ],
+      "foreground": [],
       "ambient": [
         "leaves"
       ],
@@ -3110,10 +2931,9 @@
       },
       "landmark": {
         "key": "landmark_library",
-        "at": 0.05,
-        "scale": 0.92,
-        "leadExtend": true,
-        "midMarker": true
+        "at": 0.35,
+        "scale": 0.95,
+        "leadExtend": true
       },
       "buildings": [
         {
@@ -3138,96 +2958,58 @@
       ],
       "props": [
         {
-          "key": "tree_ginkgo",
-          "at": [
-            0.16
-          ]
-        },
-        {
           "key": "tree_plane",
-          "at": [
-            0.4
-          ]
-        },
-        {
-          "key": "bench",
-          "at": [
-            0.64
-          ]
-        },
-        {
-          "key": "bike",
           "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "bike_shed",
-          "every": [
-            150,
-            260
+            180,
+            320
           ]
         },
         {
           "key": "lamp_campus",
           "every": [
-            150,
-            260
+            260,
+            380
           ]
         },
         {
-          "key": "notice_board",
+          "key": "bench",
           "every": [
-            150,
-            260
+            400,
+            560
           ]
         },
         {
-          "key": "vending_machine",
+          "key": "bike",
           "every": [
-            150,
-            260
+            340,
+            480
+          ]
+        },
+        {
+          "key": "shared_bike",
+          "every": [
+            340,
+            480
           ]
         },
         {
           "key": "trash_can",
           "every": [
-            150,
-            260
+            520,
+            680
+          ]
+        },
+        {
+          "key": "notice_board",
+          "at": [
+            0.35
           ]
         },
         {
           "key": "flowerbed",
           "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "railing",
-          "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "bike_rack",
-          "at": [
-            0.7
-          ]
-        },
-        {
-          "key": "map_board",
-          "at": [
-            0.24
-          ]
-        },
-        {
-          "key": "flag",
-          "every": [
-            420,
-            620
+            120,
+            180
           ]
         }
       ],
@@ -3251,15 +3033,7 @@
           }
         }
       },
-      "foreground": [
-        {
-          "key": "hedge",
-          "every": [
-            360,
-            560
-          ]
-        }
-      ],
+      "foreground": [],
       "ambient": [
         "leaves"
       ],
@@ -3640,10 +3414,9 @@
       },
       "landmark": {
         "key": "landmark_canteen",
-        "at": 0.05,
-        "scale": 0.92,
-        "leadExtend": true,
-        "midMarker": true
+        "at": 0.45,
+        "scale": 0.95,
+        "leadExtend": true
       },
       "buildings": [
         {
@@ -3668,95 +3441,51 @@
       ],
       "props": [
         {
-          "key": "tree_camphor",
-          "at": [
-            0.16
+          "key": "lamp_campus",
+          "every": [
+            240,
+            340
+          ]
+        },
+        {
+          "key": "vending",
+          "every": [
+            180,
+            280
           ]
         },
         {
           "key": "bench",
-          "at": [
-            0.4
-          ]
-        },
-        {
-          "key": "bike",
-          "at": [
-            0.64
-          ]
-        },
-        {
-          "key": "shared_bike",
           "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "lamp_campus",
-          "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "food_locker",
-          "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "vending_machine",
-          "every": [
-            150,
-            260
+            420,
+            560
           ]
         },
         {
           "key": "trash_can",
           "every": [
-            150,
-            260
+            420,
+            560
           ]
         },
         {
-          "key": "fire_hydrant",
+          "key": "shared_bike",
           "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "notice_board",
-          "every": [
-            150,
-            260
+            340,
+            480
           ]
         },
         {
           "key": "flowerbed",
           "every": [
-            150,
-            260
+            140,
+            200
           ]
         },
         {
-          "key": "food_cart",
-          "at": [
-            0.74
-          ]
-        },
-        {
-          "key": "shared_scooter",
-          "at": [
-            0.22
-          ]
-        },
-        {
-          "key": "laundry",
+          "key": "bollard",
           "every": [
-            420,
+            500,
             620
           ]
         }
@@ -3781,15 +3510,7 @@
           }
         }
       },
-      "foreground": [
-        {
-          "key": "hedge",
-          "every": [
-            360,
-            560
-          ]
-        }
-      ],
+      "foreground": [],
       "ambient": [
         "leaves"
       ],
@@ -4600,10 +4321,9 @@
       },
       "landmark": {
         "key": "landmark_major_building",
-        "at": 0.05,
-        "scale": 0.92,
-        "leadExtend": true,
-        "midMarker": true
+        "at": 0.55,
+        "scale": 0.9,
+        "leadExtend": true
       },
       "buildings": [
         {
@@ -4627,42 +4347,44 @@
       ],
       "props": [
         {
-          "key": "tree_camphor",
-          "at": [
-            0.16
-          ]
-        },
-        {
-          "key": "bench",
-          "at": [
-            0.4
+          "key": "tree_plane",
+          "every": [
+            200,
+            340
           ]
         },
         {
           "key": "lamp_campus",
-          "at": [
-            0.64
+          "every": [
+            280,
+            380
+          ]
+        },
+        {
+          "key": "bench",
+          "every": [
+            440,
+            600
           ]
         },
         {
           "key": "notice_board",
           "every": [
-            150,
-            260
+            520,
+            680
           ]
         },
         {
           "key": "trash_can",
           "every": [
-            150,
-            260
+            520,
+            680
           ]
         },
         {
           "key": "flag",
-          "every": [
-            420,
-            620
+          "at": [
+            0.7
           ]
         }
       ],
@@ -4686,15 +4408,7 @@
           }
         }
       },
-      "foreground": [
-        {
-          "key": "hedge",
-          "every": [
-            360,
-            560
-          ]
-        }
-      ],
+      "foreground": [],
       "ambient": [
         "leaves"
       ],
@@ -5845,8 +5559,8 @@
       },
       "landmark": {
         "key": "landmark_job_fair",
-        "at": 0.05,
-        "scale": 0.92,
+        "at": 0.5,
+        "scale": 1.05,
         "leadExtend": true,
         "midMarker": true
       },
@@ -5872,56 +5586,51 @@
       ],
       "props": [
         {
-          "key": "tree_plane",
-          "at": [
-            0.16
+          "key": "lamp_city",
+          "every": [
+            260,
+            360
           ]
         },
         {
-          "key": "lamp_city",
-          "at": [
-            0.4
+          "key": "flag",
+          "every": [
+            180,
+            260
+          ]
+        },
+        {
+          "key": "notice_board",
+          "every": [
+            300,
+            400
+          ]
+        },
+        {
+          "key": "bench",
+          "every": [
+            420,
+            560
           ]
         },
         {
           "key": "shared_bike",
-          "at": [
-            0.64
-          ]
-        },
-        {
-          "key": "traffic_light",
           "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "bus_sign",
-          "every": [
-            150,
-            260
+            360,
+            500
           ]
         },
         {
           "key": "trash_can",
           "every": [
-            150,
-            260
+            500,
+            660
           ]
         },
         {
-          "key": "vending_machine",
-          "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "neon_sign",
-          "every": [
-            420,
-            620
+          "key": "vending",
+          "at": [
+            0.35
           ]
         }
       ],
@@ -5945,17 +5654,9 @@
           }
         }
       },
-      "foreground": [
-        {
-          "key": "hedge",
-          "every": [
-            360,
-            560
-          ]
-        }
-      ],
+      "foreground": [],
       "ambient": [
-        "leaves"
+        "neon_flicker"
       ],
       "lights": {
         "windows": true,
@@ -6284,8 +5985,8 @@
       },
       "landmark": {
         "key": "landmark_auditorium",
-        "at": 0.05,
-        "scale": 0.92,
+        "at": 0.7,
+        "scale": 1,
         "leadExtend": true,
         "midMarker": true
       },
@@ -6311,42 +6012,44 @@
       ],
       "props": [
         {
-          "key": "tree_camphor",
+          "key": "tree_plane",
+          "every": [
+            200,
+            340
+          ]
+        },
+        {
+          "key": "lamp_old",
+          "every": [
+            280,
+            400
+          ]
+        },
+        {
+          "key": "flag",
           "at": [
-            0.16
+            0.75
           ]
         },
         {
           "key": "bench",
-          "at": [
-            0.4
-          ]
-        },
-        {
-          "key": "lamp_campus",
-          "at": [
-            0.64
+          "every": [
+            440,
+            600
           ]
         },
         {
           "key": "notice_board",
           "every": [
-            150,
-            260
+            520,
+            680
           ]
         },
         {
           "key": "trash_can",
           "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "flag",
-          "every": [
-            420,
-            620
+            520,
+            680
           ]
         }
       ],
@@ -6370,15 +6073,7 @@
           }
         }
       },
-      "foreground": [
-        {
-          "key": "hedge",
-          "every": [
-            360,
-            560
-          ]
-        }
-      ],
+      "foreground": [],
       "ambient": [
         "leaves"
       ],
