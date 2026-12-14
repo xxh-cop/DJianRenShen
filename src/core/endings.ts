@@ -20,7 +20,12 @@ export interface EndingDef {
   title?: string;
   /** 副标题（一句故事钩子）；未提供时回退 text 第一句 */
   subtitle?: string;
+  /** 结局卡正文（报告"你的去向"板块） */
   text: string;
+  /** story-v2: 三年后文案，按路线×结局取；专业补一句细节由 report.ts 拼接 */
+  threeYears?: string;
+  /** story-v2: 决定性节点句子，如"你赶上了夏令营" */
+  deciderNode?: string;
   priority: number;
   /** 路线限定；null / 缺省 = 所有路线可见 */
   path?: 'study' | 'job' | 'civil' | 'free' | null;

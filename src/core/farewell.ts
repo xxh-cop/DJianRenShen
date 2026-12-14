@@ -44,8 +44,12 @@ export interface FarewellCastResult {
   name: string;
   role: string;
   side: FarewellSide;
-  line: string;
+  /** 站台上的告别语（关系达标时出现） */
+  line?: string;
+  /** 后日谈（报告里的一句话） */
   afterstory?: string;
+  /** 没来站台的人 → 手机消息气泡（步骤 4） */
+  absentMessage?: string;
 }
 
 /**
@@ -108,7 +112,7 @@ export function crushAfterstory(state: GameState, data: FarewellData): string | 
   return null;
 }
 
-/** 站台上会出现的人：关系达标才出现，顺便带上送别语 */
+/** 站台上会出现的人：关系达标才出现；未达标但 orFlag 有的人发手机消息（步骤 4） */
 export function buildFarewellCast(state: GameState, data: FarewellData): FarewellCastResult[] {
   const result: FarewellCastResult[] = [];
 
@@ -125,15 +129,33 @@ export function buildFarewellCast(state: GameState, data: FarewellData): Farewel
   for (const def of data.cast) {
     const byRel = (state.rel[def.id] ?? 0) >= def.threshold;
     const byFlag = Boolean(def.orFlag && state.flags.includes(def.orFlag));
-    if (!byRel && !byFlag) continue;
-    result.push({
-      id: def.id,
-      name: def.name,
-      role: def.role,
-      side: def.side,
-      line: textResolve(pickLine(def.lines, state.seed, def.id), ctx),
-      afterstory: def.afterstory ? textResolve(def.afterstory, ctx) : undefined,
-    });
+    const isAbsent = !byRel && !byFlag;
+
+    if (isAbsent) continue; // 完全没联系的人不出现
+
+    const line = textResolve(pickLine(def.lines, state.seed, def.id), ctx);
+    const afterstory = def.afterstory ? textResolve(def.afterstory, ctx) : undefined;
+
+    // 步骤 4：只有关系达标（byRel）才站台；orFlag 触发但 rel 不够 → 手机消息
+    if (!byRel && byFlag) {
+      result.push({
+        id: def.id,
+        name: def.name,
+        role: def.role,
+        side: def.side,
+        absentMessage: textResolve(`「我来不了了，${line.replace(/^「|」$/g, '')}」`, ctx),
+        afterstory,
+      });
+    } else {
+      result.push({
+        id: def.id,
+        name: def.name,
+        role: def.role,
+        side: def.side,
+        line,
+        afterstory,
+      });
+    }
   }
 
   // 心动候选人 A/B/C：取关系值最高、且 together/friend/pursuing/lost 过的那个
@@ -144,15 +166,17 @@ export function buildFarewellCast(state: GameState, data: FarewellData): Farewel
     state.flags.includes(`${p}_pursuing`) ||
     state.flags.includes(`${p}_lost`),
   );
-  if (hasCrush(state) && crushFlagKey && (state.rel[crushFlagKey] ?? 0) >= data.crush.threshold) {
-    result.push({
-      id: 'crush',
-      name: crushName(state),
-      role: '心动的人',
-      side: 'right',
-      line: textResolve(pickLine(data.crush.lines, state.seed, 'crush'), ctx),
-      afterstory: crushAfterstory(state, data) ? textResolve(crushAfterstory(state, data)!, ctx) : undefined,
-    });
+  const crushPresent = hasCrush(state) && crushFlagKey && (state.rel[crushFlagKey] ?? 0) >= data.crush.threshold;
+  if (hasCrush(state) && crushFlagKey) {
+    const name = crushName(state);
+    const line = textResolve(pickLine(data.crush.lines, state.seed, 'crush'), ctx);
+    const afterstory = crushAfterstory(state, data) ? textResolve(crushAfterstory(state, data)!, ctx) : undefined;
+    if (crushPresent) {
+      result.push({ id: 'crush', name, role: '心动的人', side: 'right', line, afterstory });
+    } else {
+      // 心动对象：有联系但关系不够 → 发消息
+      result.push({ id: 'crush', name, role: '心动的人', side: 'right', absentMessage: `「到了说一声，${line.replace(/^「|」$/g, '')}」`, afterstory });
+    }
   }
 
   return result;

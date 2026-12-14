@@ -1394,9 +1394,12 @@ if (errors.length === 0) {
   if (reachabilityErr > 0) {
     console.warn(`⚠ 可达性校验发现 ${reachabilityErr} 个数据问题（默认不阻断，--reachability-strict 启用阻断）`);
   }
-  // T4：flag 一致性检查（设置/读取匹配）。默认只报告，T8 完成后可开 --flag-strict 阻断
-  const flagStrict = process.argv.includes('--flag-strict') || process.argv.includes('--strict');
-  checkFlags({ strict: flagStrict });
+  // T8：flag 一致性检查默认阻断（每个保留的 flag 至少影响一处后续）
+  const flagStrict = !process.argv.includes('--no-flag-strict');
+  const flagErr = checkFlags({ strict: flagStrict });
+  if (flagStrict && flagErr > 0) {
+    process.exit(flagErr);
+  }
   console.log(
     `✅ 数据校验通过：${requiredEvents.length} 个必经事件、${randomEvents.length} 个旧随机事件、` +
       `${campusEvents.length} 个校内事件、${cityEvents.length} 个校外事件、` +

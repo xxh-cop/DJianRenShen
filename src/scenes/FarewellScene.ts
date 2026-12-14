@@ -262,7 +262,7 @@ export class FarewellScene extends Phaser.Scene {
       container.add(name);
 
       const bubble = this.add
-        .text(0, isCat ? -48 : -78, data.line, {
+        .text(0, isCat ? -48 : -78, data.line ?? data.absentMessage ?? '', {
           fontFamily: FONT,
           fontSize: '11px',
           color: '#ffffff',

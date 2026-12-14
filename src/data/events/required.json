@@ -177,10 +177,10 @@
       "key": { "replay": "大二结束时选的方向", "ifNot": "先选一个能试的方向，实习或旁听都算" },
       "maxOptions": 4,
       "options": [
-        { "id": "job", "text": "找工作", "feedback": "你收藏三个实习岗位，改了简历开头。", "effect": { "path": "job", "attrs": { "skill": 3, "exp": 2 } } },
-        { "id": "study", "text": "继续深造", "feedback": "你查了考试科目，把参考书加进购物车。", "effect": { "path": "study", "attrs": { "study": 4 } } },
-        { "id": "civil", "text": "考公考编", "feedback": "你筛掉三分之一岗位，存了两个。", "effect": { "path": "civil", "attrs": { "study": 3, "mood": 2 } } },
-        { "id": "free", "text": "自由职业", "feedback": "你新建作品文件夹，放进一个课程作业。", "effect": { "path": "free", "attrs": { "skill": 3, "mood": 2 } } }
+        { "id": "job", "text": "找工作", "feedback": "你收藏三个实习岗位，改了简历开头。", "effect": { "path": "job", "flag": "path_job", "attrs": { "skill": 3, "exp": 2 } } },
+        { "id": "study", "text": "继续深造", "feedback": "你查了考试科目，把参考书加进购物车。", "effect": { "path": "study", "flag": "path_study", "attrs": { "study": 4 } } },
+        { "id": "civil", "text": "考公考编", "feedback": "你筛掉三分之一岗位，存了两个。", "effect": { "path": "civil", "flag": "path_civil", "attrs": { "study": 3, "mood": 2 } } },
+        { "id": "free", "text": "自由职业", "feedback": "你新建作品文件夹，放进一个课程作业。", "effect": { "path": "free", "flag": "path_free", "attrs": { "skill": 3, "mood": 2 } } }
       ]
     },
     {

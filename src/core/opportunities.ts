@@ -157,6 +157,7 @@ export function tryTakeOpportunity(o: Opportunity, state: GameState): TakeResult
   // 固定解锁标记
   changes.push({ key: `flag:opt_${o.id}_taken`, value: true });
   changes.push({ key: `flag:opt_${o.id}_done`, value: true });
+  changes.push({ key: `flag:${o.id}`, value: true }); // T8：裸 id 也设，endings 条件直接读机会 id
   if (o.unlocks) {
     for (const f of o.unlocks) changes.push({ key: `flag:${f}`, value: true });
   }

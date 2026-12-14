@@ -1,13 +1,15 @@
 {
   "endings": [
     {
-      "id": "doctorate",
-      "name": "直博 / 保研",
-      "title": "直博 / 保研",
-      "subtitle": "导师发来消息：实验室留了位置。",
+      "id": "baoyan",
+      "name": "推免上岸",
+      "title": "推免上岸",
+      "subtitle": "导师把你的名字写进了论文致谢。",
       "priority": 1,
       "path": "study",
-      "text": "夏令营回来后，导师主动联系你，说实验室直博名额留了一个。你把这个消息先告诉了阿卷，她回了一串表情包。",
+      "text": "夏令营回来后，导师主动联系你，说实验室名额留了一个。你把这个消息先告诉了阿卷，她回了一串表情包。",
+      "threeYears": "你在实验室待到很晚，导师把你的名字写进了论文致谢。你还记得大三那个夏天，投出去的第一份夏令营申请。",
+      "deciderNode": "你赶上了大三下的夏令营",
       "condition": {
         "all": [
           { "flag": "path_study" },
@@ -24,42 +26,41 @@
       }
     },
     {
-      "id": "kaoyan",
+      "id": "kaoyan_pass",
       "name": "考研上岸",
       "title": "考研上岸",
       "subtitle": "查分那天你比预想中平静。",
       "priority": 2,
       "path": "study",
       "text": "初试成绩比你估的高了 20 分。查分那天你比预想中平静，反而是老陈先喊了出来。",
+      "threeYears": "你在另一座城市读研。复试那天的紧张，现在想起来只剩一句'还好当时报了名'。",
+      "deciderNode": "你走进了考研考场",
       "condition": {
         "all": [
           { "flag": "path_study" },
-          { "flag": "graduate_exam_pass" },
+          { "flag": "kaoyan_signup" },
           { "attr": "study", "gte": 40 }
         ]
       },
       "quickCondition": {
         "all": [
           { "flag": "path_study" },
-          { "flag": "graduate_exam_pass" },
+          { "flag": "kaoyan_signup" },
           { "attr": "study", "gte": 28 }
         ]
       }
     },
     {
-      "id": "study_gap",
-      "name": "暂缓深造 · 先想想",
-      "title": "暂缓深造 · 先想想",
-      "subtitle": "你把报名表撕了，买了张去海边的单程票。",
+      "id": "study_retry",
+      "name": "再战一年",
+      "title": "再战一年",
+      "subtitle": "你在计划表里给自己留了休息日。",
       "priority": 5,
       "path": "study",
-      "text": "你把填到一半的报名表撕了，去食堂吃了碗面，然后买了张去海边的单程票。回来的时候知道自己要什么了。",
-      "condition": {
-        "all": [
-          { "flag": "path_study" },
-          { "attr": "mood", "gte": 50 }
-        ]
-      }
+      "text": "你决定再考一年。这一次，你在计划表里给自己留了休息日。",
+      "threeYears": "你决定再考一年。这一次，你在计划表里给自己留了休息日。",
+      "deciderNode": "这次没上，但你知道自己差在哪",
+      "condition": { "flag": "path_study" }
     },
     {
       "id": "ideal_offer",
@@ -69,10 +70,12 @@
       "priority": 11,
       "path": "job",
       "text": "offer 到了。之前改过十几次的简历和自述，总算有了回音。",
+      "threeYears": "你已经能独立带一个小项目。新人问你 offer 是怎么拿到的，你说：'从大三那份实习开始。'",
+      "deciderNode": "你拿到了提前批 offer",
       "condition": {
         "all": [
           { "flag": "path_job" },
-          { "any": [{ "flag": "early_batch_pass" }, { "flag": "interview_A" }] },
+          { "flag": "early_batch" },
           { "attr": "skill", "gte": 50 },
           { "attr": "exp", "gte": 40 }
         ]
@@ -80,103 +83,92 @@
       "quickCondition": {
         "all": [
           { "flag": "path_job" },
-          { "any": [{ "flag": "early_batch_pass" }, { "flag": "interview_A" }] },
+          { "flag": "early_batch" },
           { "attr": "skill", "gte": 40 },
           { "attr": "exp", "gte": 30 }
         ]
       }
     },
     {
-      "id": "steady_start",
-      "name": "稳稳起步",
-      "title": "稳稳起步",
-      "subtitle": "专业书装进纸箱，台灯留给了下一届同学。",
+      "id": "first_job",
+      "name": "先就业再择业",
+      "title": "先就业再择业",
+      "subtitle": "第一年很忙，但你知道自己想往哪儿走了。",
       "priority": 12,
       "path": "job",
-      "text": "离校手续办到一半，你回宿舍收拾东西。专业书装进纸箱，台灯留给了下一届同学。工作不是 dream job，但能接受。",
+      "text": "你先去了一家不算大的公司。第一年很忙，但你知道自己想往哪儿走了。",
+      "threeYears": "你先去了一家不算大的公司。第一年很忙，但你知道自己想往哪儿走了。",
+      "deciderNode": "你赶上了秋招",
       "condition": {
-        "all": [
-          { "flag": "path_job" },
-          { "any": [{ "flag": "interview_A" }, { "flag": "interview_B" }] }
-        ]
-      },
-      "quickCondition": {
         "all": [
           { "flag": "path_job" },
           { "attr": "skill", "gte": 35 }
         ]
-      }
-    },
-    {
-      "id": "slow_start",
-      "name": "慢就业 · 先试试",
-      "title": "慢就业 · 先试试",
-      "subtitle": "今天没有面试，你仍按点起床，去食堂吃了早饭。",
-      "priority": 15,
-      "path": "job",
-      "text": "你暂时还没定下去向，简历改到了第三版。今天没有面试，你仍按点起床，去食堂吃了早饭。",
-      "condition": {
+      },
+      "quickCondition": {
         "all": [
           { "flag": "path_job" },
-          { "attr": "mood", "gte": 52 }
+          { "attr": "skill", "gte": 28 }
         ]
       }
     },
     {
-      "id": "gwy_province",
-      "name": "上岸 · 省直机关",
-      "title": "上岸 · 省直机关",
+      "id": "spring_patch",
+      "name": "春招补录",
+      "title": "春招补录",
+      "subtitle": "你把那年错过的提前批，写进了给学弟学妹的建议里。",
+      "priority": 15,
+      "path": "job",
+      "text": "秋招没赶上，春天补录拿到了 offer。你把那年错过的提前批，写进了给学弟学妹的建议里。",
+      "threeYears": "秋招没赶上，春天补录拿到了 offer。你把那年错过的提前批，写进了给学弟学妹的建议里。",
+      "deciderNode": "你错过了提前批，春招补上了",
+      "condition": { "flag": "path_job" }
+    },
+    {
+      "id": "civil_pass",
+      "name": "上岸",
+      "title": "上岸",
       "subtitle": "政审、体检、公示，一步一步走下去。",
       "priority": 21,
       "path": "civil",
       "text": "国考出分那天，你比自己预估的多了 12 分。政审、体检、公示，一步一步走下去。阿卷说她以后考来看你。",
+      "threeYears": "你坐在窗口后面帮人办事，偶尔会想起考场门口的那阵风。",
+      "deciderNode": "你走进了国考考场",
       "condition": {
         "all": [
           { "flag": "path_civil" },
-          { "flag": "civil_exam_pass" },
-          { "attr": "mood", "gte": 45 }
+          { "flag": "guokao_signup" }
         ]
       },
       "quickCondition": {
         "all": [
           { "flag": "path_civil" },
-          { "flag": "civil_exam_pass" }
+          { "flag": "guokao_signup" }
         ]
       }
     },
     {
-      "id": "gwy_city",
-      "name": "上岸 · 家乡岗位",
-      "title": "上岸 · 家乡岗位",
-      "subtitle": "你回了家，家里比想象中安静。",
-      "priority": 22,
-      "path": "civil",
-      "text": "国考没上，但省考的通知到了——是家乡的岗位。你回了家，家里比想象中安静。",
-      "condition": {
-        "all": [
-          { "flag": "path_civil" },
-          { "flag": "shengkao_pass" }
-        ]
-      }
-    },
-    {
-      "id": "civil_gap",
-      "name": "公考再战 / 换方向",
-      "title": "公考再战 / 换方向",
-      "subtitle": "你决定再给自己一年，或者换条路。",
+      "id": "civil_retry",
+      "name": "边工作边备考",
+      "title": "边工作边备考",
+      "subtitle": "第二年公告一出来，你第一时间报了名。",
       "priority": 25,
       "path": "civil",
-      "text": "这次没上，但你知道自己差在哪。林学姐说她考了两次。你决定再给自己一年。",
+      "text": "第一年没上岸，你先找了份工作，晚上继续刷题。第二年公告一出来，你第一时间报了名。",
+      "threeYears": "第一年没上岸，你先找了份工作，晚上继续刷题。第二年公告一出来，你第一时间报了名。",
+      "deciderNode": "这次没上，但你继续考",
       "condition": { "flag": "path_civil" }
     },
     {
-      "id": "studio_founder",
-      "name": "独立工作室 / 大厂 offer",
-      "title": "独立工作室 / 大厂 offer",
-      "subtitle": "第一个付费单比你想象中来得早。",
+      "id": "free_seen",
+      "name": "作品被看见",
+      "title": "作品被看见",
+      "subtitle": "大学时那个没人看的作品集，放在了个人主页最上面。",
       "priority": 31,
       "path": "free",
       "text": "作品集投出去，第一个付费单比你想象中来得早。也许是工作室，也许是一家愿意给自由空间的公司。",
+      "threeYears": "你做的东西有了第一批真正的用户。大学时那个没人看的作品集，被你放在了个人主页最上面。",
+      "deciderNode": "你的作品集有人愿意付费",
       "condition": {
         "all": [
           { "flag": "path_free" },
@@ -193,23 +185,27 @@
       }
     },
     {
-      "id": "free_contractor",
-      "name": "先接单，再想",
-      "title": "先接单，再想",
-      "subtitle": "你搬去了更便宜的城中村，工作室在客厅里。",
+      "id": "free_slow",
+      "name": "慢慢来",
+      "title": "慢慢来",
+      "subtitle": "你知道这条路慢，但每一步都是自己选的。",
       "priority": 35,
       "path": "free",
       "text": "你没签公司，开始接散单。搬去了更便宜的城中村，工作室在客厅里。这样也好，没人管你几点起床。",
+      "threeYears": "你还在找自己的节奏，有时接单，有时空窗。你知道这条路慢，但每一步都是自己选的。",
+      "deciderNode": "你选了自由路，继续慢慢走",
       "condition": { "flag": "path_free" }
     },
     {
-      "id": "fallback",
+      "id": "road_long",
       "name": "路还长",
       "title": "路还长",
       "subtitle": "你还没想清楚下一步，先把床铺和桌面收拾干净。",
       "priority": 99,
       "path": null,
       "text": "你还没想清楚下一步，先把床铺和桌面收拾干净。离校手续单上只剩最后一个章，行李箱立在门边。",
+      "threeYears": "你先回家休息了一阵。三个月后，你重新打开了招聘网站。",
+      "deciderNode": "很多机会错过了，但路还长",
       "always": true
     }
   ]

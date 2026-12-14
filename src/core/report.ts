@@ -123,6 +123,8 @@ export interface ReportModel {
   ending: EndingDef;
   majorName: string;
   threeYears: string;
+  /** story-v2: 决定性节点句子，如"你赶上了夏令营" */
+  deciderNode: string;
   afterstory: AfterstoryItem[];
   replays: ReportReplay[];
   advice: AdviceCard[];
@@ -317,7 +319,11 @@ export function buildReport(input: BuildReportInput): ReportModel {
   return {
     ending,
     majorName: input.majorNames[state.major] ?? state.major,
-    threeYears: reportData.threeYears[state.major] ?? reportData.threeYears.default ?? '',
+    threeYears: ending.threeYears
+      ?? reportData.threeYears[state.major]
+      ?? reportData.threeYears.default
+      ?? '',
+    deciderNode: ending.deciderNode ?? '',
     afterstory: buildAfterstory(
       input.roommates,
       input.farewell,

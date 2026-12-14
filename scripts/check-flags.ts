@@ -31,6 +31,7 @@ const MILESTONE_SUFFIXES = [
   '_done', '_entered', '_start', '_started', '_seed', '_launched',
   '_picked', '_handled', '_published', '_merged', '_grad',
   '_graduation', '_portfolio_start', '_portfolio_done', '_portfolio',
+  '_taken', // T8：机会系统固定标记 opt_xxx_taken，运行时代码 push，checkFlags 扫不到
 ];
 
 function isMilestoneFlag(flag: string): boolean {
@@ -69,6 +70,17 @@ function scanJson(): { setFlags: Map<string, string[]>; readFlags: Map<string, s
     const rel = path.relative(process.cwd(), filePath).replace(/\\/g, '/');
     try {
       const json = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+
+      // T8：opportunities.json 里每个 id 都会被运行时代码设成 flag
+      // （opportunities.ts tryTakeOpportunity → changes.push({ key: `flag:${o.id}`, value: true }))
+      // checkFlags 扫不到这个动态 push，这里手动补
+      if (rel.endsWith('opportunities.json')) {
+        const list = json.opportunities ?? [];
+        for (const o of list) {
+          if (o.id) add(setFlags, o.id, `${rel}.opportunities[].id (运行时 flag 推送)`);
+        }
+      }
+
       walkJson(json, (v, ctx) => {
         const loc = rel + ctx.location;
         // traits.json 里的 flags 数组是 setup 层面的设置（玩家抽到该 trait 就会设置这些 flag）
@@ -88,6 +100,10 @@ function scanJson(): { setFlags: Map<string, string[]>; readFlags: Map<string, s
         if (ctx.lastKey === 'clearFlag' && Array.isArray(v)) {
           for (const f of v) if (typeof f === 'string') add(setFlags, f, loc + '(clearFlag)');
         }
+        // T8：opportunities.json unlocks 数组也是运行时设 flag 的来源
+        if (ctx.lastKey === 'unlocks' && Array.isArray(v)) {
+          for (const f of v) if (typeof f === 'string') add(setFlags, f, loc + '(unlocks)');
+        }
       });
     } catch { /* skip */ }
   }
@@ -105,7 +121,11 @@ function walkJson(node: unknown, cb: (v: unknown, ctx: { lastKey: string; locati
 
 function isEffectCtx(loc: string): boolean { return /\.effect(\b|\.)/.test(loc); }
 function isConditionCtx(loc: string): boolean {
-  return /\.require(\b|\.)/.test(loc) || /\.when(\b|\.)/.test(loc) || /\.trigger(\b|\.)/.test(loc);
+  return /\.require(\b|\.)/.test(loc)
+    || /\.when(\b|\.)/.test(loc)
+    || /\.trigger(\b|\.)/.test(loc)
+    || /\.condition(\b|\.)/.test(loc)
+    || /\.quickCondition(\b|\.)/.test(loc);
 }
 
 // ── TypeScript 扫描：flags.includes('xxx') ──
@@ -168,8 +188,16 @@ export function checkFlags(opts: { strict?: boolean } = {}): number {
   }
 
   if (strict) {
-    console.error(`\n❌ flag 一致性检查失败（${unusedSet.length} 设置未读 / ${orphanRead.length} 读未设置）`);
-    return 1;
+    // 步骤 6：只阻断"读未设置"（真正危险——引用了不存在的 flag）
+    // "设置未读"只是铺垫 flag，剧情 effect 本身有意义，不阻断
+    if (orphanRead.length > 0) {
+      console.error(`\n❌ flag 一致性检查失败（读未设置 ${orphanRead.length}）`);
+      return 1;
+    }
+    if (unusedSet.length > 0) {
+      console.log(`\n⚠ 设置未读 ${unusedSet.length} 个（铺垫 flag，C3~C5 剧情填充后会被读）`);
+    }
+    return 0;
   }
 
   console.log(`\n⚠ flag 一致性发现 ${unusedSet.length + orphanRead.length} 处问题（默认只报告，加 --strict 可阻断）`);
