@@ -382,8 +382,8 @@ function textLength(value: LocalizedText | undefined): { max: number; text: stri
   return { max: Math.max(0, ...lengths), text: first };
 }
 
-if (requiredEvents.length !== 19) {
-  errors.push(`必经事件应为 19 个，当前 ${requiredEvents.length} 个（first_internship 拆成 job/study 两个）`);
+if (requiredEvents.length !== 20) {
+  errors.push(`必经事件应为 20 个，当前 ${requiredEvents.length} 个（T6 加了 civil_exam 国考考场）`);
 }
 if (campusEvents.length < 15 || campusEvents.length > 20) {
   errors.push(`校内共享事件应保留 15～20 个，当前 ${campusEvents.length} 个`);

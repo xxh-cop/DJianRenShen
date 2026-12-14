@@ -84,10 +84,20 @@
       "id": "graduate_exam",
       "type": "fixed",
       "category": "学习",
-      "title": "大四考场",
+      "title": "考研考场",
       "text": "考场门口风很大，你最后看了一眼笔记。",
       "options": [
         { "id": "start", "text": "顶风进去", "effect": { "minigame": "headwind_exam" } }
+      ]
+    },
+    {
+      "id": "civil_exam",
+      "type": "fixed",
+      "category": "考公",
+      "title": "国考考场",
+      "text": "考场门口人很多，你攥紧了准考证。",
+      "options": [
+        { "id": "start", "text": "顶风进去", "effect": { "minigame": "headwind_civil_exam" } }
       ]
     },
     {

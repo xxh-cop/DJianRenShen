@@ -25,7 +25,7 @@ const TRACK_Y = 276;
  * 风持续回推；按住不连发。犯困窗口由 core RNG 生成并可复现。
  */
 export class Headwind extends MinigameScene {
-  private variant: 'final' | 'exam' = 'final';
+  private variant: 'final' | 'exam' | 'civil' = 'final';
   private spec!: HeadwindSpec;
   private run: HeadwindRunState = createHeadwindRun();
   private ended = false;
@@ -55,7 +55,9 @@ export class Headwind extends MinigameScene {
 
   init(data: MinigameLaunchData): void {
     super.init(data);
-    this.variant = data.id === 'headwind_exam' ? 'exam' : 'final';
+    if (data.id === 'headwind_civil_exam') this.variant = 'civil';
+    else if (data.id === 'headwind_exam') this.variant = 'exam';
+    else this.variant = 'final';
   }
 
   protected startGame(): void {
@@ -67,16 +69,28 @@ export class Headwind extends MinigameScene {
       new RNG((this.launchData.state.seed ^ 0x48454144) >>> 0),
     );
 
-    const exam = this.variant === 'exam';
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, exam ? 0x1b2030 : 0x263448).setOrigin(0);
-    this.add.rectangle(0, 236, GAME_WIDTH, 124, exam ? 0x2f3547 : 0x4b5a6e).setOrigin(0);
+    const isCivil = this.variant === 'civil';
+    const isExam = this.variant === 'exam';
+    const bgColor = isCivil ? 0x2a1f2a : isExam ? 0x1b2030 : 0x263448;
+    const floorColor = isCivil ? 0x3d2a2a : isExam ? 0x2f3547 : 0x4b5a6e;
+    const doorColor = isCivil ? 0x8c2a2a : isExam ? 0x6d4b3d : 0x40566e;
+    const doorLabel = isCivil ? '国考考场' : isExam ? '考研考场' : '教学楼';
+    const titleLabel = isCivil ? '国考考场逆风 · 14 秒' : isExam ? '考研考场逆风 · 12 秒' : '期末逆风 · 10 秒';
+
+    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, bgColor).setOrigin(0);
+    this.add.rectangle(0, 236, GAME_WIDTH, 124, floorColor).setOrigin(0);
     this.add.rectangle(0, 236, GAME_WIDTH, 5, 0xffffff, 0.35).setOrigin(0);
 
-    // 终点：考场门 / 期末教学楼
-    this.add.rectangle(FINISH_X + 34, 206, 72, 110, exam ? 0x6d4b3d : 0x40566e).setOrigin(0);
+    // 终点：国考考场大门 / 考研考场 / 期末教学楼
+    this.add.rectangle(FINISH_X + 34, 206, 72, 110, doorColor).setOrigin(0);
     this.add.rectangle(FINISH_X + 56, 252, 28, 64, 0x1b2436).setOrigin(0);
+    if (isCivil) {
+      // 国考考场多一面小国旗（视觉标识）
+      this.add.rectangle(FINISH_X + 50, 200, 16, 10, 0xcc2a2a).setOrigin(0);
+      this.add.rectangle(FINISH_X + 49, 200, 2, 16, 0x888888).setOrigin(0);
+    }
     this.add
-      .text(FINISH_X + 70, 186, exam ? '考场' : '教学楼', {
+      .text(FINISH_X + 70, 186, doorLabel, {
         fontFamily: FONT,
         fontSize: '13px',
         color: '#ffd76a',
@@ -106,7 +120,7 @@ export class Headwind extends MinigameScene {
     }
 
     this.add
-      .text(GAME_WIDTH / 2, 34, exam ? '考场逆风 · 12 秒' : '期末逆风 · 10 秒', {
+      .text(GAME_WIDTH / 2, 34, titleLabel, {
         fontFamily: FONT,
         fontSize: '20px',
         color: '#f2f5ff',

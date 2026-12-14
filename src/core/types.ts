@@ -452,6 +452,10 @@ export interface ForkBranch {
   id: string;
   /** 路牌上的分支名，≤6 字；占位 TODO(content) */
   label: string;
+  /** 一句说明（≤30 字） */
+  description?: string;
+  /** 生涯规划讲座后显示的关键节点（≤16 字） */
+  keyNode?: string;
   /** 可选条件——不满足时显示锁定灰色 + hint，不隐藏 */
   require?: Condition;
   /** 选择后效果 */
@@ -460,8 +464,8 @@ export interface ForkBranch {
   flag?: string;
   /** 对应同路人室友 id（juan/chen/lin）—— 岔路口分开 */
   companion?: string;
-  /** 视觉上的车道提示：'up' 上斜 / 'mid' 平直 / 'down' 下斜 */
-  laneHint: 'up' | 'mid' | 'down';
+  /** 视觉上的车道提示：上斜 / 平直 / 下斜 / 更陡下斜（N56 四路岔路口） */
+  laneHint: 'up' | 'mid' | 'down' | 'deep';
   /** 条件不满足时显示的短提示，≤16 字 */
   hint?: string;
 }

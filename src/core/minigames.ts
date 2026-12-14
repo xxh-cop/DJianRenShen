@@ -9,8 +9,8 @@ import { isResumePassed, resumeScore } from './resume';
 import type { ResumeData } from './resume';
 import type { Effect, GameState } from './types';
 
-export type MinigameId = 'course_grab' | 'headwind' | 'headwind_exam' | 'hr_six' | 'interview';
-export type MinigameVariant = 'final' | 'exam' | 'hr' | 'interview';
+export type MinigameId = 'course_grab' | 'headwind' | 'headwind_exam' | 'headwind_civil_exam' | 'hr_six' | 'interview';
+export type MinigameVariant = 'final' | 'exam' | 'civil' | 'hr' | 'interview';
 export type CourseGrabOutcome = 'good' | 'easy' | 'none';
 export type HeadwindOutcome = 'pass' | 'fail';
 
@@ -56,10 +56,17 @@ export const MINIGAME_DEFS: Record<MinigameId, MinigameDef> = {
   },
   headwind_exam: {
     id: 'headwind_exam',
-    title: '考场逆风',
+    title: '考研考场逆风',
     instruction: '连续点按 D / 右半屏，别被风推回去！',
     durationMs: 12000,
     variant: 'exam',
+  },
+  headwind_civil_exam: {
+    id: 'headwind_civil_exam',
+    title: '国考考场逆风',
+    instruction: '连续点按 D / 右半屏，攥紧准考证冲进去！',
+    durationMs: 14000,
+    variant: 'civil',
   },
   hr_six: {
     id: 'hr_six',
@@ -107,7 +114,7 @@ export const HEADWIND = {
 } as const;
 
 export interface HeadwindSpec {
-  variant: 'final' | 'exam';
+  variant: 'final' | 'exam' | 'civil';
   durationMs: number;
   wind: number;
   /** 完成所需的参考点击频率（次/秒，含犯困补偿） */
@@ -157,17 +164,19 @@ export function headwindTargetTapsPerSecond(
 export function headwindSleepyCount(state: GameState, variant: MinigameVariant = 'final'): number {
   const stayUp = state.counters.stayUp ?? 0;
   if (stayUp < HEADWIND.stayUpThreshold) return 0;
-  const base = stayUp >= 6 ? (variant === 'exam' ? 4 : 3) : variant === 'exam' ? 3 : 2;
-  return Math.max(1, base - (state.counters.exercise >= HEADWIND.fitExercise ? 1 : 0));
+  // civil 考场压力最大，犯困次数 +1；exam（考研）次之；final 期末最少
+  const vBoost = variant === 'civil' ? 1 : variant === 'exam' ? 0 : 0;
+  const base = stayUp >= 6 ? (variant === 'final' ? 3 : 4) : variant === 'final' ? 2 : 3;
+  return Math.max(1, base + vBoost - (state.counters.exercise >= HEADWIND.fitExercise ? 1 : 0));
 }
 
 /** 用传入 RNG 生成犯困窗口；core 模拟与画面共用同一序列，保证可复现。 */
 export function createHeadwindSpec(
   state: GameState,
-  variant: 'final' | 'exam',
+  variant: 'final' | 'exam' | 'civil',
   rng: RNG,
 ): HeadwindSpec {
-  const durationMs = variant === 'exam' ? 12000 : 10000;
+  const durationMs = variant === 'civil' ? 14000 : variant === 'exam' ? 12000 : 10000;
   const count = headwindSleepyCount(state, variant);
   const windowMs = Math.round(
     HEADWIND.sleepyWindowMs * (state.counters.exercise >= HEADWIND.fitExercise ? HEADWIND.fitSleepyMul : 1),

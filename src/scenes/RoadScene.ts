@@ -1090,7 +1090,11 @@ export class RoadScene extends Phaser.Scene {
     if (st === 'active' && !this.forkActive) {
       // 第一次进入 active —— 减速停住 + 激活 ForkRoad
       this.forkActive = true;
-      this.forkRoad.activate(this.currentFork, (b) => branchReady(b, this.state));
+      this.forkRoad.activate(
+        this.currentFork,
+        (b) => branchReady(b, this.state),
+        this.state.flags.includes('opt_career_talk_taken'),
+      );
       this.waiting = true;
       this.speed = 0;
       bus.emit('ui:toast', { text: 'W/S 选路，D 确认', duration: 1500 });

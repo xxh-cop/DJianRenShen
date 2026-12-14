@@ -247,7 +247,19 @@
                     "slots": 0,
                     "when": {
                         "path": [
-                            "job",
+                            "job"
+                        ]
+                    },
+                    "link": "timeskip",
+                    "transitionLength": 300
+                },
+                {
+                    "scene": "shopping_street",
+                    "length": 436,
+                    "fixed": [],
+                    "slots": 0,
+                    "when": {
+                        "path": [
                             "free"
                         ]
                     },
@@ -318,7 +330,23 @@
                     "slots": 0,
                     "when": {
                         "path": [
-                            "study",
+                            "study"
+                        ]
+                    },
+                    "link": "timeskip"
+                },
+                {
+                    "scene": "exam_hall",
+                    "length": 550,
+                    "fixed": [
+                        {
+                            "at": 264,
+                            "event": "civil_exam"
+                        }
+                    ],
+                    "slots": 0,
+                    "when": {
+                        "path": [
                             "civil"
                         ]
                     },
@@ -336,8 +364,7 @@
                     "slots": 0,
                     "when": {
                         "path": [
-                            "job",
-                            "free"
+                            "job"
                         ],
                         "flag": "hr_interview"
                     },
@@ -355,12 +382,23 @@
                     "slots": 0,
                     "when": {
                         "path": [
-                            "job",
-                            "free"
+                            "job"
                         ],
                         "not": {
                             "flag": "hr_interview"
                         }
+                    },
+                    "link": "timeskip"
+                },
+                {
+                    "scene": "shopping_street",
+                    "length": 550,
+                    "fixed": [],
+                    "slots": 0,
+                    "when": {
+                        "path": [
+                            "free"
+                        ]
                     },
                     "link": "timeskip"
                 },
