@@ -66,6 +66,9 @@ export interface GameState {
   /** 关系值，键为关系对象 id（如 lin、senior、cat） */
   rel: Record<string, number>;
 
+  /** T5：每学期精力（3 点），用来决定能进几个机会 */
+  energy?: number;
+
   /** 已满足的标记 */
   flags: string[];
   /** 计数器（如 stayUp、feedCat） */

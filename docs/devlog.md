@@ -133,6 +133,74 @@ npm run playthrough                     后台 9 局复跑中
 2. N07 对话框布局只做了第一步（位置上半 + 右侧），第二步"说话人物走进画面"（RoadScene sidecar 进场）留后续。
 3. I16/I17 不变量还没开判定——先只记录等更多修复后开。
 
+## 2026-12-14 T5：机会系统核心——数据、状态机与精力结算（N30 N33 N34 N42）
+
+**解决编号**：N30（机会系统过期逻辑）、N33（精力结算）、N34（摊位状态机）、N42（数据一致性）
+**前置**：T3 T4
+
+### 新建
+
+| 文件 | 内容 |
+|------|------|
+| `src/data/opportunities.json` | 30 个机会（story-v2 第六节），4 路线全覆盖 |
+| `src/core/opportunities.ts` | 统一状态机 + 进入结算 + 错过计算 + 学期小结 |
+| `tests/opportunities.test.ts` | 18 条全过 |
+
+### 改动
+
+| 文件 | 改动 |
+|------|------|
+| `src/core/types.ts` | GameState 加 `energy?: number` |
+| `src/core/state.ts` | createBaseState 默认 energy=3 |
+
+### 核心架构（吸取贪吃蛇道具暂停经验）
+
+```
+opportunityStatus() — 单一入口，避免分散条件
+  taken?                        → 'taken'
+  deadline (neverExpires 跳过)?  → 'missed'
+  distance < at-120?            → previewed / upcoming
+  requires 不满足?              → 'open_blocked'
+  else                          → 'open_ready'
+
+tryTakeOpportunity() — 统一结算
+  前置条件检查 → blockedReason
+  路线过滤     → blockedReason
+  精力足够     → actualCost=cost  normal
+  精力不足     → actualCost=currentEnergy  hardPush + mood-10
+  cost=0       → 不扣精力（心理中心）
+  自动写 opt_<id>_taken / opt_<id>_done 标记
+```
+
+### 路线分配
+
+| 路线 | 关键机会 |
+|------|----------|
+| study | summer_camp（需要 cet6/竞赛/科研 + study≥35）→ pre_recommend 或 kaoyan_signup |
+| job | intern_apply → internship（需要 net_pass）→ early_batch（需要 internship）→ autumn_recruit |
+| civil | civil_mock → civil_camp → xuandiao_talk → guokao_signup 或 shengkao |
+| free | portfolio → innovation_contest（需要 portfolio 或 project_done）→ studio_offer |
+| 跨路线 | cet4/cet6（全部）、club_fair（全部）、counseling（全部，永不过期） |
+
+### 验证命令
+
+```
+npx.cmd tsc --noEmit                    exit 0
+npm test                                exit 0
+npx.cmd tsx tests/opportunities.test.ts exit 0, 18/18
+npx.cmd tsx scripts/validate.ts          exit 0
+npx.cmd vite build --mode autotest      exit 0
+```
+
+### 未接入（留后续 PR，已在 devlog 标注）
+
+1. **运行时替换 windows.json**：RoadScene 里 initWindowSigns 需要改读 opportunitiesForScene（涉及完整模式 vs 快速模式切换，N42 提到完整模式暂时读旧）
+2. **摊位化视觉**：WindowSign → 摊位化渲染（降速 60%、进度条、W 提示、上锁状态、情报预告牌、永不过期提示）
+3. **HUD 加精力**：●●● 显示，每学期开始重置为 3
+4. **学期末时间小票**：复用 Transition semester 过场，1.5s HTML，含精力/机会赶上错过/属性变化
+5. **开局目标文字**：序章结尾显示目标 + 操作说明
+6. **ForkRoad 学长 NPC 视觉**：companion=senior 的同行者渲染（数据已支持，Phaser sprite 未创建）
+
 ## 2026-12-14 T4：人物表、占位符与 flag 一致性（N45 N46 N47 N51 N52 N53）
 
 **解决编号**：N45（人物无名）、N46（代词不随性别）、N47（岔路同行者错位）、N51（校名不统一）、N52（flag 设置读取不一致）、N53（占位符无法解析）

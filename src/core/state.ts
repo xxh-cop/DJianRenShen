@@ -130,6 +130,8 @@ export function createBaseState(
     windows: [],
     /** C5 Phase 1：岔路口选择结果，缺省为空数组 */
     forks: [],
+    /** T5：每学期精力 3 点 */
+    energy: 3,
     /** C6-4：心动线设置，缺省 'off'（不开启） */
     crushPref: 'off' as const,
     newGamePlus: false,
