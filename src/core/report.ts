@@ -10,6 +10,8 @@ import { resolveLocalized } from './text';
 import { mainTitle, resolveTitles } from './titles';
 import type { TitleDef, TitleResult } from './titles';
 import type { EndingDef } from './endings';
+import { PATH_NAMES } from './endings';
+import forksData from '../data/forks.json' with { type: 'json' };
 import type { ForkResult, GameEvent, GameState, LocalizedText, RoommateResult } from './types';
 import type { FarewellCastResult } from './farewell';
 
@@ -380,10 +382,19 @@ function buildRoadmap(input: BuildReportInput): RoadmapEntry[] {
   }));
 
   // 岔路：state.forks → roadmaps
+  // 查表：forks.json 里每个 fork 的 branches[].label 是中文（"深造"/"就业"/"考公"/"自由"）
+  const forkLabelLookup = new Map<string, string>();
+  for (const fork of forksData.forks) {
+    for (const branch of fork.branches) {
+      forkLabelLookup.set(`${fork.id}::${branch.id}`, branch.label);
+    }
+  }
   for (const fr of state.forks ?? []) {
     const forkTerm = STAGES.findIndex((s) => s.year === (fr as any).year && s.term === (fr as any).term);
     if (forkTerm >= 0) {
-      out[forkTerm].forks.push({ forkId: fr.forkId, branchId: fr.branchId, label: fr.branchId });
+      const key = `${fr.forkId}::${fr.branchId}`;
+      const label = forkLabelLookup.get(key) ?? PATH_NAMES[fr.branchId] ?? fr.branchId;
+      out[forkTerm].forks.push({ forkId: fr.forkId, branchId: fr.branchId, label });
     }
   }
 
