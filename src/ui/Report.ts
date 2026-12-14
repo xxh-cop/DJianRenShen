@@ -1,12 +1,19 @@
 /**
  * 结局报告：可滚动的 HTML 报告，按段落逐步展开，支持逐段跳过。
  * 所有选择逻辑在 core/report.ts，这里只负责显示与交互。
+ *
+ * T10 学长考题复测：
+ *   —— 前测已在 RoadScene 序章完成并存在 state.quizPre；
+ *   —— 复测用同一 quizSeed 重新 pickQuiz，保证题序/选项序与前测完全一致（单一事实来源）；
+ *   —— 判分用同一个 gradeQuiz 函数，前测复测都走这一个——避免分叉漂移。
+ *   —— 经验 100027954：源状态 + 派生值 + 统一出口。
  */
 import { bus, BUS } from '../bus';
 import type { GameEndedPayload } from '../bus';
 import type { AdviceCategory } from '../core/advice';
 import { crushAfterstory, crushName } from '../core/farewell';
 import { buildReport, reportPlayCodeForDuration } from '../core/report';
+import { pickQuiz, gradeQuiz, saveQuizRun } from '../core/quiz';
 import { generateICS } from '../core/ics';
 import { DurationTracker, emptyDurationSummary } from '../core/duration';
 import { normalizeGameMode } from '../core/mode';
@@ -21,6 +28,7 @@ import {
   farewellData,
   keyNodes,
   majorDefs,
+  quizDef,
   reportData,
   sources,
   titleDefs,
@@ -62,6 +70,10 @@ export class Report {
   private latestPayload: GameEndedPayload | null = null;
   private reportInput: Parameters<typeof buildReport>[0] | null = null;
   private codeEl: HTMLElement | null = null;
+  /** T10：前测记录（来自 state.quizPre） */
+  private quizPre: import('../core/quiz').QuizRecord | null = null;
+  /** T10：前测时用的 Quiz 对象（打乱题序 + 选项序）——复测复用同一个 */
+  private quizPicked: ReturnType<typeof pickQuiz> | null = null;
   private readonly onVisibility = (): void => {
     if (!this.timing || this.layer.classList.contains('hidden')) return;
     if (document.hidden) this.timing.setActive(false, 'hidden');
@@ -173,6 +185,16 @@ export class Report {
     };
     this.reportInput = input;
     this.codeEl = null;
+
+    // T10：初始化 Quiz 复测数据——用 state.quizSeed 重新 pickQuiz，保证与前测题序/选项序完全一致
+    this.quizPre = payload.state.quizPre ?? null;
+    const seed = payload.state.quizSeed;
+    if (this.quizPre && seed !== undefined && !this.quizPre.skipped) {
+      this.quizPicked = pickQuiz(quizDef, seed, 3, true);
+    } else {
+      this.quizPicked = null;
+    }
+
     const model = buildReport(input);
     this.model = model;
     this.latestPayload = payload;
@@ -256,6 +278,9 @@ export class Report {
       this.section('你的去向', () => this.renderEnding(model)),
       this.section('后日谈', () => this.renderAfterstory(model)),
       this.section('人生回放', () => this.renderReplays(model)),
+      ...(this.quizPicked && this.quizPre
+        ? [this.section('学长的考题 · 复测', () => this.renderQuizPost(model))]
+        : []),
       this.section('建议卡', () => this.renderAdvice(model)),
       this.section('这周就能做的三件小事', () => this.renderTasks(model)),
       this.section('分享卡', () => this.renderShare(model)),
@@ -1018,6 +1043,182 @@ export class Report {
     }
     wrap.appendChild(list);
     return wrap;
+  }
+
+  /**
+   * T10：学长考题复测 section。
+   * —— inline HTML 渲染，不复用 Quiz UI 组件（那是 popup 层）。
+   * —— 统一用 gradeQuiz 判分，前测/复测同函数同规则，不会漂移。
+   */
+  private renderQuizPost(_model: ReportModel): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'report-quiz';
+
+    const quiz = this.quizPicked!;
+    const pre = this.quizPre!;
+    const preScore = gradeQuiz(quiz, pre.optionIds);
+
+    // 引导文案
+    const intro = document.createElement('p');
+    intro.className = 'report-muted';
+    intro.textContent = `程远坐在台阶上翻你的简历：「答一遍，看看有没有比上次明白点什么。」（你序章时对了 ${preScore.score}/${preScore.total} 题）`;
+    wrap.appendChild(intro);
+
+    const postIds: (string | null)[] = new Array(quiz.questions.length).fill(null);
+    const questionWraps: HTMLElement[] = [];
+
+    quiz.questions.forEach((q, idx) => {
+      const qWrap = document.createElement('div');
+      qWrap.className = 'report-quiz-q';
+
+      const qTitle = document.createElement('div');
+      qTitle.className = 'report-quiz-prompt';
+      qTitle.textContent = `${idx + 1}. ${q.original.prompt}`;
+      qWrap.appendChild(qTitle);
+
+      const prevChoice = pre.optionIds[idx];
+      if (prevChoice) {
+        const prevLabel = document.createElement('div');
+        prevLabel.className = 'report-quiz-prev';
+        const prevText = q.options.find((o) => o.id === prevChoice)?.text ?? '（未知）';
+        prevLabel.textContent = `序章时你选了：「${prevText}」`;
+        qWrap.appendChild(prevLabel);
+      }
+
+      const optsWrap = document.createElement('div');
+      optsWrap.className = 'report-quiz-opts';
+
+      q.options.forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'report-quiz-opt';
+        btn.textContent = opt.text;
+        btn.addEventListener('click', () => {
+          // 切换选择
+          postIds[idx] = opt.id;
+          optsWrap.querySelectorAll('.report-quiz-opt').forEach((b) => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          checkAllAnswered();
+        });
+        optsWrap.appendChild(btn);
+      });
+
+      qWrap.appendChild(optsWrap);
+      questionWraps.push(qWrap);
+      wrap.appendChild(qWrap);
+    });
+
+    // 提交按钮 + 结果区
+    const submitBtn = document.createElement('button');
+    submitBtn.type = 'button';
+    submitBtn.className = 'report-btn primary quiz-submit disabled';
+    submitBtn.textContent = '提交复测';
+    submitBtn.disabled = true;
+    wrap.appendChild(submitBtn);
+
+    const resultEl = document.createElement('div');
+    resultEl.className = 'report-quiz-result hidden';
+    wrap.appendChild(resultEl);
+
+    const checkAllAnswered = () => {
+      const allAnswered = postIds.every((id) => id !== null);
+      if (allAnswered) {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('disabled');
+      }
+    };
+
+    submitBtn.addEventListener('click', () => {
+      if (submitBtn.disabled) return;
+      submitBtn.classList.add('hidden');
+      const result = gradeQuiz(quiz, postIds);
+      renderResult(preScore, result);
+      this.saveQuizPost(postIds, result);
+    });
+
+    const renderResult = (
+      preResult: { score: number; total: number; details: boolean[] },
+      postResult: { score: number; total: number; details: boolean[] },
+    ) => {
+      resultEl.classList.remove('hidden');
+
+      // 总分对比
+      const totalEl = document.createElement('div');
+      totalEl.className = 'report-quiz-score';
+      const delta = postResult.score - preResult.score;
+      const deltaText = delta === 0
+        ? '和序章时一样'
+        : delta > 0
+          ? `进步了 ${delta} 题 ✓`
+          : `退步了 ${-delta} 题`;
+      totalEl.innerHTML = `序章 <b>${preResult.score}/${preResult.total}</b> → 现在 <b>${postResult.score}/${postResult.total}</b>（${deltaText}）`;
+      resultEl.appendChild(totalEl);
+
+      // 每题解释
+      quiz.questions.forEach((q, idx) => {
+        const row = document.createElement('div');
+        row.className = `report-quiz-explain ${postResult.details[idx] ? 'ok' : 'bad'}`;
+        const status = document.createElement('div');
+        status.className = 'report-quiz-explain-status';
+        status.textContent = postResult.details[idx] ? '✓ 答对了' : '✗ 答错了';
+        row.appendChild(status);
+
+        const correctText = q.options.find((o) => o.id === q.original.correctId)?.text;
+        const pickedText = q.options.find((o) => o.id === postIds[idx])?.text ?? '（未选）';
+
+        const explain = document.createElement('div');
+        explain.className = 'report-quiz-explain-text';
+        explain.innerHTML = `<b>正确答案</b>：${correctText ?? ''}<br>
+          <b>你选的</b>：${pickedText}<br>
+          <b>学长说</b>：${q.original.explain}`;
+        row.appendChild(explain);
+
+        // 官方入口（从 sources.json 按 sourceIds 查）
+        if (q.original.sourceIds.length > 0) {
+          const sourcesMatch = sources.filter((s) => q.original.sourceIds.includes(s.id));
+          if (sourcesMatch.length > 0) {
+            const srcRow = document.createElement('div');
+            srcRow.className = 'report-quiz-source';
+            sourcesMatch.forEach((s) => {
+              const a = document.createElement('a');
+              a.href = s.url;
+              a.target = '_blank';
+              a.rel = 'noopener noreferrer';
+              a.textContent = `📎 ${s.name}`;
+              srcRow.appendChild(a);
+            });
+            row.appendChild(srcRow);
+          }
+        }
+        resultEl.appendChild(row);
+      });
+    };
+
+    return wrap;
+  }
+
+  /** T10：复测完成后，存 state.quizPost + localStorage 匿名存档 */
+  private saveQuizPost(
+    optionIds: (string | null)[],
+    gradeResult: { score: number; total: number; details: boolean[] },
+  ): void {
+    const state = this.latestPayload?.state;
+    if (!state) return;
+
+    state.quizPost = { optionIds, order: this.quizPre?.order ?? [], score: gradeResult.score };
+
+    // localStorage 匿名存档
+    const mode = normalizeGameMode(this.latestPayload?.gameMode ?? state.mode);
+    const runId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    saveQuizRun({
+      runId,
+      timestamp: Date.now(),
+      mode,
+      major: state.major,
+      pre: this.quizPre,
+      post: { optionIds, order: this.quizPre?.order ?? [], score: gradeResult.score },
+      version: 1,
+    });
   }
 
   private async copyText(text: string): Promise<boolean> {

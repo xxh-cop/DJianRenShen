@@ -1,14 +1,17 @@
 import { bus, BUS } from '../bus';
 import { crushStyleGender, portraitPath, selectedCrushCharacterId, speakerToCharacter } from '../core/characters';
+import { pickQuiz } from '../core/quiz';
 import { resolveLocalized } from '../core/text';
 import { textResolve, type ResolveContext } from '../core/textResolve';
 import type { Change, GameState, LocalizedText } from '../core/types';
+import { quizDef } from '../game/loadStory';
 import { Choices } from './Choices';
 import { Dialog } from './Dialog';
 import { HrSix } from './HrSix';
 import { Hud } from './Hud';
 import { Interview } from './Interview';
 import { NarrativeFrame } from './NarrativeFrame';
+import { Quiz } from './Quiz';
 import { Report } from './Report';
 import { Screens } from './Screens';
 import { Toast } from './Toast';
@@ -45,6 +48,7 @@ export function mountUi(root: HTMLElement): void {
   const screens = new Screens(root);
   const report = new Report(root);
   const hr = new HrSix(root);
+  const quiz = new Quiz(root);
   let interviewEventId = '';
   const interview = new Interview(root, {
     onAnswer: (answer) => bus.emit(BUS.INTERVIEW_ANSWER, answer),
@@ -153,6 +157,27 @@ export function mountUi(root: HTMLElement): void {
   bus.on(BUS.INTERVIEW_HIDE, () => {
     interview.hide();
     hud.setVisible(true);
+  });
+
+  bus.on(BUS.QUIZ_PRE_TEST, (payload) => {
+    dialog.hide();
+    choices.hide();
+    narrative.hide();
+    hud.setVisible(false);
+    const picked = pickQuiz(quizDef, payload.quizSeed, 3, true);
+    quiz.show(picked, {
+      mode: 'pre',
+      skippable: true,
+      intro: '程远帮你拖起一个箱子：「你也是江大的吧？考你三个问题，答错了不丢人。答案你会在路上看到。」',
+      onDone: (record) => {
+        bus.emit(BUS.QUIZ_PRE_TEST_DONE, { record });
+        hud.setVisible(true);
+      },
+    });
+  });
+
+  bus.on(BUS.QUIZ_POST_TEST, () => {
+    // 复测由 Report.ts 直接 Quiz.show 内部流程驱动，这里保留占位
   });
 
   bus.on(BUS.EVENT_START, (payload) => {

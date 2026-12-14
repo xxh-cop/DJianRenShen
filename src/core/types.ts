@@ -100,6 +100,13 @@ export interface GameState {
   crushPref?: 'female' | 'male' | 'off';
   /** C7：入学年份（开局可跳过，缺省 undefined）——.ics 日历导出换算具体月份用 */
   enrollYear?: number;
+
+  /** T10：学长考题抽题用的 seed（从 state.seed 派生，保证前测复测打乱一致） */
+  quizSeed?: number;
+  /** T10：学长考题前测答题记录；跳过时 skipped=true 且 optionIds 全 null */
+  quizPre?: import('./quiz').QuizRecord | null;
+  /** T10：学长考题复测答题记录 */
+  quizPost?: import('./quiz').QuizRecord | null;
 }
 
 /* ------------------------------ 条件 ------------------------------ */

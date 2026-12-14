@@ -65,4 +65,12 @@ export class RNG {
     }
     return items[items.length - 1].value;
   }
+
+  /** 原地 Fisher-Yates shuffle；同一颗 seed 打乱结果一致 */
+  shuffle<T>(arr: T[]): void {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = this.int(0, i);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+  }
 }

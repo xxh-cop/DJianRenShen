@@ -42,6 +42,12 @@ export const BUS = {
   /** 报告页重开：只清当前模式，保留另一模式的存档 */
   GAME_RESTART_MODE: 'game:restart-mode',
   QUICK_TO_FULL: 'game:quick-to-full',
+  /** T10：序章学长考题前测 */
+  QUIZ_PRE_TEST: 'quiz:pre-test',
+  QUIZ_PRE_TEST_DONE: 'quiz:pre-test-done',
+  /** T10：报告页学长考题复测 */
+  QUIZ_POST_TEST: 'quiz:post-test',
+  QUIZ_POST_TEST_DONE: 'quiz:post-test-done',
 } as const;
 
 /** 当前该显示哪个界面层页面 */
@@ -190,6 +196,17 @@ export interface SceneStartPayload {
   sceneIndex: number;
 }
 
+/** T10：序章学长考题前测 */
+export interface QuizPreTestPayload {
+  state: GameState;
+  quizSeed: number;
+}
+
+/** T10：前测完成；skip 时 record.skipped=true */
+export interface QuizTestDonePayload {
+  record: import('./core/quiz').QuizRecord;
+}
+
 /** 状态发生变化，HUD 更新、Toast 飘字 */
 export interface StateChangedPayload {
   changes: Change[];
@@ -224,6 +241,11 @@ export interface GameEvents {
   'game:quick-to-full': Record<string, never>;
   /** C3 Phase 2：机会路牌首次出现时弹出短提示 */
   'ui:toast': { text: string; duration?: number };
+  /** T10：序章学长考题前测 / 复测 */
+  'quiz:pre-test': QuizPreTestPayload;
+  'quiz:pre-test-done': QuizTestDonePayload;
+  'quiz:post-test': Record<string, never>;
+  'quiz:post-test-done': QuizTestDonePayload;
 }
 
 /** 极简类型化事件总线，无第三方依赖 */

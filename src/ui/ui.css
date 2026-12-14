@@ -2197,3 +2197,133 @@
   pointer-events: none;
   z-index: 4;
 }
+
+/* ============== T10 学长的考题 · 样式 ============== */
+.quiz-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.quiz-layer.hidden { display: none; }
+
+.quiz-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 15, 25, 0.75);
+  backdrop-filter: blur(4px);
+}
+
+.quiz-panel {
+  position: relative;
+  width: min(440px, 92vw);
+  max-height: 82vh;
+  overflow: auto;
+  background: linear-gradient(180deg, #2a2a40 0%, #1e1e32 100%);
+  border-radius: 16px;
+  padding: 28px 28px 20px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+  color: #f0f0f5;
+}
+
+.quiz-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  color: #f5c674;
+  text-align: center;
+}
+
+.quiz-body { margin-bottom: 14px; }
+.quiz-prompt { font-size: 16px; margin-bottom: 6px; line-height: 1.5; }
+.quiz-disclaimer { font-size: 12px; color: #888; margin-top: 4px; }
+.quiz-intro { font-size: 14px; color: #c8c8e0; line-height: 1.7; margin-bottom: 10px; }
+.quiz-progress { font-size: 12px; color: #999; margin-bottom: 8px; }
+.quiz-prev-hint { font-size: 12px; color: #aaa; font-style: italic; }
+
+.quiz-start-btn {
+  display: block;
+  margin: 12px auto 0;
+  padding: 8px 20px;
+  background: #f5c674;
+  color: #1e1e32;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.quiz-start-btn:hover { filter: brightness(1.1); }
+
+.quiz-skip {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  background: transparent;
+  color: #888;
+  border: 1px solid #555;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.quiz-skip.hidden { display: none; }
+
+/* Report 里的复测 section */
+.report-quiz-q { margin-bottom: 18px; }
+.report-quiz-prompt { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.report-quiz-prev { font-size: 12px; color: #888; font-style: italic; margin-bottom: 6px; }
+.report-quiz-opts { display: flex; flex-direction: column; gap: 6px; }
+.report-quiz-opt {
+  text-align: left;
+  padding: 8px 12px;
+  background: #f4f4fa;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  color: #333;
+  transition: all 0.15s;
+}
+.report-quiz-opt:hover { background: #e8e8f5; border-color: #b0b0d0; }
+.report-quiz-opt.selected { background: #d4e4ff; border-color: #5979c0; }
+.report-quiz-opt:disabled { cursor: default; opacity: 0.7; }
+
+.quiz-submit { margin-top: 10px; }
+.quiz-submit.disabled { opacity: 0.5; cursor: not-allowed; }
+.quiz-submit.hidden { display: none; }
+
+.report-quiz-result { margin-top: 16px; border-top: 1px solid #e0e0ee; padding-top: 12px; }
+.report-quiz-result.hidden { display: none; }
+.report-quiz-score {
+  font-size: 16px; font-weight: 700; margin-bottom: 16px;
+  color: #333;
+}
+.report-quiz-score b { color: #f5a623; }
+
+.report-quiz-explain {
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  border-left: 4px solid transparent;
+  font-size: 13px;
+  line-height: 1.6;
+  background: #f9f9ff;
+}
+.report-quiz-explain.ok { border-left-color: #3ab36a; }
+.report-quiz-explain.bad { border-left-color: #d04b4b; }
+
+.report-quiz-explain-status { font-weight: 700; margin-bottom: 4px; }
+.report-quiz-explain.ok .report-quiz-explain-status { color: #3ab36a; }
+.report-quiz-explain.bad .report-quiz-explain-status { color: #d04b4b; }
+.report-quiz-explain-text b { color: #555; }
+
+.report-quiz-source { margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; }
+.report-quiz-source a {
+  font-size: 12px; color: #5979c0; text-decoration: none;
+}
+.report-quiz-source a:hover { text-decoration: underline; }
+
+/* UI 层 Quiz panel 里复用的 Choices 挂载位置 */
+.quiz-choices-mount { position: relative; margin-top: 8px; }

@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "disclaimer": "以下时间以当年官方公告为准。",
+  "questions": [
+    {
+      "id": "q_cet6",
+      "nodeId": "six",
+      "sourceIds": ["edu_CET"],
+      "verified": true,
+      "prompt": "大学英语六级考试，一年通常有几次？",
+      "disclaimer": "CET-6 时间以中国教育考试网公布为准。",
+      "options": [
+        { "id": "a", "text": "1 次，只在 12 月" },
+        { "id": "b", "text": "2 次，6 月和 12 月各一次" },
+        { "id": "c", "text": "3 次，3 月、6 月、12 月" },
+        { "id": "d", "text": "不定期，由学校安排" }
+      ],
+      "correctId": "b",
+      "explain": "CET-6 每年通常在 6 月和 12 月各举行一次，报名一般提前 2～3 个月开始。"
+    },
+    {
+      "id": "q_kaoyan_exam",
+      "nodeId": "kaoyan",
+      "sourceIds": ["edu_kaoyan"],
+      "verified": true,
+      "prompt": "全国硕士研究生招生考试（考研）笔试，通常在什么时候？",
+      "disclaimer": "考研时间以研招网公告为准。",
+      "options": [
+        { "id": "a", "text": "大四上学期 9 月" },
+        { "id": "b", "text": "大四上学期 10 月" },
+        { "id": "c", "text": "大四上学期 12 月下旬" },
+        { "id": "d", "text": "大四下学期 3 月" }
+      ],
+      "correctId": "c",
+      "explain": "考研笔试通常在每年 12 月的最后一个周末举行，预报名约 9 月，正式报名约 10 月。"
+    },
+    {
+      "id": "q_kaoyan_signup",
+      "nodeId": "kaoyan",
+      "sourceIds": ["edu_kaoyan"],
+      "verified": true,
+      "prompt": "考研报名，一般提前多久开始？",
+      "disclaimer": "考研报名时间以研招网公告为准。",
+      "options": [
+        { "id": "a", "text": "考前一周" },
+        { "id": "b", "text": "考前一个月" },
+        { "id": "c", "text": "考前两到三个月" },
+        { "id": "d", "text": "考前半年" }
+      ],
+      "correctId": "c",
+      "explain": "考研预报名约 9 月下旬，正式报名约 10 月中旬，12 月底笔试——通常提前两到三个月开始报名。"
+    },
+    {
+      "id": "q_gwy_signup",
+      "nodeId": "gwy",
+      "sourceIds": ["edu_gwy"],
+      "verified": true,
+      "prompt": "国家公务员考试（国考）报名通常在什么时候？",
+      "disclaimer": "国考时间以国家公务员局公告为准。",
+      "options": [
+        { "id": "a", "text": "大四上学期 8 月" },
+        { "id": "b", "text": "大四上学期 10 月中旬" },
+        { "id": "c", "text": "大四上学期 12 月" },
+        { "id": "d", "text": "大四下学期 2 月" }
+      ],
+      "correctId": "b",
+      "explain": "国考公告一般在 10 月中旬发布，报名约 10 月中下旬进行，11 月底笔试，次年 3～4 月面试。"
+    },
+    {
+      "id": "q_intern_summer",
+      "nodeId": "intern_summer",
+      "sourceIds": ["edu_intern"],
+      "verified": false,
+      "prompt": "暑期实习投递高峰期，通常集中在什么时候？",
+      "disclaimer": "实习时间以各公司招聘公告为准。",
+      "options": [
+        { "id": "a", "text": "暑假开始前一周（7 月初）" },
+        { "id": "b", "text": "大二下学期到大三上学期（3～8 月）" },
+        { "id": "c", "text": "寒假期间（1 月）" },
+        { "id": "d", "text": "大四下学期（2～5 月）" }
+      ],
+      "correctId": "b",
+      "explain": "大厂暑期实习投递一般在大二下学期 3～5 月启动，暑期（6～8 月）入职，持续 2～3 个月。"
+    },
+    {
+      "id": "q_baoyan_camp",
+      "nodeId": "baoyan",
+      "sourceIds": ["edu_保研"],
+      "verified": false,
+      "prompt": "保研夏令营报名和活动，通常在什么时候？",
+      "disclaimer": "保研时间以各校研究生院公告为准。",
+      "options": [
+        { "id": "a", "text": "大二上学期" },
+        { "id": "b", "text": "大三下学期（5～7 月）" },
+        { "id": "c", "text": "大四上学期（9 月）" },
+        { "id": "d", "text": "大四下学期（2～4 月）" }
+      ],
+      "correctId": "b",
+      "explain": "保研夏令营报名多在 5～6 月，活动多在 6～7 月；通过后可获得该校保研资格，大四 9 月推免系统开放后确认。"
+    },
+    {
+      "id": "q_job_autumn",
+      "nodeId": "job_autumn",
+      "sourceIds": ["edu_秋招"],
+      "verified": false,
+      "prompt": "秋招提前批启动时间，通常在什么时候？",
+      "disclaimer": "秋招时间以各公司招聘公告为准。",
+      "options": [
+        { "id": "a", "text": "大四上学期 9 月" },
+        { "id": "b", "text": "大四上学期 10 月" },
+        { "id": "c", "text": "大三下学期到大四上学期（7～10 月）" },
+        { "id": "d", "text": "大四下学期 3 月" }
+      ],
+      "correctId": "c",
+      "explain": "大厂秋招提前批通常在 7～8 月启动，9～10 月是正式批高峰期，错过提前批名额会明显减少。"
+    },
+    {
+      "id": "q_job_spring",
+      "nodeId": "job_spring",
+      "sourceIds": ["edu_春招"],
+      "verified": false,
+      "prompt": "春招补录（春季校园招聘），通常在什么时候？",
+      "disclaimer": "春招时间以各公司招聘公告为准。",
+      "options": [
+        { "id": "a", "text": "大四上学期 9～11 月" },
+        { "id": "b", "text": "大四下学期 2～4 月" },
+        { "id": "c", "text": "暑假期间 7～8 月" },
+        { "id": "d", "text": "不限时间，全年都有" }
+      ],
+      "correctId": "b",
+      "explain": "春招补录多在大四下学期 2～4 月进行，名额比秋招少，竞争更激烈——如果秋招没拿到 offer，不要等，立刻关注春招。"
+    }
+  ]
+}

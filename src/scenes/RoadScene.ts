@@ -147,6 +147,8 @@ export class RoadScene extends Phaser.Scene {
   private finished = false;
   private currentEventId = '';
   private pendingMinigameEventId = '';
+  /** T10：序章 Quiz 前测等待中；为 true 时 RoadScene 暂停事件触发 */
+  private quizPrePending = false;
 
   // T3：岔路口 InputGate——防止按住 D 走进岔路瞬间自动确认
   private readonly forkGate = new InputGate();
@@ -309,6 +311,7 @@ export class RoadScene extends Phaser.Scene {
     bus.on(BUS.EVENT_END, this.handleEventEnd);
     bus.on(BUS.EVENT_CHOICE, this.handleChoice);
     bus.on(BUS.MINIGAME_END, this.handleMinigameEnd);
+    bus.on(BUS.QUIZ_PRE_TEST_DONE, this.handleQuizPreDone);
     document.addEventListener('visibilitychange', this.handleVisibility);
     window.addEventListener('blur', this.handleWindowBlur);
     window.addEventListener('focus', this.handleWindowFocus);
@@ -1263,6 +1266,15 @@ export class RoadScene extends Phaser.Scene {
     const event = this.eventsById.get(item.eventId);
     if (!item || !event) return;
 
+    // T10：序章 intro_train_station 之前先弹 Quiz 前测（只在首次、未做过时触发）
+    if (event.id === INTRO_EVENT_ID && this.state.quizSeed === undefined) {
+      this.state.quizSeed = (this.state.seed ^ 0x12345678) >>> 0;
+      this.quizPrePending = true;
+      this.waiting = true; // 暂停自动前进，等 Quiz 完成
+      bus.emit(BUS.QUIZ_PRE_TEST, { state: this.state, quizSeed: this.state.quizSeed });
+      return;
+    }
+
     this.waiting = true;
     this.nextIndex = index + 1;
     this.currentEventId = event.id;
@@ -1369,6 +1381,18 @@ export class RoadScene extends Phaser.Scene {
       eventId: payload.eventId,
       text: payload.result.feedback,
     });
+  };
+
+  /** T10：序章 Quiz 前测完成 —— 存答题记录，恢复 RoadScene，继续触发 intro 事件 */
+  private readonly handleQuizPreDone = (payload: { record: import('../core/quiz').QuizRecord }): void => {
+    if (!this.quizPrePending) return;
+    this.state.quizPre = payload.record;
+    this.quizPrePending = false;
+    // 继续触发 intro_train_station
+    const introIdx = this.scheduled.findIndex((s) => s.eventId === INTRO_EVENT_ID);
+    if (introIdx >= 0) {
+      this.triggerEvent(introIdx);
+    }
   };
 
   /** 继续游戏时，跳过已经走过的事件点 */
@@ -1567,6 +1591,7 @@ export class RoadScene extends Phaser.Scene {
     bus.off(BUS.EVENT_END, this.handleEventEnd);
     bus.off(BUS.EVENT_CHOICE, this.handleChoice);
     bus.off(BUS.MINIGAME_END, this.handleMinigameEnd);
+    bus.off(BUS.QUIZ_PRE_TEST_DONE, this.handleQuizPreDone);
     this.timing.pause('inactive');
   }
 

@@ -22,6 +22,7 @@ import campusEventsRaw from '../data/events/campus.json';
 import cityEventsRaw from '../data/events/city.json';
 import farewellRaw from '../data/farewell.json';
 import keyNodesRaw from '../data/keyNodes.json';
+import quizRaw from '../data/quiz.json';
 import payoffEventsRaw from '../data/events/payoff.json';
 import crushEventsRaw from '../data/chains/crush.json';
 import reportRaw from '../data/report.json';
@@ -97,5 +98,7 @@ export const titleDefs = (titlesRaw as unknown as { titles: TitleDef[] }).titles
 
 /* ---------------- C7 关键节点 & 资料来源 ---------------- */
 import type { KeyNodeDef, SourceDef } from '../core/report';
+import type { QuizDef } from '../core/quiz';
 export const keyNodes = (keyNodesRaw as unknown as { nodes: KeyNodeDef[] }).nodes;
 export const sources = (sourcesRaw as unknown as { sources: SourceDef[] }).sources;
+export const quizDef = quizRaw as unknown as QuizDef;
