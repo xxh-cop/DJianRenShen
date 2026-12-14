@@ -15,7 +15,8 @@
                     "slots": 0,
                     "pool": [],
                     "time": "dusk",
-                    "link": "train"
+                    "link": "train",
+                    "vista": "opening_platform"
                 },
                 {
                     "scene": "school_gate",
@@ -85,7 +86,8 @@
                     "slots": 0,
                     "pool": [],
                     "time": "dusk",
-                    "link": "train"
+                    "link": "train",
+                    "vista": "spring_home"
                 },
                 {
                     "scene": "teaching_building",
@@ -154,7 +156,8 @@
                     "slots": 0,
                     "pool": [],
                     "link": "walk",
-                    "transitionLength": 500
+                    "transitionLength": 500,
+                    "vista": "road_split"
                 }
             ]
         },
@@ -269,7 +272,8 @@
                         ]
                     },
                     "link": "timeskip",
-                    "transitionLength": 300
+                    "transitionLength": 300,
+                    "vista": "job_fair_busy"
                 },
                 {
                     "scene": "study_room",
@@ -414,7 +418,8 @@
                     "fixed": [],
                     "slots": 0,
                     "pool": [],
-                    "link": "walk"
+                    "link": "walk",
+                    "vista": "graduation_night"
                 },
                 {
                     "scene": "auditorium",
@@ -441,7 +446,8 @@
                     "slots": 0,
                     "pool": [],
                     "time": "dusk",
-                    "link": "walk"
+                    "link": "walk",
+                    "vista": "graduation_night"
                 }
             ]
         }

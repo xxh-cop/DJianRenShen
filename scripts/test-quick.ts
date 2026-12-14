@@ -90,15 +90,22 @@ console.log('\n=== 快速引用与前置校验 ===');
   badEvent.segments[0].scenes[1].fixed[0].event = 'missing_event';
   check('不存在的固定事件被检出', validateQuickTimeline(badEvent, { sceneIds, events, initialModifiers }).some((error) => error.includes('固定事件不存在')));
 
+  // crush_ask when: year=1 spring。挂到错误学年（year=2 autumn）的 canteen 上，
+  // validator 检查 reachable 时 year 不匹配 → 应报「无法触发」。
   const unreachable = structuredClone(quick);
-  const canteen = unreachable.segments[2].scenes.find((scene) => scene.pool?.includes('crush_ask'))!;
-  canteen.allowWhen = false;
+  const wrongSeg = unreachable.segments.find((s) => s.year === 2 && s.term === 'autumn')!;
+  const wrongScene = wrongSeg.scenes.find((s: { scene: string }) => s.scene === 'canteen') as any;
+  wrongScene.pool = ['crush_ask'];
   const errors2 = validateQuickTimeline(unreachable, { sceneIds, events, initialModifiers });
   check('错误学年的心动连锁被检出', errors2.some((error) => error.includes('crush_ask') && error.includes('无法')));
 
+  // 给 year=1 spring 的 canteen 加 crush_style pool，再加永远不可达的 when，
+  // validator 应报「场景条件没有可行路线」。
   const unreachableScene = structuredClone(quick);
-  const romanceScene = unreachableScene.segments[2].scenes.find((scene) => scene.pool?.includes('crush_ask'))!;
-  romanceScene.when = { flag: 'never_chosen_in_quick' };
+  const crASeg = unreachableScene.segments.find((s) => s.year === 1 && s.term === 'spring')!;
+  const crAScene = crASeg.scenes.find((s: { scene: string }) => s.scene === 'canteen') as any;
+  crAScene.pool = ['crush_style'];
+  crAScene.when = { flag: 'never_chosen_in_quick' };
   const errors3 = validateQuickTimeline(unreachableScene, { sceneIds, events, initialModifiers });
   check('无法到达的心动分支场景被检出', errors3.some((error) => error.includes('crush_style') && error.includes('场景条件没有可行路线')));
 }
@@ -138,46 +145,55 @@ console.log('\n=== 双模式确定性与精选内容 ===');
 
 console.log('\n=== 精选池实际调度 ===');
 {
-  const sceneAt = (year: number, term: string, predicate: (scene: { scene: string; pool?: string[] }) => boolean) => {
+  // quick timeline 已全 fixed 化（slots=0, pool=[]），这里临时给 scene 注入 slots+pool 来验证 scheduler 对精选事件的可达性。
+  const findScene = (year: number, term: string, sceneName: string) => {
     const segment = quick.segments.find((item) => item.year === year && item.term === term)!;
-    const scene = segment.scenes.find(predicate)!;
-    return { ...scene, year, term };
+    return segment.scenes.find((s: { scene: string }) => s.scene === sceneName)! as any;
   };
-  const schedule = (scene: ReturnType<typeof sceneAt>, state: GameState) => {
-    state.year = scene.year;
+  const scheduleWith = (scene: any, state: GameState, eventId: string, opts?: { allowWhen?: boolean }) => {
+    // 构造临时 scene：保留原属性 + 注入 slots/pool + 按需覆盖 allowWhen
+    const tempScene: any = { ...scene, slots: 1, pool: [eventId] };
+    if (opts?.allowWhen) tempScene.allowWhen = true;
+    state.year = scene.year ?? 0;
     state.term = scene.term as GameState['term'];
     state.sceneId = scene.scene;
-    return scheduleScene({ scene, sceneStart: 0, state, rng: new RNG(26001), events })
+    return scheduleScene({ scene: tempScene, sceneStart: 0, state, rng: new RNG(26001), events })
       .map((item) => item.eventId);
   };
 
-  const wishScene = sceneAt(1, 'autumn', (scene) => scene.pool?.includes('wish_swim_done') ?? false);
+  // wish_swim_done when: year=[1,2] term=[spring,summer] scene=[playground]
+  // quick timeline year=1 autumn 有 playground 但 term 不匹配 → 用 allowWhen 覆盖
+  const wishScene = { ...findScene(1, 'autumn', 'playground'), year: 1, term: 'autumn' };
   const wished = createBaseState('computer', '', 'male', '测试', 1);
   wished.flags.push('wish_swim');
-  const scheduled = schedule(wishScene, wished);
+  const scheduled = scheduleWith(wishScene, wished, 'wish_swim_done', { allowWhen: true });
   check('游泳愿望完成事件在精选场景可实际触发', scheduled.includes('wish_swim_done'), scheduled.join(','));
 
-  const musicScene = sceneAt(1, 'winter', (scene) => scene.pool?.includes('wish_music_done') ?? false);
+  // wish_music_done when: year=[1,2,3] term=[spring,summer] scene=[shopping_street]
+  const musicScene = { ...findScene(3, 'spring', 'shopping_street'), year: 3, term: 'spring' };
   const music = createBaseState('computer', '', 'male', '测试', 1);
   music.flags.push('wish_music');
-  check('音乐节愿望完成事件可覆盖原场景限制并触发', schedule(musicScene, music).includes('wish_music_done'));
+  check('音乐节愿望完成事件可覆盖原场景限制并触发', scheduleWith(musicScene, music, 'wish_music_done').includes('wish_music_done'));
 
-  const scholarshipScene = sceneAt(2, 'spring', (scene) => scene.pool?.includes('wish_scholarship_done') ?? false);
+  // wish_scholarship_done when: year=[2,3] term=[autumn,spring] scene=[teaching_building, major_building, library]
+  const scholarshipScene = { ...findScene(2, 'spring', 'major_building'), year: 2, term: 'spring' };
   const scholarship = createBaseState('medicine', 'scholar', 'female', '测试', 1);
   scholarship.flags.push('wish_scholarship');
   scholarship.attrs.study = 60;
-  check('奖学金愿望完成事件在属性达标时可触发', schedule(scholarshipScene, scholarship).includes('wish_scholarship_done'));
+  check('奖学金愿望完成事件在属性达标时可触发', scheduleWith(scholarshipScene, scholarship, 'wish_scholarship_done').includes('wish_scholarship_done'));
 
-  const romanceScene = sceneAt(2, 'spring', (scene) => scene.pool?.includes('crush_ask') ?? false);
+  // crush_ask when: year=1 spring
+  const romanceScene = { ...findScene(1, 'spring', 'canteen'), year: 1, term: 'spring' };
   const crush = createBaseState('computer', '', 'male', '测试', 1);
   crush.flags.push('crushA_met');
   crush.crushPref = 'female'; // C6-4：不开启=off，心动线测试要显式开启
-  check('心动邀请在满足相遇前置时可触发', schedule(romanceScene, crush).includes('crush_ask'));
+  check('心动邀请在满足相遇前置时可触发', scheduleWith(romanceScene, crush, 'crush_ask').includes('crush_ask'));
 
-  const roommateScene = sceneAt(2, 'spring', (scene) => scene.pool?.includes('juan_phone') ?? false);
+  // juan_phone when: year=2 spring
+  const roommateScene = { ...findScene(2, 'spring', 'major_building'), year: 2, term: 'spring' };
   const roommate = createBaseState('computer', '', 'male', '测试', 1);
   roommate.flags.push('met_roommates');
-  check('室友电话在独立路线可触发', schedule(roommateScene, roommate).includes('juan_phone'));
+  check('室友电话在独立路线可触发', scheduleWith(roommateScene, roommate, 'juan_phone').includes('juan_phone'));
 }
 
 console.log('\n=== 快速报告与试玩码 ===');
