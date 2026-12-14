@@ -245,7 +245,7 @@
       "options": [
         { "id": "look", "text": "回头看一眼学校的方向", "feedback": "列车鸣笛，你把视线收回来。", "effect": { "attrs": { "mood": 4 } } },
         { "id": "straight", "text": "直接上车", "feedback": "你没回头，行李箱轮子碾过站台，声音很响。", "effect": { "attrs": { "exp": 2, "mood": -1 } } },
-        { "id": "dinner", "text": "和室友去吃最后一顿", "feedback": "四个人吃了很久，谁也没先走。", "effect": { "attrs": { "mood": 5, "social": 3 }, "rel": { "parents": 2 } } }
+        { "id": "dinner", "text": "和室友去吃最后一顿", "feedback": "四个人吃了很久，谁也没先走。", "effect": { "attrs": { "mood": 5, "social": 3 }, "rel": { "juan": 2, "chen": 2, "lin": 2 } } }
       ]
     }
   ]
