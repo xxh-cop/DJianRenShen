@@ -1,25 +1,88 @@
 {
   "endings": [
     {
+      "id": "doctorate",
+      "name": "直博 / 保研",
+      "title": "直博 / 保研",
+      "subtitle": "导师发来消息：实验室留了位置。",
+      "priority": 1,
+      "path": "study",
+      "text": "夏令营回来后，导师主动联系你，说实验室直博名额留了一个。你把这个消息先告诉了阿卷，她回了一串表情包。",
+      "condition": {
+        "all": [
+          { "flag": "path_study" },
+          { "flag": "pre_recommend" },
+          { "attr": "study", "gte": 50 }
+        ]
+      },
+      "quickCondition": {
+        "all": [
+          { "flag": "path_study" },
+          { "flag": "pre_recommend" },
+          { "attr": "study", "gte": 35 }
+        ]
+      }
+    },
+    {
+      "id": "kaoyan",
+      "name": "考研上岸",
+      "title": "考研上岸",
+      "subtitle": "查分那天你比预想中平静。",
+      "priority": 2,
+      "path": "study",
+      "text": "初试成绩比你估的高了 20 分。查分那天你比预想中平静，反而是老陈先喊了出来。",
+      "condition": {
+        "all": [
+          { "flag": "path_study" },
+          { "flag": "graduate_exam_pass" },
+          { "attr": "study", "gte": 40 }
+        ]
+      },
+      "quickCondition": {
+        "all": [
+          { "flag": "path_study" },
+          { "flag": "graduate_exam_pass" },
+          { "attr": "study", "gte": 28 }
+        ]
+      }
+    },
+    {
+      "id": "study_gap",
+      "name": "暂缓深造 · 先想想",
+      "title": "暂缓深造 · 先想想",
+      "subtitle": "你把报名表撕了，买了张去海边的单程票。",
+      "priority": 5,
+      "path": "study",
+      "text": "你把填到一半的报名表撕了，去食堂吃了碗面，然后买了张去海边的单程票。回来的时候知道自己要什么了。",
+      "condition": {
+        "all": [
+          { "flag": "path_study" },
+          { "attr": "mood", "gte": 50 }
+        ]
+      }
+    },
+    {
       "id": "ideal_offer",
       "name": "理想 Offer",
       "title": "理想 Offer",
       "subtitle": "之前改过无数次的简历，终于有了回音。",
-      "priority": 10,
-      "text": "offer 或录取通知终于到了手里。之前反复改过的简历和自述，总算有了回音。",
+      "priority": 11,
+      "path": "job",
+      "text": "offer 到了。之前改过十几次的简历和自述，总算有了回音。",
       "condition": {
         "all": [
-          { "any": [{ "flag": "interview_A" }, { "flag": "graduate_exam_pass" }] },
-          { "attr": "study", "gte": 40 },
+          { "flag": "path_job" },
+          { "any": [{ "flag": "early_batch_pass" }, { "flag": "interview_A" }] },
           { "attr": "skill", "gte": 50 },
           { "attr": "exp", "gte": 40 }
         ]
       },
       "quickCondition": {
         "all": [
-          { "attr": "study", "gte": 32 },
+          { "flag": "path_job" },
+          { "any": [{ "flag": "early_batch_pass" }, { "flag": "interview_A" }] },
           { "attr": "skill", "gte": 40 },
-          { "attr": "exp", "gte": 32 }
+          { "attr": "exp", "gte": 30 }
         ]
       }
     },
@@ -28,26 +91,20 @@
       "name": "稳稳起步",
       "title": "稳稳起步",
       "subtitle": "专业书装进纸箱，台灯留给了下一届同学。",
-      "priority": 20,
-      "text": "离校手续办到一半，你回宿舍收拾东西。专业书装进纸箱，台灯留给了下一届同学。",
+      "priority": 12,
+      "path": "job",
+      "text": "离校手续办到一半，你回宿舍收拾东西。专业书装进纸箱，台灯留给了下一届同学。工作不是 dream job，但能接受。",
       "condition": {
-        "any": [
-          {
-            "all": [
-              { "any": [{ "flag": "interview_A" }, { "flag": "interview_B" }] },
-              { "attr": "study", "gte": 50 }
-            ]
-          },
-          {
-            "all": [
-              { "flag": "graduate_exam_pass" },
-              { "attr": "study", "gte": 55 }
-            ]
-          }
+        "all": [
+          { "flag": "path_job" },
+          { "any": [{ "flag": "interview_A" }, { "flag": "interview_B" }] }
         ]
       },
       "quickCondition": {
-        "attr": "study", "gte": 40
+        "all": [
+          { "flag": "path_job" },
+          { "attr": "skill", "gte": 35 }
+        ]
       }
     },
     {
@@ -55,9 +112,95 @@
       "name": "慢就业 · 先试试",
       "title": "慢就业 · 先试试",
       "subtitle": "今天没有面试，你仍按点起床，去食堂吃了早饭。",
-      "priority": 30,
+      "priority": 15,
+      "path": "job",
       "text": "你暂时还没定下去向，简历改到了第三版。今天没有面试，你仍按点起床，去食堂吃了早饭。",
-      "condition": { "attr": "mood", "gte": 52 }
+      "condition": {
+        "all": [
+          { "flag": "path_job" },
+          { "attr": "mood", "gte": 52 }
+        ]
+      }
+    },
+    {
+      "id": "gwy_province",
+      "name": "上岸 · 省直机关",
+      "title": "上岸 · 省直机关",
+      "subtitle": "政审、体检、公示，一步一步走下去。",
+      "priority": 21,
+      "path": "civil",
+      "text": "国考出分那天，你比自己预估的多了 12 分。政审、体检、公示，一步一步走下去。阿卷说她以后考来看你。",
+      "condition": {
+        "all": [
+          { "flag": "path_civil" },
+          { "flag": "civil_exam_pass" },
+          { "attr": "mood", "gte": 45 }
+        ]
+      },
+      "quickCondition": {
+        "all": [
+          { "flag": "path_civil" },
+          { "flag": "civil_exam_pass" }
+        ]
+      }
+    },
+    {
+      "id": "gwy_city",
+      "name": "上岸 · 家乡岗位",
+      "title": "上岸 · 家乡岗位",
+      "subtitle": "你回了家，家里比想象中安静。",
+      "priority": 22,
+      "path": "civil",
+      "text": "国考没上，但省考的通知到了——是家乡的岗位。你回了家，家里比想象中安静。",
+      "condition": {
+        "all": [
+          { "flag": "path_civil" },
+          { "flag": "shengkao_pass" }
+        ]
+      }
+    },
+    {
+      "id": "civil_gap",
+      "name": "公考再战 / 换方向",
+      "title": "公考再战 / 换方向",
+      "subtitle": "你决定再给自己一年，或者换条路。",
+      "priority": 25,
+      "path": "civil",
+      "text": "这次没上，但你知道自己差在哪。林学姐说她考了两次。你决定再给自己一年。",
+      "condition": { "flag": "path_civil" }
+    },
+    {
+      "id": "studio_founder",
+      "name": "独立工作室 / 大厂 offer",
+      "title": "独立工作室 / 大厂 offer",
+      "subtitle": "第一个付费单比你想象中来得早。",
+      "priority": 31,
+      "path": "free",
+      "text": "作品集投出去，第一个付费单比你想象中来得早。也许是工作室，也许是一家愿意给自由空间的公司。",
+      "condition": {
+        "all": [
+          { "flag": "path_free" },
+          { "flag": "studio_offer" },
+          { "attr": "skill", "gte": 45 }
+        ]
+      },
+      "quickCondition": {
+        "all": [
+          { "flag": "path_free" },
+          { "flag": "studio_offer" },
+          { "attr": "skill", "gte": 30 }
+        ]
+      }
+    },
+    {
+      "id": "free_contractor",
+      "name": "先接单，再想",
+      "title": "先接单，再想",
+      "subtitle": "你搬去了更便宜的城中村，工作室在客厅里。",
+      "priority": 35,
+      "path": "free",
+      "text": "你没签公司，开始接散单。搬去了更便宜的城中村，工作室在客厅里。这样也好，没人管你几点起床。",
+      "condition": { "flag": "path_free" }
     },
     {
       "id": "fallback",
@@ -65,6 +208,7 @@
       "title": "路还长",
       "subtitle": "你还没想清楚下一步，先把床铺和桌面收拾干净。",
       "priority": 99,
+      "path": null,
       "text": "你还没想清楚下一步，先把床铺和桌面收拾干净。离校手续单上只剩最后一个章，行李箱立在门边。",
       "always": true
     }
