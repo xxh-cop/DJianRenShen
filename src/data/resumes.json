@@ -98,8 +98,8 @@
       "art": "视觉传达设计"
     },
     "rule": {
-      "threshold": 92,
-      "minExp": 35,
+      "threshold": 78,
+      "minExp": 30,
       "weights": { "exp": 1.0, "skill": 0.55, "study": 0.3, "social": 0.15 },
       "flagBonus": {
         "internship_done": 6,
