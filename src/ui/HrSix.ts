@@ -5,6 +5,7 @@
  */
 import type { FictionalResume, OwnResume } from '../core/resume';
 import { dwellWeightFor, analyzeResumeGap } from '../core/resume';
+import type { GameState } from '../core/types';
 import type { HrDecision, HrStartPayload } from '../bus';
 
 const CARD_SECONDS = 6;
@@ -33,6 +34,7 @@ export class HrSix {
   private phase: 'intro' | 'card' | 'own' | 'result' = 'intro';
   private cards: FictionalResume[] = [];
   private own: OwnResume | null = null;
+  private state: GameState | null = null;
   private decisions: HrDecision[] = [];
   private timer?: number;
   private switchTimer?: number;
@@ -64,6 +66,7 @@ export class HrSix {
     this.complete = complete;
     this.cards = payload.fictional.slice();
     this.own = payload.own;
+    this.state = payload.state;
     this.layer.classList.remove('hidden');
     this.renderIntro();
     this.timer = window.setTimeout(() => this.nextCard(), INTRO_MS);
@@ -286,7 +289,9 @@ export class HrSix {
     const topText = topIdx
       .map((i) => this.stage.querySelectorAll('.hr-line')[i]?.textContent?.trim() ?? '')
       .filter((t) => t);
-    const { missing, tip } = analyzeResumeGap({ attrs: this.own.score, path: this.own.passed ? 'job' : 'free' } as any, this.own);
+    // 用真实 state（path、attrs.study 都是 analyzeResumeGap 需要的）
+    const state = this.state ?? { attrs: { study: 50 }, path: 'job' } as GameState;
+    const { missing, tip } = analyzeResumeGap(state, this.own);
     this.sweepAnalysis = { topDwell: topText, missing, tip };
   }
 

@@ -144,6 +144,7 @@ export interface HrStartPayload {
   debug: boolean;
   fictional: FictionalResume[];
   own: OwnResume;
+  state: GameState;
 }
 
 export interface HrDecision {

@@ -46,6 +46,7 @@ export class HrSixSeconds extends Phaser.Scene {
       debug,
       fictional: resumeData.fictional,
       own,
+      state,
     });
     bus.on(BUS.HR_DONE, this.handleDone);
 
