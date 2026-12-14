@@ -62,7 +62,7 @@
       "options": [
         {
           "id": "female",
-          "text": "小美",
+          "text": "{crush}",
           "feedback": "室友开始回忆班里有没有叫这个名字的人。",
           "effect": {
             "flag": [
@@ -73,7 +73,7 @@
         },
         {
           "id": "male",
-          "text": "小帅",
+          "text": "{crush}",
           "feedback": "老陈接了句：「这不就是个统称吗？」",
           "effect": {
             "flag": [
@@ -140,7 +140,7 @@
       "id": "crush_meet_library",
       "type": "chain",
       "category": "心动",
-      "title": "图书馆的 TA",
+      "title": "图书馆的 {crush}",
       "text": "前排的人笔掉了，正好滚到你脚边。",
       "when": {
         "year": [
@@ -211,7 +211,7 @@
       "id": "crush_meet_library_friend",
       "type": "chain",
       "category": "友情",
-      "title": "图书馆的 TA",
+      "title": "图书馆的 {crush}",
       "text": "前排的人笔掉了，滚到你脚边，对方有点不好意思。",
       "when": {
         "year": [
@@ -247,7 +247,7 @@
         {
           "id": "help",
           "text": "捡起来递回去",
-          "feedback": "对方道了谢。你注意到TA的书里夹着三张不同颜色的便签。",
+          "feedback": "对方道了谢。你注意到{crush}的书里夹着三张不同颜色的便签。",
           "effect": {
             "attrs": {
               "social": 2
@@ -284,7 +284,7 @@
       "type": "chain",
       "category": "心动",
       "title": "便签",
-      "text": "{crush}接过笔时说了声谢谢。你回到座位，才想起没问TA的名字。",
+      "text": "{crush}接过笔时说了声谢谢。你回到座位，才想起没问{crush}的名字。",
       "when": {
         "year": [
           1
@@ -310,7 +310,7 @@
         {
           "id": "chat",
           "text": "再聊两句",
-          "feedback": "你们聊到食堂快关门，你记住了TA看书时会转笔。",
+          "feedback": "你们聊到食堂快关门，你记住了{crush}看书时会转笔。",
           "effect": {
             "rel": {
               "crushA": 4
@@ -479,7 +479,7 @@
       "type": "chain",
       "category": "心动",
       "title": "考前互相抽背",
-      "speaker": "图书馆的 TA",
+      "speaker": "图书馆的 {crush}",
       "text": "期末前，你们指着同一本复习书，约定互相抽背。",
       "when": {
         "year": [
@@ -521,7 +521,7 @@
             "学习",
             "恋爱"
           ],
-          "feedback": "TA把你总记错的年份写在便签上，贴进你的书里。",
+          "feedback": "{crush}把你总记错的年份写在便签上，贴进你的书里。",
           "effect": {
             "rel": {
               "crushA": 6
@@ -569,7 +569,7 @@
           "tags": [
             "独处"
           ],
-          "feedback": "你戴上耳机，TA把椅子轻轻挪回了原位。",
+          "feedback": "你戴上耳机，{crush}把椅子轻轻挪回了原位。",
           "effect": {
             "rel": {
               "crushA": -2
@@ -588,8 +588,8 @@
       "type": "chain",
       "category": "心动",
       "title": "成绩差距",
-      "speaker": "图书馆的 TA",
-      "text": "成绩出来，TA拿了奖学金，你有一门课刚刚飘过。",
+      "speaker": "图书馆的 {crush}",
+      "text": "成绩出来，{crush}拿了奖学金，你有一门课刚刚飘过。",
       "when": {
         "year": [
           2
@@ -623,7 +623,7 @@
             "社交",
             "恋爱"
           ],
-          "feedback": "你说了失落，也说了自己的节奏。TA帮你标出下周重点。",
+          "feedback": "你说了失落，也说了自己的节奏。{crush}帮你标出下周重点。",
           "effect": {
             "rel": {
               "crushA": 7
@@ -668,7 +668,7 @@
           "tags": [
             "恋爱"
           ],
-          "feedback": "TA发来的消息你只回一两个字。后来你们都没再提那件事。",
+          "feedback": "{crush}发来的消息你只回一两个字。后来你们都没再提那件事。",
           "effect": {
             "rel": {
               "crushA": -4
@@ -691,8 +691,8 @@
       "type": "chain",
       "category": "心动",
       "title": "考完那顿饭",
-      "speaker": "图书馆的 TA",
-      "text": "暑假里，TA约你回学校附近吃点热的。",
+      "speaker": "图书馆的 {crush}",
+      "text": "暑假里，{crush}约你回学校附近吃点热的。",
       "when": {
         "year": [
           2,
@@ -727,7 +727,7 @@
             "恋爱",
             "生活"
           ],
-          "feedback": "你们点了一锅热汤，聊到闭店。你发现TA笑起来会先低头。",
+          "feedback": "你们点了一锅热汤，聊到闭店。你发现{crush}笑起来会先低头。",
           "effect": {
             "rel": {
               "crushA": 7
@@ -750,7 +750,7 @@
           "tags": [
             "恋爱"
           ],
-          "feedback": "你付了饭钱，又递上准备很久的礼物。TA道谢时有些不自在。",
+          "feedback": "你付了饭钱，又递上准备很久的礼物。{crush}道谢时有些不自在。",
           "effect": {
             "rel": {
               "crushA": 2
@@ -770,7 +770,7 @@
           "tags": [
             "独处"
           ],
-          "feedback": "TA点点头，说那下次吧。你睡醒后看见一条「考得不错」的消息。",
+          "feedback": "{crush}点点头，说那下次吧。你睡醒后看见一条「考得不错」的消息。",
           "effect": {
             "rel": {
               "crushA": 1
@@ -893,9 +893,9 @@
       "id": "crushA_confess",
       "type": "chain",
       "category": "心动",
-      "title": "TA先开口",
-      "speaker": "图书馆的 TA",
-      "text": "自习结束，TA没有立刻走：「我好像不只是想和你做朋友。」",
+      "title": "{crush}先开口",
+      "speaker": "图书馆的 {crush}",
+      "text": "自习结束，{crush}没有立刻走：「我好像不只是想和你做朋友。」",
       "when": {
         "year": [
           2,
@@ -947,7 +947,7 @@
           "tags": [
             "恋爱"
           ],
-          "feedback": "你说自己也一样。TA愣了一下，攥紧了书包带。",
+          "feedback": "你说自己也一样。{crush}愣了一下，攥紧了书包带。",
           "effect": {
             "rel": {
               "crushA": 8
@@ -968,7 +968,7 @@
           "tags": [
             "社交"
           ],
-          "feedback": "你坦白没有同样的感觉。TA说：「谢谢你认真告诉我。」",
+          "feedback": "你坦白没有同样的感觉。{crush}说：「谢谢你认真告诉我。」",
           "effect": {
             "rel": {
               "crushA": 2
@@ -991,7 +991,7 @@
           "tags": [
             "生活"
           ],
-          "feedback": "你说需要一点时间。TA点头：「不用现在给我答案。」",
+          "feedback": "你说需要一点时间。{crush}点头：「不用现在给我答案。」",
           "effect": {
             "flag": [
               "crushA_confess_pending"
@@ -1009,8 +1009,8 @@
       "type": "chain",
       "category": "心动",
       "title": "想清楚之后",
-      "speaker": "图书馆的 TA",
-      "text": "几天后，你们在老位置见面。TA没有催你，只问你想得怎么样。",
+      "speaker": "图书馆的 {crush}",
+      "text": "几天后，你们在老位置见面。{crush}没有催你，只问你想得怎么样。",
       "when": {
         "year": [
           2,
@@ -1059,7 +1059,7 @@
           "tags": [
             "社交"
           ],
-          "feedback": "你把话说清楚，没留模糊的希望。TA说想先独处一阵。",
+          "feedback": "你把话说清楚，没留模糊的希望。{crush}说想先独处一阵。",
           "effect": {
             "rel": {
               "crushA": 1
@@ -1720,7 +1720,7 @@
       "type": "chain",
       "category": "称号",
       "title": "错过的人",
-      "text": "离校前，图书馆的 TA 提起那次掉在地上的笔。",
+      "text": "离校前，图书馆的 {crush} 提起那次掉在地上的笔。",
       "when": {
         "year": [
           4

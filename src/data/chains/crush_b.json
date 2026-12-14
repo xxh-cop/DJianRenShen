@@ -4,8 +4,8 @@
       "id": "crushB_meet",
       "type": "chain",
       "category": "心动",
-      "title": "社团的 TA",
-      "text": "社团招新摊位前，TA递来一张报名表，笑着等你接。",
+      "title": "社团的 {crush}",
+      "text": "社团招新摊位前，{crush}递来一张报名表，笑着等你接。",
       "when": {
         "year": [
           1
@@ -47,7 +47,7 @@
         {
           "id": "join",
           "text": "报名加入",
-          "feedback": "TA记下你的名字，提醒你周三排练别迟到。",
+          "feedback": "{crush}记下你的名字，提醒你周三排练别迟到。",
           "effect": {
             "rel": {
               "crushB": 6
@@ -76,7 +76,7 @@
         {
           "id": "chat",
           "text": "先聊两句",
-          "feedback": "你们聊起即将筹备的演出，你记住了TA说话时会打手势。",
+          "feedback": "你们聊起即将筹备的演出，你记住了{crush}说话时会打手势。",
           "effect": {
             "rel": {
               "crushB": 3
@@ -95,7 +95,7 @@
       "id": "crushB_meet_friend",
       "type": "chain",
       "category": "友情",
-      "title": "社团的 TA",
+      "title": "社团的 {crush}",
       "text": "有人递来报名表，说剧组还缺一个帮忙搬道具的人。",
       "when": {
         "year": [
@@ -136,7 +136,7 @@
         {
           "id": "take",
           "text": "接过报名表",
-          "feedback": "你去了两次道具组，TA每次都会把工具按大小摆好。",
+          "feedback": "你去了两次道具组，{crush}每次都会把工具按大小摆好。",
           "effect": {
             "attrs": {
               "social": 2
@@ -183,7 +183,7 @@
       "type": "chain",
       "category": "心动",
       "title": "排练间隙",
-      "text": "休息时，TA模仿社长说话，你笑得差点把道具掉在地上。",
+      "text": "休息时，{crush}模仿社长说话，你笑得差点把道具掉在地上。",
       "when": {
         "year": [
           1
@@ -213,7 +213,7 @@
       "options": [
         {
           "id": "laugh",
-          "text": "陪TA一起演",
+          "text": "陪{crush}一起演",
           "feedback": "你们被拍进同一张丑照，后来成了群头像。",
           "effect": {
             "rel": {
@@ -230,7 +230,7 @@
         },
         {
           "id": "help",
-          "text": "帮TA圆场",
+          "text": "帮{crush}圆场",
           "feedback": "你接过话头，把差点冷掉的排练又接了回去。",
           "effect": {
             "rel": {
@@ -300,7 +300,7 @@
         {
           "id": "stay",
           "text": "再试一次",
-          "feedback": "你留下来帮忙，发现TA安静做事时和台上很不一样。",
+          "feedback": "你留下来帮忙，发现{crush}安静做事时和台上很不一样。",
           "effect": {
             "rel": {
               "crushB": 2
@@ -327,7 +327,7 @@
       "type": "chain",
       "category": "心动",
       "title": "要不要一起",
-      "text": "期末聚餐后，TA问你下学期要不要继续留在剧组。",
+      "text": "期末聚餐后，{crush}问你下学期要不要继续留在剧组。",
       "when": {
         "year": [
           1
@@ -375,7 +375,7 @@
         {
           "id": "pursue",
           "text": "我想和你一起",
-          "feedback": "你说得认真，TA愣了一下，把节目单递给你。",
+          "feedback": "你说得认真，{crush}愣了一下，把节目单递给你。",
           "effect": {
             "rel": {
               "crushB": 4
@@ -404,7 +404,7 @@
         {
           "id": "pass",
           "text": "有点忙",
-          "feedback": "你笑着岔开话题，TA没再提。",
+          "feedback": "你笑着岔开话题，{crush}没再提。",
           "effect": {
             "flag": [
               "crushB_passed"
@@ -418,7 +418,7 @@
       "type": "chain",
       "category": "心动",
       "title": "一起筹备演出",
-      "speaker": "社团的 TA",
+      "speaker": "社团的 {crush}",
       "text": "演出前一周，道具和流程还没对上，你们留下来逐项核对。",
       "when": {
         "year": [
@@ -465,7 +465,7 @@
             "自律",
             "恋爱"
           ],
-          "feedback": "你负责道具，TA盯流程。收工时，桌上多了一杯温水。",
+          "feedback": "你负责道具，{crush}盯流程。收工时，桌上多了一杯温水。",
           "effect": {
             "rel": {
               "crushB": 6
@@ -485,7 +485,7 @@
         },
         {
           "id": "late",
-          "text": "陪TA一起熬夜",
+          "text": "陪{crush}一起熬夜",
           "tags": [
             "恋爱"
           ],
@@ -513,7 +513,7 @@
           "tags": [
             "独处"
           ],
-          "feedback": "你背着包离开，TA一个人留在活动室。",
+          "feedback": "你背着包离开，{crush}一个人留在活动室。",
           "effect": {
             "rel": {
               "crushB": -2
@@ -532,8 +532,8 @@
       "type": "chain",
       "category": "心动",
       "title": "演出当天",
-      "speaker": "社团的 TA",
-      "text": "开场前麦克风突然没声，后台乱成一团，TA看向你。",
+      "speaker": "社团的 {crush}",
+      "text": "开场前麦克风突然没声，后台乱成一团，{crush}看向你。",
       "when": {
         "year": [
           2
@@ -566,7 +566,7 @@
             "社交",
             "恋爱"
           ],
-          "feedback": "你说了刚才的慌乱，也听了TA的压力。重新分工后，演出继续。",
+          "feedback": "你说了刚才的慌乱，也听了{crush}的压力。重新分工后，演出继续。",
           "effect": {
             "rel": {
               "crushB": 7
@@ -590,7 +590,7 @@
           "tags": [
             "独处"
           ],
-          "feedback": "你说没事，之后却避开TA。那晚，TA送另一个人回宿舍。",
+          "feedback": "你说没事，之后却避开{crush}。那晚，{crush}送另一个人回宿舍。",
           "effect": {
             "rel": {
               "crushB": -2
@@ -614,7 +614,7 @@
           "tags": [
             "恋爱"
           ],
-          "feedback": "你几天没回消息，却反复点开TA主页。再见面时，TA有了别人。",
+          "feedback": "你几天没回消息，却反复点开{crush}主页。再见面时，{crush}有了别人。",
           "effect": {
             "rel": {
               "crushB": -4
@@ -640,8 +640,8 @@
       "type": "chain",
       "category": "心动",
       "title": "庆功之后",
-      "speaker": "社团的 TA",
-      "text": "庆功宴散场，大家各自结伴回宿舍，你和TA落在最后。",
+      "speaker": "社团的 {crush}",
+      "text": "庆功宴散场，大家各自结伴回宿舍，你和{crush}落在最后。",
       "when": {
         "year": [
           2,
@@ -667,7 +667,7 @@
       "options": [
         {
           "id": "walk",
-          "text": "陪TA慢慢走回去",
+          "text": "陪{crush}慢慢走回去",
           "tags": [
             "恋爱",
             "生活"
@@ -696,7 +696,7 @@
           "tags": [
             "恋爱"
           ],
-          "feedback": "你把准备很久的礼物塞给TA，TA礼貌收下，却不知道该说什么。",
+          "feedback": "你把准备很久的礼物塞给{crush}，{crush}礼貌收下，却不知道该说什么。",
           "effect": {
             "rel": {
               "crushB": 2
@@ -717,7 +717,7 @@
           "tags": [
             "独处"
           ],
-          "feedback": "你上了车，TA站在路边挥手。那晚的路其实很短。",
+          "feedback": "你上了车，{crush}站在路边挥手。那晚的路其实很短。",
           "effect": {
             "rel": {
               "crushB": 1
@@ -739,7 +739,7 @@
       "type": "chain",
       "category": "心动",
       "title": "海报背面",
-      "text": "活动室只剩你和TA。你整理海报时，发现TA记得你随口提过的喜好。",
+      "text": "活动室只剩你和{crush}。你整理海报时，发现{crush}记得你随口提过的喜好。",
       "when": {
         "year": [
           1,
@@ -840,9 +840,9 @@
       "id": "crushB_confess",
       "type": "chain",
       "category": "心动",
-      "title": "TA先开口",
-      "speaker": "社团的 TA",
-      "text": "散场后，TA叫住你：「有句话我想认真说，你不用马上回答。」",
+      "title": "{crush}先开口",
+      "speaker": "社团的 {crush}",
+      "text": "散场后，{crush}叫住你：「有句话我想认真说，你不用马上回答。」",
       "when": {
         "year": [
           2,
@@ -894,7 +894,7 @@
           "tags": [
             "恋爱"
           ],
-          "feedback": "你说完，TA把本来准备好的草稿揉成一团，笑得很轻松。",
+          "feedback": "你说完，{crush}把本来准备好的草稿揉成一团，笑得很轻松。",
           "effect": {
             "rel": {
               "crushB": 8
@@ -915,7 +915,7 @@
           "tags": [
             "社交"
           ],
-          "feedback": "你明确说没有同样的感觉。TA说：「谢谢你没敷衍我。」",
+          "feedback": "你明确说没有同样的感觉。{crush}说：「谢谢你没敷衍我。」",
           "effect": {
             "rel": {
               "crushB": 2
@@ -938,7 +938,7 @@
           "tags": [
             "生活"
           ],
-          "feedback": "你说需要一点时间。TA点点头，没有追问。",
+          "feedback": "你说需要一点时间。{crush}点点头，没有追问。",
           "effect": {
             "flag": [
               "crushB_confess_pending"
@@ -956,8 +956,8 @@
       "type": "chain",
       "category": "心动",
       "title": "想清楚之后",
-      "speaker": "社团的 TA",
-      "text": "第二天排练结束，你们留在活动室。TA等着你开口。",
+      "speaker": "社团的 {crush}",
+      "text": "第二天排练结束，你们留在活动室。{crush}等着你开口。",
       "when": {
         "year": [
           2,
@@ -981,7 +981,7 @@
           "tags": [
             "恋爱"
           ],
-          "feedback": "你把想了一晚上的话说清楚，TA认真听完。",
+          "feedback": "你把想了一晚上的话说清楚，{crush}认真听完。",
           "effect": {
             "rel": {
               "crushB": 6
@@ -1005,7 +1005,7 @@
           "tags": [
             "社交"
           ],
-          "feedback": "你把拒绝说清楚。TA说最近想先独处一阵，你同意了。",
+          "feedback": "你把拒绝说清楚。{crush}说最近想先独处一阵，你同意了。",
           "effect": {
             "rel": {
               "crushB": 1
@@ -1030,7 +1030,7 @@
       "type": "chain",
       "category": "心动",
       "title": "分岔点",
-      "text": "TA把下一场演出的第一张票递给你：「留个位置给你。」",
+      "text": "{crush}把下一场演出的第一张票递给你：「留个位置给你。」",
       "when": {
         "year": [
           2,
@@ -1092,7 +1092,7 @@
       "type": "chain",
       "category": "心动",
       "title": "分岔点",
-      "text": "你看见TA和另一个人一起收拾道具，动作自然又默契。",
+      "text": "你看见{crush}和另一个人一起收拾道具，动作自然又默契。",
       "when": {
         "year": [
           2,

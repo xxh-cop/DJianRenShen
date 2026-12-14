@@ -50,8 +50,10 @@ function dataFiles(): string[] {
   return result.sort();
 }
 
-function visibleLength(text: string): number {
-  return [...text].filter((char) => !/\s/.test(char)).length;
+export function visibleLength(text: string): number {
+  // T4：先把合法占位符替换成 1 个虚拟字符再算长度（运行时 {ta:juan}→他 只有 1 字）
+  const canonical = text.replace(/\{[a-z]+(?::[a-z_]+)?\}/g, '·');
+  return [...canonical].filter((char) => !/\s/.test(char)).length;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -329,13 +331,22 @@ export function lintText(options: LintOptions = {}): { errors: number; warnings:
       }
     }
     const placeholders = [...text.matchAll(/\{([^{}]+)\}/g)].map((match) => match[1]);
-    for (const name of placeholders) {
-      const allowed = name === 'name' || name === 'crush' || (name === 'major' && sample.file.includes('resumes.json'));
-      if (!allowed) {
-        issues.push({ severity: 'error', file: sample.file, at: sample.at, message: `未知占位符 {${name}}` });
+    // T4：合法占位符清单，与 textResolve.ts resolveToken 对齐
+    const ALLOWED_TOP = new Set(['name', 'crush', 'school']);
+    const ALLOWED_TA_SUBS = new Set(['juan', 'chen', 'lin', 'senior', 'crush']);
+    for (const raw of placeholders) {
+      let allowed = false;
+      if (raw.includes(':')) {
+        const [top, sub] = raw.split(':');
+        allowed = top === 'ta' && ALLOWED_TA_SUBS.has(sub);
+      } else {
+        allowed = ALLOWED_TOP.has(raw) || (raw === 'major' && sample.file.includes('resumes.json'));
       }
-      if (name === 'crush' && !sample.file.includes('chains/crush')) {
-        issues.push({ severity: 'error', file: sample.file, at: sample.at, message: '{crush} 只允许用于心动事件' });
+      if (!allowed) {
+        issues.push({ severity: 'error', file: sample.file, at: sample.at, message: `未知占位符 {${raw}}` });
+      }
+      if (raw === 'crush' && !sample.file.includes('chains/crush') && !sample.file.includes('farewell.json')) {
+        issues.push({ severity: 'error', file: sample.file, at: sample.at, message: '{crush} 只允许用于心动事件或送别' });
       }
     }
     // 完全相同的长句才提示，避免「谢谢」等短对白制造噪音。

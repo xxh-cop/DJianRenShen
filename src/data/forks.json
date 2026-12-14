@@ -13,7 +13,7 @@
           "label": "深造",
           "effect": { "path": "study", "attrs": { "study": 4 } },
           "flag": "branch_study",
-          "companion": "lin",
+          "companion": "juan",
           "laneHint": "up"
         },
         {
@@ -21,7 +21,7 @@
           "label": "就业",
           "effect": { "path": "job", "attrs": { "skill": 3, "exp": 2 } },
           "flag": "branch_job",
-          "companion": "chen",
+          "companion": "senior",
           "laneHint": "mid"
         },
         {
@@ -29,7 +29,7 @@
           "label": "考公",
           "effect": { "path": "civil", "attrs": { "study": 3, "mood": 2 } },
           "flag": "branch_civil",
-          "companion": "juan",
+          "companion": "lin",
           "laneHint": "down"
         },
         {
@@ -37,6 +37,7 @@
           "label": "自由",
           "effect": { "path": "free", "attrs": { "skill": 3, "mood": 2 } },
           "flag": "branch_free",
+          "companion": "chen",
           "laneHint": "down"
         }
       ]
@@ -54,7 +55,7 @@
           "label": "深造",
           "effect": { "path": "study", "attrs": { "study": 4 } },
           "flag": "branch_study",
-          "companion": "lin",
+          "companion": "juan",
           "laneHint": "up"
         },
         {
@@ -62,7 +63,7 @@
           "label": "就业",
           "effect": { "path": "job", "attrs": { "skill": 3, "exp": 2 } },
           "flag": "branch_job",
-          "companion": "chen",
+          "companion": "senior",
           "laneHint": "mid"
         },
         {
@@ -70,7 +71,7 @@
           "label": "考公",
           "effect": { "path": "civil", "attrs": { "study": 3, "mood": 2 } },
           "flag": "branch_civil",
-          "companion": "juan",
+          "companion": "lin",
           "laneHint": "down"
         },
         {
@@ -78,6 +79,7 @@
           "label": "自由",
           "effect": { "path": "free", "attrs": { "skill": 3, "mood": 2 } },
           "flag": "branch_free",
+          "companion": "chen",
           "laneHint": "down"
         }
       ]

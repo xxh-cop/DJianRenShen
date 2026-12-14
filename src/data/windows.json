@@ -9,7 +9,7 @@
       "at": 300,
       "span": 97,
       "hint": "操场上各社团摆着摊位",
-      "onTake": { "flag": ["club_joined"], "attrs": { "social": 3, "mood": 2 } },
+      "onTake": { "flag": ["joined_club"], "attrs": { "social": 3, "mood": 2 } },
       "onMiss": { "attrs": { "mood": -1 } },
       "report": {
         "when": "大一上学期 9 月开学初",
@@ -27,7 +27,7 @@
       "scene": "major_building",
       "at": 300,
       "span": 95,
-      "require": { "flag": "club_joined" },
+      "require": { "flag": "joined_club" },
       "hint": "大一加过社团才有组过队的经验",
       "onTake": { "flag": ["competition_joined"], "attrs": { "study": 4, "skill": 2 } },
       "onMiss": { "attrs": { "mood": -2 } },

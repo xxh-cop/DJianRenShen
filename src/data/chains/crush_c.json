@@ -4,7 +4,7 @@
       "id": "crushC_meet",
       "type": "chain",
       "category": "心动",
-      "title": "实习项目里的 TA",
+      "title": "实习项目里的 {crush}",
       "text": "加班改方案时，旁边的人把纸巾往你这边推了推。",
       "when": {
         "year": [
@@ -54,7 +54,7 @@
         {
           "id": "talk",
           "text": "道谢并搭话",
-          "feedback": "TA笑了笑，说这版方案的逻辑比上一版清楚。",
+          "feedback": "{crush}笑了笑，说这版方案的逻辑比上一版清楚。",
           "effect": {
             "rel": {
               "crushC": 6
@@ -82,7 +82,7 @@
         },
         {
           "id": "share",
-          "text": "分TA一半零食",
+          "text": "分{crush}一半零食",
           "feedback": "你们在会议室门口站着吃完一包饼干，聊了各自的专业。",
           "effect": {
             "rel": {
@@ -102,7 +102,7 @@
       "id": "crushC_meet_friend",
       "type": "chain",
       "category": "友情",
-      "title": "实习项目里的 TA",
+      "title": "实习项目里的 {crush}",
       "text": "会议室里，旁边的人递来一包纸巾，示意你别太紧张。",
       "when": {
         "year": [
@@ -206,7 +206,7 @@
       "type": "chain",
       "category": "心动",
       "title": "凌晨的热牛奶",
-      "text": "你熬到走神，TA默默把一杯热牛奶放到你手边。",
+      "text": "你熬到走神，{crush}默默把一杯热牛奶放到你手边。",
       "when": {
         "year": [
           2,
@@ -260,7 +260,7 @@
         {
           "id": "grateful",
           "text": "认真道谢",
-          "feedback": "你说了好几次谢谢，TA笑得有些不好意思。",
+          "feedback": "你说了好几次谢谢，{crush}笑得有些不好意思。",
           "effect": {
             "rel": {
               "crushC": 3
@@ -272,7 +272,7 @@
         },
         {
           "id": "share",
-          "text": "分TA一半",
+          "text": "分{crush}一半",
           "feedback": "你们在凌晨分喝一杯热牛奶，继续把方案做完。",
           "effect": {
             "rel": {
@@ -293,7 +293,7 @@
       "type": "chain",
       "category": "心动",
       "title": "差一点",
-      "text": "TA的照顾很周到，但你当时满脑子都是没做完的项目。",
+      "text": "{crush}的照顾很周到，但你当时满脑子都是没做完的项目。",
       "when": {
         "year": [
           2,
@@ -349,7 +349,7 @@
         {
           "id": "stay",
           "text": "再接触看看",
-          "feedback": "你把TA的习惯记在心里，想多了解一点工作之外的TA。",
+          "feedback": "你把{crush}的习惯记在心里，想多了解一点工作之外的{crush}。",
           "effect": {
             "rel": {
               "crushC": 2
@@ -376,7 +376,7 @@
       "type": "chain",
       "category": "心动",
       "title": "项目结束以后",
-      "text": "项目收尾那天，TA问你以后还能不能一起吃饭。",
+      "text": "项目收尾那天，{crush}问你以后还能不能一起吃饭。",
       "when": {
         "year": [
           2,
@@ -430,7 +430,7 @@
         {
           "id": "pursue",
           "text": "我想约你",
-          "feedback": "你说得有点生硬，TA还是笑着答应了。",
+          "feedback": "你说得有点生硬，{crush}还是笑着答应了。",
           "effect": {
             "rel": {
               "crushC": 4
@@ -459,7 +459,7 @@
         {
           "id": "pass",
           "text": "最近有点忙",
-          "feedback": "你说还要赶版本，TA把话题转回了需求文档。",
+          "feedback": "你说还要赶版本，{crush}把话题转回了需求文档。",
           "effect": {
             "flag": [
               "crushC_passed"
@@ -473,7 +473,7 @@
       "type": "chain",
       "category": "心动",
       "title": "一起赶项目",
-      "speaker": "实习认识的 TA",
+      "speaker": "实习认识的 {crush}",
       "text": "新项目时间很紧，你们对着需求表，把任务拆到每天晚上。",
       "when": {
         "year": [
@@ -545,7 +545,7 @@
           "tags": [
             "恋爱"
           ],
-          "feedback": "你记得TA不吃香菜，却忘了问自己是不是真的需要熬这么晚。",
+          "feedback": "你记得{crush}不吃香菜，却忘了问自己是不是真的需要熬这么晚。",
           "effect": {
             "rel": {
               "crushC": 4
@@ -589,8 +589,8 @@
       "type": "chain",
       "category": "心动",
       "title": "方案被否以后",
-      "speaker": "实习认识的 TA",
-      "text": "方案被甲方当场否定，回到工位已经很晚，TA盯着屏幕没说话。",
+      "speaker": "实习认识的 {crush}",
+      "text": "方案被甲方当场否定，回到工位已经很晚，{crush}盯着屏幕没说话。",
       "when": {
         "year": [
           3
@@ -623,7 +623,7 @@
             "社交",
             "求职"
           ],
-          "feedback": "你们把分歧说清楚，又逐条改到凌晨。天亮时，TA倒了两杯水。",
+          "feedback": "你们把分歧说清楚，又逐条改到凌晨。天亮时，{crush}倒了两杯水。",
           "effect": {
             "rel": {
               "crushC": 7
@@ -647,7 +647,7 @@
           "tags": [
             "独处"
           ],
-          "feedback": "你只说「没事」，开会不再接TA的话。庆功时，TA跟别人走了。",
+          "feedback": "你只说「没事」，开会不再接{crush}的话。庆功时，{crush}跟别人走了。",
           "effect": {
             "rel": {
               "crushC": -2
@@ -671,7 +671,7 @@
           "tags": [
             "恋爱"
           ],
-          "feedback": "你几天后才回消息。等你想谈时，TA说不需要答案了。",
+          "feedback": "你几天后才回消息。等你想谈时，{crush}说不需要答案了。",
           "effect": {
             "rel": {
               "crushC": -4
@@ -697,7 +697,7 @@
       "type": "chain",
       "category": "心动",
       "title": "上线那天",
-      "speaker": "实习认识的 TA",
+      "speaker": "实习认识的 {crush}",
       "text": "项目终于上线，群里刷起庆祝表情。你们在楼下等夜宵摊出摊。",
       "when": {
         "year": [
@@ -756,7 +756,7 @@
           "tags": [
             "恋爱"
           ],
-          "feedback": "你递上一个超出预算的礼盒，TA礼貌地收下，却说下次别这样。",
+          "feedback": "你递上一个超出预算的礼盒，{crush}礼貌地收下，却说下次别这样。",
           "effect": {
             "rel": {
               "crushC": 2
@@ -777,7 +777,7 @@
           "tags": [
             "独处"
           ],
-          "feedback": "你确实太累了。TA说没关系，让你路上注意安全。",
+          "feedback": "你确实太累了。{crush}说没关系，让你路上注意安全。",
           "effect": {
             "rel": {
               "crushC": 1
@@ -799,7 +799,7 @@
       "type": "chain",
       "category": "心动",
       "title": "需求文档的空白处",
-      "text": "你翻开文档，看见TA在页边画了个很小的笑脸，旁边写着「这里辛苦了」。",
+      "text": "你翻开文档，看见{crush}在页边画了个很小的笑脸，旁边写着「这里辛苦了」。",
       "when": {
         "year": [
           2,
@@ -853,7 +853,7 @@
           "tags": [
             "恋爱"
           ],
-          "feedback": "你把那页文档留了下来，开始期待下一次和TA一起开会。",
+          "feedback": "你把那页文档留了下来，开始期待下一次和{crush}一起开会。",
           "effect": {
             "flag": [
               "crushC_pursuing",
@@ -901,9 +901,9 @@
       "id": "crushC_confess",
       "type": "chain",
       "category": "心动",
-      "title": "TA先开口",
-      "speaker": "实习认识的 TA",
-      "text": "下班后，TA在电梯口停下：「有件事，我想在项目结束后告诉你。」",
+      "title": "{crush}先开口",
+      "speaker": "实习认识的 {crush}",
+      "text": "下班后，{crush}在电梯口停下：「有件事，我想在项目结束后告诉你。」",
       "when": {
         "year": [
           3,
@@ -981,7 +981,7 @@
           "tags": [
             "社交"
           ],
-          "feedback": "你明确说没有同样的感觉。TA说：「说清楚挺好，不用猜了。」",
+          "feedback": "你明确说没有同样的感觉。{crush}说：「说清楚挺好，不用猜了。」",
           "effect": {
             "rel": {
               "crushC": 2
@@ -1004,7 +1004,7 @@
           "tags": [
             "生活"
           ],
-          "feedback": "你说需要一点时间。TA说可以，不会催你。",
+          "feedback": "你说需要一点时间。{crush}说可以，不会催你。",
           "effect": {
             "flag": [
               "crushC_confess_pending"
@@ -1022,8 +1022,8 @@
       "type": "chain",
       "category": "心动",
       "title": "想清楚之后",
-      "speaker": "实习认识的 TA",
-      "text": "第二天午休，你们在楼下便利店碰面。TA等你先开口。",
+      "speaker": "实习认识的 {crush}",
+      "text": "第二天午休，你们在楼下便利店碰面。{crush}等你先开口。",
       "when": {
         "year": [
           3,
@@ -1047,7 +1047,7 @@
           "tags": [
             "恋爱"
           ],
-          "feedback": "你把考虑清楚的答案告诉TA，这次没有回避。",
+          "feedback": "你把考虑清楚的答案告诉{crush}，这次没有回避。",
           "effect": {
             "rel": {
               "crushC": 6
@@ -1071,7 +1071,7 @@
           "tags": [
             "社交"
           ],
-          "feedback": "你认真拒绝，也没有给对方留模糊的希望。TA说会把边界处理好。",
+          "feedback": "你认真拒绝，也没有给对方留模糊的希望。{crush}说会把边界处理好。",
           "effect": {
             "rel": {
               "crushC": 1
@@ -1096,7 +1096,7 @@
       "type": "chain",
       "category": "心动",
       "title": "分岔点",
-      "text": "上线后的第一个休息日，TA问你要不要一起去看展。",
+      "text": "上线后的第一个休息日，{crush}问你要不要一起去看展。",
       "when": {
         "year": [
           3,
@@ -1163,7 +1163,7 @@
       "type": "chain",
       "category": "心动",
       "title": "分岔点",
-      "text": "你看见TA和另一位同事一起下班，两人讨论着周末的安排。",
+      "text": "你看见{crush}和另一位同事一起下班，两人讨论着周末的安排。",
       "when": {
         "year": [
           3,
@@ -1211,7 +1211,7 @@
         {
           "id": "freeze",
           "text": "愣在原地",
-          "feedback": "你站在电梯口，手里还拎着本来要给TA的夜宵。",
+          "feedback": "你站在电梯口，手里还拎着本来要给{crush}的夜宵。",
           "effect": {
             "attrs": {
               "mood": -30

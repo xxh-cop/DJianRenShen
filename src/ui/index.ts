@@ -1,6 +1,7 @@
 import { bus, BUS } from '../bus';
-import { crushStyleGender, portraitPath, speakerToCharacter } from '../core/characters';
+import { crushStyleGender, portraitPath, selectedCrushCharacterId, speakerToCharacter } from '../core/characters';
 import { resolveLocalized } from '../core/text';
+import { textResolve, type ResolveContext } from '../core/textResolve';
 import type { Change, GameState, LocalizedText } from '../core/types';
 import { Choices } from './Choices';
 import { Dialog } from './Dialog';
@@ -81,15 +82,18 @@ export function mountUi(root: HTMLElement): void {
   let state: GameState | null = null;
   let lastChanges: Change[] = [];
 
-  const crushName = (): string => {
-    if (!state) return 'TA';
-    if (state.flags.includes('crush_female')) return '小美';
-    if (state.flags.includes('crush_male')) return '小帅';
-    return 'TA';
+  const buildCtx = (): ResolveContext => {
+    const crushId = selectedCrushCharacterId(state?.flags ?? []);
+    const variant = crushId === 'crush_b' ? 'b' : 'a'; // c 线暂时 fallback 到 a
+    return {
+      playerGender: state?.gender,
+      playerName: state?.name,
+      crushGender: crushStyleGender(state?.flags) ?? undefined,
+      crushVariant: variant,
+    };
   };
 
-  const resolve = (text: string): string =>
-    text.replace(/\{name\}/g, state?.name || '你').replace(/\{crush\}/g, crushName());
+  const resolve = (text: string): string => textResolve(text, buildCtx());
 
   const textOf = (value: LocalizedText): string => {
     if (typeof value === 'string') return resolve(value);
@@ -158,7 +162,8 @@ export function mountUi(root: HTMLElement): void {
     narrative.hide();
     const speakerId = speakerToCharacter(event.speaker, state ?? null);
     const portraitGender = speakerId?.startsWith('crush_')
-      ? (crushStyleGender(state?.flags) ?? state?.gender ?? 'female')
+      // T4：心动对象性别只取开局 crushPref，不再 fallback 到主角性别
+      ? (crushStyleGender(state?.flags) ?? 'female')
       : state?.gender ?? '';
     const portraitUrl = speakerId && state
       ? portraitPath(speakerId, portraitGender, event.mood ?? 'calm', state.year)

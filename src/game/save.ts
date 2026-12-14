@@ -10,7 +10,7 @@ import type { GameState } from '../core/types';
 export const SAVE_KEY = MODE_CONFIG.full.saveKey;
 export const QUICK_SAVE_KEY = MODE_CONFIG.quick.saveKey;
 /** 时间轴 / 状态结构调整后升版，旧版本自动作废 */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9; // T4：人物表、代词占位符、flag 名（club_joined→joined_club）、岔路同行者映射
 
 /** 通关标记 key：存 { ending, time }，用于二周目前世记忆 */
 export const CLEARED_KEY = 'dkey-life-cleared';

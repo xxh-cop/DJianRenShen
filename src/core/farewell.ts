@@ -2,6 +2,8 @@
  * 送别长廊：按关系值决定谁会在站台出现，并给每个出现的人一句送别语。
  * 纯逻辑，不依赖 Phaser / DOM；站位与气泡由画面层负责。
  */
+import { crushStyleGender, selectedCrushCharacterId } from './characters';
+import { textResolve } from './textResolve';
 import type { GameState } from './types';
 
 export type FarewellSide = 'left' | 'right';
@@ -68,9 +70,13 @@ function pickLine(lines: string[], seed: number, id: string): string {
 }
 
 export function crushName(state: GameState): string {
-  if (state.flags.includes('crush_female')) return '小美';
-  if (state.flags.includes('crush_male')) return '小帅';
-  return 'TA';
+  // T4：改用 textResolve，不再写死 小美 / 小帅 / TA
+  const crushId = selectedCrushCharacterId(state.flags);
+  const variant = crushId === 'crush_b' ? 'b' : 'a';
+  return textResolve('{crush}', {
+    crushGender: crushStyleGender(state.flags) ?? undefined,
+    crushVariant: variant,
+  });
 }
 
 /** 心动线是否走到过「有来有往」的程度（覆盖 A/B/C 三候选人） */
@@ -106,6 +112,16 @@ export function crushAfterstory(state: GameState, data: FarewellData): string | 
 export function buildFarewellCast(state: GameState, data: FarewellData): FarewellCastResult[] {
   const result: FarewellCastResult[] = [];
 
+  // T4：统一 ResolveContext，让 farewell.json 里的 {ta:chen} 等占位符能解析
+  const crushId = selectedCrushCharacterId(state.flags);
+  const variant: 'a' | 'b' = crushId === 'crush_b' ? 'b' : 'a';
+  const ctx = {
+    playerGender: state.gender,
+    playerName: state.name,
+    crushGender: crushStyleGender(state.flags) ?? undefined,
+    crushVariant: variant,
+  };
+
   for (const def of data.cast) {
     const byRel = (state.rel[def.id] ?? 0) >= def.threshold;
     const byFlag = Boolean(def.orFlag && state.flags.includes(def.orFlag));
@@ -115,8 +131,8 @@ export function buildFarewellCast(state: GameState, data: FarewellData): Farewel
       name: def.name,
       role: def.role,
       side: def.side,
-      line: pickLine(def.lines, state.seed, def.id),
-      afterstory: def.afterstory,
+      line: textResolve(pickLine(def.lines, state.seed, def.id), ctx),
+      afterstory: def.afterstory ? textResolve(def.afterstory, ctx) : undefined,
     });
   }
 
@@ -134,8 +150,8 @@ export function buildFarewellCast(state: GameState, data: FarewellData): Farewel
       name: crushName(state),
       role: '心动的人',
       side: 'right',
-      line: pickLine(data.crush.lines, state.seed, 'crush'),
-      afterstory: crushAfterstory(state, data) ?? undefined,
+      line: textResolve(pickLine(data.crush.lines, state.seed, 'crush'), ctx),
+      afterstory: crushAfterstory(state, data) ? textResolve(crushAfterstory(state, data)!, ctx) : undefined,
     });
   }
 

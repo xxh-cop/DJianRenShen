@@ -7,7 +7,7 @@ import { createBaseState } from '../src/core/state';
 import { resolveTimeline } from '../src/core/timeline';
 import type { TimelineData } from '../src/core/timeline';
 import type { Condition, GameEvent, GameState, LocalizedText } from '../src/core/types';
-import { lintText } from './lint-text';
+import { lintText, visibleLength } from './lint-text';
 import { loadArtValidationData, validateScenery } from './validate-scenery';
 import { CHARACTER_DEFS, FIXED_NPC_DEFS, NPC_LOOK_COUNT, OUTFITS, npcLookId, speakerToCharacter } from '../src/core/characters';
 import { MUSIC_CUES, SFX_KEYS } from '../src/core/audio';
@@ -459,7 +459,8 @@ for (const event of allEvents) {
       errors.push(`事件 ${event.id} 选项 id 重复：${option.id}`);
     }
     optionIds.add(option.id);
-    if ([...option.text].length > 12) {
+    // T4：用 visibleLength 计算（占位符按 1 字算，见 lint-text.ts）
+    if (visibleLength(option.text) > 12) {
       errors.push(`事件 ${event.id} 选项「${option.text}」超过 12 字`);
     }
     if (option.tags) {

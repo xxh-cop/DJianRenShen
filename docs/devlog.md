@@ -133,6 +133,72 @@ npm run playthrough                     后台 9 局复跑中
 2. N07 对话框布局只做了第一步（位置上半 + 右侧），第二步"说话人物走进画面"（RoadScene sidecar 进场）留后续。
 3. I16/I17 不变量还没开判定——先只记录等更多修复后开。
 
+## 2026-12-14 T4：人物表、占位符与 flag 一致性（N45 N46 N47 N51 N52 N53）
+
+**解决编号**：N45（人物无名）、N46（代词不随性别）、N47（岔路同行者错位）、N51（校名不统一）、N52（flag 设置读取不一致）、N53（占位符无法解析）
+**前置**：T3
+
+### 新建
+
+| 文件 | 内容 |
+|------|------|
+| `src/data/cast.json` | 人物表：三位室友（阿卷/老陈/小林，路线+代词键）、程远（学长，固定男）、心动 A/B 的男女名字（许知夏/陆知行、叶小满/宋一舟）、饭团、爸妈、校名 |
+| `src/core/textResolve.ts` | 统一占位符解析：`{name}`、`{crush}`、`{school}`、`{ta:juan}` `{ta:chen}` `{ta:lin}`（随主角性别）、`{ta:crush}`（随心动线）、`{ta:senior}`（固定他）。开发模式下未知占位符抛错 |
+| `tests/textResolve.test.ts` | 13 个单测覆盖主角男/女 × 心动女/男 × A/B 变体 + 边界 |
+| `scripts/t4_replace_pronouns.ts` | 批量替换 roommates.json 的"他"→`{ta:<speakerId>}`、chains/crush*.json 的"TA"→`{crush}`、小美小帅→`{crush}` |
+| `scripts/t4_replace_v2.ts` | 补充 roommates events 数组 + crush.json 残留 |
+
+### 改动
+
+| 文件 | 改动 |
+|------|------|
+| `src/ui/index.ts` | crushName/resolve 改为 textResolve；crush 头像性别不再 fallback 主角性别（T4 步骤 3） |
+| `src/core/farewell.ts` | crushName 改为 textResolve；buildFarewellCast 对 line/afterstory 统一 textResolve |
+| `src/data/farewell.json` | chen/lin/senior afterstory 中"他" → `{ta:<id>}`（3 处） |
+| `src/data/chains/roommates.json` | outcomes + events 的 text 和 options.text 中 33 处"他" → `{ta:<speakerId>}` |
+| `src/data/chains/crush.json` | 27 处 TA → `{crush}`、1 小美 1 小帅 → `{crush}` |
+| `src/data/chains/crush_b.json` | 44 处 TA → `{crush}` |
+| `src/data/chains/crush_c.json` | 38 处 TA → `{crush}` |
+| `src/data/windows.json` | `club_joined` → `joined_club`（设置+require 共 2 处，与 resumes.json/required.json 统一） |
+| `src/data/forks.json` | 同行者按 story-v2 重映射：深造→阿卷、就业→程远、考公→小林、自由→老陈 |
+| `src/game/save.ts` | SAVE_VERSION 8 → 9（旧存档自动作废） |
+| `scripts/test-core.ts` | 同步 SAVE_VERSION 断言 |
+| `scripts/lint-text.ts` | visibleLength 改为占位符按 1 字算；白名单加入合法占位符（`{ta:juan/chen/lin/senior/crush}`、`{school}`） |
+| `scripts/validate.ts` | 选项字数检查改 visibleLength；import visibleLength |
+
+### 验证命令（全部 exit 0）
+
+```
+npx.cmd tsc --noEmit                    exit 0
+npm test                                exit 0（test-core 的 SAVE_VERSION 8→9 断言同步）
+npx.cmd tsx tests/textResolve.test.ts   exit 0, 13/13
+npx.cmd tsx scripts/lint-text.ts         exit 0, 0 个错误，2 重复句警告
+npx.cmd tsx scripts/validate.ts          exit 0，数据校验通过
+npx.cmd vite build --mode autotest      exit 0, 1.58s
+```
+
+### 核心数据映射（story-v2 第四节）
+
+| 路线 | 同行者 | 室友 id |
+|------|--------|---------|
+| 深造 study | 阿卷 | juan |
+| 就业 job | 程远（学长） | senior |
+| 考公 civil | 小林 | lin |
+| 自由 free | 老陈 | chen |
+
+### 心动对象名字
+
+| 候选人 | 女版 | 男版 |
+|--------|------|------|
+| A 图书馆 | 许知夏 | 陆知行 |
+| B 话剧社 | 叶小满 | 宋一舟 |
+
+### 需人工确认
+
+1. **required.json 中 departure 的 rel.parents 改**——T4 步骤 6 最后一条要求"required.json 中 departure 的'和室友去吃最后一顿'把 rel.parents 改成三位室友的关系"，这个具体在哪段数据里还没定位。建议放后续任务。
+2. **validate 的 flag 一致性检查（步骤 6 中间条）**——T4 要求 validate 加"设置但从未读取 / 读取但从未设置"的 flag 检查，这条功能没做（先只输出报告，T8 完成后改为阻断）。范围大，独立任务更合适。
+3. **ForkRoad 学长显示（步骤 7）**——数据层已支持 companion="senior"，但视觉渲染（创建学长 NPC 同行者）还没实现，是 T7 或后续内容任务的范围。
+
 ## 2026-12-14 T3：统一确认键边沿与按键重复处理（N31 N43）
 
 **解决编号**：N31（岔路口自动确认）、N43（Dialog/Choices 不检查 event.repeat）

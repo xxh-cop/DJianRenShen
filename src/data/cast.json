@@ -1,0 +1,77 @@
+{
+  "_comment": "人物表——story-v2 第四节。roommates 的 name/pronounKey 不随主角性别变化，但 pronounKey 指明了 {ta:<key>} 占位符所指。crush_a/b 的 firstName 按 gender 分两套。senior 程远固定男性。饭团无代词。",
+  "version": 1,
+
+  "school": {
+    "fullName": "江州大学",
+    "campusLabel": "江州大学 · 东门"
+  },
+
+  "roommates": [
+    {
+      "id": "juan",
+      "nickname": "阿卷",
+      "route": "graduate",
+      "pronounKey": "juan",
+      "tagline": "计划表贴满墙，六点半晨跑"
+    },
+    {
+      "id": "chen",
+      "nickname": "老陈",
+      "route": "freedom",
+      "pronounKey": "chen",
+      "tagline": "段位很高，看着吊儿郎当"
+    },
+    {
+      "id": "lin",
+      "nickname": "小林",
+      "route": "civil_service",
+      "pronounKey": "lin",
+      "tagline": "话少，家里第一个大学生"
+    }
+  ],
+
+  "senior": {
+    "id": "senior",
+    "name": "程远",
+    "pronounKey": "senior",
+    "pronoun": "他",
+    "role": "学长",
+    "route": "employment",
+    "tagline": "自己错过过秋招提前批"
+  },
+
+  "crush": {
+    "pronounKey": "crush",
+    "a": {
+      "id": "crush_a",
+      "tagline": "图书馆遇见，做事有计划"
+    },
+    "b": {
+      "id": "crush_b",
+      "tagline": "话剧社遇见，舞台监督"
+    },
+    "names": {
+      "female": {
+        "a": "许知夏",
+        "b": "叶小满"
+      },
+      "male": {
+        "a": "陆知行",
+        "b": "宋一舟"
+      }
+    }
+  },
+
+  "cat": {
+    "id": "cat",
+    "name": "饭团",
+    "note": "橘猫，校园里心态低的时候出现"
+  },
+
+  "parents": {
+    "id": "parents",
+    "fatherPronoun": "他",
+    "motherPronoun": "她"
+  }
+}
