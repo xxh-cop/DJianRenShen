@@ -531,6 +531,68 @@ animatedProp('kite', 4, [
   c => { c.rect(20, 4, 12, 12, C.flower); c.rect(16, 10, 20, 8, C.yellow); c.line(26, 18, 22, 62, C.white, 1); },
 ], 48, 64);
 
+// 食堂专属：出餐窗口 + 蒸汽动画（上 40px 是蒸汽，下 48px 是窗口 + 金属框）
+animatedProp('canteen_steam', 5, [
+  // f0：蒸汽云团居中向上冒
+  c => {
+    // 出餐窗口主体（下半 48px）
+    c.rect(4, 40, 56, 32, C.metal);                        // 金属外壳
+    c.rect(7, 43, 50, 22, C.glass);                        // 玻璃窗口
+    c.rect(22, 43, 8, 22, C.dark);                         // 半开的铁闸门（竖直）
+    c.rect(10, 47, 20, 4, C.lamp);                         // 窗口内暖黄灯光
+    c.rect(36, 47, 20, 4, C.lamp);
+    c.rect(7, 65, 50, 3, C.dark);                          // 窗口底部缝
+    // 蒸汽（上半 40px 飘）
+    c.pixel(28, 38, hex('#e6e9f2', 200)); c.pixel(22, 35, hex('#e6e9f2', 180));
+    c.pixel(32, 34, hex('#e6e9f2', 160)); c.pixel(26, 30, hex('#e6e9f2', 140));
+    c.pixel(36, 28, hex('#e6e9f2', 120)); c.pixel(20, 32, hex('#e6e9f2', 150));
+    c.pixel(30, 24, hex('#e6e9f2', 100)); c.pixel(18, 27, hex('#e6e9f2', 130));
+    c.pixel(24, 20, hex('#e6e9f2', 80));
+  },
+  // f1：蒸汽向左偏，飘上去一点
+  c => {
+    c.rect(4, 40, 56, 32, C.metal);
+    c.rect(7, 43, 50, 22, C.glass);
+    c.rect(22, 43, 8, 22, C.dark);
+    c.rect(10, 47, 20, 4, C.lamp);
+    c.rect(36, 47, 20, 4, C.lamp);
+    c.rect(7, 65, 50, 3, C.dark);
+    c.pixel(22, 37, hex('#e6e9f2', 200)); c.pixel(18, 33, hex('#e6e9f2', 180));
+    c.pixel(28, 32, hex('#e6e9f2', 160)); c.pixel(14, 29, hex('#e6e9f2', 140));
+    c.pixel(24, 26, hex('#e6e9f2', 120)); c.pixel(32, 30, hex('#e6e9f2', 150));
+    c.pixel(16, 23, hex('#e6e9f2', 100)); c.pixel(28, 22, hex('#e6e9f2', 130));
+    c.pixel(20, 18, hex('#e6e9f2', 80));
+  },
+  // f2：蒸汽向右偏
+  c => {
+    c.rect(4, 40, 56, 32, C.metal);
+    c.rect(7, 43, 50, 22, C.glass);
+    c.rect(22, 43, 8, 22, C.dark);
+    c.rect(10, 47, 20, 4, C.lamp);
+    c.rect(36, 47, 20, 4, C.lamp);
+    c.rect(7, 65, 50, 3, C.dark);
+    c.pixel(34, 37, hex('#e6e9f2', 200)); c.pixel(38, 34, hex('#e6e9f2', 180));
+    c.pixel(28, 32, hex('#e6e9f2', 160)); c.pixel(42, 29, hex('#e6e9f2', 140));
+    c.pixel(32, 26, hex('#e6e9f2', 120)); c.pixel(24, 30, hex('#e6e9f2', 150));
+    c.pixel(40, 24, hex('#e6e9f2', 100)); c.pixel(26, 22, hex('#e6e9f2', 130));
+    c.pixel(36, 18, hex('#e6e9f2', 80));
+  },
+  // f3：蒸汽飘到最上面，散开
+  c => {
+    c.rect(4, 40, 56, 32, C.metal);
+    c.rect(7, 43, 50, 22, C.glass);
+    c.rect(22, 43, 8, 22, C.dark);
+    c.rect(10, 47, 20, 4, C.lamp);
+    c.rect(36, 47, 20, 4, C.lamp);
+    c.rect(7, 65, 50, 3, C.dark);
+    c.pixel(28, 36, hex('#e6e9f2', 180)); c.pixel(20, 31, hex('#e6e9f2', 160));
+    c.pixel(36, 30, hex('#e6e9f2', 160)); c.pixel(14, 27, hex('#e6e9f2', 120));
+    c.pixel(24, 23, hex('#e6e9f2', 100)); c.pixel(42, 25, hex('#e6e9f2', 130));
+    c.pixel(18, 19, hex('#e6e9f2', 80)); c.pixel(34, 17, hex('#e6e9f2', 90));
+    c.pixel(26, 12, hex('#e6e9f2', 60));
+  },
+], 64, 72);
+
 animatedProp('train_car', 5, [
   c => { c.rect(2, 8, 58, 22, C.cold); c.rect(5, 11, 52, 9, C.glassLight); c.rect(2, 28, 58, 3, C.dark); c.outline(8, 31, 10, 10, C.dark, 2); c.outline(44, 31, 10, 10, C.dark, 2); c.rect(56, 3, 5, 5, C.white); },
   c => { c.rect(2, 8, 58, 22, C.cold); c.rect(5, 11, 52, 9, C.glassLight); c.rect(2, 28, 58, 3, C.dark); c.outline(8, 31, 10, 10, C.dark, 2); c.outline(44, 31, 10, 10, C.dark, 2); c.rect(58, 0, 5, 5, C.white); },

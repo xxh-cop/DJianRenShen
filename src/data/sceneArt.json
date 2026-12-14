@@ -3446,17 +3446,16 @@
       ],
       "props": [
         {
+          "key": "canteen_steam",
+          "at": [
+            0.45
+          ]
+        },
+        {
           "key": "lamp_campus",
           "every": [
             240,
             340
-          ]
-        },
-        {
-          "key": "vending",
-          "every": [
-            180,
-            280
           ]
         },
         {
@@ -3517,7 +3516,7 @@
       },
       "foreground": [],
       "ambient": [
-        "steam"
+        "leaves"
       ],
       "lights": {
         "windows": true,

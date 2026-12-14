@@ -2200,9 +2200,89 @@
         "h": 64
       }
     },
-    "train_car_f0": {
+    "canteen_steam_f0": {
       "frame": {
         "x": 350,
+        "y": 1044,
+        "w": 64,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 72
+      }
+    },
+    "canteen_steam_f1": {
+      "frame": {
+        "x": 416,
+        "y": 1044,
+        "w": 64,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 72
+      }
+    },
+    "canteen_steam_f2": {
+      "frame": {
+        "x": 482,
+        "y": 1044,
+        "w": 64,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 72
+      }
+    },
+    "canteen_steam_f3": {
+      "frame": {
+        "x": 548,
+        "y": 1044,
+        "w": 64,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 72
+      }
+    },
+    "train_car_f0": {
+      "frame": {
+        "x": 614,
         "y": 1044,
         "w": 64,
         "h": 48
@@ -2222,7 +2302,7 @@
     },
     "train_car_f1": {
       "frame": {
-        "x": 416,
+        "x": 680,
         "y": 1044,
         "w": 64,
         "h": 48
@@ -2242,7 +2322,7 @@
     },
     "skyline_campus_low": {
       "frame": {
-        "x": 482,
+        "x": 746,
         "y": 1044,
         "w": 220,
         "h": 90
@@ -2262,7 +2342,7 @@
     },
     "skyline_city_mid": {
       "frame": {
-        "x": 704,
+        "x": 968,
         "y": 1044,
         "w": 220,
         "h": 90
@@ -2282,7 +2362,7 @@
     },
     "skyline_old_town": {
       "frame": {
-        "x": 926,
+        "x": 1190,
         "y": 1044,
         "w": 220,
         "h": 90
@@ -2302,7 +2382,7 @@
     },
     "skyline_station": {
       "frame": {
-        "x": 1148,
+        "x": 1412,
         "y": 1044,
         "w": 220,
         "h": 90
@@ -2322,7 +2402,7 @@
     },
     "ground_walk_campus_paving": {
       "frame": {
-        "x": 1370,
+        "x": 1634,
         "y": 1044,
         "w": 128,
         "h": 54
@@ -2342,7 +2422,7 @@
     },
     "ground_back_campus_path": {
       "frame": {
-        "x": 1432,
+        "x": 1692,
         "y": 1136,
         "w": 128,
         "h": 22
@@ -2362,7 +2442,7 @@
     },
     "ground_front_campus_path": {
       "frame": {
-        "x": 1562,
+        "x": 1822,
         "y": 1136,
         "w": 128,
         "h": 14
@@ -2382,8 +2462,8 @@
     },
     "ground_walk_track_rubber": {
       "frame": {
-        "x": 1760,
-        "y": 1044,
+        "x": 2,
+        "y": 1136,
         "w": 128,
         "h": 54
       },
@@ -2402,8 +2482,8 @@
     },
     "ground_back_track": {
       "frame": {
-        "x": 1890,
-        "y": 1044,
+        "x": 132,
+        "y": 1136,
         "w": 128,
         "h": 22
       },
@@ -2422,7 +2502,7 @@
     },
     "ground_front_track": {
       "frame": {
-        "x": 2,
+        "x": 262,
         "y": 1136,
         "w": 128,
         "h": 14
@@ -2442,7 +2522,7 @@
     },
     "ground_walk_station_tile": {
       "frame": {
-        "x": 132,
+        "x": 392,
         "y": 1136,
         "w": 128,
         "h": 54
@@ -2462,7 +2542,7 @@
     },
     "ground_back_station": {
       "frame": {
-        "x": 652,
+        "x": 912,
         "y": 1192,
         "w": 128,
         "h": 22
@@ -2482,7 +2562,7 @@
     },
     "ground_front_station": {
       "frame": {
-        "x": 782,
+        "x": 1042,
         "y": 1192,
         "w": 128,
         "h": 14
@@ -2502,7 +2582,7 @@
     },
     "ground_walk_city_sidewalk": {
       "frame": {
-        "x": 522,
+        "x": 782,
         "y": 1136,
         "w": 128,
         "h": 54
@@ -2522,8 +2602,8 @@
     },
     "ground_back_city_roadside": {
       "frame": {
-        "x": 1822,
-        "y": 1136,
+        "x": 132,
+        "y": 1192,
         "w": 128,
         "h": 22
       },
@@ -2542,7 +2622,7 @@
     },
     "ground_front_city_curb": {
       "frame": {
-        "x": 2,
+        "x": 262,
         "y": 1192,
         "w": 128,
         "h": 14
@@ -2562,7 +2642,7 @@
     },
     "ground_walk_old_street_stone": {
       "frame": {
-        "x": 912,
+        "x": 1172,
         "y": 1136,
         "w": 128,
         "h": 54
@@ -2582,7 +2662,7 @@
     },
     "ground_back_old_stone": {
       "frame": {
-        "x": 262,
+        "x": 522,
         "y": 1192,
         "w": 128,
         "h": 22
@@ -2602,7 +2682,7 @@
     },
     "ground_front_old_kerb": {
       "frame": {
-        "x": 392,
+        "x": 652,
         "y": 1192,
         "w": 128,
         "h": 14
@@ -2622,7 +2702,7 @@
     },
     "ground_campus_path": {
       "frame": {
-        "x": 1302,
+        "x": 1562,
         "y": 1136,
         "w": 128,
         "h": 54
@@ -2642,8 +2722,8 @@
     },
     "ground_city_road": {
       "frame": {
-        "x": 1692,
-        "y": 1136,
+        "x": 2,
+        "y": 1192,
         "w": 128,
         "h": 54
       },
@@ -2662,7 +2742,7 @@
     },
     "ground_old_street": {
       "frame": {
-        "x": 132,
+        "x": 392,
         "y": 1192,
         "w": 128,
         "h": 54
@@ -2682,7 +2762,7 @@
     },
     "ground_station": {
       "frame": {
-        "x": 522,
+        "x": 782,
         "y": 1192,
         "w": 128,
         "h": 54
@@ -2702,7 +2782,7 @@
     },
     "ground_grass": {
       "frame": {
-        "x": 912,
+        "x": 1172,
         "y": 1192,
         "w": 128,
         "h": 54
@@ -2722,7 +2802,7 @@
     },
     "ground_back_grass": {
       "frame": {
-        "x": 1042,
+        "x": 1302,
         "y": 1192,
         "w": 128,
         "h": 22
@@ -2742,7 +2822,7 @@
     },
     "ground_front_grass": {
       "frame": {
-        "x": 1172,
+        "x": 1432,
         "y": 1192,
         "w": 128,
         "h": 14
@@ -2762,7 +2842,7 @@
     },
     "ground_snow": {
       "frame": {
-        "x": 1302,
+        "x": 1562,
         "y": 1192,
         "w": 128,
         "h": 54
@@ -2782,7 +2862,7 @@
     },
     "ground_back_snow": {
       "frame": {
-        "x": 1432,
+        "x": 1692,
         "y": 1192,
         "w": 128,
         "h": 22
@@ -2802,7 +2882,7 @@
     },
     "ground_front_snow": {
       "frame": {
-        "x": 1562,
+        "x": 1822,
         "y": 1192,
         "w": 128,
         "h": 14
@@ -2822,8 +2902,8 @@
     },
     "ground_leaves": {
       "frame": {
-        "x": 1692,
-        "y": 1192,
+        "x": 2,
+        "y": 1248,
         "w": 128,
         "h": 54
       },
@@ -2842,8 +2922,8 @@
     },
     "ground_back_leaves": {
       "frame": {
-        "x": 1822,
-        "y": 1192,
+        "x": 132,
+        "y": 1248,
         "w": 128,
         "h": 22
       },
@@ -2862,7 +2942,7 @@
     },
     "ground_front_leaves": {
       "frame": {
-        "x": 2,
+        "x": 262,
         "y": 1248,
         "w": 128,
         "h": 14
@@ -2882,7 +2962,7 @@
     },
     "ground_overlay_snow": {
       "frame": {
-        "x": 132,
+        "x": 392,
         "y": 1248,
         "w": 128,
         "h": 54
@@ -2902,7 +2982,7 @@
     },
     "ground_overlay_leaves": {
       "frame": {
-        "x": 262,
+        "x": 522,
         "y": 1248,
         "w": 128,
         "h": 54
