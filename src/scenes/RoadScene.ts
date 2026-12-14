@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import forkData from '../data/forks.json';
 import windowData from '../data/windows.json';
 import { bus, BUS } from '../bus';
+import { InputGate } from '../core/inputGate';
 import type { ForkSign, WindowSign } from '../core/types';
 import {
   branchReady,
@@ -137,6 +138,9 @@ export class RoadScene extends Phaser.Scene {
   private finished = false;
   private currentEventId = '';
   private pendingMinigameEventId = '';
+
+  // T3：岔路口 InputGate——防止按住 D 走进岔路瞬间自动确认
+  private readonly forkGate = new InputGate();
 
   private forwardKey!: Phaser.Input.Keyboard.Key;
   private rightKey!: Phaser.Input.Keyboard.Key;
@@ -1091,17 +1095,29 @@ export class RoadScene extends Phaser.Scene {
       this.speed = 0;
       bus.emit('ui:toast', { text: 'W/S 选路，D 确认', duration: 1500 });
       console.log(`[fork:active] ${this.currentFork.id} at local=${Math.round(localDistance)}`);
+      // T3：打开 InputGate——快照激活瞬间已按住的键（防止按住 D 走进岔路后自动 confirm）
+      const held = new Set<string>();
+      if (this.forwardKey.isDown) held.add('KeyD');
+      if (this.upKey.isDown) held.add('KeyW');
+      if (this.downKey.isDown) held.add('KeyS');
+      this.forkGate.open(this.time.now, held);
     }
   }
 
-  /** C5 Phase 1：处理岔路口期间的 W/S/D 输入（justDown 一次性触发） */
+  /** C5 Phase 1：处理岔路口期间的 W/S/D 输入
+   *  T3：D 确认必须是玩家主动的新按键（InputGate 闸门）。
+   *  Phaser Key.justDown=true 映射到 event.repeat=false。
+   */
   private handleForkInput(): void {
     if (!this.forkActive || !this.currentFork || this.forkRoad.busy) return;
 
     const upNow = this.upKey.isDown;
     const downNow = this.downKey.isDown;
     const dNow = this.forwardKey.isDown;
-    const dWasDown = (this as any)._forkDWasDown ?? false;
+    // T3：keyup 时通知闸门该键已松开
+    if (!dNow) this.forkGate.markReleased('KeyD');
+    if (!upNow) this.forkGate.markReleased('KeyW');
+    if (!downNow) this.forkGate.markReleased('KeyS');
 
     if (upNow && !this.forkUpWasDown) this.forkRoad.cycleHighlight(1);
     this.forkUpWasDown = upNow;
@@ -1109,8 +1125,10 @@ export class RoadScene extends Phaser.Scene {
     if (downNow && !this.forkDownWasDown) this.forkRoad.cycleHighlight(-1);
     this.forkDownWasDown = downNow;
 
-    // D 键 justDown → confirm
-    if (dNow && !dWasDown) {
+    // T3：D 键确认必须通过 InputGate
+    // Phaser 没有 event.repeat 概念——InputGate 条件 2（held 穿过）已经挡住持续按住的情况
+    // 激活瞬间 KeyD 已按住 → 必须先 markReleased（玩家真松开再按）
+    if (this.forkGate.consume('fork-d', this.time.now, 'KeyD', false)) {
       const chosen = this.forkRoad.confirm();
       if (chosen && this.currentFork) {
         const result = chooseBranch(this.currentFork, chosen, this.state);
@@ -1124,11 +1142,12 @@ export class RoadScene extends Phaser.Scene {
             this.forkRoad.cleanup();
             this.forkUpWasDown = false;
             this.forkDownWasDown = false;
+            // T3：关闭闸门
+            this.forkGate.close();
           });
         }
       }
     }
-    (this as any)._forkDWasDown = dNow;
   }
 
   private triggerEvent(index: number): void {

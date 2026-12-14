@@ -1,11 +1,17 @@
 import { audio } from '../game/Audio';
 import { MODE_CONFIG } from '../core/mode';
 import type { GameMode } from '../core/mode';
+import { InputGate } from '../core/inputGate';
 
 /**
  * 底部对话框：逐字显示。
  * 点击 / 空格：打字中则立即显示全文；显示完且是反馈模式时继续。
  * C6-3：两拍正文（最多 2 段）——第一段打完后点击 / 空格进入第二段，第二段打完再进入事件选项。
+ *
+ * T3：所有 D / Space 确认必须是玩家主动的新按键——用 InputGate 闸门：
+ *   - event.repeat=true 不算
+ *   - 激活瞬间已按住的键必须先松开再按
+ *   - 距激活 < 150ms 不算
  */
 export class Dialog {
   private readonly root: HTMLDivElement;
@@ -27,6 +33,14 @@ export class Dialog {
   private autoAdvance = false;
   private onDone: (() => void) | null = null;
   private typeIntervalMs = MODE_CONFIG.full.typeIntervalMs;
+
+  // T3：InputGate 闸门 + 当前按下的键跟踪
+  private readonly gate = new InputGate();
+  private readonly heldCodes = new Set<string>();
+  private readonly onKeyUp = (e: KeyboardEvent) => {
+    this.heldCodes.delete(e.code);
+    this.gate.markReleased(e.code);
+  };
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -61,6 +75,7 @@ export class Dialog {
 
     this.root.addEventListener('click', () => this.advance());
     window.addEventListener('keydown', this.handleKey);
+    window.addEventListener('keyup', this.onKeyUp);
   }
 
   setGameMode(mode: GameMode): void {
@@ -92,6 +107,8 @@ export class Dialog {
     this.setSpeaker(null, '');
     this.root.classList.add('hidden');
     this.textEl.textContent = '';
+    // T3：关闭闸门
+    this.gate.close();
   }
 
   /**
@@ -126,6 +143,8 @@ export class Dialog {
     this.paragraphs = paras;
     this.paraIndex = 0;
     this.root.classList.remove('hidden');
+    // T3：打开闸门——快照激活瞬间已按住的键（防止按住 D 走进事件后自动跳过）
+    this.gate.open(performance.now(), this.heldCodes);
     this.startTypingCurrent();
   }
 
@@ -212,9 +231,13 @@ export class Dialog {
 
   private readonly handleKey = (event: KeyboardEvent): void => {
     if (!this.visible) return;
+    // T3：跟踪当前按下的键（让 gate.open() 能快照）
+    this.heldCodes.add(event.code);
     const isAdvanceKey = event.code === 'Space' || event.key === ' ' || event.code === 'KeyD' || event.key === 'd' || event.key === 'D';
     if (!isAdvanceKey) return;
     event.preventDefault();
+    // T3 InputGate：repeat=true 不算；激活时已按住的键必须先松开；距激活 <150ms 不算
+    if (!this.gate.consume('dialog-advance', performance.now(), event.code, !!event.repeat)) return;
     // 打字中第一次 D / 空格只显示全文，不直接跳过反馈。
     if (this.typing) this.finishTyping();
     else this.advance();

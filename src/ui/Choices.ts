@@ -1,4 +1,5 @@
 import { audio } from '../game/Audio';
+import { InputGate } from '../core/inputGate';
 
 export interface ChoiceItem {
   id: string;
@@ -13,7 +14,11 @@ export interface ChoiceOptions {
   timeoutOptionId?: string;
 }
 
-/** 最多 4 个选项，支持鼠标、触摸和数字键 1～4；可选限时自动选择 */
+/**
+ * 最多 4 个选项，支持鼠标、触摸和数字键 1～4；可选限时自动选择
+ *
+ * T3：Enter/Space 确认必须是玩家主动的新按键——用 InputGate 闸门。
+ */
 export class Choices {
   private readonly root: HTMLDivElement;
   private readonly items: ChoiceItem[] = [];
@@ -23,10 +28,20 @@ export class Choices {
   private deadline = 0;
   private selected = 0;
 
+  // T3：InputGate 闸门 + 键跟踪
+  private readonly gate = new InputGate();
+  private readonly heldCodes = new Set<string>();
+  private readonly onKeyUp = (e: KeyboardEvent) => {
+    this.heldCodes.delete(e.code);
+    this.gate.markReleased(e.code);
+  };
+
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
     this.root.className = 'choices hidden';
     parent.appendChild(this.root);
+    // T3：监听全局 keyup 维护 heldCodes
+    window.addEventListener('keyup', this.onKeyUp);
   }
 
   show(items: ChoiceItem[], onPick: (optionId: string) => void, options: ChoiceOptions = {}): void {
@@ -78,6 +93,8 @@ export class Choices {
     this.root.classList.remove('hidden');
     this.visible = true;
     window.addEventListener('keydown', this.handleKey);
+    // T3：打开闸门（防止按住 Space/Enter 走进选项后自动确认）
+    this.gate.open(performance.now(), this.heldCodes);
   }
 
   hide(): void {
@@ -88,6 +105,8 @@ export class Choices {
     this.root.classList.add('hidden');
     this.root.replaceChildren();
     window.removeEventListener('keydown', this.handleKey);
+    // T3：关闭闸门
+    this.gate.close();
   }
 
   private startTimer(timeLimit: number, timeoutOptionId?: string): void {
@@ -134,6 +153,8 @@ export class Choices {
 
   private readonly handleKey = (event: KeyboardEvent): void => {
     if (!this.visible) return;
+    // T3：跟踪当前按下的键（让 gate.open() 能快照）
+    this.heldCodes.add(event.code);
     const numberIndex = ['1', '2', '3', '4'].indexOf(event.key);
     if (numberIndex >= 0 && numberIndex < this.items.length) {
       event.preventDefault();
@@ -151,7 +172,9 @@ export class Choices {
       audio.playSfx('choice_hover');
       return;
     }
+    // T3：Enter/Space 确认必须是玩家主动的新按键（InputGate 闸门）
     if (event.key === 'Enter' || event.key === ' ') {
+      if (!this.gate.consume('choice-confirm', performance.now(), event.code, !!event.repeat)) return;
       event.preventDefault();
       event.stopPropagation();
       const item = this.items[this.selected];

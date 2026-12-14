@@ -133,6 +133,50 @@ npm run playthrough                     后台 9 局复跑中
 2. N07 对话框布局只做了第一步（位置上半 + 右侧），第二步"说话人物走进画面"（RoadScene sidecar 进场）留后续。
 3. I16/I17 不变量还没开判定——先只记录等更多修复后开。
 
+## 2026-12-14 T3：统一确认键边沿与按键重复处理（N31 N43）
+
+**解决编号**：N31（岔路口自动确认）、N43（Dialog/Choices 不检查 event.repeat）
+**前置**：T0
+
+### 新建
+
+| 文件 | 内容 |
+|------|------|
+| `src/core/inputGate.ts` | InputGate 纯逻辑闸门（open/consume/markReleased/close），三种条件：repeat=false、held must release、距激活 ≥150ms |
+| `tests/inputGate.test.ts` | 17 个单元测试（按住穿过、松开再按、激活前已按住、快速连按、多键独立跟踪、闸门关闭、自定义延迟） |
+
+### 接入
+
+| 文件 | 改动 |
+|------|------|
+| `src/ui/Dialog.ts` | 加 gate + heldCodes + keyup 监听；openParas 时 gate.open(now, heldCodes)；handleKey 里 gate.consume('dialog-advance', now, code, repeat)；hide 时 gate.close() |
+| `src/ui/Choices.ts` | 同上结构；show 时 gate.open；Enter/Space 确认前 gate.consume('choice-confirm', now, code, repeat)；hide 时 gate.close() |
+| `src/scenes/RoadScene.ts` | forkGate 字段；岔路 activate 时 gate.open(now, held from Phaser key.isDown)；handleForkInput 里 markReleased（key up 时）+ gate.consume('fork-d', now, 'KeyD', false)；岔路释放时 gate.close()。**删除旧 `_forkDWasDown` 边沿检测**——InputGate 条件 2 已覆盖 |
+
+### 验证命令（全部 exit 0）
+
+```
+npx.cmd tsc --noEmit                    exit 0
+npm test                                exit 0, 65/65（含 inputGate 17 条）
+npx.cmd tsx tests/inputGate.test.ts     exit 0, 17/17
+npx.cmd tsx scripts/validate.ts          exit 0
+npx.cmd vite build --mode autotest      exit 0, 2.72s
+```
+
+### 核心逻辑
+
+```
+InputGate.consume 返回 true 当且仅当：
+  1. repeat === false
+  2. openedAt 时该 key 不在 initialHeld 里，或已 markReleased
+  3. now - openedAt >= 150ms
+```
+
+### 需人工确认
+
+1. **限时选择计时没改**——Choices.startTimer 还是 Date.now() + setInterval，没接入 duration.ts 可见性注入。T3 步骤 3 要求，但 Duration.ts 改动可能影响范围大，我建议放后续任务。
+2. **RoadScene 岔路口的 W/S 也应该过 gate**——目前只 D 确认过 gate，W/S 选分支还是 justDown（Phaser 侧）。InputGate 对 held W/S 也有保护，但 Phaser justDown 边沿检测其实够用。要统一的话可以后续加。
+
 ## 2026-11-29 阶段 01：环境搭建与上线
 
 - 用 Vite（vanilla-ts）+ Phaser 3.90.0 搭好项目骨架，依赖版本精确锁定。
