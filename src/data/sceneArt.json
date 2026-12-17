@@ -959,64 +959,43 @@
       ],
       "props": [
         {
-          "key": "tree_ginkgo",
-          "every": [
-            100,
-            160
+          "key": "orientation_banner",
+          "at": [
+            0.78
           ]
         },
         {
-          "key": "lamp_campus",
+          "key": "tree_plane",
           "every": [
-            260,
-            340
-          ]
-        },
-        {
-          "key": "bench",
-          "every": [
-            420,
-            560
-          ]
-        },
-        {
-          "key": "bike",
-          "every": [
-            380,
-            520
-          ]
-        },
-        {
-          "key": "shared_bike",
-          "every": [
-            380,
-            520
-          ]
-        },
-        {
-          "key": "notice_board",
-          "every": [
-            520,
-            680
+            160,
+            260
           ]
         },
         {
           "key": "flag",
           "at": [
-            0.72
+            0.9
           ]
         },
         {
           "key": "flowerbed",
-          "at": [
-            0.3
+          "every": [
+            120,
+            200
           ]
         },
         {
-          "key": "trash_can",
+          "key": "shared_bike",
           "every": [
-            520,
-            680
+            340,
+            480
+          ]
+        },
+        {
+          "key": "lamp_campus",
+          "every": [
+            220,
+            320
           ]
         }
       ],
@@ -1455,44 +1434,50 @@
       ],
       "props": [
         {
-          "key": "tree_plane",
-          "every": [
-            200,
-            340
-          ]
-        },
-        {
-          "key": "lamp_campus",
-          "every": [
-            260,
-            360
-          ]
-        },
-        {
-          "key": "bench",
-          "every": [
-            420,
-            580
-          ]
-        },
-        {
-          "key": "shared_bike",
-          "every": [
-            320,
-            440
+          "key": "slippers_basin",
+          "at": [
+            0.66
           ]
         },
         {
           "key": "laundry",
           "at": [
-            0.65
+            0.82
           ]
         },
         {
-          "key": "trash_can",
+          "key": "shared_bike",
           "every": [
-            500,
-            660
+            340,
+            480
+          ]
+        },
+        {
+          "key": "tree_plane",
+          "every": [
+            200,
+            320
+          ]
+        },
+        {
+          "key": "lamp_campus",
+          "every": [
+            280,
+            400
+          ]
+        },
+        {
+          "key": "bench",
+          "every": [
+            440,
+            600
+          ]
+        },
+        {
+          "key": "flowerbed",
+          "every": [
+            120,
+            180
           ]
         }
       ],
