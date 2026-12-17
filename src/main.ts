@@ -155,4 +155,11 @@ game.events.once(Phaser.Core.Events.READY, () => {
     document.getElementById('stage'),
     game.scale,
   );
+  // Dev 预览模式下让 canvas 可被 screenshot（WebGL 默认用完即清屏）
+  try {
+    const renderer = (game as any).renderer;
+    if (renderer?.context?.preserveDrawingBuffer !== undefined) {
+      renderer.context.preserveDrawingBuffer = true;
+    }
+  } catch { /* 忽略 */ }
 });
