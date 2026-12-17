@@ -626,6 +626,68 @@ prop('slippers_basin', c => {
   c.pixel(20, 18, C.dark); c.pixel(24, 18, C.dark);
 }, 40, 36);
 
+// 江州站：行李寄存处小窗口（52×64，站台上的独立小亭，红色顶 + 绿门 + 白招牌）
+prop('luggage_window', c => {
+  // 屋顶：红色三角/四坡顶
+  c.rect(4, 4, 44, 6, C.red);
+  c.pixel(6, 2, C.red); c.pixel(10, 1, C.red); c.pixel(42, 1, C.red); c.pixel(46, 2, C.red);  // 尖顶
+  // 屋檐下沿 + 墙面（米白）
+  c.rect(4, 10, 44, 4, C.dark);                         // 屋檐下阴影
+  c.rect(6, 14, 40, 42, C.white);                        // 墙面主体
+  // 正上方小招牌（"行李寄存"，用深色短横条占位）
+  c.rect(12, 15, 28, 6, C.dark);
+  c.rect(15, 17, 10, 2, C.white);                         // "行李"两个字占位
+  c.rect(27, 17, 10, 2, C.white);                         // "寄存"占位
+  // 中间窗口（售票口样式）：半开的拉门
+  c.rect(12, 24, 28, 18, C.glass);                       // 窗口玻璃
+  c.rect(26, 24, 4, 18, C.dark);                          // 窗口中间的立柱
+  c.rect(14, 28, 24, 2, hex('#8a6248', 120));             // 窗口内的横杆（传票口）
+  c.rect(14, 38, 24, 2, C.white);                         // 台面上的一张票据
+  // 右侧绿色小门
+  c.rect(38, 24, 10, 32, C.green);
+  c.rect(42, 40, 2, 2, C.yellow);                         // 门把手
+  c.rect(38, 54, 10, 2, C.dark);                          // 门底缝
+  // 左侧挂一个钟
+  c.outline(8, 18, 10, 10, C.dark, 1);
+  c.pixel(13, 21, C.dark);                                 // 钟的中心点
+  c.pixel(13, 19, C.dark);                                 // 时针
+  c.pixel(15, 21, C.dark);                                 // 分针
+  // 底部地面阴影
+  c.rect(6, 56, 40, 3, hex('#2b2440', 50));
+}, 52, 64);
+
+// 学院楼：专业方向展板（60×50，贴在楼外墙上的竖版海报，暗示不同专业路线）
+prop('major_poster', c => {
+  // 海报主体：白色粗卡纸 + 黑色边框
+  c.rect(4, 2, 52, 46, C.white);
+  c.rect(2, 2, 2, 46, C.outline);                         // 左边框
+  c.rect(56, 2, 2, 46, C.outline);                        // 右边框
+  c.rect(4, 0, 52, 2, C.outline);                         // 上边框
+  c.rect(4, 48, 52, 2, C.outline);                        // 下边框
+  // 顶部彩色标题区（不同专业不同色板，这里用蓝色 = "计算机" / 红色 = "金融" / 绿色 = "医药" 的混合暗示）
+  c.rect(6, 4, 48, 6, C.cold);                            // 蓝色标题条
+  c.rect(10, 6, 40, 2, C.white);                          // 标题字占位
+  // 中间图标区（用不同颜色方块暗示三个方向）
+  c.rect(8, 14, 14, 12, C.green);                         // 左：绿色块 = 医药/生物
+  c.rect(23, 14, 14, 12, C.red);                           // 中：红色块 = 金融/管理
+  c.rect(38, 14, 14, 12, C.cold);                          // 右：蓝色块 = 计算机
+  // 图标内部小符号（极简）
+  c.pixel(12, 18, C.white); c.pixel(18, 18, C.white); c.pixel(12, 22, C.white); c.pixel(18, 22, C.white); // 医药：十字
+  c.rect(28, 17, 4, 4, C.white); c.rect(31, 20, 4, 4, C.white);                                             // 金融：$ 字占位（两方块）
+  c.rect(42, 18, 6, 2, C.white); c.rect(44, 20, 2, 4, C.white);                                             // 计算机：<> 占位
+  // 底部：招生信息小字（白色短横条）
+  c.rect(10, 30, 40, 2, C.dark);
+  c.rect(10, 34, 30, 2, C.dark);
+  c.rect(10, 38, 36, 2, C.dark);
+  // 右下角红色印章
+  c.rect(44, 38, 10, 8, C.red);
+  c.rect(45, 39, 8, 6, hex('#e6e9f2', 230));
+  c.pixel(47, 41, C.red); c.pixel(50, 41, C.red);
+  // 顶部两个挂孔
+  c.pixel(16, 0, C.outline);
+  c.pixel(44, 0, C.outline);
+}, 60, 50);
+
 // 会动的环境元素：同一逻辑 key 输出 2～4 帧，渲染层按 fps 切帧，不增加对象数。
 const animations: Record<string, { frames: string[]; fps: number }> = {};
 

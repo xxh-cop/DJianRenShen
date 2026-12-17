@@ -801,56 +801,50 @@
       ],
       "props": [
         {
-          "key": "tree_plane",
+          "key": "luggage_window",
           "at": [
-            0.16
+            0.15
+          ]
+        },
+        {
+          "key": "train_car",
+          "at": [
+            0.72
+          ]
+        },
+        {
+          "key": "bench",
+          "every": [
+            200,
+            340
           ]
         },
         {
           "key": "lamp_city",
-          "at": [
-            0.4
-          ]
-        },
-        {
-          "key": "shared_bike",
-          "at": [
-            0.64
-          ]
-        },
-        {
-          "key": "traffic_light",
           "every": [
-            150,
-            260
+            260,
+            380
           ]
         },
         {
-          "key": "bus_sign",
+          "key": "bollard",
           "every": [
-            150,
-            260
+            340,
+            480
+          ]
+        },
+        {
+          "key": "flowerbed",
+          "every": [
+            120,
+            180
           ]
         },
         {
           "key": "trash_can",
           "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "vending_machine",
-          "every": [
-            150,
-            260
-          ]
-        },
-        {
-          "key": "train_car",
-          "every": [
             420,
-            620
+            560
           ]
         }
       ],
@@ -4342,6 +4336,18 @@
       ],
       "props": [
         {
+          "key": "major_poster",
+          "at": [
+            0.32
+          ]
+        },
+        {
+          "key": "flag",
+          "at": [
+            0.6
+          ]
+        },
+        {
           "key": "tree_plane",
           "every": [
             200,
@@ -4349,10 +4355,10 @@
           ]
         },
         {
-          "key": "lamp_campus",
+          "key": "lamp_old",
           "every": [
-            280,
-            380
+            260,
+            400
           ]
         },
         {
@@ -4363,6 +4369,13 @@
           ]
         },
         {
+          "key": "shared_bike",
+          "every": [
+            360,
+            500
+          ]
+        },
+        {
           "key": "notice_board",
           "every": [
             520,
@@ -4370,16 +4383,10 @@
           ]
         },
         {
-          "key": "trash_can",
+          "key": "flowerbed",
           "every": [
-            520,
-            680
-          ]
-        },
-        {
-          "key": "flag",
-          "at": [
-            0.7
+            140,
+            200
           ]
         }
       ],
