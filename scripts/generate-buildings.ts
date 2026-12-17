@@ -495,6 +495,95 @@ prop('hedge', c => { c.rect(2, 22, 60, 26, C.green); c.rect(8, 16, 20, 15, C.lea
 prop('street_sign', c => { c.rect(18, 24, 4, 66, C.metal); c.rect(5, 8, 40, 18, C.green); c.rect(9, 13, 24, 3, C.white); }, 50, 94);
 prop('zebra_crossing', c => { for (let x = 2; x < 90; x += 18) c.rect(x, 10, 11, 30, hex('#e8e8f0', 150)); }, 96, 48);
 
+// === T11 重点场景专属道具 ===
+
+// 招聘会：折叠帐篷 + 横幅 + 长桌 + 一摞简历（96×84，比普通道具宽，形成"展位群"剪影）
+prop('booth', c => {
+  // 帐篷顶棚：红/白相间的三角/梯形 canopy
+  c.rect(6, 10, 84, 8, C.red);
+  for (let x = 14; x < 86; x += 20) c.rect(x, 10, 10, 8, C.white);
+  c.rect(2, 18, 92, 5, C.dark);                         // 顶棚下沿
+  c.rect(6, 23, 4, 52, C.metal);                        // 左支架
+  c.rect(86, 23, 4, 52, C.metal);                       // 右支架
+  // 横幅（顶棚下方）
+  c.rect(14, 26, 68, 12, C.white);
+  c.rect(18, 30, 40, 3, C.cold);                        // 横幅上的字（不烘焙具体文字，用线条占位）
+  c.rect(18, 35, 28, 2, C.concrete);
+  // 长桌 + 桌布
+  c.rect(12, 48, 72, 6, C.wood);
+  c.rect(14, 54, 68, 20, C.cold);                       // 桌布垂到地面
+  c.rect(18, 58, 24, 3, C.white);                       // 桌上的简历堆
+  c.rect(20, 62, 20, 2, C.white);
+  // 桌后招聘官剪影（只画肩膀和头，不画五官）
+  c.rect(48, 36, 12, 12, C.skin ?? C.tile);             // 脸（用 tile 色代替肤色，保持色板）
+  c.rect(44, 48, 20, 10, C.dark);                       // 西装肩膀
+  // 桌前地面：一摞被放下的简历
+  c.rect(70, 74, 14, 3, C.white);
+  c.rect(72, 77, 10, 2, C.white);
+}, 96, 84);
+
+// 操场：足球门（88×60，白色门框 + 网格）
+prop('soccer_goal', c => {
+  // 门框：左柱、右柱、横梁（3px 粗）
+  c.rect(6, 8, 76, 4, C.white);                         // 横梁
+  c.rect(6, 8, 4, 46, C.white);                         // 左柱
+  c.rect(78, 8, 4, 46, C.white);                        // 右柱
+  // 球网：斜向网格线（用半透明白）
+  const net = hex('#e6e9f2', 110);
+  for (let x = 12; x < 78; x += 8) c.line(x, 12, x - 4, 52, net, 1);   // 竖向微斜
+  for (let y = 16; y < 52; y += 8) c.line(8, y, 80, y, net, 1);        // 横向
+  // 球门后支杆（侧面支撑）
+  c.line(80, 12, 86, 48, C.metal, 2);
+  c.line(84, 48, 80, 52, C.metal, 2);
+  // 门线
+  c.rect(2, 52, 86, 3, C.white);
+  // 地面阴影
+  c.rect(8, 55, 76, 3, hex('#2b2440', 60));
+}, 88, 60);
+
+// 图书馆：还书推车（56×56，三层书架 + 书 + 轮子）
+prop('bookcart', c => {
+  // 车体框架
+  c.rect(6, 10, 44, 4, C.wood);                         // 顶层板
+  c.rect(6, 26, 44, 3, C.wood);                         // 中层板
+  c.rect(6, 42, 44, 3, C.wood);                         // 底层板
+  c.rect(8, 10, 3, 38, C.metal);                        // 左立柱
+  c.rect(45, 10, 3, 38, C.metal);                       // 右立柱
+  // 书（顶层：竖放，颜色各异）
+  const bookColors = [C.red, C.cold, C.green, C.yellow, C.flower];
+  bookColors.forEach((col, i) => c.rect(13 + i * 6, 14, 4, 12, col));
+  // 书（中层：平放几摞）
+  c.rect(13, 20, 16, 4, C.glassLight);
+  c.rect(15, 23, 14, 3, C.red);
+  c.rect(33, 22, 12, 4, C.green);
+  // 底层：大书/箱子
+  c.rect(13, 30, 14, 12, C.concrete);
+  c.rect(29, 32, 18, 10, C.cold);
+  // 轮子
+  c.outline(10, 48, 10, 8, C.dark, 2);
+  c.outline(38, 48, 10, 8, C.dark, 2);
+  // 推手
+  c.line(50, 12, 54, 8, C.metal, 2);
+}, 56, 60);
+
+// 礼堂：讲台 + 麦克风（48×64，木质讲台 + 红色幕布背景板）
+prop('lectern', c => {
+  // 红色幕布背景（讲台后方的一小块）
+  c.rect(2, 4, 44, 36, C.red);
+  for (let x = 6; x < 44; x += 8) c.rect(x, 4, 3, 36, hex('#2b2440', 45));  // 幕布褶皱
+  // 讲台主体（梯形：上宽下窄）
+  c.rect(8, 34, 32, 6, C.wood);                         // 台面
+  c.rect(11, 40, 26, 4, C.wood);
+  c.rect(13, 44, 22, 18, hex('#8a6248'));               // 正面
+  c.rect(15, 46, 18, 3, C.yellow);                      // 正面装饰线
+  c.rect(13, 62, 22, 3, C.dark);                        // 底座
+  // 麦克风
+  c.rect(23, 26, 2, 10, C.dark);                        // 麦杆
+  c.rect(20, 24, 8, 4, C.metal);                        // 麦头
+  // 讲台上的稿纸
+  c.rect(12, 32, 10, 2, C.white);
+}, 48, 68);
+
 // 会动的环境元素：同一逻辑 key 输出 2～4 帧，渲染层按 fps 切帧，不增加对象数。
 const animations: Record<string, { frames: string[]; fps: number }> = {};
 
