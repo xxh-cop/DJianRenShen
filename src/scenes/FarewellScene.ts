@@ -59,12 +59,14 @@ interface CastView {
   data: FarewellCastResult;
   container: Phaser.GameObjects.Container;
   bubble: Phaser.GameObjects.Text;
+  /** T12：canvas 画的挥手手臂，doorReady 时 tween 它摆起来 */
+  hand: Phaser.GameObjects.Graphics;
   /** F5：固定镜头，站位用屏幕坐标（不再跟 distance 滚动） */
   screenX: number;
   shown: boolean;
   /** T12：气泡已经完全显示完毕（>= MIN_SECONDS），可以等用户按 D 继续 */
   fullyShown: boolean;
-  /** T12：关车门前挥手动画 tween group，departing 时 kill */
+  /** T12：关车门前挥手动画 tween（stop() 时用） */
   waveTween?: Phaser.Tweens.Tween;
 }
 
@@ -337,17 +339,22 @@ export class FarewellScene extends Phaser.Scene {
       },
     });
 
-    // T12：cast 挥手动画（container.y 小幅摆动，3 次）
+    // T12：cast 挥手动画——hand 手臂显示 + x 方向来回摆（240ms × 4 次）+ scaleX 翻转让手看起来左右晃
     for (const view of this.cast) {
-      const wave = this.tweens.add({
-        targets: view.container,
-        y: view.container.y - 4,
-        duration: 220,
+      view.hand.setVisible(true);
+      view.hand.setPosition(14, -28);
+      view.hand.setScale(1, 1);
+      view.hand.setRotation(0);
+      const group = this.tweens.add({
+        targets: view.hand,
+        x: 18,
+        rotation: 0.25,
+        duration: 240,
         yoyo: true,
-        repeat: 4,
+        repeat: 7,       // 8 次 = ~2s（和 doorReady 时长匹配）
         ease: 'Sine.easeInOut',
       });
-      view.waveTween = wave;
+      view.waveTween = group;
     }
   }
 
@@ -379,10 +386,10 @@ export class FarewellScene extends Phaser.Scene {
       delay: BOARD_ANIM_DURATION * 0.2,
     });
 
-    // 3) cast 停止挥手
+    // 3) cast 停止挥手（hand tween 停 + 隐藏）
     for (const view of this.cast) {
       if (view.waveTween) view.waveTween.stop();
-      view.container.y = view.data.side === 'left' ? LEFT_FEET_Y : RIGHT_FEET_Y;
+      view.hand.setVisible(false);
     }
 
     // 4) 列车开出（3.5s 横穿画面）→ 淡出 cast → echo
@@ -551,6 +558,22 @@ export class FarewellScene extends Phaser.Scene {
         container.add(createCharacterSprite(this, lookId));
       }
 
+      // T12：给每个 cast 加一个挥手手臂覆盖层——默认隐藏，doorReady 阶段 tween 它
+      // 用 canvas 程序化画的 24×32 像素手（肤色 + 4 指 + 手掌）
+      const hand = this.add.graphics();
+      const skinColor = isCat
+        ? 0xff9aa0
+        : (this.state.gender === 'male' ? 0xe8b897 : 0xf0c9a8);
+      hand.fillStyle(skinColor, 1);
+      hand.fillRect(6, 0, 12, 18);       // 手掌（宽 12，高 18）
+      hand.fillRect(8, -4, 3, 6);        // 拇指
+      hand.fillRect(12, -6, 3, 8);       // 食指
+      hand.fillRect(16, -5, 3, 7);       // 中指
+      hand.fillRect(20, -4, 3, 6);       // 无名指
+      hand.setPosition(14, -28);         // 右手位置（身体右侧，头顶以上）
+      hand.setVisible(false);
+      container.add(hand);
+
       const name = this.add
         .text(0, isCat ? -34 : -62, data.name, {
           fontFamily: FONT,
@@ -587,7 +610,15 @@ export class FarewellScene extends Phaser.Scene {
         ease: 'Sine.easeInOut',
       });
 
-      this.cast.push({ data, container, bubble, screenX, shown: false, fullyShown: false });
+      this.cast.push({
+        data,
+        container,
+        bubble,
+        hand,
+        screenX,
+        shown: false,
+        fullyShown: false,
+      });
     });
   }
 
