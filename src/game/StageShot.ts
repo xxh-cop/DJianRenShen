@@ -27,7 +27,7 @@ export class StageShot {
     return this.flipActive;
   }
 
-  /** 序章结束后切到四年前的清晨报到站台。 */
+  /** 序章结束后切到四年前的清晨报到站台，列车从右侧开进画面（T12 步骤 2）。 */
   setArrival(): void {
     if (this.arrival) return;
     this.arrival = true;
@@ -36,6 +36,18 @@ export class StageShot {
       dusk: false,
       trainLabel: 'K 2022 · 报到',
     });
+    // T12：列车进站动画——从画面右外侧开到停稳位置（container.x=0）
+    // drawStation 里 body rect 左边缘=230，container.x=0 → body 左边缘在画面 230
+    // 让 container.x=410 时 body 左边缘=410+230=640（正好在画面右边缘），看起来像从画面外开进
+    this.view.train.x = 410;
+    this.tweens.push(
+      this.scene.tweens.add({
+        targets: this.view.train,
+        x: 0,
+        duration: 2200,
+        ease: 'Cubic.easeOut',
+      }),
+    );
   }
 
   playTimeFlip(onDone: () => void): void {
