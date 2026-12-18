@@ -972,6 +972,25 @@
           ]
         },
         {
+          "key": "kite",
+          "every": [
+            480,
+            720
+          ]
+        },
+        {
+          "key": "map_board",
+          "at": [
+            0.55
+          ]
+        },
+        {
+          "key": "notice_board",
+          "at": [
+            0.35
+          ]
+        },
+        {
           "key": "flowerbed",
           "every": [
             120,
@@ -1440,6 +1459,19 @@
           ]
         },
         {
+          "key": "parcel_locker",
+          "at": [
+            0.52
+          ]
+        },
+        {
+          "key": "trash_can",
+          "every": [
+            260,
+            380
+          ]
+        },
+        {
           "key": "shared_bike",
           "every": [
             340,
@@ -1472,6 +1504,12 @@
           "every": [
             120,
             180
+          ]
+        },
+        {
+          "key": "bike_rack",
+          "at": [
+            0.35
           ]
         }
       ],
