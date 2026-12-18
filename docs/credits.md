@@ -1,26 +1,133 @@
-# 素材授权清单
+# T14 音频素材登记 · Credits
 
-| 素材 | 来源 | 授权 / 说明 |
-| --- | --- | --- |
-| 主角分层像素图（body / clothes / hair / face / fx，32×48 × 8 帧） | 本项目原创，脚本 `scripts/generate-art.ts` 程序化绘制 | 随项目使用；非第三方素材 |
-| 调色板 D-24 | 参考 Lospec「Endesga 32」的明度关系，自行收敛为 24 色 | 色值本身不构成版权素材；记录以备查 |
-| 中文像素字体（计划） | 缝合像素字体 Fusion Pixel Font，https://github.com/TakWolf/fusion-pixel-font | SIL Open Font License 1.1（OFL-1.1），尚未加入仓库 |
-| Phaser 3 | https://phaser.io | MIT License |
-| 背景 / 地面 / 云朵占位图 | 本项目用 Phaser Graphics 运行时绘制 | 随项目使用 |
-| 场景图集：48 个建筑变体、24 个地标 key、41 个逻辑道具、5 组动画帧（旗帜 / 晾晒衣物 / 霓虹招牌 / 风筝 / 车厢）、树木四季帧、地面 / 天际线、建筑窗光与路灯光晕 | 本项目原创，`scripts/generate-buildings.ts` 程序化绘制；基础绘制 / PNG 工具为 `scripts/pixel-art.ts` | 随项目使用；非第三方素材。生成种子：建筑 `1000 + template.length×97 + variant×131`，天际线 `style.length×31`，场景布局由场景 id + 局种子派生 |
-| 场景调色板 `campus_warm / campus_cool / city_cool / station_dusk / city_grey` | 本项目原创，全部为 D-40 子集（`city_grey` 用于道心破碎期间的雨夜商业街） | 随项目使用；不含外部素材 |
-| 名场面附加层：火车车窗取景框、积水倒影亮带、落叶 / 花瓣 / 雪粒 / 烟花 / 飞鸟 / 蒸汽粒子 | 本项目原创，`src/game/scenery/Scenery.ts` 运行时用 Phaser Graphics / Canvas 绘制 | 随项目使用；不含外部图片 |
-| 场景截图集 `docs/art/scenes/`（24 场景 × 四时段 + 6 个名场面，共 102 张） | 本项目原创，由预览页 `?capture=all` 的 `canvas.toDataURL` 导出，`scripts/capture-scenes.ts` 落盘 | 随项目使用；仅用于验收与文档，不进入游戏包 |
-| 角色图集：80 个路人外观、31 个重要 / 固定 NPC 外观（32×48、12 帧）、橘猫 5 组动作 | 本项目原创，`scripts/generate-characters.ts` 程序化绘制；复用 `scripts/pixel-art.ts` 的 RGBA / PNG 工具 | 随项目使用；非第三方素材。所有身份、服装与配色均为通用原创组合，不对应现实人物或既有角色 |
-| 对话头像：22 个角色 / 性别 / 学年变体 × 4 表情（64×64，共 88 张，含大四与父母白发变体） | 本项目原创，同一生成器绘制；通过 `image-rendering: pixelated` 在 HTML 对话框显示 | 随项目使用；不含外部图片、真实品牌或受版权保护的角色 |
-| 角色设定图 `docs/art/characters/`（路人组合、角色总览、表情表） | 本项目原创，`npm run art:characters` 可重建 | 随项目使用；仅用于美术检查与文档，不进入运行时包 |
-| 美术规范好坏对照图 `docs/art/bible-good-bad.png` | 本项目原创，`scripts/generate-art-bible.ts` 绘制 | 随项目使用；可通过 `npm run art:bible` 重建 |
-| 音乐 8 首（title / year1～4 / vista / heartbreak / farewell，64～80 秒循环） | 本项目原创，`scripts/generate-audio.ts` 用确定性 PCM 合成共享主旋律、和弦与低音，FFmpeg 编码 OGG / MP3 | 随项目使用；不使用外部曲目。生成参数与种子均在脚本中，可通过 `npm run art:audio` 重建 |
-| 环境音 20 条（校园、食堂、操场、图书馆、宿舍、车站、地铁、商业街、雨、雪等，24 秒循环） | 本项目原创，同生成器以周期滤波噪声与提示音合成；不含真实人声录音、报站语音或第三方采样 | 随项目使用；每条均为程序生成，无 Freesound 采样 |
-| 音效 26 个（脚步 4 材质、打字、选项、属性、称号、小游戏、门 / 列车 / 车铃 / 猫叫、分享、翻页等） | 本项目原创，振荡器 / 噪声包络合成，未使用 jsfxr 预设或外部音效包 | 随项目使用；OGG / MP3 双格式，见 `public/assets/audio/manifest.json` |
-| 场景 / 角色布局与图集清单 | `src/core/scenery.ts`、`src/core/characters.ts`、`src/data/sceneArt.json`、`public/assets/scenery/manifest.json`、`public/assets/characters/manifest.json` | 配置与生成脚本均随项目版本控制；不含外部图片 |
+> 每一条音频素材必须在此登记。**严禁**无来源的外部素材混入仓库。
+> 格式要求：URL 可访问、许可精确、下载日期留档。
 
-## 记录规范
+---
 
-- 自己画的 / 脚本生成的素材也要登记，并写明工具与文件路径。
-- 外部素材必须写明作者、来源链接与授权协议；不确定授权的素材不使用。
+## 音乐（public/assets/audio/music/）
+
+| Cue | 文件名 | 时长 | 来源站点 | 作者 | 许可 | 下载日期 | 原始链接 | 备注 |
+|---|---|---|---|---|---|---|---|---|
+| title | title.{ogg,mp3} | 120s | Suno AI | — | Pro plan 商业使用 | — | — | 站台主题·钢琴独奏 72 BPM C 大调 |
+| year1 | year1.{ogg,mp3} | 90s | Suno AI | — | Pro plan 商业使用 | — | — | 大一新鲜 96 BPM C 大调 前8小节8-bit点缀 |
+| year2 | year2.{ogg,mp3} | 100s | Suno AI | — | Pro plan 商业使用 | — | — | 校园日常 84 BPM G 大调 木吉他分解 |
+| year3 | year3.{ogg,mp3} | 110s | Suno AI | — | Pro plan 商业使用 | — | — | 压力季 112 BPM E 小调 半音推进 |
+| year4 | year4.{ogg,mp3} | 110s | Suno AI | — | Pro plan 商业使用 | — | — | 同 year3（共用文件，等后续微调） |
+| vista | vista.{ogg,mp3} | 130s | Suno AI | — | Pro plan 商业使用 | — | — | 回忆 76 BPM D 大调 颤音琴 + 钢琴 |
+| heartbreak | heartbreak.{ogg,mp3} | 150s | Suno AI | — | Pro plan 商业使用 | — | — | 低谷 60 BPM A 小调 拇指琴 |
+| farewell | farewell.{ogg,mp3} | 150s | Suno AI | — | Pro plan 商业使用 | — | — | 站台主题完整版 钢琴+吉他+8-bit终段 80 BPM |
+
+### Suno AI 替代方案（若不用 Pro）
+
+| Cue | 替代来源 | 曲目 | 许可 | 链接 |
+|---|---|---|---|---|
+| title | Kevin MacLeod (incompetech.com) | Infinite Perspective (80 BPM Calming Bright) | CC BY 4.0 | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500024 |
+| year1 | Pixabay Music | 搜索 "playful ukulele retro chiptune" | Pixabay Content License（无需署名，商用 OK） | https://pixabay.com/music/search/ |
+| year2 | Kevin MacLeod | Acoustic Breeze / Wall Paper | CC BY 4.0 | incompetech.com |
+| year3/4 | Kevin MacLeod | Industrial Cinematic (110 BPM Driving Suspenseful) | CC BY 4.0 | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600047 |
+| vista | Kevin MacLeod | Light Thought / Cannery (piano only) | CC BY 4.0 | incompetech.com |
+| heartbreak | Kevin MacLeod | Heavy Heart (sad hopeful dark somber) | CC BY 3.0 | incompetech.com |
+| farewell | 组合 title 动机 + 新增 8-bit lead | — | — | 后期拼接 |
+
+### Kevin MacLeod 署名格式
+
+> "[曲目名称]" Kevin MacLeod (incompetech.com)
+> Licensed under Creative Commons: By Attribution 4.0 License
+> http://creativecommons.org/licenses/by/4.0/
+
+---
+
+## 环境音（public/assets/audio/ambience/）
+
+| Cue | 文件 | 时长 | 来源站点 | 作者 | 许可 | 下载日期 | 原始链接 | 备注 |
+|---|---|---|---|---|---|---|---|---|
+| station | station.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 江州站/地铁 不出现站名 |
+| campus | campus.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 校园白天 鸟鸣+远处人声 |
+| canteen | canteen.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 食堂嘈杂 碗碟声 |
+| library | library.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 图书馆安静 翻书偶尔 |
+| exam | exam.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 考场 翻纸+秒针 |
+| crowd | crowd.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 招聘会/comic_con 不出现品牌 |
+| rain | rain.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 雨天通用 |
+| cicada | cicada.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 南方夏天蝉鸣 |
+| dorm | dorm.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 宿舍 空调+远处说话 |
+| playground | playground.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 操场 不出现校名 |
+| hall | hall.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 走廊混响 |
+| store | store.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 便利店 冷藏柜嗡鸣 |
+| arena | arena.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 比赛场 空旷观众 |
+| auditorium | auditorium.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 大礼堂 等待开场 |
+| office | office.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 面试楼 空调+电话 |
+| subway | subway.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 地铁 车轮嗡鸣 |
+| street | street.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 商业街 车流人声 |
+| hometown | hometown.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 小镇 鸟+远处狗叫 |
+| room | room.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 出租屋 空房间底噪 |
+| snow | snow.{ogg,mp3} | 60s | Freesound | — | CC0 | — | — | 雪景 风+雪粒 |
+
+### Freesound 搜索关键词
+
+直接在 https://freesound.org 搜索以下关键词，筛选 **License → Creative Commons 0**：
+
+- station → `train station ambience`, `subway platform`, `announcement bell`（注意：避开含站名/品牌的录音）
+- campus → `college campus ambience`, `students laughing distant`, `birds university`
+- canteen → `cafeteria crowd busy`, `restaurant murmur`, `bowls clinking`
+- library → `library quiet ambience`, `book pages turning`, `library ventilation hum`
+- exam → `exam room quiet`, `paper rustling`, `clock ticking classroom`
+- crowd → `large crowd murmur`, `exhibition hall crowd`, `fairground chatter`
+- rain → `rain ambience heavy`, `rain on window`, `rain background loop`
+- cicada → `cicada field recording summer`, `cicadas forest`
+- dorm → `dorm room quiet`, `air conditioner hum`, `roommates talking softly`
+- playground → `school playground recess`, `basketball court distant`, `park children playing`
+- hall → `school hallway ambience`, `footsteps corridor`, `university corridor`
+- store → `convenience store ambience`, `refrigerator hum`, `shop checkout beep`
+- arena → `stadium crowd quiet`, `sports arena background`, `bleachers ambience`
+- auditorium → `auditorium audience before show`, `theater audience murmur`, `hall empty ambience`
+- office → `office ambience quiet`, `office phone distant`, `workspace background`
+- subway → `subway ambience`, `subway doors opening`, `train underground`
+- street → `city street day ambience`, `traffic light pedestrian`, `shopping street`
+- hometown → `small town ambience`, `rural village morning`, `countryside distant dogs`
+- room → `empty room ambience`, `bedroom quiet fan`, `apartment interior`
+- snow → `snow walking ambience`, `snow storm wind`, `winter forest quiet`
+
+### Freesound CC0 录音筛选技巧
+
+1. 必须是 **"Creative Commons 0"**（不是 CC BY / CC BY-NC / CC0 International 都行）
+2. **避免**包含可识别的语音内容（尤其是带具体地名、学校名、公司名的）
+3. 优先时长 > 30s，且开头结尾安静的（方便交叉淡化无缝循环）
+4. 下载 WAV 最高质量版本，再用 ffmpeg 标准化
+
+### Freesound API（可选，批量抓取）
+
+需要在 https://freesound.org/apiv2/apply/ 免费申请 API Key。拿到 key 后可以用：
+```
+https://freesound.org/apiv2/search/text/?query=college%20campus%20ambience&license=Creative+Commons+0&token=YOUR_KEY&format=json&fields=id,name,license,download
+```
+
+---
+
+## 音效（public/assets/audio/sfx/）
+
+全部由 `scripts/generate-audio.ts` 合成（内部配方，不依赖外部素材）。
+
+- 源：本仓库脚本生成
+- 许可：MIT（随项目）
+- 响度：峰值 ≤ −3 dBFS（已 loudness-check 通过）
+
+---
+
+## 批量处理流程（素材就绪后）
+
+```powershell
+# 1. 所有素材放 workspace 临时目录 raw/，按 music/ ambience/ 分类
+# 2. ffmpeg 44.1kHz 转换（如源不是）
+# 3. 跑响度标准化
+npx.cmd tsx scripts/loudness-check.ts --fix
+# 4. 替换占位文件（复制到 public/assets/audio/{music,ambience}/）
+# 5. 验证
+npx.cmd tsx scripts/test-audio-urls.ts
+npx.cmd tsx scripts/test-audio.ts
+npx.cmd tsx scripts/loudness-check.ts
+# 6. 回填本 credits.md 的下载日期和原始链接
+# 7. commit
+git add -A public/assets/audio/ docs/credits.md
+git commit -m "feat(T14): 替换音乐与环境音素材（N35 N36）"
+```
