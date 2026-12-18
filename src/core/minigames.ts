@@ -122,21 +122,24 @@ export interface HeadwindSpec {
   sleepyWindows: Array<{ startMs: number; endMs: number }>;
 }
 
-/** 学业与备考计数共同决定风阻；exercise 只缩短犯困窗口，不直接降低风力。 */
+/** 学业与备考计数共同决定风阻；exercise 只缩短犯困窗口，不直接降低风力；
+ *  互助小组 study_group 同时减 wind 和减犯困（T13 步骤 3）。 */
 export function headwindWind(state: GameState, variant: MinigameVariant = 'final'): number {
   const study = state.attrs.study;
   const stayUp = state.counters.stayUp ?? 0;
   const exercise = state.counters.exercise ?? 0;
+  // T13 步骤 3：期末互助小组 → 风阻 -1.5
+  const coop = state.flags.includes('opt_study_group_taken') ? 1.5 : 0;
   if (variant === 'exam') {
     const prep = state.counters.examPrep ?? 0;
     return clamp(
-      Math.round(17 - study * 0.07 + stayUp * 0.9 - prep * 1.5),
+      Math.round(17 - study * 0.07 + stayUp * 0.9 - prep * 1.5 - coop),
       6,
       21,
     );
   }
   return clamp(
-    Math.round(15.5 - study * 0.075 + stayUp * 1.6 - Math.min(exercise, 5) * 0.25),
+    Math.round(15.5 - study * 0.075 + stayUp * 1.6 - Math.min(exercise, 5) * 0.25 - coop),
     HEADWIND.minWind,
     HEADWIND.maxWind,
   );
