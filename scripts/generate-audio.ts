@@ -5,7 +5,7 @@
  * 运行：npm run art:sfx
  * 依赖：本机 ffmpeg（可用 FFMPEG_PATH 指定）。
  */
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -203,14 +203,15 @@ for (const key of SFX_KEYS) {
   console.log(`♪ sfx/${key} ${buffer.seconds.toFixed(2)}s`);
 }
 
-// 合并进已有 manifest（music / ambience 由外部素材提供，不覆盖）
+// 合并进已有 manifest（music / ambience 由外部素材提供，不覆盖；只更新 sfx）
 const manifestPath = join(outDir, 'manifest.json');
 let combined: Record<string, unknown> = { version: 1, music: {}, ambience: {}, sfx: {} };
 try {
   const existing = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
-  combined = { version: existing.version ?? 1, music: existing.music ?? {}, ambience: existing.ambience ?? {}, sfx: {} };
-} catch { /* 新建 */ }
-combined.sfx = manifest.sfx;
+  combined = { ...combined, ...existing, sfx: manifest.sfx };
+} catch {
+  combined.sfx = manifest.sfx;
+}
 writeFileSync(manifestPath, `${JSON.stringify(combined, null, 2)}\n`);
 
 try { rmSync(tempDir, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 }); } catch { /* 忽略 */ }

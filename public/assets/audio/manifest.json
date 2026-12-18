@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "sampleRate": 22050,
   "music": {
     "title": {
       "ogg": "music/title.ogg",
@@ -157,132 +156,159 @@
     "step_concrete": {
       "ogg": "sfx/step_concrete.ogg",
       "mp3": "sfx/step_concrete.mp3",
-      "seconds": 0.16
+      "seconds": 0.16,
+      "hash": "8efc0efb8e9f"
     },
     "step_grass": {
       "ogg": "sfx/step_grass.ogg",
       "mp3": "sfx/step_grass.mp3",
-      "seconds": 0.18
+      "seconds": 0.18,
+      "hash": "520740ecca98"
     },
     "step_wood": {
       "ogg": "sfx/step_wood.ogg",
       "mp3": "sfx/step_wood.mp3",
-      "seconds": 0.16
+      "seconds": 0.16,
+      "hash": "fdfb9e00f91f"
     },
     "step_snow": {
       "ogg": "sfx/step_snow.ogg",
       "mp3": "sfx/step_snow.mp3",
-      "seconds": 0.2
+      "seconds": 0.2,
+      "hash": "6b9757169d66"
     },
     "type": {
       "ogg": "sfx/type.ogg",
       "mp3": "sfx/type.mp3",
-      "seconds": 0.05
+      "seconds": 0.05,
+      "hash": "9fbda268dddf"
     },
     "choice_hover": {
       "ogg": "sfx/choice_hover.ogg",
       "mp3": "sfx/choice_hover.mp3",
-      "seconds": 0.08
+      "seconds": 0.08,
+      "hash": "0c86d9bf5c5a"
     },
     "choice_confirm": {
       "ogg": "sfx/choice_confirm.ogg",
       "mp3": "sfx/choice_confirm.mp3",
-      "seconds": 0.16
+      "seconds": 0.16,
+      "hash": "fe8e59e05d9e"
     },
     "stat_up": {
       "ogg": "sfx/stat_up.ogg",
       "mp3": "sfx/stat_up.mp3",
-      "seconds": 0.28
+      "seconds": 0.28,
+      "hash": "ed56265182c2"
     },
     "stat_down": {
       "ogg": "sfx/stat_down.ogg",
       "mp3": "sfx/stat_down.mp3",
-      "seconds": 0.3
+      "seconds": 0.3,
+      "hash": "d77de84bb3bf"
     },
     "title_unlock": {
       "ogg": "sfx/title_unlock.ogg",
       "mp3": "sfx/title_unlock.mp3",
-      "seconds": 0.65
+      "seconds": 0.65,
+      "hash": "5e89bf6a3117"
     },
     "course_click": {
       "ogg": "sfx/course_click.ogg",
       "mp3": "sfx/course_click.mp3",
-      "seconds": 0.09
+      "seconds": 0.09,
+      "hash": "f5764e2f9caf"
     },
     "system_stuck": {
       "ogg": "sfx/system_stuck.ogg",
       "mp3": "sfx/system_stuck.mp3",
-      "seconds": 0.5
+      "seconds": 0.5,
+      "hash": "543761686700"
     },
     "wind_final": {
       "ogg": "sfx/wind_final.ogg",
       "mp3": "sfx/wind_final.mp3",
-      "seconds": 1.2
+      "seconds": 1.2,
+      "hash": "f4a4669a10b7"
     },
     "sleepy": {
       "ogg": "sfx/sleepy.ogg",
       "mp3": "sfx/sleepy.mp3",
-      "seconds": 0.7
+      "seconds": 0.7,
+      "hash": "456942889de6"
     },
     "hr_pass": {
       "ogg": "sfx/hr_pass.ogg",
       "mp3": "sfx/hr_pass.mp3",
-      "seconds": 0.45
+      "seconds": 0.45,
+      "hash": "2f92be4a917d"
     },
     "hr_fail": {
       "ogg": "sfx/hr_fail.ogg",
       "mp3": "sfx/hr_fail.mp3",
-      "seconds": 0.5
+      "seconds": 0.5,
+      "hash": "300b45a42b94"
     },
     "interview_tension": {
       "ogg": "sfx/interview_tension.ogg",
       "mp3": "sfx/interview_tension.mp3",
-      "seconds": 0.22
+      "seconds": 0.22,
+      "hash": "3a6508b5cd0f"
     },
     "door": {
       "ogg": "sfx/door.ogg",
       "mp3": "sfx/door.mp3",
-      "seconds": 0.32
+      "seconds": 0.32,
+      "hash": "3769dbb42974"
     },
     "train_arrive": {
       "ogg": "sfx/train_arrive.ogg",
       "mp3": "sfx/train_arrive.mp3",
-      "seconds": 1.6
+      "seconds": 1.6,
+      "hash": "c346dc244ec4"
     },
     "subway_close": {
       "ogg": "sfx/subway_close.ogg",
       "mp3": "sfx/subway_close.mp3",
-      "seconds": 0.7
+      "seconds": 0.7,
+      "hash": "dd5a9c342988"
     },
     "bike_bell": {
       "ogg": "sfx/bike_bell.ogg",
       "mp3": "sfx/bike_bell.mp3",
-      "seconds": 0.45
+      "seconds": 0.45,
+      "hash": "f73a17d18c36"
     },
     "cat_meow": {
       "ogg": "sfx/cat_meow.ogg",
       "mp3": "sfx/cat_meow.mp3",
-      "seconds": 0.55
+      "seconds": 0.55,
+      "hash": "3fbe13408459"
     },
     "share_card": {
       "ogg": "sfx/share_card.ogg",
       "mp3": "sfx/share_card.mp3",
-      "seconds": 0.35
+      "seconds": 0.35,
+      "hash": "7fc29c35345b"
     },
     "page_flip": {
       "ogg": "sfx/page_flip.ogg",
       "mp3": "sfx/page_flip.mp3",
-      "seconds": 0.28
+      "seconds": 0.28,
+      "hash": "d290ff819d39"
     },
     "success": {
       "ogg": "sfx/success.ogg",
       "mp3": "sfx/success.mp3",
-      "seconds": 0.5
+      "seconds": 0.5,
+      "hash": "297734561422"
     },
     "fail": {
       "ogg": "sfx/fail.ogg",
       "mp3": "sfx/fail.mp3",
-      "seconds": 0.55
+      "seconds": 0.55,
+      "hash": "2694a774c08a"
     }
-  }
+  },
+  "sampleRate": 22050
 }
