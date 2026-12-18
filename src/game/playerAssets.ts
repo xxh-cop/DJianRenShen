@@ -4,8 +4,8 @@ import type { LayerName } from '../core/appearance';
 
 export const PLAYER_FRAME_WIDTH = 32;
 export const PLAYER_FRAME_HEIGHT = 48;
-/** T1：侧视 8 帧走路循环 */
-export const WALK_FRAMES = 8;
+/** T1：侧视 6 帧走路 + 2 帧待机 = 8 帧（全部 PNG 宽 256px = 8×32px） */
+export const WALK_FRAMES = 6;
 export const IDLE_FRAMES = 2;
 export const WALK_FPS = 12;
 
