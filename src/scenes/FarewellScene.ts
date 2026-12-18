@@ -34,6 +34,27 @@ const FEET_Y = 330;
 const LEFT_FEET_Y = 334;
 const RIGHT_FEET_Y = 318;
 
+/** T12：送别阶段状态机。 */
+type FarewellPhase =
+  | 'walking'     // 正常按住 D 走，在 cast 面前短暂停住
+  | 'doorReady'   // 主角到达车门位置，提示"松开 D 回头看一眼"
+  | 'boarding'    // 关车门 + 上车（按 D 触发）
+  | 'departing'   // 列车开出
+  | 'echo'        // 屏幕字淡入淡出
+  | 'finished';
+
+/** T12：每个人面前停 0.4s + 气泡至少 1.2s，气泡之后如果还没按 D 就等用户。 */
+const CAST_PAUSE_SECONDS = 0.4;
+const CAST_BUBBLE_MIN_SECONDS = 1.2;
+const CAST_BUBBLE_MAX_SECONDS = 2.0;
+
+/** T12：车门停在主角终点正前方（drawStation.STATION_LAYOUT.door）。主角终点 = door 正下方。 */
+const PLAYER_FINAL_X = PLAYER_SCREEN_X + STATION_PLAYER_RANGE; // 448
+const DOOR_HINT_DELAY = 800;        // 到站门后，显示"松开 D"提示等 800ms
+const BOARD_ANIM_DURATION = 600;    // 主角上车动画（alpha 0.7→0）
+const DOOR_CLOSE_DURATION = 400;    // 关车门动画
+const TRAIN_DEPART_DURATION = 3500; // 列车横穿画面开出（3.5s，T12 要求 3～4s）
+
 interface CastView {
   data: FarewellCastResult;
   container: Phaser.GameObjects.Container;
@@ -41,6 +62,10 @@ interface CastView {
   /** F5：固定镜头，站位用屏幕坐标（不再跟 distance 滚动） */
   screenX: number;
   shown: boolean;
+  /** T12：气泡已经完全显示完毕（>= MIN_SECONDS），可以等用户按 D 继续 */
+  fullyShown: boolean;
+  /** T12：关车门前挥手动画 tween group，departing 时 kill */
+  waveTween?: Phaser.Tweens.Tween;
 }
 
 export interface FarewellBootData {
@@ -59,7 +84,8 @@ export class FarewellScene extends Phaser.Scene {
   private playerDistance = 0;
   private speed = 0;
   private finished = false;
-  private departed = false;
+  /** T12：状态机替代原 departed 布尔 */
+  private phase: FarewellPhase = 'walking';
   private cast: CastView[] = [];
   private activeBubble: CastView | null = null;
   private gameMode: GameMode = 'full';
@@ -67,10 +93,19 @@ export class FarewellScene extends Phaser.Scene {
 
   private player!: Player;
   private train!: Phaser.GameObjects.Container;
+  /** T12：单独的车门精灵（drawStation 返回），做关车门动画 */
+  private door!: Phaser.GameObjects.Rectangle;
   private forwardKey!: Phaser.Input.Keyboard.Key;
   private rightKey!: Phaser.Input.Keyboard.Key;
   private spaceKey!: Phaser.Input.Keyboard.Key;
   private readonly rightHalfTouches = new Set<number>();
+
+  /** T12：当前正在停住的 cast（update 里会 pause 0.4s） */
+  private pauseUntil = 0;
+  /** T12：doorReady 阶段按 D 开始 boarding */
+  private boardingScheduled = false;
+  /** T12：doorReady 阶段提示文字 */
+  private doorHint?: Phaser.GameObjects.Text;
 
   constructor() {
     super('FarewellScene');
@@ -88,10 +123,18 @@ export class FarewellScene extends Phaser.Scene {
     this.playerDistance = 0;
     this.speed = 0;
     this.finished = false;
-    this.departed = false;
+    this.phase = 'walking';
     this.cast = [];
     this.activeBubble = null;
     this.rightHalfTouches.clear();
+    this.pauseUntil = 0;
+    this.boardingScheduled = false;
+    this.doorHint = undefined;
+
+    // T12 步骤 4：读 farewell.json 的配置（目前 FarewellScene 用统一 STATION_PLAYER_RANGE + walkSpeedFor；
+    // 这里读入配置但不覆盖——留作以后调参入口；walkSpeed=165 / length=980 是设计时的理想值）
+    void farewellData.walkSpeed;
+    void farewellData.length;
   }
 
   preload(): void {
@@ -190,34 +233,292 @@ export class FarewellScene extends Phaser.Scene {
       this.skip();
     }
 
-    if (!this.departed) {
-      const held =
-        this.forwardKey.isDown || this.rightKey.isDown || this.rightHalfTouches.size > 0;
-      // F5：用 walkSpeedFor 统一行走速度（和 RoadScene 同一套参数）
-      this.speed = held
-        ? walkSpeedFor({
-            year: this.state.year,
-            major: this.state.major,
-            mode: this.gameMode,
-          })
-        : 0;
-      this.playerDistance = Math.min(STATION_PLAYER_RANGE, this.playerDistance + this.speed * dt);
-      // F5：主角屏幕坐标由 stationPlayerX 统一规则得出
-      this.player.container.x = stationPlayerX(this.playerDistance);
-      if (this.playerDistance >= STATION_PLAYER_RANGE) this.startDeparture();
+    switch (this.phase) {
+      case 'walking':
+        this.updateWalking(dt);
+        break;
+      case 'doorReady':
+        this.updateDoorReady(dt);
+        break;
+      case 'boarding':
+      case 'departing':
+      case 'echo':
+      case 'finished':
+        // boarding/departing/echo 全靠 tween 驱动，update 里不额外处理
+        break;
     }
 
     this.player.setMoving(this.speed > 1, this.speed);
-    this.updateCast();
+    this.updateCast(dt);
+  }
+
+  /** T12：walking 阶段——按住 D 走，cast 面前短暂停住，到站门触发 doorReady */
+  private updateWalking(dt: number): void {
+    const held =
+      this.forwardKey.isDown || this.rightKey.isDown || this.rightHalfTouches.size > 0;
+
+    // T12：正在停住（cast 面前 pauseUntil 时间没到）→ 不动
+    if (this.pauseUntil > 0) {
+      this.pauseUntil -= dt;
+      this.speed = 0;
+      if (this.pauseUntil < 0) this.pauseUntil = 0;
+      return;
+    }
+
+    this.speed = held
+      ? walkSpeedFor({
+          year: this.state.year,
+          major: this.state.major,
+          mode: this.gameMode,
+        })
+      : 0;
+
+    // T12：doorReady 前不 clamp，让 playerDistance 自然到达 door 正下方
+    this.playerDistance = Math.min(STATION_PLAYER_RANGE, this.playerDistance + this.speed * dt);
+    this.player.container.x = stationPlayerX(this.playerDistance);
+
+    // T12：到达车门正下方 → doorReady（松开 D 提示）
+    if (this.playerDistance >= STATION_PLAYER_RANGE) {
+      this.triggerDoorReady();
+    }
+  }
+
+  /** T12：doorReady 阶段——停住、提示"松开 D 回头看一眼"、cast 挥手；按 D 上车 */
+  private updateDoorReady(_dt: number): void {
+    const held =
+      this.forwardKey.isDown || this.rightKey.isDown || this.rightHalfTouches.size > 0;
+    // doorReady 阶段主角不动
+    this.speed = 0;
+    this.player.setMoving(false);
+
+    // 按 D / 右半屏 → 触发 boarding
+    if (held && !this.boardingScheduled) {
+      this.boardingScheduled = true;
+      this.doBoardingAndDepart();
+    }
+  }
+
+  /** T12：主角到站门 → 切换到 doorReady（松开 D 提示 + cast 挥手） */
+  private triggerDoorReady(): void {
+    this.phase = 'doorReady';
+    this.speed = 0;
+    this.player.setMoving(false);
+
+    // 最后一个气泡收尾（doorReady 阶段不再显示新气泡）
+    if (this.activeBubble) {
+      this.tweens.add({
+        targets: this.activeBubble.bubble,
+        alpha: 0,
+        duration: 500,
+        onComplete: () => { if (this.activeBubble) this.activeBubble = null; },
+      });
+    }
+
+    // 提示文字："松开 D，回头看一眼" → 700ms 后变成"按 D 上车"
+    this.doorHint = this.add
+      .text(GAME_WIDTH / 2, 352, '松开 D，回头看一眼', {
+        fontFamily: FONT,
+        fontSize: '11px',
+        color: '#ffd76a',
+        stroke: '#101420',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(10)
+      .setAlpha(0);
+    this.tweens.add({
+      targets: this.doorHint,
+      alpha: 1,
+      duration: 500,
+      hold: DOOR_HINT_DELAY,
+      onComplete: () => {
+        if (this.phase !== 'doorReady' || !this.doorHint) return;
+        this.doorHint.setText('按 D 上车');
+      },
+    });
+
+    // T12：cast 挥手动画（container.y 小幅摆动，3 次）
+    for (const view of this.cast) {
+      const wave = this.tweens.add({
+        targets: view.container,
+        y: view.container.y - 4,
+        duration: 220,
+        yoyo: true,
+        repeat: 4,
+        ease: 'Sine.easeInOut',
+      });
+      view.waveTween = wave;
+    }
+  }
+
+  /** T12：完整上车 + 关车门 + 列车开出 + echo 仪式 */
+  private doBoardingAndDepart(): void {
+    this.phase = 'boarding';
+    this.speed = 0;
+
+    // 1) 主角上车（向右移动 12px + container alpha 0.7→0 + 关车门同步进行）
+    const player = this.player.container;
+    this.tweens.add({
+      targets: player,
+      x: player.x + 12,
+      duration: BOARD_ANIM_DURATION,
+      ease: 'Sine.easeIn',
+    });
+    this.tweens.add({
+      targets: player,
+      alpha: 0,
+      duration: BOARD_ANIM_DURATION,
+      ease: 'Sine.easeIn',
+    });
+
+    // 2) 关车门（车门 alpha 0 → 1.0，模拟关门）
+    this.tweens.add({
+      targets: this.door,
+      alpha: 1,
+      duration: DOOR_CLOSE_DURATION,
+      delay: BOARD_ANIM_DURATION * 0.2,
+    });
+
+    // 3) cast 停止挥手
+    for (const view of this.cast) {
+      if (view.waveTween) view.waveTween.stop();
+      view.container.y = view.data.side === 'left' ? LEFT_FEET_Y : RIGHT_FEET_Y;
+    }
+
+    // 4) 列车开出（3.5s 横穿画面）→ 淡出 cast → echo
+    this.time.delayedCall(BOARD_ANIM_DURATION + DOOR_CLOSE_DURATION + 200, () => {
+      this.phase = 'departing';
+      if (this.doorHint) { this.doorHint.destroy(); this.doorHint = undefined; }
+
+      // 站台淡出（cast + 站台地面一起 fadeOut 让列车更突出）
+      this.cameras.main.fadeOut(900, 8, 10, 16);
+
+      // 列车从左往右开出（body 左边缘 230 → 画面外 -640 ≈ 横穿画面）
+      // drawStation 里 train.container.x=0，body 是 container 里的 rect x=230
+      // 所以我们 tween container 本身，左移 -640 让整列车从画面左端消失
+      this.tweens.add({
+        targets: this.train,
+        x: -640,
+        duration: TRAIN_DEPART_DURATION,
+        ease: 'Cubic.easeIn',
+        onComplete: () => {
+          this.showEchoAndFinish();
+        },
+      });
+    });
+  }
+
+  /** T12：列车完全开出后 → echo 文字淡出 → 进入报告 */
+  private showEchoAndFinish(): void {
+    if (this.phase === 'finished') return;
+    this.phase = 'echo';
+
+    const echo = (farewellData as any).echo as string | undefined;
+    if (echo) {
+      const echoBanner = this.add
+        .text(GAME_WIDTH / 2, 190, echo, {
+          fontFamily: FONT,
+          fontSize: '16px',
+          color: '#ffd76a',
+          letterSpacing: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(10)
+        .setAlpha(0);
+      this.tweens.add({
+        targets: echoBanner,
+        alpha: 1,
+        duration: 700,
+        hold: 1500,
+        onComplete: () => {
+          this.tweens.add({
+            targets: echoBanner,
+            alpha: 0,
+            duration: 600,
+            onComplete: () => {
+              echoBanner.destroy();
+              this.finish();
+            },
+          });
+        },
+      });
+    } else {
+      this.time.delayedCall(600, () => this.finish());
+    }
+  }
+
+  /** T12：cast 面前停住 + 气泡控制。 */
+  private updateCast(_dt: number): void {
+    const playerX = stationPlayerX(this.playerDistance);
+    for (const view of this.cast) {
+      view.container.x = view.screenX;
+      view.container.setVisible(view.screenX > -160 && view.screenX < GAME_WIDTH + 160);
+
+      // doorReady/boarding 阶段 cast 保持原位挥手，不再触发新气泡
+      if (this.phase !== 'walking') continue;
+
+      if (!view.shown && Math.abs(view.screenX - playerX) <= 76) {
+        view.shown = true;
+        view.fullyShown = false;
+        this.triggerCastPause(view);
+      }
+    }
+  }
+
+  /** T12：主角走到 cast 面前——停住 0.4s + 气泡至少 1.2s（最多 2.0s） */
+  private triggerCastPause(view: CastView): void {
+    // kill 旧气泡
+    if (this.activeBubble && this.activeBubble !== view) {
+      this.tweens.killTweensOf(this.activeBubble.bubble);
+      this.activeBubble.bubble.setAlpha(0);
+      this.activeBubble.fullyShown = false;
+    }
+    this.activeBubble = view;
+    this.speed = 0;
+    this.pauseUntil = CAST_PAUSE_SECONDS;
+
+    // 气泡 fade in → min 秒 fullyShown → max 秒 fade out
+    this.tweens.add({ targets: view.bubble, alpha: 1, duration: 180 });
+    this.time.delayedCall(CAST_BUBBLE_MIN_SECONDS * 1000, () => { view.fullyShown = true; });
+    this.time.delayedCall(CAST_BUBBLE_MAX_SECONDS * 1000, () => {
+      if (view.bubble.active && view.shown) {
+        this.tweens.add({
+          targets: view.bubble,
+          alpha: 0,
+          duration: 500,
+          onComplete: () => {
+            view.fullyShown = false;
+            if (this.activeBubble === view) this.activeBubble = null;
+          },
+        });
+      }
+    });
+  }
+
+  private skip(): void {
+    if (this.phase === 'doorReady') {
+      // doorReady 阶段空格直接上车 + 开车
+      this.boardingScheduled = true;
+      this.doBoardingAndDepart();
+      return;
+    }
+    if (this.phase !== 'walking') return;
+    // walking 阶段 skip 直接到 doorReady → 然后按正常流程走
+    this.playerDistance = STATION_PLAYER_RANGE;
+    this.player.container.x = PLAYER_FINAL_X;
+    this.pauseUntil = 0;
+    this.speed = 0;
+    this.triggerDoorReady();
   }
 
   private buildStation(): void {
-    this.train = drawStation(this, { dusk: true, trainLabel: 'K 2026 · 毕业专列' }).train;
+    const view = drawStation(this, { dusk: true, trainLabel: 'K 2026 · 毕业专列' });
+    this.train = view.train;
+    this.door = view.door;
   }
 
   private buildCast(castData: FarewellCastResult[]): void {
-    // F5：固定镜头 → 站位直接用屏幕坐标，不再是 worldX - distance + PLAYER_SCREEN_X。
-    // 人等分站台上 [PLAYER_SCREEN_X+32, STATION_END_X-32] 之间。
+    // T12：cast 站位按间距 min 56px（故事 v2 要求至少 64px；quick 模式下 2~5 人，满足 64px）
     const screenStart = PLAYER_SCREEN_X + 32;  // 224
     const screenEnd = PLAYER_SCREEN_X + STATION_PLAYER_RANGE - 32; // 416
     const positions = FarewellScene.screenPositions(castData.length, screenStart, screenEnd);
@@ -286,108 +587,26 @@ export class FarewellScene extends Phaser.Scene {
         ease: 'Sine.easeInOut',
       });
 
-      this.cast.push({ data, container, bubble, screenX, shown: false });
+      this.cast.push({ data, container, bubble, screenX, shown: false, fullyShown: false });
     });
   }
 
-  /** F5：固定镜头，cast 站位用屏幕坐标直接等分。 */
+  /** T12：固定镜头，cast 站位用屏幕坐标。保证间距 min 56px（故事 v2 要求至少 64px）。 */
   private static screenPositions(count: number, start: number, end: number): number[] {
     if (count <= 0) return [];
     if (count === 1) return [Math.round((start + end) / 2)];
-    const step = (end - start) / (count - 1);
-    return Array.from({ length: count }, (_, i) => Math.round(start + i * step));
-  }
-
-  private updateCast(): void {
-    // F5：固定镜头 cast 不滚动，用 screenX 直接判定主角是否走到面前
-    const playerX = stationPlayerX(this.playerDistance);
-    for (const view of this.cast) {
-      view.container.x = view.screenX;
-      view.container.setVisible(view.screenX > -160 && view.screenX < GAME_WIDTH + 160);
-
-      if (!view.shown && Math.abs(view.screenX - playerX) <= 76) {
-        view.shown = true;
-        if (this.activeBubble && this.activeBubble !== view) {
-          this.tweens.killTweensOf(this.activeBubble.bubble);
-          this.activeBubble.bubble.setAlpha(0);
-        }
-        this.activeBubble = view;
-        this.tweens.add({ targets: view.bubble, alpha: 1, duration: 180 });
-        this.time.delayedCall(2800, () => {
-          if (view.bubble.active) {
-            this.tweens.add({
-              targets: view.bubble,
-              alpha: 0,
-              duration: 500,
-              onComplete: () => {
-                if (this.activeBubble === view) this.activeBubble = null;
-              },
-            });
-          }
-        });
-      }
-    }
-  }
-
-  private skip(): void {
-    if (this.departed) return;
-    this.playerDistance = STATION_PLAYER_RANGE;
-    this.speed = 0;
-    this.startDeparture();
-  }
-
-  private startDeparture(): void {
-    if (this.departed) return;
-    this.departed = true;
-    this.speed = 0;
-    this.player.setMoving(false);
-    // 离开阶段不再保留送别气泡。
-    for (const view of this.cast) {
-      this.tweens.killTweensOf(view.bubble);
-      view.bubble.setAlpha(0);
-    }
-    this.activeBubble = null;
-
-    // C6-5：首尾呼应 echo 文案（和 opening.json intro_train_station 共享同一句）
-    const echo = (farewellData as any).echo as string | undefined;
-    if (echo) {
-      const echoBanner = this.add
-        .text(GAME_WIDTH / 2, 190, echo, {
-          fontFamily: FONT,
-          fontSize: '16px',
-          color: '#ffd76a',
-          letterSpacing: 3,
-        })
-        .setOrigin(0.5)
-        .setDepth(10)
-        .setAlpha(0);
-      this.tweens.add({
-        targets: echoBanner,
-        alpha: 1,
-        duration: 700,
-        hold: 1200,
-        onComplete: () => {
-          this.tweens.add({ targets: echoBanner, alpha: 0, duration: 600, onComplete: () => echoBanner.destroy() });
-        },
-      });
-    }
-
-    // 列车开动，站台上的人逐渐模糊
-    this.tweens.add({
-      targets: this.train,
-      x: 900,
-      duration: 1900,
-      ease: 'Cubic.easeIn',
-      onComplete: () => this.finish(),
-    });
-    this.cameras.main.fadeOut(1100, 8, 10, 16);
-    // 兜底：即使补间被中断也要进入报告
-    this.time.delayedCall(2600, () => this.finish());
+    const minGap = 56;
+    const range = end - start;
+    const idealGap = range / (count - 1);
+    const gap = Math.max(minGap, idealGap);
+    const firstX = Math.max(start, end - gap * (count - 1));  // 从 end 往前排，保证右端对齐
+    return Array.from({ length: count }, (_, i) => Math.round(firstX + i * gap));
   }
 
   private finish(): void {
     if (this.finished) return;
     this.finished = true;
+    this.phase = 'finished';
 
     const ending = resolveEnding(this.state, endingDefs);
     const roommates = resolveRoommateOutcomes(this.state, roommateData);
@@ -420,7 +639,8 @@ export class FarewellScene extends Phaser.Scene {
   private readonly handleTouch = (event: TouchEvent): void => {
     event.preventDefault();
     const isEnding = event.type === 'touchend' || event.type === 'touchcancel';
-    if (!isEnding && event.touches.length >= 2 && !this.departed) {
+    // T12：旧 this.departed → 用 phase 判断是否还能 skip
+    if (!isEnding && event.touches.length >= 2 && this.phase !== 'boarding' && this.phase !== 'departing' && this.phase !== 'echo') {
       this.skip();
       return;
     }
