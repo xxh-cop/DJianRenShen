@@ -1,31 +1,27 @@
 /**
- * 阶段 25 原创音频生成器：不下载任何外部素材。
- * - 音乐：共享主旋律动机的 8 首循环，按学年改变速度 / 配器
- * - 环境音：周期正弦噪声 + 场景事件，天然无缝循环
- * - 音效：振荡器 / 噪声包络合成
+ * T14：只保留仍在使用的合成音效。
+ * 音乐和环境音改为外部素材（见 docs/audio-direction.md），不再由本脚本生成。
  *
- * 运行：npm run art:audio
- * 依赖：本机 ffmpeg（可用 FFMPEG_PATH 指定）；WAV 只写系统临时目录。
+ * 运行：npm run art:sfx
+ * 依赖：本机 ffmpeg（可用 FFMPEG_PATH 指定）。
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { SFX_KEYS } from '../src/core/audio';
-import audioData from '../src/data/audio.json';
 
 const SR = 22050;
 const OUT = new URL('../public/assets/audio/', import.meta.url);
 const outDir = OUT.pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const sfxDir = join(outDir, 'sfx');
 const tempDir = join(tmpdir(), `dkey-audio-${process.pid}`);
-mkdirSync(join(outDir, 'music'), { recursive: true });
-mkdirSync(join(outDir, 'ambience'), { recursive: true });
-mkdirSync(join(outDir, 'sfx'), { recursive: true });
+mkdirSync(sfxDir, { recursive: true });
 mkdirSync(tempDir, { recursive: true });
 
 function ffmpegPath(): string {
-  if (process.env.FFMPEG_PATH && existsSync(process.env.FFMPEG_PATH)) return process.env.FFMPEG_PATH;
+  if (process.env.FFMPEG_PATH) return process.env.FFMPEG_PATH;
   const probe = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
   if (probe.status === 0) return 'ffmpeg';
   throw new Error('未找到 ffmpeg；请安装或设置 FFMPEG_PATH。');
@@ -118,131 +114,6 @@ function noise(buffer: PcmBuffer, start: number, duration: number, gain: number,
   }
 }
 
-const MOTIF = [72, 76, 79, 76, 74, 72, 69, 71, 72, 76, 81, 79, 76, 74, 71, 69];
-const CHORDS = [
-  [48, 55, 60, 64], [45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 59],
-];
-
-function music(cue: string): PcmBuffer {
-  const seconds = cue === 'farewell' ? 80 : 64;
-  const bpm = ({ title: 72, year1: 92, year2: 84, year3: 104, year4: 78, vista: 76, heartbreak: 62, farewell: 76 } as Record<string, number>)[cue] ?? 84;
-  const beat = 60 / bpm;
-  const buffer = new PcmBuffer(seconds);
-  const random = rng([...cue].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7));
-  const heart = cue === 'heartbreak';
-  const title = cue === 'title';
-  const farewell = cue === 'farewell';
-
-  // 和弦垫：每小节一个进行，循环覆盖整段。
-  const barBeats = 4;
-  const barSeconds = beat * barBeats;
-  const bars = Math.floor(seconds / barSeconds);
-  for (let bar = 0; bar < bars; bar++) {
-    const chord = CHORDS[bar % CHORDS.length];
-    const start = bar * barSeconds;
-    for (const note of chord) {
-      tone(buffer, start, barSeconds * 1.02, midi(note + (heart ? -12 : 0)), {
-        type: title || cue === 'vista' || farewell ? 'sine' : 'triangle',
-        gain: heart ? 0.035 : 0.055,
-        attack: 0.25, release: 0.5, harmonics: 2,
-      });
-    }
-    // 低音：大三更密，其他每小节两音。
-    tone(buffer, start, beat * 1.6, midi(chord[0] - 12), { type: 'sine', gain: 0.11, release: 0.2 });
-    if (cue === 'year3' || cue === 'year1') {
-      tone(buffer, start + beat * 2, beat * 1.4, midi(chord[0] - 12), { type: 'sine', gain: 0.09 });
-    }
-  }
-
-  // 主旋律：贯穿 16 音动机，按节拍重复；heartbreak 只保留稀疏低音。
-  if (!heart) {
-    const noteBeat = beat / 2;
-    const totalNotes = Math.floor(seconds / noteBeat);
-    for (let i = 0; i < totalNotes; i++) {
-      const phrase = Math.floor(i / MOTIF.length) % 4;
-      let note = MOTIF[i % MOTIF.length];
-      if (phrase === 1) note -= 2;
-      if (phrase === 3 && i % 4 > 1) note += 2;
-      if (title && i % 2 === 1) continue;
-      const duration = noteBeat * (i % 4 === 3 ? 1.7 : 0.92);
-      tone(buffer, i * noteBeat, duration, midi(note), {
-        type: title || cue === 'vista' || farewell ? 'sine' : 'triangle',
-        gain: title ? 0.11 : 0.095,
-        attack: 0.015, release: 0.16, harmonics: 2,
-      });
-      // 高八度泛音，制造开阔感。
-      if (cue === 'vista' || farewell) {
-        tone(buffer, i * noteBeat + 0.02, duration, midi(note + 12), { type: 'sine', gain: 0.025 });
-      }
-    }
-  } else {
-    for (let bar = 0; bar < bars; bar += 2) {
-      const note = MOTIF[(bar * 2) % MOTIF.length] - 24;
-      tone(buffer, bar * barSeconds, barSeconds * 1.6, midi(note), { type: 'sine', gain: 0.09, attack: 0.4, release: 0.8 });
-    }
-  }
-
-  // 轻打击：year1/3 与 farewell 末端；不使用真实鼓采样。
-  if (cue === 'year1' || cue === 'year3') {
-    for (let b = 0; b < Math.floor(seconds / beat); b++) {
-      if (b % 4 === 2) noise(buffer, b * beat, 0.06, 0.035, b + 99, 0.5);
-    }
-  }
-  if (farewell) {
-    // 最后 16 秒回到完整主题并加厚。
-    for (let i = 0; i < 16; i++) {
-      const start = seconds - 16 + i * beat;
-      tone(buffer, start, beat * 1.4, midi(MOTIF[i] + 12), { type: 'sine', gain: 0.055 });
-    }
-  }
-
-  // 首尾各 0.4s 做短淡入淡出，避免编码器延迟产生咔哒声；循环点仍由播放器 repeat。
-  const fade = Math.floor(0.18 * SR);
-  for (let i = 0; i < fade; i++) {
-    buffer.data[i] *= i / fade;
-    buffer.data[buffer.data.length - 1 - i] *= i / fade;
-  }
-  buffer.normalize(0.82);
-  void random;
-  return buffer;
-}
-
-function ambience(cue: string): PcmBuffer {
-  const seconds = 24;
-  const buffer = new PcmBuffer(seconds);
-  const seed = [...cue].reduce((h, ch) => (Math.imul(h, 33) + ch.charCodeAt(0)) >>> 0, 17);
-  const random = rng(seed);
-
-  // 周期噪声：所有分件频率都是 1/seconds 的整数倍，循环首尾相位一致。
-  const partials = cue === 'rain' ? 90 : cue === 'snow' ? 24 : 48;
-  for (let k = 1; k <= partials; k++) {
-    const freq = k / seconds * (cue === 'rain' ? 120 + k * 3 : 1 + k * 0.7);
-    const phase = random() * Math.PI * 2;
-    const amp = (0.012 + random() * 0.02) / (1 + k / partials);
-    for (let i = 0; i < buffer.data.length; i++) {
-      buffer.data[i] += Math.sin(2 * Math.PI * freq * (i / SR) + phase) * amp;
-    }
-  }
-
-  const events: Record<string, Array<[number, number, number]>> = {
-    playground: [[3, 2200, 0.12], [11, 2600, 0.1], [19, 1900, 0.1]],
-    station: [[4, 740, 0.12], [13, 880, 0.1], [20, 660, 0.1]],
-    subway: [[5, 520, 0.12], [15, 620, 0.1]],
-    canteen: [[2.5, 440, 0.08], [8, 520, 0.07], [16, 470, 0.08], [21, 560, 0.06]],
-    crowd: [[3, 390, 0.07], [9, 430, 0.08], [17, 360, 0.07]],
-    street: [[4, 660, 0.06], [12, 520, 0.06], [20, 720, 0.05]],
-    cicada: [[2, 3200, 0.05], [10, 3400, 0.05], [18, 3000, 0.04]],
-    rain: [],
-    snow: [],
-  };
-  for (const [at, freq, gain] of events[cue] ?? []) {
-    tone(buffer, at, 0.35, freq, { type: 'sine', gain, attack: 0.05, release: 0.25 });
-    tone(buffer, at + 0.18, 0.3, freq * 1.25, { type: 'sine', gain: gain * 0.7, attack: 0.04, release: 0.2 });
-  }
-  buffer.normalize(cue === 'rain' ? 0.7 : 0.55);
-  return buffer;
-}
-
 function sfx(key: string): PcmBuffer {
   const recipes: Record<string, () => PcmBuffer> = {
     step_concrete: () => { const b = new PcmBuffer(0.16); noise(b, 0, 0.09, 0.28, 11, 0.55); return b; },
@@ -299,7 +170,7 @@ function writeWav(path: string, buffer: PcmBuffer): void {
   writeFileSync(path, out);
 }
 
-function encode(wav: string, baseNoExt: string): { ogg: string; mp3: string; bytes: number } {
+function encode(wav: string, baseNoExt: string): void {
   const ogg = `${baseNoExt}.ogg`;
   const mp3 = `${baseNoExt}.mp3`;
   const result = spawnSync(FFMPEG, [
@@ -314,49 +185,33 @@ function encode(wav: string, baseNoExt: string): { ogg: string; mp3: string; byt
     '-c:a', 'libmp3lame', '-b:a', '96k', '-ac', '1', mp3,
   ], { encoding: 'utf8' });
   if (mp3Result.status !== 0) throw new Error(`mp3 编码失败：${mp3Result.stderr}`);
-  return { ogg, mp3, bytes: 0 };
 }
 
-const manifest: Record<string, unknown> = { version: 1, sampleRate: SR, music: {}, ambience: {}, sfx: {} };
-
-for (const cue of Object.keys(audioData.music)) {
-  const buffer = music(cue);
-  const wav = join(tempDir, `music-${cue}.wav`);
-  writeWav(wav, buffer);
-  const base = join(outDir, 'music', cue);
-  encode(wav, base);
-  (manifest.music as Record<string, unknown>)[cue] = {
-    ogg: `music/${cue}.ogg`, mp3: `music/${cue}.mp3`, seconds: buffer.seconds,
-    hash: createHash('sha1').update(buffer.data).digest('hex').slice(0, 12),
-  };
-  console.log(`♪ music/${cue} ${buffer.seconds}s`);
-}
-
-const ambienceCues = [...new Set(Object.values(audioData.ambience).map((item) => item.cue)), ...Object.values(audioData.weather).map((item) => item.cue)];
-for (const cue of ambienceCues) {
-  const buffer = ambience(cue);
-  const wav = join(tempDir, `amb-${cue}.wav`);
-  writeWav(wav, buffer);
-  encode(wav, join(outDir, 'ambience', cue));
-  (manifest.ambience as Record<string, unknown>)[cue] = {
-    ogg: `ambience/${cue}.ogg`, mp3: `ambience/${cue}.mp3`, seconds: buffer.seconds,
-  };
-}
-console.log(`♪ ambience ${ambienceCues.length} 条`);
+const manifest: Record<string, unknown> = { version: 1, sampleRate: SR, sfx: {} };
 
 for (const key of SFX_KEYS) {
   const buffer = sfx(key);
   buffer.fadeInOut(0.008);
   const wav = join(tempDir, `sfx-${key}.wav`);
   writeWav(wav, buffer);
-  encode(wav, join(outDir, 'sfx', key));
+  const base = join(sfxDir, key);
+  encode(wav, base);
   (manifest.sfx as Record<string, unknown>)[key] = {
     ogg: `sfx/${key}.ogg`, mp3: `sfx/${key}.mp3`, seconds: Number(buffer.seconds.toFixed(2)),
+    hash: createHash('sha1').update(buffer.data).digest('hex').slice(0, 12),
   };
+  console.log(`♪ sfx/${key} ${buffer.seconds.toFixed(2)}s`);
 }
-console.log(`♪ sfx ${SFX_KEYS.length} 个`);
 
-writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-try { rmSync(tempDir, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 }); } catch { /* 忽略临时目录清理失败 */ }
-console.log('✅ 原创音频生成完成：8 首音乐、' + ambienceCues.length + ' 条环境音、' + SFX_KEYS.length + ' 个音效');
-void readFileSync;
+// 合并进已有 manifest（music / ambience 由外部素材提供，不覆盖）
+const manifestPath = join(outDir, 'manifest.json');
+let combined: Record<string, unknown> = { version: 1, music: {}, ambience: {}, sfx: {} };
+try {
+  const existing = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
+  combined = { version: existing.version ?? 1, music: existing.music ?? {}, ambience: existing.ambience ?? {}, sfx: {} };
+} catch { /* 新建 */ }
+combined.sfx = manifest.sfx;
+writeFileSync(manifestPath, `${JSON.stringify(combined, null, 2)}\n`);
+
+try { rmSync(tempDir, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 }); } catch { /* 忽略 */ }
+console.log(`\n✅ 音效合成完成：${SFX_KEYS.length} 个音效（音乐 & 环境音由外部素材提供，见 docs/audio-direction.md）`);

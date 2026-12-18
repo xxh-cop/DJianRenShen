@@ -10,7 +10,6 @@ import {
   AUDIO_SETTINGS_KEY,
   DEFAULT_SFX_INTERVALS,
   mergeAudioSettings,
-  musicRateForYear,
   resolveMusicCue,
   shouldPlaySfx,
 } from '../core/audio';
@@ -335,7 +334,7 @@ export class AudioManager {
     next.dataset.cue = cue;
     const previous = this.music;
     next.loop = true;
-    next.playbackRate = musicRateForYear(this.year);
+    // T14：不再按 year 加速（musicRateForYear 已删），播放速度由音频本身决定
     next.volume = 0;
     this.music = next;
     this.musicBase = baseVolume;

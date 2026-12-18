@@ -8,7 +8,6 @@ import {
   ambienceVolumeForTime,
   isHeartbreak,
   mergeAudioSettings,
-  musicRateForYear,
   resolveMusicCue,
   shouldPlaySfx,
 } from '../src/core/audio';
@@ -43,7 +42,6 @@ check('送别与结局优先', resolveMusicCue({ screen: 'farewell', year: 4, st
   && resolveMusicCue({ screen: 'ending', year: 4 }) === 'farewell');
 check('标题曲', resolveMusicCue({ screen: 'title', year: 1 }) === 'title');
 check('学年曲 1～4', [1, 2, 3, 4].every((year) => resolveMusicCue({ screen: 'game', year }) === `year${year}`));
-check('学年速率递增', musicRateForYear(4) > musicRateForYear(1));
 check('夜晚降低人声音量', ambienceVolumeForTime(0.5, 'night') < ambienceVolumeForTime(0.5, 'day'));
 check('音效节流', !shouldPlaySfx(100, 150, 100) && shouldPlaySfx(100, 250, 100));
 

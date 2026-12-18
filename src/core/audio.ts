@@ -57,10 +57,7 @@ export function mergeAudioSettings(raw: unknown): AudioSettings {
   };
 }
 
-/** 学年曲逐年加速：与 YEAR_SPEED 的“时光加速”呼应，但幅度更小，避免编曲失真。 */
-export function musicRateForYear(year: number): number {
-  return [1, 1.04, 1.08, 1.12][Math.max(0, Math.min(3, year - 1))] ?? 1;
-}
+/** 学年曲逐年加速：已删除（T14）。速度差异留给 cue 本身，不再运行时加速。 */
 
 export function isHeartbreak(state: Pick<GameState, 'attrs' | 'flags'> | null): boolean {
   return Boolean(state && (state.attrs.mood < 20 || state.flags.includes('heartbroken')));

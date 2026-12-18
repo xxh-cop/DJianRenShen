@@ -1,0 +1,217 @@
+# T14 音频方向 · 给 N35 音乐 & N36 环境音
+
+> 目标情绪：**温暖、怀旧、略带紧张** 的大学四年。像素 2D 画面 → 乐器不厚重，留白多，8-bit 点缀呼应。
+> 先确认这份方向，再启动素材采购/生成和换轨。
+
+---
+
+## 1. 情绪曲线（按游戏阶段）
+
+```
+情绪强度 ^
+        |    ● 压力季  (year3-4)
+        |   / \        招聘会 / 考场 / 熬夜
+        |  /   \● 低谷 (heartbreak 小调)
+        | /
+        |/
+  新鲜 ●────● 日常  (year1-2)
+        \
+         \● 送别 (farewell)
+          \
+           ● 回忆 (vista / 学期过场)
+        +--------------------------------------> 时间
+         title  大一  大二  大三  大四  报告  送别
+```
+
+| 阶段 | 核心情绪 | 触发条件 |
+|---|---|---|
+| **title / 开场** | 期待、轻轻怀旧 | 标题页、setup、列车进站前 |
+| **year1 大一** | 新鲜、明亮、略忐忑 | 春学期开学 |
+| **year2 大二** | 稳定、校园日常、友情 | 大二全年、校园场景 |
+| **year3-4 压力季** | 紧张、失眠、选择焦虑 | 大三后、招聘会、考场 |
+| **vista 回忆** | 温柔闪回、略带伤感 | 学期过场、里程碑 |
+| **heartbreak 低谷** | 孤独、自我怀疑（小调） | mood < 20 或 heartbroken flag |
+| **farewell 送别** | 不舍、释然、站台主题完整编配 | 送别场景、结局、报告 |
+
+---
+
+## 2. 风格定位
+
+**主乐器**：低保真钢琴（piano soft-attack，带房间尾音）+ 木吉他 fingerstyle，**交替或叠加**，不堆大编制。
+
+**点缀音色**：
+- 8-bit 方波 lead（只在 **year1** 前 8 小节和 **farewell** 终段出现，呼应像素画面）
+- 颤音琴 vibraphone（vista 回忆轨专属，带延音）
+- 拇指琴 kalimba（heartbreak 低谷轨，增加孤独感）
+
+**禁止**：电吉他失真、架子鼓、合成器 pad 厚墙、人声 vocal（除非非常低的哼鸣 pad，目前先不）。
+
+---
+
+## 3. 速度、调性、响度范围
+
+| 曲目 | 速度 BPM | 调性 | 情绪关键词 | 目标时长 |
+|---|---|---|---|---|
+| title 站台主题（简化） | 72 | C 大调 → G 大调（模进） | 期待、怀旧、列车 | 120s |
+| year1 大一新鲜 | 96 | C 大调 | 明亮、8-bit 点缀前 8 小节 | 90s |
+| year2 校园日常 | 84 | G 大调 | 稳定、吉他分解 | 100s |
+| year3-4 压力季 | 112 | E 小调 | 紧张、半音推进、短促触键 | 110s |
+| vista 回忆 | 76 | D 大调 | 温柔闪回、颤音琴 + 钢琴 | 130s |
+| heartbreak 低谷 | 60 | A 小调 | 孤独、拇指琴、慢触键 | 150s |
+| farewell 站台主题（完整版） | 80 | C 大调 → A 小调 → C 大调 | 不舍、完整编配、终段 8-bit lead | 150s |
+
+**响度**：全部 −16 LUFS（EBU R128），峰值 ≤ −1 dBTP。用 ffmpeg `loudnorm` 两遍法 + `astats` 验证。
+
+**循环**：每首尾部做 2s 交叉淡化回开头，Phaser 自动 crossfadeMs=1500 叠加。
+
+---
+
+## 4. 主题动机："站台主题"
+
+title 和 farewell **共享同一个 8 小节核心旋律**，编配不同：
+
+| 版本 | 乐器 | 节奏 | 情感 |
+|---|---|---|---|
+| title（标题页） | 钢琴独奏 + 轻微混响 | 拉长 1.5× | 陌生站台、刚到站 |
+| farewell（送别） | 钢琴 + 木吉他 + 8-bit lead 终段 8 小节 | 原速 | 熟悉站台、要离开 |
+| vista（回忆段） | 颤音琴 变奏 + 钢琴低音 | 碎化 | 闪回、片段化 |
+
+**动机本身**：见下方简谱，纯自然音（半音只在压力季出现）：
+
+```
+C 大调 4/4：
+E  G  A  G | E  C  D  E | F  E  D  C | B  A  G  F |
+E  G  A  B | C  A  G  F | E  D  C  D | E  G  A  C |
+```
+
+---
+
+## 5. 现有 cue 保留/替换映射
+
+代码里已有的 MusicCue（`src/core/audio.ts` L7）保持不变，**只换素材文件**：
+
+| 现有 cue | 音乐文件 | 新内容 | 时长 |
+|---|---|---|---|
+| `title` | music/title.{ogg,mp3} | 站台主题 钢琴独奏版 | 120s |
+| `year1` | music/year1.{ogg,mp3} | 大一新鲜 8-bit 点缀前 8 小节 | 90s |
+| `year2` | music/year2.{ogg,mp3} | 校园日常 木吉他分解 | 100s |
+| `year3` | music/year3.{ogg,mp3} | 压力季 E 小调 钢琴短促 | 110s |
+| `year4` | music/year4.{ogg,mp3} | 压力季（同 year3 文件，BPM 稍快或同文件循环多一次） | 110s |
+| `vista` | music/vista.{ogg,mp3} | 回忆 颤音琴 + 钢琴 | 130s |
+| `heartbreak` | music/heartbreak.{ogg,mp3} | 低谷 拇指琴 A 小调 | 150s |
+| `farewell` | music/farewell.{ogg,mp3} | 站台主题完整版 三乐器 + 终段 8-bit | 150s |
+
+> **year3 和 year4 同文件**：区别留给游戏逻辑层（可以 year4 用同一文件但降半音 + 加一点杂音颗粒，也可以完全一样等后续微调）。目前建议同一文件。
+
+---
+
+## 6. 环境音（N36）
+
+全部 **CC0 / 真实录音**，优先 Freesound；每段 30-60s，头尾 2s 交叉淡化做无缝循环。目标响度 −24 LUFS。
+
+| Ambience cue | 场景 | 来源方向 | 备注 |
+|---|---|---|---|
+| `station` | 江州站 / subway | Freesound "train station ambient" CC0 | 不出现具体站名 |
+| `campus` | 校园白天 / school_gate | Freesound "college campus ambience" CC0 | 鸟鸣 + 远处人声 |
+| `canteen` | 食堂 | Freesound "cafeteria crowd" CC0 | 嘈杂 + 碗碟声 |
+| `library` | 图书馆 / study_room | Freesound "library quiet ambience" CC0 | 翻书偶尔 + 空调 |
+| `exam` | 考场 | Freesound "exam room quiet" CC0 | 翻纸 + 秒针 |
+| `crowd` | 招聘会 / comic_con | Freesound "large crowd ambience" CC0 | 不出现具体品牌 |
+| `rain` | 雨天通用 | Freesound "rain ambience" CC0 | 分轻重两档（目前先合成 rain 一种） |
+| `cicada` | 夏天 | Freesound "cicada field recording" CC0 | 南方夏天质感 |
+| `dorm` | 宿舍 | Freesound "dorm room quiet" CC0 | 空调 + 远处说话 |
+| `playground` | 操场 | Freesound "school playground" CC0 | 不出现具体校名 |
+| `hall` | 走廊 / teaching_building | Freesound "school hallway" CC0 | 脚步声混响 |
+| `store` | 便利店 | Freesound "convenience store" CC0 | 冷藏柜嗡鸣 |
+| `arena` | 比赛场 | Freesound "stadium crowd quiet" CC0 | 比 crowd 更空旷 |
+| `auditorium` | 大礼堂 | Freesound "auditorium audience" CC0 | 等待开场的嘈杂 |
+| `office` | 面试楼 / 办公室 | Freesound "office ambience" CC0 | 空调 + 偶尔电话 |
+| `subway` | 地铁 | Freesound "subway ambience" CC0 | 车轮嗡鸣 + 开门 |
+| `street` | 商业街 | Freesound "city street day" CC0 | 车流 + 步行街人声 |
+| `hometown` | 家乡 | Freesound "small town ambience" CC0 | 鸟 + 远处狗叫 |
+| `room` | 出租屋 | Freesound "empty room ambience" CC0 | 空房间底噪 |
+| `snow` | 雪景 | Freesound "snow walking ambience" CC0 | 风 + 雪粒 |
+
+**当前已有**：上面全部 cue 的占位文件已在 `public/assets/audio/ambience/` 下存在（来自旧合成），需要全部替换。
+
+---
+
+## 7. 来源与许可
+
+优先顺序：
+
+1. **Freesound.org** — 全部找 CC0 或 CC BY 3.0（CC0 免署名优先）
+2. **Pixabay Music + Pixabay Sound Effects** — Pixabay 内容许可（免费商用，需在 credits.md 登记来源链接）
+3. **FreePD.com** — 公共领域音乐（CC0）
+4. **OpenGameArt.org** — 逐个看许可，优先 CC0 / CC BY 3.0
+5. **incompetech.com (Kevin MacLeod)** — CC BY 4.0，需署名 "Kevin MacLeod (incompetech.com)"
+
+**AI 生成备选**（如果找不到合适素材）：
+- **Suno AI** — 付费 Pro 套餐，条款允许个人/商业项目使用生成内容；需在 credits.md 标注 "Generated by Suno AI"
+- **Udio** — 类似，条款需确认
+
+> ⚠ 严禁用受版权保护的商业音乐或未经授权的翻唱。每一条音频素材都要在 `docs/credits.md` 登记来源、作者、许可类型、下载日期、链接。
+
+---
+
+## 8. 技术规范（N35 N36 强制要求）
+
+### 输出格式
+- 采样率 **44.1kHz**，立体声音频
+- **OGG Vorbis quality 5**（Phaser 默认支持，体积小）
+- **MP3 128kbps CBR**（备用，兼容性兜底）
+- 每段 30-60s（环境音）/ 90-150s（音乐）
+
+### 响度
+| 类别 | 目标 LUFS | 峰值 |
+|---|---|---|
+| 音乐 (music/) | −16 LUFS | ≤ −1 dBTP |
+| 环境音 (ambience/) | −24 LUFS | ≤ −3 dBTP |
+| 音效 (sfx/) | 不限定 LUFS | ≤ −3 dBFS |
+
+### 处理脚本（待写 `scripts/loudness-check.ts`）
+
+调用 ffmpeg 的 `loudnorm` 两遍法：
+
+```bash
+# 两遍响度标准化（音乐 → −16 LUFS）
+ffmpeg -i input.wav -af loudnorm=I=-16:LRA=11:TP=-1.5:print_format=json -f null -
+# 读第二遍得到的真实调整值，再跑一次
+
+# 环境音 → −24 LUFS
+ffmpeg -i input.wav -af loudnorm=I=-24:LRA=7:TP=-2.0:print_format=json -f null -
+```
+
+### 代码改动
+1. **删除 `musicRateForYear`（core/audio.ts L61-63）**：旧逻辑逐年加速（1.0→1.12），现在 year3/year4 用同一压力季文件，速度差异留给 cue 本身；如果以后 year4 确实需要不同速度，在 Audio.ts 里按 cue 设 rate。
+2. **保留** ducking（对话压低音乐）、crossfadeMs=1500（切换淡化）、ambienceVolumeForTime（夜间环境音压低）。
+3. **`generate-audio.ts` 精简**：只保留仍在使用的合成音效（step_*, choice_*, stat_*, door, page_flip, bike_bell, cat_meow 等），音乐和环境音不再合成。
+
+---
+
+## 9. 交付清单
+
+| 阶段 | 交付物 | 验收方式 |
+|---|---|---|
+| ✅ 方向确认 | 本文件 | 用户过目 |
+| Phase 1 | 6 首音乐 + 20 环境音素材（原始 wav） | 每文件附来源链接 |
+| Phase 2 | 标准化脚本 + ffmpeg 批处理 | `loudness-check.ts` 输出 devlog 表格 |
+| Phase 3 | 替换 public/assets/audio/ 下所有文件 | `test-audio-urls.ts` 通过 |
+| Phase 4 | 代码清理（删 musicRateForYear、精简 generate-audio.ts） | `tsc --noEmit` 通过 |
+| Phase 5 | `docs/credits.md` 更新 | 每条素材都有来源 + 许可 |
+| 验收 | 3 人主观评分 + 响度报告写入 devlog | 评分平均 ≥ 4/5 |
+
+---
+
+## 10. 确认清单（等回复）
+
+- [ ] 情绪曲线 OK？
+- [ ] 乐器组合（低保真钢琴 + 木吉他 + 8-bit 点缀）OK？
+- [ ] 调性/速度表格 OK？
+- [ ] 站台主题动机 OK？
+- [ ] year3 = year4 同一文件的决定 OK？
+- [ ] 环境音列表 OK，有没有遗漏的？
+- [ ] 许可策略 OK（Freesound CC0 为主，AI 生成备选）？
+- [ ] 响度规范 OK？
+
+**有任何要改的，告诉我再动手。**
