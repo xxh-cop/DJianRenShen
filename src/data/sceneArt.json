@@ -846,6 +846,26 @@
             420,
             560
           ]
+        },
+        {
+          "key": "neon_sign",
+          "every": [
+            600,
+            900
+          ]
+        },
+        {
+          "key": "bus_sign",
+          "at": [
+            0.3
+          ]
+        },
+        {
+          "key": "fire_hydrant",
+          "every": [
+            300,
+            500
+          ]
         }
       ],
       "ground": {
@@ -2561,6 +2581,25 @@
           "every": [
             520,
             680
+          ]
+        },
+        {
+          "key": "flag",
+          "at": [
+            0.25
+          ]
+        },
+        {
+          "key": "major_poster",
+          "at": [
+            0.6
+          ]
+        },
+        {
+          "key": "flowerbed",
+          "every": [
+            180,
+            280
           ]
         }
       ],
