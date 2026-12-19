@@ -62,40 +62,50 @@ console.log('\n=== 结局判定 ===');
   };
 
   assert(
-    resolveEnding(build({ study: 45, skill: 60, exp: 45 }, ['interview_A']), endings).id ===
+    resolveEnding(
+      build({ study: 45, skill: 60, exp: 45 }, ['path_job', 'early_batch']),
+      endings,
+    ).id === 'ideal_offer',
+    '就业 + 提前批 + 能力 / 经历达标 → 理想 Offer',
+  );
+  assert(
+    resolveEnding(build({ study: 45, skill: 60, exp: 45 }, ['path_job']), endings).id !==
       'ideal_offer',
-    '面试 A + 能力 / 经历达标 → 理想 Offer',
+    '没有提前批时不进理想 Offer',
   );
   assert(
-    resolveEnding(build({ study: 45, skill: 60, exp: 45 }), endings).id !== 'ideal_offer',
-    '没有面试评级时不进理想 Offer',
+    resolveEnding(build({ study: 60, skill: 20, exp: 20 }, ['path_study', 'pre_recommend']), endings)
+      .id === 'baoyan',
+    '深造 + 预推免 + 学业达标 → 推免上岸',
   );
   assert(
-    resolveEnding(build({ study: 60, skill: 20, exp: 20, mood: 20 }, ['interview_B']), endings)
-      .id === 'steady_start',
-    '面试 B + 学业达标 → 稳稳起步',
+    resolveEnding(build({ study: 45, skill: 20, exp: 20 }, ['path_study', 'kaoyan_signup']), endings)
+      .id === 'kaoyan_pass',
+    '深造 + 考研报名 + 学业达标 → 考研上岸',
   );
   assert(
-    resolveEnding(build({ study: 60, skill: 20, exp: 20, mood: 20 }, ['graduate_exam_pass']), endings)
-      .id === 'steady_start',
-    '考研通过 + 学业达标 → 稳稳起步',
+    resolveEnding(build({ study: 20, skill: 20, exp: 20 }, ['path_study', 'kaoyan_signup']), endings)
+      .id === 'study_retry',
+    '考研报名但学业不达标 → 再战一年',
   );
   assert(
-    resolveEnding(build({ study: 60, skill: 20, exp: 20, mood: 20 }, ['interview_C']), endings).id ===
-      'fallback',
-    '面试 C 即使学业达标也进不了稳稳起步',
+    resolveEnding(build({ study: 20, skill: 20, exp: 20 }, ['path_civil', 'guokao_signup']), endings)
+      .id === 'civil_pass',
+    '考公 + 国考报名 → 上岸',
   );
   assert(
-    resolveEnding(build({ study: 20, skill: 20, exp: 20, mood: 60 }), endings).id === 'slow_start',
-    '心态达标 → 慢就业 · 找到方向',
+    resolveEnding(build({ study: 20, skill: 45, exp: 20 }, ['path_free', 'studio_offer']), endings)
+      .id === 'free_seen',
+    '自由 + 工作室邀约 + 能力达标 → 作品被看见',
   );
   assert(
-    resolveEnding(build({ study: 10, skill: 10, exp: 10, social: 10, mood: 10 }), endings).id === 'fallback',
-    '都不满足 → 兜底结局',
+    resolveEnding(build({ study: 10, skill: 10, exp: 10, social: 10, mood: 10 }), endings).id ===
+      'road_long',
+    '没有路线时 → 兜底结局路还长',
   );
 
   const sorted = [...endings].sort((a, b) => a.priority - b.priority);
-  assert(sorted[0].id === 'ideal_offer', 'priority 最小的结局优先检查');
+  assert(sorted[0].id === 'baoyan', 'priority 最小的结局优先检查');
 }
 
 if (failures === 0) {

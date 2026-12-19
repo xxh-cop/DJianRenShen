@@ -2,7 +2,6 @@
  * 分享卡：用 html2canvas 把 DOM 卡片渲染成图片，
  * 界面层用 <img src=dataURL> 展示，手机和微信里都能长按保存。
  */
-import html2canvas from 'html2canvas';
 import type { ShareReport } from '../core/report';
 import { majorDefs } from '../game/loadStory';
 
@@ -26,6 +25,8 @@ export class ShareCard {
     card.style.top = '0';
     document.body.appendChild(card);
     try {
+      // T17：html2canvas 按需动态加载，不进入首屏主包
+      const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(card, {
         backgroundColor: '#0f1320',
         scale: 2,

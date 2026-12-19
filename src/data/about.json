@@ -1,6 +1,6 @@
 {
-  "targetAudience": "TODO(content) 目标用户：大学生 / 应届毕业生 / 对大学生活有好奇的人",
-  "problem": "TODO(content) 要解决的问题：让没上过大学的人也能理解大学生活的节奏与选择；让正在上大学的人在剧情里看到自己",
+  "targetAudience": "准大学生、大一和大二学生，以及想提前了解大学节奏与关键节点的年轻人。",
+  "problem": "大学里的关键节点散落在年级群、公众号和学长口中，很多机会有窗口期，等知道的时候已经错过。",
   "gameplay": [
     "按住 D 走路，经过路牌会自动停下 —— 按 W 查看机会",
     "遇到岔路口停下，选一条走下去 —— 不同选择会改变你在故事里的属性",
@@ -8,5 +8,5 @@
   ],
   "sourcesHint": "资料来源来自公开可查的高校官网、教育部公告、主流求职平台与社交媒体讨论整理而成",
   "sources": [],
-  "creationProcessUrl": "TODO(content) 创作过程链接（博客 / 推特 / B站）"
+  "creationProcessUrl": "创作过程记录见仓库 docs/devlog.md 与 docs/ai-usage.md"
 }

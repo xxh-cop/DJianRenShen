@@ -26,8 +26,10 @@ import { spawn, ChildProcess } from 'node:child_process';
 
 const ROOT = process.cwd();
 const DIST = join(ROOT, 'dist');
-const OUT = join(ROOT, 'docs', 'evidence', 'v2', 'baseline');
+const OUT = join(ROOT, 'docs', 'evidence', 't17', 'playthrough');
 mkdirSync(OUT, { recursive: true });
+// T17：回归只保留 summary 与结局截图，不录屏，节省时间与仓库体积
+const RECORD_VIDEO = false;
 
 // -------- 命令行参数 --------
 const CLI = {
@@ -38,10 +40,12 @@ const CLI = {
     return 3;
   })(),
   strategyArg: process.argv.find((a) => a.startsWith('--strategy='))?.split('=')[1] ?? 'all',
+  seedArg: process.argv.find((a) => a.startsWith('--seed='))?.split('=')[1] ?? '',
+  reportFile: process.argv.find((a) => a.startsWith('--report-file='))?.slice('--report-file='.length) ?? '',
 } as const;
 
 const STRATEGIES: Array<'careful' | 'random' | 'holdD'> = ['careful', 'random', 'holdD'];
-const SEEDS = [20260101, 20240901, 20240315];
+const SEEDS = [20260101, 20240901, 20240315, 20250101, 20231201];
 
 // -------- MIME + 浏览器查找 + HTTP 托管 --------
 const MIME: Record<string, string> = {
@@ -386,6 +390,7 @@ interface RunResult {
   endingId: string | null;
   stuckAt: string | null;        // 卡在哪里（如 "fork: 岔路自动确认"）
   notes: string;                 // 行为观察记录
+  fpsYear4?: { samples: number; avg: number; min: number; p95: number; max: number };
 }
 
 interface StateShot {
@@ -402,6 +407,10 @@ interface StateShot {
   term: string;
   waitingChoice: boolean;
   timeFlipActive: boolean;
+  actualFps: number;
+  hidden: boolean;
+  reportVisible: boolean;
+  endingName: string | null;
 }
 
 async function sampleState(s: CdpSession): Promise<StateShot | null> {
@@ -426,6 +435,13 @@ async function sampleState(s: CdpSession): Promise<StateShot | null> {
         term: st.term || '',
         waitingChoice: !!st.waitingChoice,
         timeFlipActive: !!road.timeFlipActive,
+        actualFps: Math.round((g.loop?.actualFps || 0) * 10) / 10,
+        hidden: document.hidden,
+        reportVisible: (() => {
+          const layer = document.querySelector('.report-layer');
+          return !!layer && !layer.classList.contains('hidden') && !!layer.querySelector('.report-section:not(.hidden)');
+        })(),
+        endingName: document.querySelector('.report-ending-title-name')?.textContent?.trim() || null,
       };
     })()
   `);
@@ -436,7 +452,8 @@ async function runOnce(
   browserBin: string,
   opts: { seed: number; mode: 'quick' | 'full'; strategy: 'careful' | 'random' | 'holdD' },
 ): Promise<RunResult> {
-  const port = 9300 + ((opts.seed * 7 + (opts.mode === 'full' ? 1 : 0)) % 50);
+  // T17：并行回归时每次运行使用独立端口，避免端口冲突
+  const port = 10000 + ((process.pid * 7 + Date.now()) % 20000);
   const baseUserData = join(ROOT, `.tmp-cdp-${opts.mode}-${opts.seed}-${opts.strategy}-${Date.now()}`);
   const frameDir = join(ROOT, `.tmp-screencast-${opts.mode}-${opts.seed}-${opts.strategy}-${Date.now()}`);
   rmSync(frameDir, { recursive: true, force: true });
@@ -452,6 +469,9 @@ async function runOnce(
   let startTime = 0;
   let endingId: string | null = null;
   let stuckAt: string | null = null;
+  // T17 性能：大四场景行走期间的帧率样本（前台可见、距离在前进）
+  const fpsYear4: number[] = [];
+  let lastFpsDist = -1;
 
   // === 策略参数 ===
   const isHoldD = opts.strategy === 'holdD';
@@ -463,8 +483,8 @@ async function runOnce(
     await waitForCDP(port);
     const s = await connectCdp(port);
 
-    // === 开始录屏（200ms/帧 = 5fps） ===
-    const screencast = startTimedCapture(s, frameDir, 200);
+    // === 开始录屏（200ms/帧 = 5fps；T17 回归关闭） ===
+    const screencast = RECORD_VIDEO ? startTimedCapture(s, frameDir, 200) : { stop: async () => {}, frameCount: () => 0 };
 
     // 收集 console
     s.on('Runtime.consoleAPICalled', (p: any) => {
@@ -632,27 +652,53 @@ async function runOnce(
 
       scenesSeen.add(state.sceneId);
 
-      // 结局到达
-      if (state.finished || state.endingId) {
-        endingId = state.endingId;
+      // T17：记录大四行走帧率（排除 hidden / 等待事件 / 未前进）
+      if (state.year === 4 && !state.hidden && !state.waiting && !state.forkActive && state.distance > lastFpsDist && state.actualFps > 0) {
+        fpsYear4.push(state.actualFps);
+        lastFpsDist = state.distance;
+      }
+
+      // 结局到达：时间轴走完后会进入 FarewellScene 送别，随后才展示结局报告
+      if (state.reportVisible) {
+        endingId = state.endingName || 'ending';
         runEnded = true;
         return;
+      }
+      if (state.finished) {
+        await new Promise((r) => setTimeout(r, 400));
+        return tick();
       }
 
       // === 岔路口 ===
       if (state.forkActive) {
         // holdD 策略：按住 D 会直接 confirm 第一个分支（游戏 bug N31），这里我们如实记录
         if (isHoldD) {
-          // 先等 1.5 秒让岔路动画播完再看结果
+          // 先等 1.8 秒让岔路动画播完；T3 修复后按住 D 的 repeat 不应自动确认
           await new Promise((r) => setTimeout(r, 1800));
           const afterFork = await sampleState(s);
           if (afterFork && !afterFork.forkActive) {
-            notes.push('holdD：岔路口按 D 自动确认第一个分支（N31 基线）');
-          } else {
-            notes.push('holdD：岔路口卡住了');
-            stuckAt = 'fork:holdD';
+            violations.push('N31 回归：holdD 在岔路口自动确认');
+            stuckAt = 'fork:auto';
             runEnded = true;
             return;
+          }
+          // 真人此时会松开再按一次 D：先真正停掉按住（等待一帧看到 keyup），再发新按键
+          notes.push('holdD：岔路口未被 repeat 自动确认，松开后补一次新 D 按键确认第一分支');
+          await dKey.stop();
+          await new Promise((r) => setTimeout(r, 250));
+          await tapKey(s, 'KeyD', 90);
+          await new Promise((r) => setTimeout(r, 700));
+          let cur = await sampleState(s);
+          if (cur && cur.forkActive) {
+            await tapKey(s, 'KeyD', 90);
+            await new Promise((r) => setTimeout(r, 700));
+            cur = await sampleState(s);
+          }
+          if (cur && cur.forkActive) {
+            stuckAt = 'fork:holdD';
+            runEnded = true;
+          } else {
+            await dKey.start();
           }
           return tick();
         }
@@ -677,6 +723,56 @@ async function runOnce(
 
       // === 对话等待 ===
       if (state.waiting) {
+        // T17：DOM 小游戏（面试 / HR 的 6 秒 / 学长的考题）等待时用真实按键或鼠标点击推进
+        const domLayer = await s.eval(`
+          (() => {
+            const iv = document.querySelector('.interview-layer');
+            if (iv && !iv.classList.contains('hidden')) {
+              const unlocked = Array.from(iv.querySelectorAll('.iv-option'))
+                .map((el, i) => (el.classList.contains('locked') ? -1 : i))
+                .filter((i) => i >= 0);
+              return { kind: 'interview', result: !!iv.querySelector('.iv-continue'), unlocked };
+            }
+            const hr = document.querySelector('.hr-layer');
+            if (hr && !hr.classList.contains('hidden')) return { kind: 'hr', phase: hr.querySelector('.hr-continue') ? 'result' : 'run' };
+            const quiz = document.querySelector('.quiz-layer');
+            if (quiz && !quiz.classList.contains('hidden')) return { kind: 'quiz' };
+            return null;
+          })()
+        `);
+        if (domLayer) {
+          if (domLayer.kind === 'interview') {
+            if (domLayer.result) await tapKey(s, 'KeyD', 70);
+            else {
+              const unlocked: number[] = domLayer.unlocked ?? [];
+              const idx = unlocked.length > 0 ? unlocked[Math.min(unlocked.length - 1, pickChoice() - 1)] : 0;
+              await tapKey(s, ['Digit1', 'Digit2', 'Digit3'][idx] ?? 'Digit1', 80);
+            }
+            await new Promise((r) => setTimeout(r, 450));
+            return tick();
+          }
+          if (domLayer.kind === 'hr') {
+            await tapKey(s, 'KeyD', 70);
+            await new Promise((r) => setTimeout(r, 350));
+            return tick();
+          }
+          if (domLayer.kind === 'quiz') {
+            // T17：quiz 按钮不在 #ui 的命中层（elementFromPoint 会命中 canvas），直接触发按钮 click
+            await s.eval(`
+              (() => {
+                const q = document.querySelector('.quiz-layer');
+                if (!q || q.classList.contains('hidden')) return;
+                const btn = q.querySelector('.quiz-skip:not(.hidden)')
+                  || q.querySelector('.quiz-start-btn:not(.hidden)')
+                  || q.querySelector('.quiz-option:not(.hidden)')
+                  || q.querySelector('button:not(.hidden)');
+                btn?.click();
+              })()
+            `).catch(() => {});
+            await new Promise((r) => setTimeout(r, 450));
+            return tick();
+          }
+        }
         // holdD 策略：按住 D 会自动推进对话（游戏 bug N43），如实记录
         // 非 holdD：按 D 或空格推进（每次一个新 keydown）
         if (!isHoldD) {
@@ -695,15 +791,13 @@ async function runOnce(
           return tick();
         }
 
-        // 还在 waiting，可能是在等玩家主动操作。holdD 策略 D 一直在按，应该能推进。
-        // 非 holdD：按几次 D/空格 强行推进
-        if (!isHoldD) {
-          for (let i = 0; i < 5; i++) {
-            await tapKey(s, 'Space', 80);
-            await new Promise((r) => setTimeout(r, 150));
-            const after2 = await sampleState(s);
-            if (after2 && !after2.waiting) return tick();
-          }
+        // 还在 waiting：T3 后 repeat keydown 不再推进对话，按住 D 的玩家也需要新按键
+        // 所有策略都按几次空格（新的 keydown）推进
+        for (let i = 0; i < 5; i++) {
+          await tapKey(s, 'Space', 80);
+          await new Promise((r) => setTimeout(r, 150));
+          const after2 = await sampleState(s);
+          if (after2 && !after2.waiting) return tick();
         }
         // 还是 waiting？再等一下让反馈显示完
         await new Promise((r) => setTimeout(r, 1000));
@@ -720,8 +814,11 @@ async function runOnce(
           await tapKey(s, code, 80);
           await new Promise((r) => setTimeout(r, 100));
           await dKey.start();
+        } else {
+          // holdD：不松 D，用新的空格 keydown 选择当前高亮项
+          await tapKey(s, 'Space', 80);
         }
-        // holdD：不松 D，等 feedback 自己完
+        // 等 feedback 自己完
         await new Promise((r) => setTimeout(r, 1500));
         return tick();
       }
@@ -807,52 +904,84 @@ async function runOnce(
     if (!endingId && finalState?.endingId) endingId = finalState.endingId;
 
     // === I11～I18 不变量记录 ===
-    // I11：岔路口如果自动确认（holdD 策略是基线暴露，不是 bug 判定）
-    if (isHoldD && !endingId && stuckAt?.includes('fork')) {
-      violations.push('I11: holdD 策略下岔路口自动确认（基线记录，T3 修）');
+    // I11 / I18：holdD 不松键也能走完（岔路确认来自新按键、反馈停留到下一按键）
+    if (isHoldD && !endingId) {
+      violations.push(`I11/I18: holdD 策略未走到结局（${stuckAt ?? '超时'}）`);
+    }
+    if (!endingId) {
+      violations.push(`未走到结局：${stuckAt ?? '超时'}`);
     }
     // I12：快速模式机会跳过 —— 已经在 console 处理里抓了 [window:skip]
-    // I13：报告卡片 —— 没到报告，跳过
-    // I14：送别时长 —— 没到送别，跳过
-    // I15：室友出场 —— 没数据
-    // I16：占位文字 —— 可在 visibleText 里查，这里简化为后续任务
-    // I17：事件时说话人可见 —— 没数据
-    // I18：holdD 下反馈停留 —— 简化为 notes
-
-    // === 录屏停止 + ffmpeg 合成 ===
-    console.log(`  [screencast] 开始停止采集...`);
-    // 等待几帧写入完成
-    await new Promise((r) => setTimeout(r, 500));
-    await screencast.stop();
-    const mp4 = join(OUT, `${opts.mode}-${opts.seed}-${opts.strategy}`, 'baseline.mp4');
-    mkdirSync(join(OUT, `${opts.mode}-${opts.seed}-${opts.strategy}`), { recursive: true });
-    try {
-      await runFfmpeg(frameDir, mp4);
-      console.log(`  [ffmpeg] ${mp4} 合成完成`);
-    } catch (err: any) {
-      console.error(`  [ffmpeg] 合成失败: ${err.message}`);
-      violations.push(`baseline mp4 合成失败: ${err.message}`);
+    // I13 / I16：结局报告必须可见、无横向溢出、无占位文字
+    await new Promise((r) => setTimeout(r, 600));
+    const reportCheck = await s.eval(`
+      (() => {
+        const layer = document.querySelector('.report-layer');
+        if (!layer) return null;
+        const visible = layer.offsetParent !== null || getComputedStyle(layer).display !== 'none';
+        if (!visible) return null;
+        const scroll = document.querySelector('.report-scroll');
+        const txt = layer.innerText || '';
+        return {
+          overflow: scroll ? scroll.scrollWidth > scroll.clientWidth + 1 : false,
+          placeholder: /TODO\\(|占位|example\\.|XX/.test(txt),
+          sections: layer.querySelectorAll('.report-section').length,
+        };
+      })()
+    `);
+    if (opts.mode === 'quick' && !reportCheck) {
+      violations.push('I13: 结局后未检测到报告');
     }
-    await cleanupFrames(frameDir);
+    if (reportCheck?.overflow) violations.push('I13: 报告容器横向溢出');
+    if (reportCheck?.placeholder) violations.push('I16: 报告出现占位文字');
+
+    // === 录屏停止（T17 回归不录视频） ===
+    if (RECORD_VIDEO) {
+      console.log(`  [screencast] 开始停止采集...`);
+      await new Promise((r) => setTimeout(r, 500));
+      await screencast.stop();
+      const mp4 = join(OUT, `${opts.mode}-${opts.seed}-${opts.strategy}`, 'baseline.mp4');
+      mkdirSync(join(OUT, `${opts.mode}-${opts.seed}-${opts.strategy}`), { recursive: true });
+      try {
+        await runFfmpeg(frameDir, mp4);
+      } catch (err: any) {
+        violations.push(`baseline mp4 合成失败: ${err.message}`);
+      }
+      await cleanupFrames(frameDir);
+    }
 
     // === 结局截图 ===
+    const runDir = join(OUT, `${opts.mode}-${opts.seed}-${opts.strategy}`);
+    mkdirSync(runDir, { recursive: true });
     const finalShot = await s.screenshot('png');
-    const shotPath = join(OUT, `${opts.mode}-${opts.seed}-${opts.strategy}`, 'scene-final.png');
+    const shotPath = join(runDir, 'scene-final.png');
     writeFileSync(shotPath, finalShot);
 
     s.close();
 
     // === 写 summary ===
+    const sortedFps = [...fpsYear4].sort((a, b) => a - b);
+    const fpsStats = sortedFps.length > 0 ? {
+      samples: sortedFps.length,
+      avg: Math.round((sortedFps.reduce((a, b) => a + b, 0) / sortedFps.length) * 10) / 10,
+      min: sortedFps[0],
+      p95: sortedFps[Math.min(sortedFps.length - 1, Math.floor(sortedFps.length * 0.05))],
+      max: sortedFps[sortedFps.length - 1],
+    } : undefined;
+
     const summary = [
-      `# 基线走查（${opts.mode} · seed=${opts.seed} · ${opts.strategy}）`,
+      `# T17 真实输入回归（${opts.mode} · seed=${opts.seed} · ${opts.strategy}）`,
       '',
-      `**T0 真实输入 · ${new Date().toISOString()}**`,
+      `**真实输入回归 · ${new Date().toISOString()}**`,
       '',
       '| 指标 | 值 |',
       '|------|----|',
       `| 总时长 | ${Math.round(durationMs / 1000)}s |`,
       `| 结局 | ${endingId ?? '(未走到结局)'} |`,
       `| 场景数 | ${scenesSeen.size} |`,
+      `| 不变量违反 | ${violations.length} |`,
+      `| Console error | ${consoleErrors.length} |`,
+      `| 大四行走帧率 | ${fpsStats ? `平均 ${fpsStats.avg} fps（样本 ${fpsStats.samples}，最低 ${fpsStats.min}，最高 ${fpsStats.max}）` : '无样本'} |`,
       `| 卡壳位置 | ${stuckAt ?? '-'} |`,
       '',
       '## 场景序列',
@@ -873,13 +1002,13 @@ async function runOnce(
       '',
     ].join('\n');
 
-    writeFileSync(join(OUT, `${opts.mode}-${opts.seed}-${opts.strategy}`, 'summary.md'), summary);
+    writeFileSync(join(runDir, 'summary.md'), summary);
 
     return {
       seed: opts.seed, mode: opts.mode, strategy: opts.strategy,
       passed: !!endingId,
       durationMs, scenesSeen: [...scenesSeen], violations,
-      consoleErrors, endingId, stuckAt, notes,
+      consoleErrors, endingId, stuckAt, notes, fpsYear4: fpsStats,
     };
   } catch (err: any) {
     console.error(`  !!! runOnce 崩溃: ${err?.message ?? err}`);
@@ -909,14 +1038,15 @@ async function runAll(baseUrl: string, browserBin: string): Promise<RunResult[]>
   const runs: RunResult[] = [];
   const queue: Array<{ seed: number; mode: 'quick' | 'full'; strategy: 'careful' | 'random' | 'holdD' }> = [];
 
+  const seedList = CLI.seedArg ? [parseInt(CLI.seedArg, 10)] : SEEDS.slice(0, CLI.seeds);
   if (CLI.strategyArg === 'all' || CLI.strategyArg === 'careful') {
-    for (const seed of SEEDS.slice(0, CLI.seeds)) queue.push({ seed, mode: CLI.mode, strategy: 'careful' });
+    for (const seed of seedList) queue.push({ seed, mode: CLI.mode, strategy: 'careful' });
   }
   if (CLI.strategyArg === 'all' || CLI.strategyArg === 'random') {
-    for (const seed of SEEDS.slice(0, CLI.seeds)) queue.push({ seed, mode: CLI.mode, strategy: 'random' });
+    for (const seed of seedList) queue.push({ seed, mode: CLI.mode, strategy: 'random' });
   }
   if (CLI.strategyArg === 'all' || CLI.strategyArg === 'holdD') {
-    for (const seed of SEEDS.slice(0, CLI.seeds)) queue.push({ seed, mode: CLI.mode, strategy: 'holdD' });
+    for (const seed of seedList) queue.push({ seed, mode: CLI.mode, strategy: 'holdD' });
   }
 
   for (const q of queue) {
@@ -935,9 +1065,8 @@ async function runAll(baseUrl: string, browserBin: string): Promise<RunResult[]>
         consoleErrors: [], endingId: null, stuckAt: 'crash', notes: [],
       });
     }
-    // 每局之间清一下残留 Edge 进程
-    spawn('taskkill', ['/F', '/IM', 'msedge.exe', '/T'], { shell: true, stdio: 'ignore' });
-    await new Promise((r) => setTimeout(r, 3000));
+    // 每局之间短暂停顿；浏览器进程在 runOnce 的 finally 里按 pid 清理
+    await new Promise((r) => setTimeout(r, 1500));
   }
   return runs;
 }
@@ -955,12 +1084,16 @@ function writeReport(runs: RunResult[]): void {
   }
   const top = Object.entries(allViolations).sort((a, b) => b[1] - a[1]).map(([k, v]) => `- ${k}: ${v} 次`).join('\n') || '（无）';
 
+  const totalViolations = runs.reduce((sum, r) => sum + r.violations.length, 0);
+  const totalErrors = runs.reduce((sum, r) => sum + r.consoleErrors.length, 0);
   const md = [
-    '# T0 基线真实输入走查报告',
+    '# T17 真实输入回归报告',
     '',
     `**真实 CDP Input · ${new Date().toISOString()}**`,
     '',
-    '> 本报告记录修改前（T1～T17 未开始）的基线表现。所有输入通过 `Input.dispatchKeyEvent` / `Input.dispatchMouseEvent` 真实发送，按住 D 期间每 40ms 补发 `autoRepeat=true` 的 keydown。不使用 `forceHoldForward`、直接 emit 结束事件、`road.state.minigameActive=false` 等捷径。',
+    '> 所有输入通过 `Input.dispatchKeyEvent` / `Input.dispatchMouseEvent` 真实发送，按住 D 期间每 40ms 补发 `autoRepeat=true` 的 keydown。不使用 `forceHoldForward`、直接 emit 结束事件等捷径。',
+    '',
+    '> 回归断言：I11/I18（holdD 走完）、I12（无 `[window:skip]` / 机会跳过日志）、I13（报告无横向溢出）、I16（报告无占位文字）；I14/I15/I17 由单元测试与专项走查证据覆盖。',
     '',
     `## 总览`,
     '',
@@ -971,6 +1104,8 @@ function writeReport(runs: RunResult[]): void {
     `| 未走到 | ${runs.length - ok} |`,
     `| 最快一局 | ${Math.min(...runs.map((r) => r.durationMs || 999999)) / 1000}s |`,
     `| 最慢一局 | ${Math.max(...runs.map((r) => r.durationMs)) / 1000}s |`,
+    `| 不变量违反 | ${totalViolations} |`,
+    `| Console error | ${totalErrors} |`,
     '',
     '## 每局明细',
     '',
@@ -982,18 +1117,22 @@ function writeReport(runs: RunResult[]): void {
     '',
     top,
     '',
-    '## 基线录屏',
+    '## 每局证据',
     '',
-    '每局录屏保存在 `docs/evidence/v2/baseline/<mode>-<seed>-<strategy>/baseline.mp4`，总览：',
+    runs.map((r) => `- \`docs/evidence/t17/playthrough/${r.mode}-${r.seed}-${r.strategy}/summary.md\`（${Math.round(r.durationMs / 1000)}s，${r.passed ? '走到结局' : r.stuckAt ?? '未走到'}）`).join('\n'),
     '',
-    runs.map((r) => `- ${r.mode}-${r.seed}-${r.strategy}/baseline.mp4（${Math.round(r.durationMs / 1000)}s，${r.passed ? '走到结局' : r.stuckAt ?? '未走到'}）`).join('\n'),
+    '## 大四场景行走帧率',
+    '',
+    '| 模式 | 种子 | 策略 | 平均 fps | 最低 | 最高 | 样本数 |',
+    '|------|------|------|---------|------|------|-------|',
+    runs.filter((r) => r.fpsYear4).map((r) => `| ${r.mode} | ${r.seed} | ${r.strategy} | ${r.fpsYear4!.avg} | ${r.fpsYear4!.min} | ${r.fpsYear4!.max} | ${r.fpsYear4!.samples} |`).join('\n') || '| - | - | - | - | - | - | - |',
     '',
     '## 观察摘要',
     '',
     runs.flatMap((r) => r.notes.map((n) => `- **${r.mode}-${r.seed}-${r.strategy}**: ${n}`)).join('\n') || '（无）',
     '',
   ].join('\n');
-  writeFileSync(join(OUT, '..', 'auto-playthrough-v2.md'), md, 'utf8');
+  writeFileSync(CLI.reportFile || join(OUT, '..', 'playthrough-report.md'), md, 'utf8');
 }
 
 async function main(): Promise<void> {
@@ -1014,10 +1153,11 @@ async function main(): Promise<void> {
 
   const ok = runs.filter((r) => r.passed).length;
   console.log(`\n📊 总览：${ok}/${runs.length} 局走到结局`);
-  console.log(`📝 分报告：docs/evidence/v2/baseline/`);
-  console.log(`📝 总报告：docs/evidence/auto-playthrough-v2.md`);
+  console.log(`📝 分报告：docs/evidence/t17/playthrough/`);
+  console.log(`📝 总报告：docs/evidence/t17/playthrough-report.md`);
 
-  process.exit(ok === runs.length ? 0 : 1);
+  const allClean = runs.every((r) => r.violations.length === 0 && r.consoleErrors.length === 0);
+  process.exit(ok === runs.length && allClean ? 0 : 1);
 }
 
 main().catch((err) => {

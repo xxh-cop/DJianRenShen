@@ -33,28 +33,57 @@
 - 正式游戏 DEV 调试文本显示 FPS、对象数与纹理估算。
 - `npm run validate` 检查图集尺寸和学年内存估算。
 
-## 构建体积（C9 验收）
+## T17 实测：桌面笔记本大四行走帧率
 
-`npm run build`（2026-12-10，生产模式）：
+**测试设备（普通笔记本）**
 
-| 分类 | 大小 | 占比 |
-| --- | ---: | ---: |
-| dist 总计 | 16.6 MB | 100% |
-| Audio 合计 | 14.3 MB | 86% |
-| ├ music（year1~4 + farewell + heartbreak + title + vista） | 8.0 MB | 48% |
-| ├ ambience（17 环境音效 mp3+ogg） | 6.3 MB | 38% |
-| └ sfx（29 音效 mp3+ogg） | 0.3 MB | 2% |
-| JS bundle（gzip） | 528 KB | 3% |
-| Scenery 图集（common + year1~4） | 299 KB | 2% |
-| Characters（含 NPC + 88 头像 + 橘猫） | 139 KB | 1% |
-| CSS | 26 KB | 0.15% |
-| Player 精灵 | 5 KB | 0.03% |
+| 项目 | 值 |
+| --- | --- |
+| 机型 | ASUS TUF Gaming F16 |
+| CPU | 13th Gen Intel(R) Core(TM) i7-13650HX（14 核 / 20 线程） |
+| 内存 | 16 GB |
+| GPU | Intel(R) UHD Graphics / NVIDIA GeForce RTX 4060 Laptop GPU（双显卡） |
+| 系统 | Windows 11 家庭版 中文版 |
+| 浏览器 | Microsoft Edge headless，1366×768，`--disable-gpu`（软件渲染） |
 
-**结论**：总 16.6 MB < 20 MB 阈值，预留 3.4 MB 空间。音频是绝对大头（86%），如需压缩优先考虑：
-- music：ogg 格式压缩率更高，yearN 的 BGM 可考虑减短或减码率
-- ambience：ogg 格式压缩率更高，17 个环境 ambience 可考虑按需懒加载
-- sfx：已经是最短的短音效，无需再压
+**测试方法**
 
-JS bundle 1.9 MB 主要是 Phaser 3.90.0（约 1.7 MB）+ 业务逻辑（约 0.2 MB），已接近 Phaser 的不可再减。gzip 后 528 KB 在移动端首屏完全可接受。
+- 脚本：`scripts/playthrough.ts`，通过 CDP `Input.dispatchKeyEvent` / `Input.dispatchMouseEvent` 真实按键与点击，从标题页走到结局报告。
+- 采样条件：`state.year === 4` 且 `!document.hidden`、`!waiting`、`!forkActive`、行走距离相比上次采样增加、`g.loop.actualFps > 0`；每一帧 tick 读取 `RoadScene.game.loop.actualFps`。
+- 测试场景：快速模式 5 个种子（20260101 / 20240901 / 20240315 / 20250101 / 20231201）× 3 种策略（careful / random / holdD），共 15 局；完整模式 seed=20260101 careful 1 局。
+- 环境说明：快速模式 5 个种子曾并行运行 5 个 headless Edge 进程（random 采样偏低的主要原因）；完整模式为单进程运行。
 
-中端手机 GPU / 浏览器帧率、真实触控和整数倍缩放仍需人工真机验收。若浏览器自动化可访问本机 preview，可补充桌面浏览器截图与 FPS；桌面结果不能替代中端手机结论。
+**实测结果（大四场景行走）**
+
+| 轮次 | 平均 FPS | 最低 FPS | 最高 FPS | 样本数 |
+| --- | ---: | ---: | ---: | ---: |
+| 快速 · careful（5 个种子） | 60.5 | 60.0 | 60.9 | 101 / 局 |
+| 快速 · holdD（5 个种子） | 60.4～60.6 | 60.1 | 60.8 | 98～101 |
+| 快速 · random（5 个种子，5 进程并发） | 56.5～59.2 | 51.3 | 60.5 | 82～89 |
+| 完整 · careful（seed=20260101，单进程） | 60.5 | 60.2 | 60.8 | 188 |
+
+**结论**：在软件渲染的 Edge headless、1366×768 下，大四场景行走帧率稳定贴近 60 FPS 显示上限（多数样本 60.2～60.8），高于「中端手机 ≥50 FPS」目标；random 并发时受 5 进程抢 CPU 影响降到 56.5～59.2。桌面结果不能替代中端手机真机结论，真机触控与整数倍缩放仍需人工验收。
+
+## 构建体积（T17 生产构建）
+
+`npm run release-check -- --strict`（2026-12-19，生产模式，Vite 8.4.0）：
+
+| 分类 | 大小 | 占比 / 说明 |
+| --- | ---: | --- |
+| dist 总计 | 16.54 MB（16935.1 KB） | 100%，低于 20 MB 阈值 |
+| Audio 合计 | 12.76 MB | 77% |
+| ├ music | 7.51 MB | 8 首 mp3 + ogg，按 manifest 时长裁剪重编码（64k / 淡出 0.6s） |
+| ├ ambience | 4.96 MB | 17 组 mp3 + ogg，按 manifest 24s 裁剪（48k / 淡出 0.5s） |
+| └ sfx | 0.29 MB | 29 组短音效 |
+| JS 合计（未压缩） | 1975.5 KB | 拆成 3 个 chunk |
+| ├ `index-*.js`（Phaser 3.90.0 + 业务逻辑） | 1745.3 KB（gzip 490.8 KB） | 主包仍触发 500 KB 警告，主体是 Phaser 引擎自身 |
+| ├ `html2canvas-*.js`（动态加载） | 194.6 KB（gzip 46.5 KB） | 仅在分享卡片渲染时 `import('html2canvas')` |
+| └ `Report-*.js`（动态加载） | 35.6 KB（gzip 12.5 KB） | 仅在 GAME_ENDED 时 `import('./Report')` |
+| Scenery 图集（common + year1~4） | 309.5 KB | — |
+| Characters（含 NPC + 88 头像 + 橘猫） | 190.6 KB | — |
+| CSS | 33.7 KB（gzip 7.5 KB） | — |
+
+**结论**：
+- 音频是体积大头（77%）。T17 已按 manifest 时长裁剪重编码，音频从 119 MB 降到 12.76 MB；dist 从约 121 MB（未裁剪旧构建）降到 16.54 MB。
+- 报告（`Report`）与 `html2canvas` 已改为动态加载，从主包拆出约 230 KB 未压缩体积；主包 gzip 490.8 KB 低于 500 KB，但未压缩 1.75 MB 仍超过 Vite 500 KB 警告线——其中约 1.7 MB 是不可再拆的 Phaser 3 运行时，暂无法通过业务拆包消除。
+- 中端手机 GPU / 浏览器帧率、真实触控和整数倍缩放仍需人工真机验收。

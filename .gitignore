@@ -1,5 +1,7 @@
 node_modules
 dist
+# T17 生产构建本地备份（归档较大，不提交到 git；清单见 docs/evidence/t17/dist-manifest.md）
+dist-backup/
 
 # 本地 IDE / 工具目录
 .idea/

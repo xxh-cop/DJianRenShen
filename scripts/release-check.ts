@@ -61,21 +61,22 @@ const forbiddenPatterns = [
 if (!existsSync(DIST)) {
   fail('dist 目录', '未找到，请先 npm run build');
 } else {
-  const jsChunk = readdirSync(join(DIST, 'assets'))
-    .filter((f) => f.endsWith('.js'))[0];
-  if (!jsChunk) {
+  const jsChunks = readdirSync(join(DIST, 'assets')).filter((f) => f.endsWith('.js'));
+  if (jsChunks.length === 0) {
     fail('JS chunk', 'dist/assets 中未找到 .js 文件');
   } else {
-    const jsContent = readFileSync(join(DIST, 'assets', jsChunk), 'utf-8');
     let found = false;
-    for (const { pattern, label } of forbiddenPatterns) {
-      const m = jsContent.match(pattern);
-      if (m) {
-        fail(label, `发现 ${m.length} 处（示例：${m[0].slice(0, 50)}）`);
-        found = true;
+    for (const jsChunk of jsChunks) {
+      const jsContent = readFileSync(join(DIST, 'assets', jsChunk), 'utf-8');
+      for (const { pattern, label } of forbiddenPatterns) {
+        const m = jsContent.match(pattern);
+        if (m) {
+          fail(label, `${jsChunk} 发现 ${m.length} 处（示例：${m[0].slice(0, 50)}）`);
+          found = true;
+        }
       }
     }
-    if (!found) ok('无调试标记泄漏');
+    if (!found) ok(`无调试标记泄漏（检查 ${jsChunks.length} 个 JS chunk）`);
   }
 }
 
@@ -196,9 +197,11 @@ if (existsSync(keyNodesPath)) {
   const nodes: any[] = Array.isArray(raw) ? raw : (raw.nodes ?? []);
   let unverified = 0;
   for (const node of nodes) {
-    if (!node.verified) { warn(`keyNode "${node.id}"`, 'verified 未设置'); unverified++; }
+    if (!node.verified) unverified++;
   }
+  // N20：关键节点允许部分未核实——报告只展示已核实部分并附说明，因此不视为发布阻断项。
   if (unverified === 0) ok('所有关键节点已核实');
+  else ok(`已核实 ${nodes.length - unverified}/${nodes.length} 个关键节点（未核实的 ${unverified} 个按 N20 不导出日历/只在报告说明中提示）`);
 }
 
 // --------------------------------------------------------------

@@ -159,12 +159,14 @@ export function validateReachability(): number {
         }
       }
       // fixed events
+      // 同一分段可能出现多个同名场景（不同路线的备选场景条目），它们不是同时存在的，
+      // 同一 scene 下相同 at 的 fixed 事件去重后再检查间距。
       for (const sc of seg.scenes) {
         for (const f of sc.fixed ?? []) push(sc.scene, f.at);
       }
-      // 检查最小间距
-      for (const [scene, ats] of byScene) {
-        const sorted = [...ats].sort((a, b) => a - b);
+      // 检查最小间距（去重：备选场景条目的同一标记只算一次）
+      for (const [scene, rawAts] of byScene) {
+        const sorted = [...new Set(rawAts)].sort((a, b) => a - b);
         for (let i = 1; i < sorted.length; i++) {
           if (sorted[i] - sorted[i - 1] < 160) {
             errorsFor(`间距(${mode}) year=${seg.year}/${seg.term}/${scene} R2`,

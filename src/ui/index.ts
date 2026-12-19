@@ -12,7 +12,7 @@ import { Hud } from './Hud';
 import { Interview } from './Interview';
 import { NarrativeFrame } from './NarrativeFrame';
 import { Quiz } from './Quiz';
-import { Report } from './Report';
+import type { Report as ReportInstance } from './Report';
 import { Screens } from './Screens';
 import { Toast } from './Toast';
 
@@ -46,7 +46,18 @@ export function mountUi(root: HTMLElement): void {
   const choices = new Choices(root);
   const narrative = new NarrativeFrame(root, (text) => textOf(text));
   const screens = new Screens(root);
-  const report = new Report(root);
+  // T17：结局报告（含分享卡/html2canvas）按需动态加载，减小首屏主包
+  let report: ReportInstance | null = null;
+  let reportPromise: Promise<ReportInstance> | null = null;
+  const ensureReport = (): Promise<ReportInstance> => {
+    if (!reportPromise) {
+      reportPromise = import('./Report').then(({ Report }) => {
+        report = new Report(root);
+        return report;
+      });
+    }
+    return reportPromise;
+  };
   const hr = new HrSix(root);
   const quiz = new Quiz(root);
   let interviewEventId = '';
@@ -58,7 +69,7 @@ export function mountUi(root: HTMLElement): void {
   bus.on(BUS.UI_SCREEN, (payload) => {
     const { screen, hasSave } = payload;
     hud.setVisible(screen === 'game');
-    if (screen !== 'ending') report.hide();
+    if (screen !== 'ending') report?.hide();
     if (screen !== 'game') {
       // preview 与 title / setup 一样只显示自身画布，不保留游戏 HUD。
       dialog.hide();
@@ -84,7 +95,7 @@ export function mountUi(root: HTMLElement): void {
     hr.hide();
     interview.hide();
     screens.hideAll();
-    report.show(payload);
+    void ensureReport().then((instance) => instance.show(payload));
   });
 
   let state: GameState | null = null;

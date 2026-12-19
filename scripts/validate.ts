@@ -1384,15 +1384,14 @@ if (textLint.warnings > 0) {
 
 if (errors.length === 0) {
   const reachabilityErr = validateReachability();
-  // B48 默认只打印 reachability 错误（新工具刚接入，发现的都是数据占位问题）；
-  // 加 --reachability-strict 才阻断。这是 F1 阶段的折中：工具接入即生效，
-  // 数据问题后续阶段（F5/F6/F7）依次修。
-  if (reachabilityErr > 0 && process.argv.includes('--reachability-strict')) {
-    console.error(`\n❌ 可达性校验（--reachability-strict）发现 ${reachabilityErr} 个错误`);
+  // T17：可达性校验默认阻断（可用 --no-reachability-strict 临时降级为警告）
+  const reachBlocking = !process.argv.includes('--no-reachability-strict');
+  if (reachabilityErr > 0 && reachBlocking) {
+    console.error(`\n❌ 可达性校验发现 ${reachabilityErr} 个错误（默认阻断）`);
     process.exit(1);
   }
   if (reachabilityErr > 0) {
-    console.warn(`⚠ 可达性校验发现 ${reachabilityErr} 个数据问题（默认不阻断，--reachability-strict 启用阻断）`);
+    console.warn(`⚠ 可达性校验发现 ${reachabilityErr} 个数据问题（--no-reachability-strict 降级为警告）`);
   }
   // T8：flag 一致性检查默认阻断（每个保留的 flag 至少影响一处后续）
   const flagStrict = !process.argv.includes('--no-flag-strict');
