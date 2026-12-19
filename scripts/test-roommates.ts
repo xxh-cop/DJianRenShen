@@ -1,6 +1,6 @@
 /**
  * 室友线结局判定测试：npm run test:roommates
- * 验证三位室友各自的结局分支可达，且按 priority 正确判定。
+ * story-v2：三位室友各有两种结局，由「你有没有真正接住他们」决定。
  */
 import { readFileSync } from 'node:fs';
 import { apply } from '../src/core/effects';
@@ -53,31 +53,22 @@ console.log('\n=== 室友线结构 ===');
   }
 }
 
-console.log('\n=== 阿卷（节奏与透支）===');
+console.log('\n=== 阿卷（有没有被接住）===');
 {
   assert(
-    outcomeId(makeState([], { juan_run: 2 }), 'juan') === 'juan_balance',
-    '晨跑≥2 且没有透支 → 两样都守住了',
+    outcomeId(makeState(['juan_rested']), 'juan') === 'juan_rested',
+    '陪去心理中心 → 推免上岸，学会停下来',
   );
   assert(
-    outcomeId(makeState(['juan_overdraft', 'juan_care'], { juan_run: 2 }), 'juan') === 'juan_recovered',
-    '透支后有人关心 → 调整回来（优先级 20）',
+    outcomeId(makeState(['juan_care']), 'juan') === 'juan_rested',
+    '吃过夜宵 / 递过水 → 推免上岸，学会停下来',
   );
   assert(
-    outcomeId(makeState(['juan_overdraft'], { juan_run: 2 }), 'juan') === 'juan_burnout',
-    '透支且没有关心 → 拿到 offer 但身体先垮',
+    outcomeId(makeState(), 'juan') === 'juan_retry',
+    '没有接住 → 兜底：二战上岸',
   );
-  assert(
-    outcomeId(makeState(['juan_overdraft', 'juan_care']), 'juan') === 'juan_recovered',
-    '没有两次晨跑时，透支恢复仍走 recovered',
-  );
-  assert(
-    outcomeId(makeState([], { juan_run: 1 }), 'juan') === 'juan_stranger',
-    '晨跑不足两次、也没有透支 → 兜底',
-  );
-  assert(outcomeId(makeState(), 'juan') === 'juan_stranger', '无任何标记 → 兜底：渐渐少了联系');
 
-  // 从真实事件效果走一遍四条路线，而不是只构造结局输入。
+  // 从真实事件效果走一遍，而不是只构造结局输入。
   const events = data.events;
   const choose = (state: GameState, eventId: string, optionId: string) => {
     const event = events.find((item) => item.id === eventId);
@@ -89,13 +80,25 @@ console.log('\n=== 阿卷（节奏与透支）===');
     const phoneState = makeState();
     choose(phoneState, 'juan_phone', optionId);
     if (optionId === 'ignore') {
-      assert(phoneState.flags.includes('juan_overdraft'), '阳台电话「当没听见」写入 juan_overdraft');
-      assert(!phoneState.flags.includes('juan_care'), '没接住电话时不写 juan_care');
+      assert(!phoneState.flags.includes('juan_care'), '阳台电话「假装没听见」不写 juan_care');
     } else {
-      assert(!phoneState.flags.includes('juan_overdraft'), `阳台电话选择 ${optionId} 及时关心，不写入透支`);
       assert(phoneState.flags.includes('juan_care'), `阳台电话选择 ${optionId} 写入 juan_care`);
     }
   }
+
+  const subway = makeState();
+  subway.energy = 3;
+  choose(subway, 'juan_subway_pale', 'hospital');
+  assert(subway.flags.includes('juan_rested') && subway.flags.includes('juan_care'), '地铁站陪去心理中心写入 juan_rested / juan_care');
+  assert(subway.energy === 2, '陪去心理中心消耗 1 点精力');
+
+  const water = makeState();
+  choose(water, 'juan_subway_pale', 'water');
+  assert(water.flags.includes('juan_care'), '递水陪坐一站写入 juan_care');
+
+  const ignore = makeState();
+  choose(ignore, 'juan_subway_pale', 'ignore');
+  assert(!ignore.flags.includes('juan_care') && !ignore.flags.includes('juan_rested'), '只讲面试技巧没有真正接住');
 
   const route = (phone: 'supper' | 'message' | 'ignore' | 'skip', hospital: 'hospital' | 'water' | 'ignore', graduation = 'photo') => {
     const state = makeState(['met_roommates']);
@@ -106,11 +109,10 @@ console.log('\n=== 阿卷（节奏与透支）===');
     choose(state, 'juan_graduation', graduation);
     return state;
   };
-  assert(outcomeId(route('supper', 'hospital'), 'juan') === 'juan_balance', '真实事件：当晚关心避免透支，且晨跑≥2 → 两样都守住');
-  assert(outcomeId(route('message', 'water'), 'juan') === 'juan_balance', '真实事件：发消息关心也能避免透支并走最好结局');
-  assert(outcomeId(route('ignore', 'hospital'), 'juan') === 'juan_recovered', '真实事件：电话没接住、地铁站陪同就医 → 恢复');
-  assert(outcomeId(route('ignore', 'ignore'), 'juan') === 'juan_burnout', '真实事件：两次都没接住 → 身体先垮');
-  assert(outcomeId(route('skip', 'hospital', 'leave'), 'juan') === 'juan_balance', '未进入电话透支且晨跑≥2 → 两样都守住');
+  assert(outcomeId(route('supper', 'hospital'), 'juan') === 'juan_rested', '真实事件：夜宵 + 心理中心 → 推免上岸');
+  assert(outcomeId(route('ignore', 'hospital'), 'juan') === 'juan_rested', '真实事件：电话没接住、地铁站接住了 → 推免上岸');
+  assert(outcomeId(route('ignore', 'ignore'), 'juan') === 'juan_retry', '真实事件：两次都没接住 → 二战');
+  assert(outcomeId(route('skip', 'water'), 'juan') === 'juan_rested', '真实事件：递水陪坐一站也算接住');
 
   const unfit = makeState();
   unfit.attrs.mood = 50;
@@ -122,42 +124,47 @@ console.log('\n=== 阿卷（节奏与透支）===');
   assert(unfit.attrs.mood === 46 && fit.attrs.mood === 48, 'exercise≥3 时心态下降幅度减半');
 }
 
-console.log('\n=== 老陈（游戏高手）===');
+console.log('\n=== 老陈（去试试）===');
 {
   assert(
-    outcomeId(makeState(['chen_direction']), 'chen') === 'chen_designer',
-    '鼓励把爱好变方向 → 成为策划 / 解说',
+    outcomeId(makeState(['chen_direction_seed']), 'chen') === 'chen_tried',
+    '说过「去试试」→ 把游戏做成了工作',
   );
   assert(
-    outcomeId(makeState(['chen_game']), 'chen') === 'chen_delay',
-    '只一起打游戏、没转方向 → 延毕',
+    outcomeId(makeState(['chen_direction']), 'chen') === 'chen_tried',
+    '后来鼓励转方向 → 把游戏做成了工作',
   );
   assert(
-    outcomeId(makeState(['chen_direction', 'chen_game']), 'chen') === 'chen_designer',
-    '转方向优先于延毕（priority 更高）',
+    outcomeId(makeState(['chen_launched']), 'chen') === 'chen_tried',
+    '支持进工作室 → 把游戏做成了工作',
   );
-  assert(outcomeId(makeState(), 'chen') === 'chen_stranger', '无任何标记 → 兜底：头像不再亮起');
+  assert(
+    outcomeId(makeState(['chen_game']), 'chen') === 'chen_side',
+    '只一起打游戏 → 白天上班，晚上做视频',
+  );
+  assert(outcomeId(makeState(), 'chen') === 'chen_side', '无任何标记 → 兜底：白天上班，晚上做视频');
 }
 
-console.log('\n=== 小林（内向困难）===');
+console.log('\n=== 小林（有没有被看见）===');
 {
-  assert(outcomeId(makeState(['lin_info']), 'lin') === 'lin_found', '分享实习信息 → 找到自己的路');
-  assert(outcomeId(makeState(['lin_club']), 'lin') === 'lin_found', '带去社团 → 找到自己的路');
+  assert(outcomeId(makeState(['lin_cared']), 'lin') === 'lin_seen', '带过一杯热饮 → 考上家乡选调');
+  assert(outcomeId(makeState(['lin_club']), 'lin') === 'lin_seen', '带去社团活动 → 考上家乡选调');
+  assert(outcomeId(makeState(['lin_info']), 'lin') === 'lin_seen', '转发过信息 → 考上家乡选调');
   assert(
-    outcomeId(makeState([], {}, { lin: 6 }), 'lin') === 'lin_found',
-    '关系值≥5 → 找到自己的路',
+    outcomeId(makeState([], {}, { lin: 6 }), 'lin') === 'lin_seen',
+    '关系值≥5 → 考上家乡选调',
   );
   assert(
-    outcomeId(makeState([], {}, { lin: 3 }), 'lin') === 'lin_dropout',
-    '关系值 3 不足 5、且无信息 / 社团 → 休学打工',
+    outcomeId(makeState([], {}, { lin: 3 }), 'lin') === 'lin_quiet',
+    '关系值 3 不足 5、且无标记 → 一个人备考两年也上岸了',
   );
-  assert(outcomeId(makeState(), 'lin') === 'lin_dropout', '从不帮助 → 兜底：休学去打工');
+  assert(outcomeId(makeState(), 'lin') === 'lin_quiet', '从不帮助 → 兜底：一个人备考两年也上岸了');
 }
 
 console.log('\n=== 可复现性 ===');
 {
-  const a = resolveRoommateOutcomes(makeState(['juan_overdraft']), data);
-  const b = resolveRoommateOutcomes(makeState(['juan_overdraft']), data);
+  const a = resolveRoommateOutcomes(makeState(['juan_care']), data);
+  const b = resolveRoommateOutcomes(makeState(['juan_care']), data);
   assert(
     a.every((r, i) => r.outcome.id === b[i].outcome.id),
     '同样输入 → 同样结局（确定性）',

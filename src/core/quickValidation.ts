@@ -6,8 +6,21 @@ import { apply } from './effects';
 import { check } from './conditions';
 import { createBaseState, cloneState, applyModifier } from './state';
 import type { TimelineData, TimelineSceneData } from './timeline';
-import type { Condition, GameEvent, GameState } from './types';
+import type { Condition, Effect, GameEvent, GameState } from './types';
 import type { RNG } from './rng';
+import opportunitiesData from '../data/opportunities.json';
+
+interface OpportunityLite {
+  id: string;
+  stage: { year: number | number[]; term: string | string[] };
+  scene: string;
+  paths?: string[];
+  requires?: Condition;
+  unlocks?: string[];
+  effects?: Effect;
+}
+
+const defaultOpportunities = ((opportunitiesData as unknown as { opportunities?: OpportunityLite[] }).opportunities ?? []);
 
 export interface QuickValidationOptions {
   sceneIds: ReadonlySet<string>;
@@ -16,6 +29,8 @@ export interface QuickValidationOptions {
   requiredEventIds?: readonly string[];
   /** 所有合法专业 / 性格初始加成；省略时只检查基础状态。 */
   initialModifiers?: readonly { attrs?: Partial<GameState['attrs']>; money?: number; flags?: string[] }[];
+  /** 快速模式机会（默认读 opportunities.json）；可达性枚举会把「拿 / 不拿」都算进去 */
+  opportunities?: readonly OpportunityLite[];
 }
 
 interface Occurrence {
@@ -29,6 +44,8 @@ interface Occurrence {
 }
 
 const alwaysPossibleRng = { next: () => 0 } as RNG;
+/** 每个场景保留的世界上限，避免快速时间轴加长后枚举爆炸（只影响极端分支，不影响正常可达性） */
+const MAX_WORLDS = 1200;
 
 interface RelevantKeys {
   flags: Set<string>;
@@ -61,35 +78,6 @@ function collectKeys(condition: Condition | undefined, keys: RelevantKeys): void
   if (record.not) collectKeys(record.not as Condition, keys);
 }
 
-/**
- * 只保留快速时间轴实际会判定的条件：场景分支、精选池事件、时间轴上事件的 when/require。
- * 完整事件池里与本局无关的数值不进入投影，避免组合爆炸。
- */
-function collectRelevantKeys(events: readonly GameEvent[], timeline: TimelineData): RelevantKeys {
-  const keys: RelevantKeys = {
-    flags: new Set(), events: new Set(), attrs: new Set(), rels: new Set(), counters: new Set(),
-    path: false, romance: false, idealType: false, money: false,
-    major: false, trait: false, gender: false,
-  };
-  const eventById = new Map(events.map((event) => [event.id, event]));
-  const usedEventIds = new Set<string>();
-  for (const segment of timeline.segments) {
-    for (const scene of segment.scenes) {
-      collectKeys(scene.when, keys);
-      for (const fixed of scene.fixed) usedEventIds.add(fixed.event);
-      for (const id of scene.pool ?? []) usedEventIds.add(id);
-    }
-  }
-  for (const id of usedEventIds) {
-    const event = eventById.get(id);
-    if (!event) continue;
-    collectKeys(event.when, keys);
-    collectKeys(event.require, keys);
-    if (event.trigger) collectKeys(event.trigger, keys);
-  }
-  return keys;
-}
-
 function projection(state: GameState, keys: RelevantKeys): string {
   return JSON.stringify({
     path: keys.path ? state.path : undefined,
@@ -105,6 +93,67 @@ function projection(state: GameState, keys: RelevantKeys): string {
     rel: Object.fromEntries([...keys.rels].sort().map((key) => [key, state.rel[key] ?? 0])),
     counters: Object.fromEntries([...keys.counters].sort().map((key) => [key, state.counters[key] ?? 0])),
   });
+}
+
+function matchOpportunityStage(o: OpportunityLite, year: number, term: string): boolean {
+  const years = Array.isArray(o.stage.year) ? o.stage.year : [o.stage.year];
+  const terms = Array.isArray(o.stage.term) ? o.stage.term : [o.stage.term];
+  return years.includes(year) && terms.includes(term);
+}
+
+/** 枚举「拿 / 不拿」机会后的世界（只保留目标条件关心的字段，避免状态爆炸） */
+function branchOpportunities(
+  states: GameState[],
+  year: number,
+  term: string,
+  sceneId: string,
+  opportunities: readonly OpportunityLite[],
+  keys: RelevantKeys,
+): GameState[] {
+  const opps = opportunities.filter((o) => {
+    if (o.scene !== sceneId || !matchOpportunityStage(o, year, term)) return false;
+    // 只枚举会影响目标条件的「拿 / 不拿」，其余机会对可达性没有影响
+    if (keys.flags.has(o.id)) return true;
+    if ((o.unlocks ?? []).some((flag) => keys.flags.has(flag))) return true;
+    const eff = o.effects;
+    if (!eff) return false;
+    if (eff.path !== undefined && keys.path) return true;
+    if (eff.attrs && Object.keys(eff.attrs).some((k) => keys.attrs.has(k))) return true;
+    if (eff.rel && Object.keys(eff.rel).some((k) => keys.rels.has(k))) return true;
+    if (eff.counter && Object.keys(eff.counter).some((k) => keys.counters.has(k))) return true;
+    if (eff.flag && eff.flag.some((f) => keys.flags.has(f))) return true;
+    return false;
+  });
+  if (opps.length === 0) return states;
+  let current = states;
+  for (const o of opps) {
+    const next: GameState[] = [];
+    const seen = new Set<string>();
+    const add = (state: GameState): void => {
+      const key = projection(state, keys);
+      if (!seen.has(key)) {
+        seen.add(key);
+        next.push(state);
+      }
+    };
+    for (const state of current) {
+      const pathOk = !o.paths || o.paths.length === 0 || !state.path || o.paths.includes(state.path);
+      const reqOk = !o.requires || check(o.requires, state, alwaysPossibleRng);
+      // 先放「拿」，保证到达上限时关键机会分支不会被整批裁掉
+      if (pathOk && reqOk) {
+        const taken = cloneState(state);
+        if (o.effects) apply(o.effects, taken);
+        for (const flag of [`opt_${o.id}_taken`, `opt_${o.id}_done`, o.id, ...(o.unlocks ?? [])]) {
+          if (!taken.flags.includes(flag)) taken.flags.push(flag);
+        }
+        add(taken);
+      }
+      // 不拿
+      add(cloneState(state));
+    }
+    current = next;
+  }
+  return current;
 }
 
 function initialStates(modifiers: QuickValidationOptions['initialModifiers']): GameState[] {
@@ -136,6 +185,7 @@ function reachable(
   eventById: Map<string, GameEvent>,
   keys: RelevantKeys,
   modifiers: QuickValidationOptions['initialModifiers'],
+  opportunities: readonly OpportunityLite[],
 ): { sceneReachable: boolean; eventReachable: boolean } {
   const targetEvent = eventById.get(target.eventId);
   let worlds: GameState[] = initialStates(modifiers);
@@ -150,6 +200,7 @@ function reachable(
       const nextWorlds: GameState[] = [];
       const seen = new Set<string>();
       const add = (state: GameState): void => {
+        if (nextWorlds.length >= MAX_WORLDS) return;
         state.year = segment.year;
         state.term = segment.term;
         state.sceneId = scene.scene;
@@ -174,18 +225,39 @@ function reachable(
         const fixedToProcess = targetFixedIndex >= 0
           ? scene.fixed.slice(0, targetFixedIndex)
           : scene.fixed;
-        let current: GameState[] = [world];
+        for (const st of [world]) {
+          st.year = segment.year;
+          st.term = segment.term;
+          st.sceneId = scene.scene;
+        }
+        let current: GameState[] = branchOpportunities(
+          [world], segment.year, segment.term, scene.scene, opportunities, keys,
+        );
         for (const fixed of fixedToProcess) {
           const event = eventById.get(fixed.event);
           if (!event) continue;
           const branched: GameState[] = [];
           for (const state of current) {
+            // 与 scheduler 一致：固定事件也要过 when / require；不满足时事件跳过，世界继续
+            const skipped = Boolean(
+              (event.when && !scene.allowWhen && !check(event.when, state, alwaysPossibleRng)) ||
+              (event.require && !check(event.require, state, alwaysPossibleRng)),
+            );
+            if (skipped) {
+              branched.push(state);
+              continue;
+            }
             for (const option of event.options) {
               const copy = cloneState(state);
+              copy.year = segment.year;
+              copy.term = segment.term;
+              copy.sceneId = scene.scene;
               if (!copy.seenEvents.includes(event.id)) copy.seenEvents.push(event.id);
               apply(option.effect ?? {}, copy);
               branched.push(copy);
+              if (branched.length >= MAX_WORLDS) break;
             }
+            if (branched.length >= MAX_WORLDS) break;
           }
           current = branched;
         }
@@ -216,6 +288,7 @@ function reachable(
               if (!copy.seenEvents.includes(event.id)) copy.seenEvents.push(event.id);
               apply(option.effect ?? {}, copy);
               add(copy);
+              if (nextWorlds.length >= MAX_WORLDS) break;
             }
           }
         }
@@ -247,7 +320,66 @@ export function validateQuickTimeline(
 ): string[] {
   const errors: string[] = [];
   const eventById = new Map(options.events.map((event) => [event.id, event]));
-  const relevantKeys = collectRelevantKeys(options.events, timeline);
+  const opportunities = options.opportunities ?? defaultOpportunities;
+  // 只收集真正出现在快速时间轴里的事件条件，避免无关事件把投影键撑爆（世界数爆炸）
+  const usedEventIds = new Set<string>();
+  for (const segment of timeline.segments) {
+    for (const scene of segment.scenes) {
+      for (const fixed of scene.fixed) usedEventIds.add(fixed.event);
+      for (const poolEvent of scene.pool ?? []) usedEventIds.add(poolEvent);
+    }
+  }
+  const usedEvents = options.events.filter((event) => usedEventIds.has(event.id));
+  const keysCache = new Map<string, RelevantKeys>();
+  const keysSize = (k: RelevantKeys): number =>
+    k.flags.size + k.events.size + k.attrs.size + k.rels.size + k.counters.size + Number(k.path) + Number(k.romance) + Number(k.idealType);
+  const effectTouches = (effect: Effect | undefined, k: RelevantKeys): boolean => {
+    if (!effect) return false;
+    if (effect.path !== undefined && k.path) return true;
+    if (effect.attrs && Object.keys(effect.attrs).some((key) => k.attrs.has(key))) return true;
+    if (effect.rel && Object.keys(effect.rel).some((key) => k.rels.has(key))) return true;
+    if (effect.counter && Object.keys(effect.counter).some((key) => k.counters.has(key))) return true;
+    if (effect.flag && effect.flag.some((flag) => k.flags.has(flag))) return true;
+    return false;
+  };
+  /** 只保留与目标事件有依赖关系的键：目标条件 + 场景路线条件 + 生产者前置的闭包 */
+  const keysFor = (eventId: string): RelevantKeys => {
+    const cached = keysCache.get(eventId);
+    if (cached) return cached;
+    const keys: RelevantKeys = {
+      flags: new Set(), events: new Set(), attrs: new Set(), rels: new Set(), counters: new Set(),
+      path: false, romance: false, idealType: false, money: false, major: false, trait: false, gender: false,
+    };
+    for (const segment of timeline.segments) {
+      for (const scene of segment.scenes) {
+        if (scene.when) collectKeys(scene.when, keys);
+      }
+    }
+    const targetEvent = eventById.get(eventId);
+    if (targetEvent) {
+      collectKeys(targetEvent.require, keys);
+      collectKeys(targetEvent.when, keys);
+    }
+    let changed = true;
+    while (changed) {
+      changed = false;
+      const before = keysSize(keys);
+      for (const e of usedEvents) {
+        if ((e.options ?? []).some((opt) => effectTouches(opt.effect, keys))) {
+          collectKeys(e.require, keys);
+          collectKeys(e.when, keys);
+        }
+      }
+      for (const o of opportunities) {
+        if ((o.unlocks ?? []).some((flag) => keys.flags.has(flag)) || (o.id && keys.flags.has(o.id))) {
+          collectKeys(o.requires, keys);
+        }
+      }
+      if (keysSize(keys) !== before) changed = true;
+    }
+    keysCache.set(eventId, keys);
+    return keys;
+  };
   const fixedIds = new Set<string>();
   const poolIds = new Set<string>();
   const occurrences: Occurrence[] = [];
@@ -302,14 +434,14 @@ export function validateQuickTimeline(
     const recoveryKey = `${occurrence.segmentIndex}:${occurrence.sceneIndex}`;
     if (isRecovery && checkedRecoveryScenes.has(recoveryKey)) continue;
 
-    const result = reachable(timeline, occurrence, eventById, relevantKeys, options.initialModifiers);
+    const result = reachable(timeline, occurrence, eventById, keysFor(event.id), options.initialModifiers, opportunities);
     if (isRecovery) {
       // 同一回收槽根据玩家愿望五选一；逐条要求可达会错误地要求所有互斥路线同时成立。
       const alternatives = (occurrence.scene.pool ?? [])
         .filter((id) => recoveryPool.has(id))
         .map((id) => {
           const altOccurrence: Occurrence = { ...occurrence, eventId: id };
-          return { id, ...reachable(timeline, altOccurrence, eventById, relevantKeys, options.initialModifiers) };
+          return { id, ...reachable(timeline, altOccurrence, eventById, keysFor(id), options.initialModifiers, opportunities) };
         });
       checkedRecoveryScenes.add(recoveryKey);
       if (!alternatives.some((item) => item.sceneReachable && item.eventReachable)) {

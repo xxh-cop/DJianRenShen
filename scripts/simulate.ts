@@ -628,7 +628,7 @@ if (!args.quiet) {
     `室友结局分布（聚合）：${JSON.stringify(targets.roommateDistinctOutcomes)}`,
   );
   console.log(
-    `每位室友都走到 ≥2 种结局：${targets.roommateLinesReachable ? '✓' : '✗'}；阿卷四种结局：${targets.juanAllFourOutcomes ? '✓' : '✗'}`,
+    `每位室友都走到 ≥2 种结局：${targets.roommateLinesReachable ? '✓' : '✗'}`,
   );
   console.log(
     `期末挂科率 卷王/随机/躺平：${(targets.headwindFailRates.juan * 100).toFixed(1)}% / ` +

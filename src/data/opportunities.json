@@ -1,12 +1,14 @@
 {
   "_comment": "机会系统 v2（story-v2 第六节）。快速模式读这个文件。前置条件 require 用 Condition（同 events.json 格式）。span 是可进入的距离长度。",
   "version": 1,
-
   "opportunities": [
     {
       "id": "club_fair",
       "name": "社团招新",
-      "stage": { "year": 1, "term": "autumn" },
+      "stage": {
+        "year": 1,
+        "term": "autumn"
+      },
       "scene": "playground",
       "at": 240,
       "span": 97,
@@ -14,15 +16,25 @@
       "cost": 1,
       "takeText": "走进摊位，挑一项喜欢的",
       "missText": "摊位收了，传单飘在地上。",
+      "unlocks": [
+        "joined_club",
+        "club_drama"
+      ],
       "neverExpires": false,
-      "resumeLine": { "plain": "大一社团招新，加入一个社团", "strong": "大一加了话剧社，大二当了外联部长，跑了 11 家赞助" }
+      "resumeLine": {
+        "plain": "话剧社舞台组，负责演出流程",
+        "strong": "话剧社舞台监督，负责 3 场演出的流程"
+      }
     },
     {
       "id": "study_group",
       "name": "期末互助小组",
-      "stage": { "year": 1, "term": "autumn" },
+      "stage": {
+        "year": 1,
+        "term": "autumn"
+      },
       "scene": "library",
-      "at": 480,
+      "at": 80,
       "span": 80,
       "kind": "life",
       "cost": 1,
@@ -33,126 +45,213 @@
     {
       "id": "cet4",
       "name": "四级报名",
-      "stage": { "year": 1, "term": "spring" },
-      "scene": "major_building",
-      "at": 300,
+      "stage": {
+        "year": 1,
+        "term": "spring"
+      },
+      "scene": "teaching_building",
+      "at": 100,
       "span": 80,
       "kind": "exam",
       "cost": 1,
       "takeText": "填表、交照片、交钱",
       "missText": "报名网页关了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "quizIds": [
+        "q_cet_times"
+      ],
+      "resumeLine": {
+        "plain": "英语：CET-4",
+        "strong": "英语：CET-4 580 分"
+      }
     },
     {
       "id": "comp_team",
       "name": "学科竞赛组队",
-      "stage": { "year": 1, "term": "spring" },
-      "scene": "major_building",
-      "at": 450,
+      "stage": {
+        "year": 1,
+        "term": "spring"
+      },
+      "scene": "teaching_building",
+      "at": 560,
       "span": 90,
       "kind": "competition",
       "cost": 2,
       "takeText": "看题、找人、报名",
       "missText": "组队群满了。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": {
+        "plain": "参加学科竞赛",
+        "strong": "学科竞赛参赛，获省级二等奖"
+      }
     },
     {
       "id": "senior_dinner",
       "name": "学长的饭局",
-      "stage": { "year": 1, "term": "spring" },
-      "scene": "canteen",
-      "at": 350,
+      "stage": {
+        "year": 1,
+        "term": "spring"
+      },
+      "scene": "convenience_store",
+      "at": 60,
       "span": 70,
       "kind": "career",
       "cost": 1,
-      "requires": { "flag": "met_senior" },
+      "requires": {
+        "flag": "met_senior"
+      },
       "lockedText": "需要：先认识学长",
       "previewWith": "met_senior",
       "takeText": "坐下来听他说",
       "missText": "饭局散了。",
-      "unlocks": ["intel_key"],
+      "unlocks": [
+        "intel_key"
+      ],
       "neverExpires": false
     },
     {
       "id": "cet6",
       "name": "六级",
-      "stage": { "year": 2, "term": "autumn" },
+      "stage": {
+        "year": 2,
+        "term": "autumn"
+      },
       "scene": "major_building",
-      "at": 300,
+      "at": 460,
       "span": 80,
       "kind": "exam",
       "cost": 1,
-      "requires": { "flag": "cet4" },
+      "requires": {
+        "flag": "cet4"
+      },
       "lockedText": "需要：先过四级",
       "takeText": "报名",
       "missText": "网页关了。",
       "neverExpires": false,
-      "quizIds": ["q_cet6"],
-      "resumeLine": { "plain": "考了英语六级", "strong": "CET-6 560 分，能读英文文档写邮件" }
+      "quizIds": [
+        "q_cet_times"
+      ],
+      "resumeLine": {
+        "plain": "英语：CET-6",
+        "strong": "CET-6 560 分，能读英文文档写邮件"
+      }
     },
     {
       "id": "club_officer",
       "name": "社团换届竞选",
-      "stage": { "year": 2, "term": "autumn" },
-      "scene": "playground",
-      "at": 400,
+      "stage": {
+        "year": 2,
+        "term": "autumn"
+      },
+      "scene": "canteen",
+      "at": 240,
       "span": 70,
       "kind": "club",
       "cost": 1,
-      "requires": { "flag": "joined_club" },
+      "requires": {
+        "flag": "joined_club"
+      },
       "lockedText": "需要：先加入社团",
       "takeText": "上台说两句",
       "missText": "换届会开完了。",
+      "unlocks": [
+        "club_leader"
+      ],
       "neverExpires": false,
-      "resumeLine": { "plain": "在社团里当了点什么", "strong": "大二当了社团副社长，带 8 个人办了 2 场活动" }
+      "resumeLine": {
+        "plain": "社团负责人",
+        "strong": "负责人：组织 6 场活动，单场最多 200 人"
+      }
     },
     {
       "id": "course_project",
       "name": "课程项目做成作品",
-      "stage": { "year": 2, "term": "autumn" },
+      "stage": {
+        "year": 2,
+        "term": "autumn"
+      },
       "scene": "major_building",
-      "at": 410,
+      "at": 620,
       "span": 100,
       "kind": "career",
       "cost": 2,
       "takeText": "把作业改到能上线",
       "missText": "这门课结课了。",
-      "neverExpires": false
+      "unlocks": [
+        "project_done"
+      ],
+      "neverExpires": false,
+      "resumeLine": {
+        "plain": "课程项目作品",
+        "strong": "项目：为班级做的课表提醒工具，30 位同学在用"
+      }
     },
     {
       "id": "scholarship",
       "name": "奖学金申请",
-      "stage": { "year": 2, "term": "autumn" },
+      "stage": {
+        "year": 2,
+        "term": "autumn"
+      },
       "scene": "major_building",
-      "at": 250,
+      "at": 300,
       "span": 60,
       "kind": "career",
       "cost": 1,
-      "requires": { "attrs": { "study": 30 } },
+      "requires": {
+        "attr": "study",
+        "gte": 30
+      },
       "lockedText": "需要：学业 ≥ 30",
       "takeText": "准备材料、交表",
       "missText": "截止了。",
+      "unlocks": [
+        "scholarship"
+      ],
       "neverExpires": false,
-      "resumeLine": { "plain": "拿了奖学金", "strong": "GPA 3.8/4.0，专业前 10%，国家奖学金" }
+      "resumeLine": {
+        "plain": "校级奖学金",
+        "strong": "GPA 3.8/4.0，专业前 10%，国家奖学金"
+      }
     },
     {
       "id": "career_talk",
       "name": "生涯规划讲座",
-      "stage": { "year": 2, "term": "spring" },
+      "stage": {
+        "year": 2,
+        "term": "spring"
+      },
       "scene": "major_building",
-      "at": 450,
+      "at": 180,
       "span": 60,
       "kind": "career",
       "cost": 1,
       "takeText": "去听一下",
       "missText": "会场散了。",
+      "unlocks": [
+        "path_preview"
+      ],
       "neverExpires": false,
-      "resumeLine": { "plain": "听了生涯规划讲座", "strong": "听了生涯规划讲座，大三规划变得具体" }
+      "resumeLine": {
+        "plain": "参加生涯规划讲座",
+        "strong": "参加生涯规划讲座，大三规划变得具体"
+      }
     },
     {
       "id": "counseling",
       "name": "心理中心 · 找人聊聊",
-      "stage": { "year": [1, 2, 3, 4], "term": ["autumn", "spring"] },
+      "stage": {
+        "year": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "term": [
+          "autumn",
+          "spring"
+        ]
+      },
       "scene": "dorm",
       "at": 40,
       "span": 80,
@@ -160,299 +259,537 @@
       "cost": 0,
       "takeText": "推门进去",
       "missText": "——（不过期）",
+      "unlocks": [
+        "rested"
+      ],
       "neverExpires": true
     },
-
     {
       "id": "research_assist",
       "name": "科研助理",
-      "stage": { "year": 3, "term": "autumn" },
-      "scene": "major_building",
-      "at": 300,
+      "stage": {
+        "year": 3,
+        "term": "autumn"
+      },
+      "scene": "study_room",
+      "at": 620,
       "span": 90,
       "kind": "career",
       "cost": 2,
-      "paths": ["study"],
+      "paths": [
+        "study"
+      ],
       "takeText": "找老师、进组",
       "missText": "名额满了。",
+      "unlocks": [
+        "research"
+      ],
       "neverExpires": false,
-      "resumeLine": { "plain": "帮导师做了点研究工作", "strong": "在实验室待了 6 个月，co-author workshop 论文一篇" }
+      "resumeLine": {
+        "plain": "科研助理",
+        "strong": "科研：参与课题，负责数据整理"
+      }
     },
     {
       "id": "summer_camp",
       "name": "保研夏令营报名",
-      "stage": { "year": 3, "term": "spring" },
-      "scene": "major_building",
+      "stage": {
+        "year": 3,
+        "term": "spring"
+      },
+      "scene": "study_room",
       "at": 300,
       "span": 80,
       "kind": "postgrad",
       "cost": 2,
-      "paths": ["study"],
+      "paths": [
+        "study"
+      ],
       "requires": {
         "all": [
-          { "attrs": { "study": 35 } },
-          { "any": [{ "flag": "cet6" }, { "flag": "comp_team" }, { "flag": "research" }] }
+          {
+            "attr": "study",
+            "gte": 35
+          },
+          {
+            "any": [
+              {
+                "flag": "cet6"
+              },
+              {
+                "flag": "comp_team"
+              },
+              {
+                "flag": "research"
+              }
+            ]
+          }
         ]
       },
       "lockedText": "需要：学业 ≥ 35 且有六级/竞赛/科研之一",
       "takeText": "填表、写材料",
       "missText": "夏令营报名截止了。",
+      "unlocks": [
+        "camp"
+      ],
       "neverExpires": false,
-      "resumeLine": { "plain": "参加暑期夏令营", "strong": "参营 4 周，导师 co-author 了一篇 workshop 论文" }
+      "quizIds": [
+        "q_baoyan_camp"
+      ],
+      "resumeLine": {
+        "plain": "保研夏令营",
+        "strong": "目标院校夏令营优秀营员"
+      }
     },
     {
       "id": "pre_recommend",
       "name": "预推免",
-      "stage": { "year": 4, "term": "autumn" },
-      "scene": "major_building",
-      "at": 250,
+      "stage": {
+        "year": 4,
+        "term": "autumn"
+      },
+      "scene": "exam_hall",
+      "at": 180,
       "span": 70,
       "kind": "postgrad",
       "cost": 1,
-      "paths": ["study"],
-      "requires": { "any": [{ "flag": "camp" }, { "flag": "research" }] },
+      "paths": [
+        "study"
+      ],
+      "requires": {
+        "any": [
+          {
+            "flag": "camp"
+          },
+          {
+            "flag": "research"
+          }
+        ]
+      },
       "lockedText": "需要：夏令营或科研",
       "takeText": "填系统",
       "missText": "夏令营系统关了。",
+      "unlocks": [
+        "baoyan_ready"
+      ],
       "neverExpires": false,
-      "quizIds": ["q_baoyan_camp"],
-      "resumeLine": { "plain": "夏令营拿到预推免资格", "strong": "夏令营拿到 A 档，导师名额留了一个" }
+      "resumeLine": {
+        "plain": "拿到预推免资格",
+        "strong": "预推免拿到 A 档，导师名额留了一个"
+      }
     },
     {
       "id": "kaoyan_signup",
       "name": "考研报名",
-      "stage": { "year": 4, "term": "autumn" },
-      "scene": "major_building",
-      "at": 400,
+      "stage": {
+        "year": 4,
+        "term": "autumn"
+      },
+      "scene": "exam_hall",
+      "at": 540,
       "span": 60,
       "kind": "postgrad",
       "cost": 1,
-      "paths": ["study"],
+      "paths": [
+        "study"
+      ],
       "takeText": "填报名表、交费",
       "missText": "报名截止。",
+      "unlocks": [
+        "kaoyan"
+      ],
       "neverExpires": false,
-      "quizIds": ["q_kaoyan_exam", "q_kaoyan_signup"]
+      "quizIds": [
+        "q_kaoyan_exam"
+      ]
     },
-
     {
       "id": "resume_clinic",
       "name": "简历门诊",
-      "stage": { "year": 3, "term": "autumn" },
-      "scene": "major_building",
+      "stage": {
+        "year": 3,
+        "term": "autumn"
+      },
+      "scene": "office",
       "at": 400,
       "span": 70,
       "kind": "career",
       "cost": 1,
-      "paths": ["job"],
+      "paths": [
+        "job"
+      ],
       "takeText": "拿上简历进去",
       "missText": "门诊约满了。",
+      "unlocks": [
+        "resume_polished"
+      ],
       "neverExpires": false
     },
     {
       "id": "intern_apply",
       "name": "暑期实习网申",
-      "stage": { "year": 3, "term": "spring" },
-      "scene": "major_building",
-      "at": 350,
+      "stage": {
+        "year": 3,
+        "term": "spring"
+      },
+      "scene": "office",
+      "at": 120,
       "span": 80,
       "kind": "intern",
       "cost": 1,
-      "paths": ["job"],
+      "paths": [
+        "job"
+      ],
       "takeText": "填网申、传简历",
       "missText": "岗位关了。",
+      "unlocks": [
+        "intern_applied"
+      ],
       "neverExpires": false,
-      "quizIds": ["q_intern_summer"]
+      "quizIds": [
+        "q_intern_summer"
+      ]
     },
     {
       "id": "internship",
       "name": "第一份实习",
-      "stage": { "year": 3, "term": "summer" },
-      "scene": "shopping_street",
-      "at": 300,
+      "stage": {
+        "year": 3,
+        "term": "spring"
+      },
+      "scene": "office",
+      "at": 340,
       "span": 90,
       "kind": "intern",
       "cost": 2,
-      "paths": ["job"],
-      "requires": { "flag": "intern_applied" },
+      "paths": [
+        "job"
+      ],
+      "requires": {
+        "flag": "intern_applied"
+      },
       "lockedText": "需要：先网申",
       "takeText": "去面试、拿 offer",
       "missText": "岗位被抢了。",
+      "unlocks": [
+        "internship_done"
+      ],
       "neverExpires": false,
-      "resumeLine": { "plain": "做了一份实习", "strong": "实习 3 个月，整理 120 条用户反馈，推动 2 个功能上线" }
+      "resumeLine": {
+        "plain": "实习经历",
+        "strong": "实习：运营实习生，3 个月，整理 120 条用户反馈"
+      }
     },
     {
       "id": "early_batch",
       "name": "秋招提前批",
-      "stage": { "year": 4, "term": "autumn" },
-      "scene": "shopping_street",
-      "at": 250,
+      "stage": {
+        "year": 4,
+        "term": "autumn"
+      },
+      "scene": "interview_building",
+      "at": 330,
       "span": 70,
       "kind": "career",
       "cost": 1,
-      "paths": ["job"],
-      "requires": { "flag": "internship_done" },
+      "paths": [
+        "job"
+      ],
+      "requires": {
+        "flag": "internship_done"
+      },
       "lockedText": "需要：先有实习",
-      "unlocks": ["interview_A"],
+      "unlocks": [
+        "early_batch"
+      ],
       "takeText": "填网申",
       "missText": "提前批结束了。",
       "neverExpires": false,
-      "quizIds": ["q_job_autumn"],
-      "resumeLine": { "plain": "投递秋招提前批", "strong": "提前批进面，HR 聊了 40 分钟，拿到口头 offer" }
+      "quizIds": [
+        "q_job_autumn"
+      ],
+      "resumeLine": {
+        "plain": "投递秋招提前批",
+        "strong": "提前批进面，HR 聊了 40 分钟，拿到口头 offer"
+      }
     },
     {
       "id": "autumn_recruit",
       "name": "秋招正式批",
-      "stage": { "year": 4, "term": "autumn" },
-      "scene": "shopping_street",
-      "at": 450,
+      "stage": {
+        "year": 4,
+        "term": "autumn"
+      },
+      "scene": "interview_building",
+      "at": 540,
       "span": 90,
       "kind": "career",
       "cost": 1,
-      "paths": ["job"],
+      "paths": [
+        "job"
+      ],
       "takeText": "投简历",
       "missText": "秋招收尾了。",
+      "unlocks": [
+        "autumn_applied"
+      ],
       "neverExpires": false,
-      "quizIds": ["q_job_autumn"]
+      "quizIds": [
+        "q_job_autumn"
+      ],
+      "resumeLine": {
+        "plain": "参加秋招",
+        "strong": "秋招拿到 2 个面试机会"
+      }
     },
     {
       "id": "spring_recruit",
       "name": "春招补录",
-      "stage": { "year": 4, "term": "spring" },
-      "scene": "shopping_street",
-      "at": 300,
+      "stage": {
+        "year": 4,
+        "term": "spring"
+      },
+      "scene": "dorm",
+      "at": 260,
       "span": 80,
       "kind": "career",
       "cost": 1,
-      "paths": ["job"],
+      "paths": [
+        "job"
+      ],
       "takeText": "最后试一下",
       "missText": "春招也结束了。",
+      "unlocks": [
+        "spring_applied"
+      ],
       "neverExpires": false,
-      "quizIds": ["q_job_spring"]
+      "quizIds": [
+        "q_job_spring"
+      ],
+      "resumeLine": {
+        "plain": "参加春招补录",
+        "strong": "春招补录拿到 1 个 offer"
+      }
     },
-
     {
       "id": "civil_mock",
       "name": "行测申论模考",
-      "stage": { "year": 3, "term": "autumn" },
-      "scene": "major_building",
-      "at": 350,
+      "stage": {
+        "year": 3,
+        "term": "autumn"
+      },
+      "scene": "study_room",
+      "at": 460,
       "span": 70,
       "kind": "civil",
       "cost": 1,
-      "paths": ["civil"],
+      "paths": [
+        "civil"
+      ],
       "takeText": "报名、去考",
       "missText": "模考结束。",
+      "unlocks": [
+        "civil_prep"
+      ],
       "neverExpires": false,
-      "resumeLine": { "plain": "参加公考模拟", "strong": "模考 3 次稳定在 145+，行测 78" }
+      "resumeLine": {
+        "plain": "参加行测申论模考",
+        "strong": "模考 3 次稳定在 145+，行测 78"
+      }
     },
     {
       "id": "civil_camp",
       "name": "暑期备考营",
-      "stage": { "year": 3, "term": "spring" },
-      "scene": "major_building",
-      "at": 500,
+      "stage": {
+        "year": 3,
+        "term": "spring"
+      },
+      "scene": "study_room",
+      "at": 300,
       "span": 80,
       "kind": "civil",
       "cost": 1,
-      "paths": ["civil"],
+      "paths": [
+        "civil"
+      ],
       "takeText": "报名、去上",
       "missText": "备考营结营了。",
-      "neverExpires": false
+      "unlocks": [
+        "civil_prep2"
+      ],
+      "neverExpires": false,
+      "resumeLine": {
+        "plain": "参加暑期备考营",
+        "strong": "暑期备考营结营，申论模考稳定 70+"
+      }
     },
     {
       "id": "xuandiao_talk",
       "name": "选调生宣讲",
-      "stage": { "year": 4, "term": "autumn" },
-      "scene": "major_building",
-      "at": 300,
+      "stage": {
+        "year": 4,
+        "term": "autumn"
+      },
+      "scene": "exam_hall",
+      "at": 540,
       "span": 60,
       "kind": "civil",
       "cost": 1,
-      "paths": ["civil"],
+      "paths": [
+        "civil"
+      ],
       "takeText": "去听一下",
       "missText": "宣讲会开完。",
+      "unlocks": [
+        "xuandiao_info"
+      ],
       "neverExpires": false,
-      "resumeLine": { "plain": "听了选调生宣讲", "strong": "参加选调生宣讲，拿到定向岗位推荐" }
+      "resumeLine": {
+        "plain": "参加选调生宣讲",
+        "strong": "参加选调生宣讲，拿到定向岗位推荐"
+      }
     },
     {
       "id": "guokao_signup",
       "name": "国考报名",
-      "stage": { "year": 4, "term": "autumn" },
-      "scene": "major_building",
-      "at": 500,
+      "stage": {
+        "year": 4,
+        "term": "autumn"
+      },
+      "scene": "exam_hall",
+      "at": 180,
       "span": 60,
       "kind": "civil",
       "cost": 1,
-      "paths": ["civil"],
+      "paths": [
+        "civil"
+      ],
       "takeText": "填系统、选岗",
       "missText": "国考报名截止。",
+      "unlocks": [
+        "guokao"
+      ],
       "neverExpires": false,
-      "quizIds": ["q_gwy_signup"],
-      "resumeLine": { "plain": "报名了国考", "strong": "国考报名，考点学校门口排了半小时" }
+      "quizIds": [
+        "q_gwy_signup"
+      ],
+      "resumeLine": {
+        "plain": "报名国考",
+        "strong": "国考报名，考点学校门口排了半小时"
+      }
     },
     {
       "id": "shengkao",
       "name": "省考",
-      "stage": { "year": 4, "term": "spring" },
-      "scene": "major_building",
-      "at": 350,
+      "stage": {
+        "year": 4,
+        "term": "spring"
+      },
+      "scene": "dorm",
+      "at": 260,
       "span": 70,
       "kind": "civil",
       "cost": 1,
-      "paths": ["civil"],
+      "paths": [
+        "civil"
+      ],
       "takeText": "报名、考试",
       "missText": "省考结束。",
-      "neverExpires": false
+      "neverExpires": false,
+      "resumeLine": {
+        "plain": "报名省考",
+        "strong": "省考笔试进面，岗位招 2 人"
+      }
     },
-
     {
       "id": "portfolio",
       "name": "作品集 / 个人项目上线",
-      "stage": { "year": 3, "term": "autumn" },
+      "stage": {
+        "year": 3,
+        "term": "autumn"
+      },
       "scene": "shopping_street",
       "at": 400,
       "span": 100,
       "kind": "career",
       "cost": 2,
-      "paths": ["free"],
+      "paths": [
+        "free"
+      ],
       "takeText": "写作品、部署",
       "missText": "没时间了。",
       "neverExpires": false,
-      "resumeLine": { "plain": "整理了一份作品集", "strong": "作品集 8 个作品，被 2 家工作室引用" }
+      "resumeLine": {
+        "plain": "独立游戏 Demo",
+        "strong": "作品：独立游戏 Demo，试玩 500 次"
+      }
     },
     {
       "id": "innovation_contest",
       "name": "创新大赛校赛",
-      "stage": { "year": 3, "term": "spring" },
-      "scene": "major_building",
-      "at": 400,
+      "stage": {
+        "year": 3,
+        "term": "spring"
+      },
+      "scene": "shopping_street",
+      "at": 300,
       "span": 80,
       "kind": "competition",
       "cost": 2,
-      "paths": ["free"],
-      "requires": { "any": [{ "flag": "portfolio" }, { "flag": "project_done" }] },
+      "paths": [
+        "free"
+      ],
+      "requires": {
+        "any": [
+          {
+            "flag": "portfolio"
+          },
+          {
+            "flag": "project_done"
+          }
+        ]
+      },
       "lockedText": "需要：作品集或课程项目",
       "takeText": "组队、做 Demo、参赛",
       "missText": "校赛截止。",
+      "unlocks": [
+        "contest"
+      ],
       "neverExpires": false,
-      "resumeLine": { "plain": "做了一个作品参赛", "strong": "创新创业大赛进决赛，作品估值 20 万" }
+      "resumeLine": {
+        "plain": "参加创新大赛校赛",
+        "strong": "中国国际大学生创新大赛校赛二等奖"
+      }
     },
     {
       "id": "studio_offer",
       "name": "工作室邀约",
-      "stage": { "year": 4, "term": "autumn" },
+      "stage": {
+        "year": 4,
+        "term": "autumn"
+      },
       "scene": "shopping_street",
-      "at": 300,
+      "at": 620,
       "span": 70,
       "kind": "career",
       "cost": 1,
-      "paths": ["free"],
-      "requires": { "flag": "portfolio" },
+      "paths": [
+        "free"
+      ],
+      "requires": {
+        "flag": "portfolio"
+      },
       "lockedText": "需要：先有作品集",
       "takeText": "聊聊、决定",
       "missText": "工作室满了。",
+      "unlocks": [
+        "studio"
+      ],
       "neverExpires": false,
-      "resumeLine": { "plain": "收到独立工作室邀约", "strong": "作品集第一份付费单 5000 元，30 天完成" }
+      "resumeLine": {
+        "plain": "收到独立工作室邀约",
+        "strong": "工作室：联合创始成员"
+      }
     }
   ]
 }

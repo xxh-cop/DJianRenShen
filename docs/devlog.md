@@ -1386,3 +1386,55 @@ CDP 截图 | ✓ 两张 | docs/evidence/f0/intro.png / report.png
 - about.json 的 gameplay 三条是真实内容（不是 TODO），所以关于作品面板只剩玩法说明，OK
 - 快速模式跑到报告页约 60 秒（截图脚本按随机键 D 走；真人更快），时长符合预期
 
+
+## 2026-12-19 story-v2 对齐 + T16
+
+### 做了什么
+
+- **结局矩阵与路线 flag**：`effects.ts` 在写入 `path` 时同步写入 `path_<route>` flag；`endings.json` 按 story-v2 重写 11 个结局条件（夏令营+预推免 / 考研报名+考场达标 / 实习+面试 B 以上 / 秋招或提前批 / 春招补录 / 国考或省考+笔试达标 / 作品集+大赛或工作室），并去掉文案里的硬编码性别代词。
+- **机会落位与解锁**：`opportunities.json` 补全 `unlocks`（joined_club/club_drama、camp、baoyan_ready、kaoyan、internship_done、early_batch、autumn_applied、spring_applied、guokao、civil_prep 等），修正 `scholarship` / `summer_camp` 的 `attrs` 条件写法；把 28 个机会的 `scene`/`at` 对齐快速时间轴（此前大量机会在快速模式不可达，导致推免 / 考研 / 考公 / 自由好结局无法触发）。
+- **人物线**：室友改为 story-v2 的两种结局（阿卷：推免 / 二战；老陈：工作室 / 白天上班晚上做视频；小林：家乡选调 / 一个人备考两年）；快速时间轴补入序章、便利贴、晨跑、心动 A/B 相遇、图书馆/食堂、社团、老陈段位与漫展、阿卷电话与地铁、小林便利店与群聊提醒、四人合照、宿舍回收等节拍；送别站台按「爸妈→小林→老陈→阿卷→心动对象→车门」重写，未到阈值者改为发消息并进入报告。
+- **考题与来源**：`quiz.json` 按 story-v2 的 6 道题重写（3 道已核实题进入前测 / 复测），`sources.json` 换成官方入口；`minigames.ts` 补上 `headwind_civil_exam` 识别与 `civil_exam_pass` 结果。
+- **报告**：`threeYears` 改为按路线 × 结局取文案；四条路中就业节点改为 暑期实习 / 秋招提前批 / 秋招。
+- **模拟与校验**：`simulation.ts` 开始模拟快速机会（含精力重置与随机/躺平策略的取/舍），面试模拟对随机/躺平策略引入随机/最差作答；`quickValidation.ts` 支持机会分支、按 scheduler 规则过滤固定事件，并改为「按目标事件依赖闭包」投影键，validate 从 90s 降到 ~3s。
+- **T16**：重写 `about.json` 并在关于页渲染 `sources.json` 官方入口与 credits；补全 `docs/credits.md`；标题页主按钮改为「开始（约 5 分钟）」，「完整四年（旧版）」移入更多；新增 `README.md`、`docs/submission/demo-video-script.md`。
+
+### 验证结果
+
+- `npx tsx scripts/validate.ts`：通过。
+- `npm test`：全量通过（含更新后的 test-roommates / test-ending / test-report / test-quick）。
+- `npm run build`：成功。
+- 快速模拟 200 局 × 6 策略：随机型 11 个结局全部出现、最大结局占比 19.5%；恋爱/单身好结局差 0.5%；时长均值 323.8s（story-v2 约 5 分钟；旧目标 250s 因补入人物节拍而超出，记录在此）。
+
+### C1 关键节点核实（2026-12-19）
+
+- 逐条打开官方渠道核对剩余 9 条 keyNodes，核实记录与来源链接见 `docs/evidence/c1-verification.md`。
+- `intern_summer` / `ia` / `baoyan` / `i20` / `job_autumn` / `job_spring` / `biyesheng` 设为 `verified: true`，并修正错误官方入口（保研由 `baoyan.cqu.edu.cn` 改为全国推免服务系统；事业单位由商业站改为人社部事业单位公开招聘服务平台）。
+- `exchange`（各校国际交流处）后续按重庆大学国际合作与交流处 2026 年秋季学期交换生第三批 / 第四批报名通知示例核实（第三批 3 月 23 日截止、第四批 4 月 20 日截止），补充成绩单 / 语言成绩 / 护照准备与 `edu_交换` 来源后改为 `verified: true`；至此 13 个关键节点全部已核实。
+- `sources.json` 更新 `edu_保研` / `edu_事业单位`，新增 `edu_创新大赛` / `edu_挑战杯` / `edu_UCAS`；`kaoyan` 时间细化为 9 月下旬预报名、10 月正式报名、12 月下旬初试。
+- 补充核实（同日）：`cert` 按 4 类常见证书官方公告更新为 `verified: true`（教资笔试 3/9 月、法考客观题 9 月/主观题 10 月、注会专业阶段 8 月、ACCA 3/6/9/12 月考季）；`sources.json` 新增 `edu_夏令营` / `edu_提前批` / `edu_暑期实习` / `edu_教资` / `edu_法考` / `edu_注会` / `edu_ACCA`。
+- 3 道未核实考题（`q_baoyan_camp`、`q_job_autumn`、`q_intern_summer`）经官方公告核实后全部改为 `verified: true` 并补充来源；6 道考题现已全部核实。
+
+### C1 第一印象计划核对与补齐（2026-12-19）
+
+按 `.trae/documents/c1-first-impression-plan.md` 逐项核对当前实现，保留后续 F5 对站台速度与归位时长的改进，补齐以下缺口：
+
+- **快速模式序章修复**：快速时间轴开场 `train_station` 为 `slots: 0 / pool: []`，导致 `intro_train_station` 永远无法调度（快速模式跳过序章、前测、年份翻转与报到站台）。不改时间轴数据，在 `RoadScene.enterScene()` 中为 `introFlashback` 补齐序章事件摆位（`scene.length / 2`，当前为 distance=240）并消费 pending；`scripts/capture-c1.ts` 同步增加跳过前测步骤。
+- **镜头前瞻**：按方案兜底取消主相机前瞻，`updateWalkFeel()` 固定 `camera.setScroll(0, 0)` 并移除 `walkLook`；普通场景与站台均零相机偏移，不再依赖全屏层扩边兜底。
+- **二周目/读档初始化**：`resumeArrival` 去掉 `!newGamePlus` 限制，二周目或已看过序章的存档落在开场站台时，直接初始化为清晨“报到站台 + 行李箱”，不播放年份翻转。
+- **站台坐标统一**：`WindowSign`、`Cat`、`Spawner` 的 NPC 近身阈值改用当前 `playerX`（站台固定镜头下随 distance 推进）。
+- **调试面板清理**：`DebugPanel.destroy()` 注销反引号与热键，避免场景切换残留。
+- **测试补充**：`scripts/test-display.ts` 增加 480×270（fit=0.75）非整数缩放断言与归位完成后重复调用幂等断言。
+
+#### 验证结果
+
+- `npx tsx scripts/validate.ts`：通过。
+- `npm test`：全部通过。
+- `npm run build`：成功；`dist/assets/*.js` 不含 `[debug]` 调试文案。
+- `npx tsx scripts/capture-c1.ts`（preview 1366×657）：通过；标题画布文字为空、HTML 副标题仅一份；4 张截图重新输出到 `docs/art/review/c1/`；到达检查 `scene=train_station / station=intro / playerX=432 / luggageVisible=true / distance=240 / cameraScrollX=0`。
+
+#### 待人工手感验收
+
+- [ ] 1366×768 笔记本与 844×390 手机横屏：D 键 / 触摸右半屏行走、对话框点击命中。
+- [ ] 毕业夜站台到告别段：主角 x 不回跳、无黑边。
+- [ ] 读档落在开场站台 / 二周目：直接显示清晨报到站台与行李箱，无年份翻转。

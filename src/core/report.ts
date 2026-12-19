@@ -262,6 +262,11 @@ function buildAfterstory(
   }
   for (const cast of farewell) {
     if (cast.id === 'juan' || cast.id === 'chen' || cast.id === 'lin' || cast.id === 'crush') continue;
+    // 没到站台的人发来的消息，也出现在报告里
+    if (cast.messageOnly && cast.absentMessage) {
+      items.push({ name: cast.name, role: cast.role, text: cast.absentMessage });
+      continue;
+    }
     if (!cast.afterstory) continue;
     items.push({ name: cast.name, role: cast.role, text: cast.afterstory });
   }
@@ -311,8 +316,8 @@ const PATH_NODES: Record<string, { id: string; label: string }[]> = {
   ],
   job: [
     { id: 'internship', label: '暑期实习' },
+    { id: 'early_batch', label: '秋招提前批' },
     { id: 'autumn_recruit', label: '秋招' },
-    { id: 'spring_recruit', label: '春招补录' },
   ],
   civil: [
     { id: 'civil_mock', label: '行测模考' },
@@ -334,15 +339,12 @@ const ROOMMATE_ROUTE: Record<string, { route: string; label: string }> = {
 
 /** 室友的 3 个节点状态由结局 id 推导（相同结局固定） */
 const ROOMMATE_STATUS: Record<string, FourPathNode['status'][]> = {
-  juan_balance: ['caught', 'caught', 'caught'],
-  juan_recovered: ['caught', 'caught', 'locked'],
-  juan_burnout: ['caught', 'caught', 'missed'],
-  juan_stranger: ['locked', 'locked', 'locked'],
-  chen_designer: ['caught', 'caught', 'caught'],
-  chen_delay: ['caught', 'missed', 'locked'],
-  chen_stranger: ['locked', 'locked', 'locked'],
-  lin_found: ['caught', 'caught', 'caught'],
-  lin_dropout: ['caught', 'missed', 'locked'],
+  juan_rested: ['caught', 'caught', 'caught'],
+  juan_retry: ['caught', 'missed', 'missed'],
+  chen_tried: ['caught', 'caught', 'caught'],
+  chen_side: ['caught', 'missed', 'locked'],
+  lin_seen: ['caught', 'caught', 'caught'],
+  lin_quiet: ['caught', 'missed', 'locked'],
 };
 
 function windowStatus(state: GameState, oppId: string): FourPathNode['status'] {
@@ -427,8 +429,9 @@ export function buildReport(input: BuildReportInput): ReportModel {
   return {
     ending,
     majorName: input.majorNames[state.major] ?? state.major,
-    threeYears: reportData.threeYears[state.major]
-      ?? ending.threeYears
+    // story-v2：三年后按「路线 × 结局」取文案；专业文案只作为旧数据兜底
+    threeYears: ending.threeYears
+      ?? reportData.threeYears[state.major]
       ?? reportData.threeYears.default
       ?? '',
     deciderNode: ending.deciderNode ?? '',

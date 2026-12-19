@@ -46,7 +46,7 @@ export class DebugPanel {
   private debugToggleKey: Phaser.Input.Keyboard.Key | null = null;
   private debugKeys: Phaser.Input.Keyboard.Key[] = [];
 
-  constructor(scene: Phaser.Scene, host: DebugPanelHost) {
+  constructor(private readonly scene: Phaser.Scene, host: DebugPanelHost) {
     this.host = host;
     if (!import.meta.env.DEV) return;
 
@@ -187,6 +187,11 @@ export class DebugPanel {
   }
 
   destroy(): void {
+    const keyboard = this.scene.input.keyboard;
+    if (keyboard) {
+      if (this.debugToggleKey) keyboard.removeKey(this.debugToggleKey, true);
+      for (const key of this.debugKeys) keyboard.removeKey(key, true);
+    }
     this.debugText?.destroy();
     this.debugText = null;
     this.debugToggleKey = null;

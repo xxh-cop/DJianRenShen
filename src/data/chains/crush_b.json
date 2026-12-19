@@ -12,11 +12,15 @@
         ],
         "term": "autumn",
         "scene": [
-          "club_center"
+          "club_center",
+          "playground"
         ]
       },
       "require": {
         "all": [
+          {
+            "flag": "club_drama"
+          },
           {
             "not": {
               "flag": "crushA_met"
@@ -334,7 +338,8 @@
         ],
         "term": "spring",
         "scene": [
-          "shopping_street"
+          "shopping_street",
+          "teaching_building"
         ]
       },
       "require": {
@@ -425,9 +430,13 @@
           1,
           2
         ],
-        "term": "spring",
+        "term": [
+          "spring",
+          "autumn"
+        ],
         "scene": [
-          "club_center"
+          "club_center",
+          "major_building"
         ]
       },
       "require": {
@@ -538,9 +547,13 @@
         "year": [
           2
         ],
-        "term": "summer",
+        "term": [
+          "spring",
+          "summer"
+        ],
         "scene": [
-          "summer_choice"
+          "summer_choice",
+          "major_building"
         ]
       },
       "require": {
@@ -1305,20 +1318,33 @@
       "type": "chain",
       "category": "心动",
       "title": "毕业去向",
-      "text": "你们第一次认真讨论，毕业后要不要去同一座城市。",
+      "text": "大四上，你们第一次认真讨论，毕业后要不要去同一座城市。",
       "when": {
         "year": [
           4
         ],
-        "term": "spring",
+        "term": "autumn",
         "scene": [
-          "landmark"
+          "landmark",
+          "exam_hall",
+          "interview_building",
+          "shopping_street"
         ]
       },
       "require": {
         "all": [
           {
-            "flag": "crushB_together"
+            "any": [
+              {
+                "flag": "crushB_together"
+              },
+              {
+                "flag": "crushB_pursuing"
+              },
+              {
+                "flag": "crushB_friend"
+              }
+            ]
           },
           {
             "not": {
@@ -1345,8 +1371,8 @@
         },
         {
           "id": "apart",
-          "text": "各自追梦",
-          "feedback": "你们说好先各自忙，没有轻易许下保证。",
+          "text": "先异地试试",
+          "feedback": "你们说好先各自忙，每天睡前聊十分钟。",
           "effect": {
             "attrs": {
               "mood": 2
@@ -1361,7 +1387,7 @@
         },
         {
           "id": "talk",
-          "text": "好好聊一次",
+          "text": "好好告别",
           "feedback": "那一晚你们把担心的事都说了出来。",
           "effect": {
             "attrs": {

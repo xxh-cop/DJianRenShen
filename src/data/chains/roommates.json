@@ -5,55 +5,27 @@
       "name": "阿卷",
       "outcomes": [
         {
-          "id": "juan_balance",
-          "name": "两样都守住了",
+          "id": "juan_rested",
+          "name": "推免上岸，学会停下来",
           "priority": 10,
           "condition": {
-            "all": [
+            "any": [
               {
-                "counter": "juan_run",
-                "gte": 2
-              },
-              {
-                "not": {
-                  "flag": "juan_overdraft"
-                }
-              }
-            ]
-          },
-          "text": "毕业体检报告全是绿的，offer 也拿到了。{ta:juan}把晨跑排进每周计划，没再通宵赶工。"
-        },
-        {
-          "id": "juan_recovered",
-          "name": "透支过，又调整回来",
-          "priority": 20,
-          "condition": {
-            "all": [
-              {
-                "flag": "juan_overdraft"
+                "flag": "juan_rested"
               },
               {
                 "flag": "juan_care"
               }
             ]
           },
-          "text": "{ta:juan}熬过一段很差的日子，后来慢慢恢复了作息。{ta:juan}说那段时间最庆幸的，是有人拉了{ta:juan}一把。"
+          "text": "{ta:juan}推免去了想去的学校，现在会按时吃饭。{ta:juan}说，大三那个夏天，谢谢有人拉着{ta:juan}停了一下。"
         },
         {
-          "id": "juan_burnout",
-          "name": "拿到 offer，身体先垮了",
-          "priority": 30,
-          "condition": {
-            "flag": "juan_overdraft"
-          },
-          "text": "offer 到手了，入职前{ta:juan}在医院住了一周。没有人说这是错的，只是病房里确实很安静。"
-        },
-        {
-          "id": "juan_stranger",
-          "name": "渐渐少了联系",
+          "id": "juan_retry",
+          "name": "二战上岸",
           "priority": 99,
           "always": true,
-          "text": "阿卷换了城市，头像暗了下去。你偶尔在群里看见{ta:juan}的名字，却想不起上次聊到什么时候。"
+          "text": "{ta:juan}考研二战上岸，说：「那年要是早点停下来就好了。」"
         }
       ]
     },
@@ -62,29 +34,30 @@
       "name": "老陈",
       "outcomes": [
         {
-          "id": "chen_designer",
-          "name": "把爱好活成了方向",
+          "id": "chen_tried",
+          "name": "把游戏做成了工作",
           "priority": 10,
           "condition": {
-            "flag": "chen_direction"
+            "any": [
+              {
+                "flag": "chen_direction_seed"
+              },
+              {
+                "flag": "chen_direction"
+              },
+              {
+                "flag": "chen_launched"
+              }
+            ]
           },
-          "text": "老陈成了一家游戏工作室的策划，发布会那天{ta:chen}在群里发了张工牌，配文：「当年的通宵没白费。」"
+          "text": "{ta:chen}的工作室做出了第一款小游戏。{ta:chen}说，你当年那句「去试试」，一直记着。"
         },
         {
-          "id": "chen_delay",
-          "name": "延毕了一年",
-          "priority": 20,
-          "condition": {
-            "flag": "chen_game"
-          },
-          "text": "老陈差两个学分没毕业，搬回宿舍再读一年。{ta:chen}说就当多打一年段位，语气挺轻松。"
-        },
-        {
-          "id": "chen_stranger",
-          "name": "头像再也没亮过",
+          "id": "chen_side",
+          "name": "白天上班，晚上做视频",
           "priority": 99,
           "always": true,
-          "text": "老陈的游戏状态停在「离线」。你们最后一次开黑，是大二那年的一个雨夜。"
+          "text": "{ta:chen}白天上班，晚上还在做视频，粉丝刚过一万。{ta:chen}说，先这样也挺好。"
         }
       ]
     },
@@ -93,16 +66,19 @@
       "name": "小林",
       "outcomes": [
         {
-          "id": "lin_found",
-          "name": "他找到了自己的路",
+          "id": "lin_seen",
+          "name": "考上了家乡的选调",
           "priority": 10,
           "condition": {
             "any": [
               {
-                "flag": "lin_info"
+                "flag": "lin_cared"
               },
               {
                 "flag": "lin_club"
+              },
+              {
+                "flag": "lin_info"
               },
               {
                 "rel": "lin",
@@ -110,14 +86,14 @@
               }
             ]
           },
-          "text": "毕业典礼后小林特意跑来谢你：「要是当初你没拉我那一把，我可能早就退学了。」{ta:lin}笑得很轻，却很稳。"
+          "text": "{ta:lin}考上了家乡的选调，每年第一个在群里转发国考公告。"
         },
         {
-          "id": "lin_dropout",
-          "name": "休学去打工了",
+          "id": "lin_quiet",
+          "name": "一个人备考两年也上岸了",
           "priority": 99,
           "always": true,
-          "text": "大二下学期小林办了休学，去南方的工厂打工。{ta:lin}在群里发了条消息说「先走一步」，之后再没出现。"
+          "text": "{ta:lin}一个人备考两年也上岸了，那天只发了一张图。"
         }
       ]
     }
@@ -164,11 +140,10 @@
             "自律",
             "生活"
           ],
-          "feedback": "你跑得不快，他放慢了半步。天亮时，你们一起去食堂吃早饭。",
+          "feedback": "你跑得不快，{ta:juan}放慢了半步。天亮时，你们一起去食堂吃早饭。",
           "effect": {
             "counter": {
-              "exercise": 1,
-              "juan_run": 1
+              "exercise": 1
             },
             "attrs": {
               "study": 1,
@@ -185,7 +160,7 @@
           "tags": [
             "生活"
           ],
-          "feedback": "他笑了笑，没拆穿你。第二天，他还是六点半起床。",
+          "feedback": "{ta:juan}笑了笑，没拆穿你。第二天，{ta:juan}还是六点半起床。",
           "effect": {
             "rel": {
               "juan": 1
@@ -242,8 +217,7 @@
               "mood": 1
             },
             "counter": {
-              "examPrep": 1,
-              "juan_run": 1
+              "examPrep": 1
             },
             "rel": {
               "juan": 2
@@ -256,7 +230,7 @@
           "tags": [
             "社交"
           ],
-          "feedback": "他说这是上周状态崩过之后重排的。",
+          "feedback": "{ta:juan}说这是上周状态崩过之后重排的。",
           "effect": {
             "attrs": {
               "social": 2
@@ -272,7 +246,7 @@
           "tags": [
             "独处"
           ],
-          "feedback": "你把表推回去。他没再劝，只圈出休息那栏。",
+          "feedback": "你把表推回去。{ta:juan}没再劝，只圈出休息那栏。",
           "effect": {
             "attrs": {
               "study": 1
@@ -291,12 +265,15 @@
       "category": "室友",
       "title": "阳台上的电话",
       "speaker": "阿卷",
-      "text": "{ta:juan}在阳台接家里的电话，声音越来越低。",
+      "text": "大二下，{ta:juan}在阳台接家里的电话，声音越来越低。",
       "when": {
         "year": [
           2
         ],
-        "term": "spring"
+        "term": "spring",
+        "scene": [
+          "major_building"
+        ]
       },
       "require": {
         "flag": "met_roommates"
@@ -312,7 +289,7 @@
             "社交",
             "自律"
           ],
-          "feedback": "你们没提分数，只重排了下周计划。他那晚睡得很早。",
+          "feedback": "你们没提分数，只重排了下周计划。{ta:juan}那晚睡得很早。",
           "effect": {
             "flag": [
               "juan_care"
@@ -335,7 +312,7 @@
           "tags": [
             "社交"
           ],
-          "feedback": "他回：「没事，谢谢。」第二天，计划表重排过。",
+          "feedback": "{ta:juan}回：「没事，谢谢。」第二天，计划表重排过。",
           "effect": {
             "flag": [
               "juan_care"
@@ -357,11 +334,8 @@
           "tags": [
             "独处"
           ],
-          "feedback": "台灯亮到三点。他桌上的咖啡变成了两罐。",
+          "feedback": "台灯亮到三点。{ta:juan}桌上的咖啡变成了两罐。",
           "effect": {
-            "flag": [
-              "juan_overdraft"
-            ],
             "attrs": {
               "mood": -1
             },
@@ -379,14 +353,14 @@
       "category": "室友",
       "title": "地铁站里的阿卷",
       "speaker": "阿卷",
-      "text": "早高峰，{ta:juan}脸色发白，扶着柱子喘气，背包还装着电脑。",
+      "text": "去夏令营面试的地铁上，阿卷脸色发白，手一直在抖。",
       "when": {
         "year": [
           3
         ],
-        "term": "autumn",
+        "term": "spring",
         "scene": [
-          "subway"
+          "job_fair"
         ]
       },
       "require": {
@@ -398,16 +372,18 @@
       "options": [
         {
           "id": "hospital",
-          "text": "陪{ta:juan}去校医院",
+          "text": "陪{ta:juan}下车，去心理中心坐坐",
           "tags": [
             "社交",
             "自律"
           ],
-          "feedback": "他请了半天假，划掉今晚的任务。",
+          "feedback": "你们在心理中心坐了一下午。{ta:juan}说，终于喘上气了。",
           "effect": {
             "flag": [
+              "juan_rested",
               "juan_care"
             ],
+            "energy": -1,
             "counter": {
               "talk": 1
             },
@@ -422,13 +398,15 @@
         },
         {
           "id": "water",
-          "text": "递瓶水",
+          "text": "递一瓶水，陪{ta:juan}坐一站",
           "tags": [
             "生活"
           ],
-          "feedback": "他道了谢，缓了一会儿，又挤进车厢。",
+          "feedback": "{ta:juan}道了谢，缓了一会儿，下一站还是下了车。",
           "effect": {
-            "money": -3,
+            "flag": [
+              "juan_care"
+            ],
             "attrs": {
               "mood": 1
             },
@@ -439,11 +417,11 @@
         },
         {
           "id": "ignore",
-          "text": "假装没看见",
+          "text": "给{ta:juan}讲讲面试技巧",
           "tags": [
             "独处"
           ],
-          "feedback": "你转过头。车门关上时，他还站在那根柱子旁边。",
+          "feedback": "你说了很多，{ta:juan}只是点头。车门开时，手还在抖。",
           "effect": {
             "attrs": {
               "mood": -2
@@ -462,7 +440,7 @@
       "category": "室友",
       "title": "毕业照",
       "speaker": "阿卷",
-      "text": "阿卷没带电脑，体检报告和 offer 都到了。",
+      "text": "礼堂门口，四个人挤在一起拍毕业照。阿卷难得没带电脑。",
       "frame": "groupchat",
       "chat": [
         {
@@ -496,15 +474,14 @@
       "options": [
         {
           "id": "photo",
-          "text": "拉{ta:juan}一起合照",
+          "text": "四个人一起合照",
           "tags": [
             "社交",
             "自律"
           ],
-          "feedback": "快门按下，他笑得很轻松。你们约好以后一起晨跑。",
+          "feedback": "快门按下，四个人都笑了。你们约好以后还要一起晨跑。",
           "effect": {
             "counter": {
-              "juan_run": 1,
               "exercise": 1
             },
             "attrs": {
@@ -521,7 +498,7 @@
           "tags": [
             "社交"
           ],
-          "feedback": "他说不再靠熬夜证明自己，周末要留时间生活。",
+          "feedback": "{ta:juan}说不再靠熬夜证明自己，周末要留时间生活。",
           "effect": {
             "counter": {
               "talk": 1
@@ -540,7 +517,7 @@
           "tags": [
             "独处"
           ],
-          "feedback": "你低头整理学位服，没看见他在人群里找你。",
+          "feedback": "你低头整理学位服，没看见{ta:juan}在人群里找你。",
           "effect": {
             "attrs": {
               "exp": 1
@@ -559,14 +536,14 @@
       "category": "室友",
       "title": "老陈的段位",
       "speaker": "老陈",
-      "text": "社团招新那晚，老陈在宿舍开黑，语音里喊得整层楼都听得见。",
+      "text": "凌晨一点，老陈摘下耳机：「我上大师了。你说，我能靠这个吃饭吗？」",
       "when": {
         "year": [
-          1
+          2
         ],
         "term": "autumn",
         "scene": [
-          "club_center"
+          "major_building"
         ]
       },
       "require": {
@@ -576,25 +553,9 @@
       "once": true,
       "options": [
         {
-          "id": "play",
-          "text": "跟{ta:chen}排一局",
-          "feedback": "你被他带着躺赢，第一次觉得打游戏也挺解压。",
-          "effect": {
-            "flag": [
-              "chen_game"
-            ],
-            "attrs": {
-              "mood": 4
-            },
-            "rel": {
-              "chen": 3
-            }
-          }
-        },
-        {
           "id": "direct",
-          "text": "夸{ta:chen}打得真好",
-          "feedback": "「那是，我闭着眼都能上大师。」他嘴上谦虚，尾巴翘到天上。",
+          "text": "去试试，大不了从头再来",
+          "feedback": "老陈愣了一下，把这句话记进了备忘录。",
           "effect": {
             "flag": [
               "chen_direction_seed"
@@ -603,17 +564,27 @@
               "social": 2
             },
             "rel": {
-              "chen": 2
+              "chen": 3
             }
           }
         },
         {
-          "id": "ignore",
-          "text": "看书不理{ta:chen}",
-          "feedback": "你把耳机戴上，世界安静了不少。",
+          "id": "study",
+          "text": "先把专业课过了再说",
+          "feedback": "老陈点点头，把耳机绕好，没再说话。",
           "effect": {
             "attrs": {
               "study": 2
+            }
+          }
+        },
+        {
+          "id": "sleep",
+          "text": "早点睡吧",
+          "feedback": "老陈关了电脑，屏幕黑下去之前还亮了一下。",
+          "effect": {
+            "attrs": {
+              "mood": 2
             }
           }
         }
@@ -626,15 +597,12 @@
       "category": "室友",
       "title": "漫展上的老陈",
       "speaker": "老陈",
-      "text": "漫展舞台边，老陈盯着人家的展台看了很久，忽然说{ta:chen}也想做这个。",
+      "text": "漫展上，老陈盯着舞台看了很久，忽然说{ta:chen}也想做这个。",
       "when": {
         "year": [
-          2
+          3
         ],
-        "term": "spring",
-        "scene": [
-          "comic_con"
-        ]
+        "term": "autumn"
       },
       "require": {
         "flag": "met_roommates"
@@ -644,10 +612,11 @@
       "options": [
         {
           "id": "direct",
-          "text": "鼓励{ta:chen}去试试",
-          "feedback": "你帮他改了一版简历，投给了那家工作室。",
+          "text": "去试试，大不了从头再来",
+          "feedback": "老陈眼睛亮了一下，说回去就把作品集整理出来。",
           "effect": {
             "flag": [
+              "chen_direction_seed",
               "chen_direction"
             ],
             "attrs": {
@@ -662,7 +631,7 @@
         {
           "id": "play",
           "text": "先带我上大师再说",
-          "feedback": "他哈哈一笑：「那必须的，走着。」",
+          "feedback": "老陈哈哈一笑：「那必须的，走着。」",
           "effect": {
             "flag": [
               "chen_game"
@@ -677,8 +646,8 @@
         },
         {
           "id": "ignore",
-          "text": "觉得{ta:chen}在做梦",
-          "feedback": "你没接话，他也没再提，眼神暗了一点。",
+          "text": "觉得老陈在做梦",
+          "feedback": "你没接话，老陈也没再提，眼神暗了一点。",
           "effect": {
             "rel": {
               "chen": -1
@@ -694,14 +663,14 @@
       "category": "室友",
       "title": "工作室的邀约",
       "speaker": "老陈",
-      "text": "老陈收到了那家工作室的实习邀约，又纠结学分还差点没修够。",
+      "text": "大四上，老陈收到了独立游戏工作室的邀约：「要不要一起？」",
       "when": {
         "year": [
-          3
+          4
         ],
         "term": "autumn",
         "scene": [
-          "rental"
+          "shopping_street"
         ]
       },
       "require": {
@@ -712,8 +681,8 @@
       "options": [
         {
           "id": "go",
-          "text": "支持{ta:chen}先去实习",
-          "feedback": "「学分可以补，机会不等人。」他听完拍了拍你肩膀。",
+          "text": "和{ta:chen}一起去做工作室",
+          "feedback": "「学分可以补，机会不等人。」老陈听完拍了拍你肩膀。",
           "effect": {
             "flag": [
               "chen_direction",
@@ -730,7 +699,7 @@
         {
           "id": "study",
           "text": "劝{ta:chen}先把学分补完",
-          "feedback": "他想了想，点头说也对，先把眼前的牌打好。",
+          "feedback": "老陈想了想，点头说也对，先把眼前的牌打好。",
           "effect": {
             "attrs": {
               "study": 3
@@ -743,7 +712,7 @@
         {
           "id": "ignore",
           "text": "你自己看着办",
-          "feedback": "你忙着收拾东西，没给他一个明确的答案。",
+          "feedback": "你忙着收拾东西，没给老陈一个明确的答案。",
           "effect": {
             "attrs": {
               "exp": 1
@@ -778,7 +747,7 @@
         {
           "id": "ask",
           "text": "问{ta:chen}打算做什么",
-          "feedback": "他把手机转过来，屏幕上是一份新的 offer。",
+          "feedback": "老陈把手机转过来，屏幕上是一份新的 offer。",
           "effect": {
             "attrs": {
               "mood": 3
@@ -807,7 +776,7 @@
         {
           "id": "walk",
           "text": "自己去拍风景",
-          "feedback": "你拍下了日落，回头他已经睡着了。",
+          "feedback": "你拍下了日落，回头老陈已经睡着了。",
           "effect": {
             "attrs": {
               "exp": 2
@@ -842,7 +811,7 @@
         {
           "id": "care",
           "text": "主动问{ta:lin}需不需要帮忙",
-          "feedback": "他犹豫了一下，说了句谢谢，声音很小。",
+          "feedback": "小林犹豫了一下，说了句谢谢，声音很小。",
           "effect": {
             "flag": [
               "lin_cared"
@@ -859,7 +828,7 @@
         {
           "id": "snack",
           "text": "塞给{ta:lin}一袋零食",
-          "feedback": "他捧着那袋东西，攥了很久才收下。",
+          "feedback": "小林捧着那袋东西，攥了很久才收下。",
           "effect": {
             "money": -5,
             "attrs": {
@@ -873,7 +842,7 @@
         {
           "id": "ignore",
           "text": "忙着赶自己的车",
-          "feedback": "你拖着箱子先走了，没回头看他一眼。",
+          "feedback": "你拖着箱子先走了，没回头看一眼。",
           "effect": {
             "attrs": {
               "mood": -1
@@ -889,12 +858,12 @@
       "category": "室友",
       "title": "便利店门口",
       "speaker": "小林",
-      "text": "便利店里，小林一个人站在货架前，对比着两种泡面的价格。",
+      "text": "大一下，便利店门口，小林一个人站着吃关东煮。{ta:lin}说寒假没回家，车票太贵。",
       "when": {
         "year": [
-          2
+          1
         ],
-        "term": "autumn",
+        "term": "spring",
         "scene": [
           "convenience_store"
         ]
@@ -907,10 +876,11 @@
       "options": [
         {
           "id": "club",
-          "text": "带{ta:lin}去社团看看",
-          "feedback": "他本来想拒绝，被你拉着走了，回来时嘴角有点上扬。",
+          "text": "下周社团活动，一起去？",
+          "feedback": "小林本来想拒绝，被你拉着走了，回来时嘴角有点上扬。",
           "effect": {
             "flag": [
+              "lin_cared",
               "lin_club"
             ],
             "attrs": {
@@ -923,14 +893,14 @@
         },
         {
           "id": "info",
-          "text": "分享勤工助学信息",
-          "feedback": "你把学长发的招聘信息转给他，他认真存进了备忘录。",
+          "text": "给{ta:lin}带一杯热饮",
+          "feedback": "小林捧着杯子，认真说了句谢谢。",
           "effect": {
             "flag": [
-              "lin_info"
+              "lin_cared"
             ],
+            "money": -5,
             "attrs": {
-              "exp": 3,
               "social": 2
             },
             "rel": {
@@ -940,8 +910,8 @@
         },
         {
           "id": "ignore",
-          "text": "各买各的",
-          "feedback": "你结完账先走，他还在原地算那一块钱的差价。",
+          "text": "点点头走开",
+          "feedback": "你点点头先走，小林还站在便利店门口。",
           "effect": {
             "attrs": {
               "mood": -1
@@ -955,35 +925,53 @@
       "id": "lin_share_info",
       "type": "chain",
       "category": "室友",
-      "title": "暑假的一条消息",
+      "title": "群聊里的提醒",
       "speaker": "小林",
-      "text": "暑假你在群里看到学长招实习助理，待遇不错，要求不高。",
+      "frame": "groupchat",
+      "text": "大四上，小林在群里发来消息：「几个截止日期快到了，别错过，我整理了一份时间表。」",
       "when": {
         "year": [
-          2
+          4
         ],
-        "term": "summer",
-        "scene": [
-          "summer_choice"
-        ]
+        "term": "autumn"
       },
       "require": {
-        "flag": "met_roommates"
+        "all": [
+          {
+            "flag": "met_roommates"
+          },
+          {
+            "any": [
+              {
+                "flag": "lin_cared"
+              },
+              {
+                "flag": "lin_club"
+              },
+              {
+                "flag": "lin_info"
+              },
+              {
+                "rel": "lin",
+                "gte": 5
+              }
+            ]
+          }
+        ]
       },
       "weight": 45,
       "once": true,
       "options": [
         {
           "id": "info",
-          "text": "转给小林",
-          "feedback": "他秒回了一个「谢谢」，后来真的去面了。",
+          "text": "回一句「收到，谢谢」",
+          "feedback": "小林秒回了一个「加油」表情。",
           "effect": {
             "flag": [
               "lin_info"
             ],
             "attrs": {
-              "exp": 2,
-              "social": 2
+              "mood": 2
             },
             "rel": {
               "lin": 3
@@ -992,12 +980,12 @@
         },
         {
           "id": "encourage",
-          "text": "私聊鼓励{ta:lin}去投",
-          "feedback": "你陪他改了一版简历，他说这是第一次有人帮他看这些。",
+          "text": "顺便问问{ta:lin}最近怎么样",
+          "feedback": "你们聊了十几分钟，小林说很久没这么轻松了。",
           "effect": {
             "attrs": {
-              "exp": 3,
-              "mood": 2
+              "mood": 2,
+              "social": 2
             },
             "rel": {
               "lin": 4
@@ -1006,16 +994,26 @@
         },
         {
           "id": "ignore",
-          "text": "自己留着这个机会",
-          "feedback": "你想了想，还是没转发。",
-          "effect": {
-            "attrs": {
-              "exp": 1
-            }
-          }
+          "text": "先忙自己的",
+          "feedback": "消息被你设成了稍后处理。",
+          "effect": {}
         }
       ],
-      "mood": "smile"
+      "mood": "smile",
+      "chat": [
+        {
+          "from": "lin",
+          "text": "在吗？"
+        },
+        {
+          "from": "lin",
+          "text": "国考报名和预推免的截止日都在这几周，别错过。"
+        },
+        {
+          "from": "lin",
+          "text": "秋招补录也快开始了。"
+        }
+      ]
     },
     {
       "id": "lin_thanks",
@@ -1042,7 +1040,7 @@
         {
           "id": "talk",
           "text": "停下来听{ta:lin}说",
-          "feedback": "他说得断断续续，你却一字一句都听进去了。",
+          "feedback": "小林说得断断续续，你却一字一句都听进去了。",
           "effect": {
             "attrs": {
               "mood": 4
@@ -1069,7 +1067,7 @@
         {
           "id": "leave",
           "text": "被人叫走了",
-          "feedback": "你应了一声匆匆离开，没看见他把信封又塞回了口袋。",
+          "feedback": "你应了一声匆匆离开，没看见小林把信封又塞回了口袋。",
           "effect": {
             "attrs": {
               "mood": -1

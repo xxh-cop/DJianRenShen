@@ -131,3 +131,37 @@ npx.cmd tsx scripts/loudness-check.ts
 git add -A public/assets/audio/ docs/credits.md
 git commit -m "feat(T14): 替换音乐与环境音素材（N35 N36）"
 ```
+
+---
+
+## 发布版本实际素材与许可总表
+
+> 上文的 Suno AI / Freesound 表格为早期选曲与采样规划。当前发布版本的音频由项目脚本合成，美术与字体来源如下。
+
+### 美术
+
+| 类别 | 文件位置 | 来源 | 许可 | 说明 |
+|---|---|---|---|---|
+| 角色 / 路人 / 主角部件 | `public/assets/characters/`、`public/assets/player/` | 项目脚本生成（`scripts/generate-art.ts`、`scripts/generate-characters.ts`） | MIT（随项目） | 不含外部图片素材 |
+| 场景图集与地标 | `public/assets/scenery/` | 项目脚本生成（`scripts/generate-art.ts`、`scripts/generate-buildings.ts`） | MIT（随项目） | 不含外部图片素材 |
+| 字体 | `public/assets/fonts/fusion-pixel-*.woff2` | Fusion Pixel Font | SIL Open Font License 1.1（见 `public/assets/fonts/LICENSE-OFL.txt`） | 像素字体 |
+
+### 音频
+
+| 类别 | 文件位置 | 来源 | 许可 | 说明 |
+|---|---|---|---|---|
+| 音乐 8 首 | `public/assets/audio/music/` | 项目脚本合成（`scripts/generate-audio.ts`） | MIT（随项目） | 原创旋律与编曲，按 `manifest.json` 时长裁剪重编码 |
+| 环境音 20 段 | `public/assets/audio/ambience/` | 项目脚本合成（`scripts/generate-audio.ts`） | MIT（随项目） | 原创合成，不依赖外部采样 |
+| 音效 | `public/assets/audio/sfx/` | 项目脚本合成（`scripts/generate-audio.ts`） | MIT（随项目） | 内部配方合成 |
+
+### 代码与文案
+
+- 代码：项目作者编写；交互与调度逻辑由项目自身代码完成。
+- 文案：以 `docs/story-v2.md` 为设定底稿，由项目作者改写、补全并逐条审核；部分初稿由 AI 辅助起草（见 `docs/ai-usage.md`）。
+- 图片来源：无外部图片、无外部视频、无外部采样音频。
+
+### AI 使用说明
+
+- 工具：TraeCode 内的 AI 助手，用于代码协助、数据校验与部分文案初稿。
+- 人工审核：所有数值、来源标注、措辞与事实边界均由项目作者审核后提交；未使用 AI 生成图片、语音或视频。
+- 详细记录：`docs/ai-usage.md`、`docs/devlog.md`。

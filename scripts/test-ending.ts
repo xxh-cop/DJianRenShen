@@ -63,40 +63,52 @@ console.log('\n=== 结局判定 ===');
 
   assert(
     resolveEnding(
-      build({ study: 45, skill: 60, exp: 45 }, ['path_job', 'early_batch']),
+      build({ study: 45, skill: 60, exp: 45 }, ['path_job', 'internship_done', 'interview_B']),
       endings,
     ).id === 'ideal_offer',
-    '就业 + 提前批 + 能力 / 经历达标 → 理想 Offer',
+    '就业 + 实习 + 面试 B 档以上 → 理想 Offer',
   );
   assert(
-    resolveEnding(build({ study: 45, skill: 60, exp: 45 }, ['path_job']), endings).id !==
+    resolveEnding(build({ study: 45, skill: 60, exp: 45 }, ['path_job', 'internship_done']), endings).id !==
       'ideal_offer',
-    '没有提前批时不进理想 Offer',
+    '没有面试评级时不进理想 Offer',
   );
   assert(
-    resolveEnding(build({ study: 60, skill: 20, exp: 20 }, ['path_study', 'pre_recommend']), endings)
+    resolveEnding(build({ study: 45, skill: 60, exp: 45 }, ['path_job', 'autumn_applied']), endings).id ===
+      'first_job',
+    '就业 + 秋招投递 → 先就业再择业',
+  );
+  assert(
+    resolveEnding(build({ study: 45, skill: 60, exp: 45 }, ['path_job', 'spring_applied']), endings).id ===
+      'spring_patch',
+    '错过秋招、参加春招 → 春招补录',
+  );
+  assert(
+    resolveEnding(build({ study: 60, skill: 20, exp: 20 }, ['path_study', 'camp', 'baoyan_ready']), endings)
       .id === 'baoyan',
-    '深造 + 预推免 + 学业达标 → 推免上岸',
+    '深造 + 夏令营 + 预推免 + 学业达标 → 推免上岸',
   );
   assert(
-    resolveEnding(build({ study: 45, skill: 20, exp: 20 }, ['path_study', 'kaoyan_signup']), endings)
-      .id === 'kaoyan_pass',
-    '深造 + 考研报名 + 学业达标 → 考研上岸',
+    resolveEnding(
+      build({ study: 45, skill: 20, exp: 20 }, ['path_study', 'kaoyan', 'graduate_exam_pass']),
+      endings,
+    ).id === 'kaoyan_pass',
+    '深造 + 考研报名 + 考场达标 → 考研上岸',
   );
   assert(
-    resolveEnding(build({ study: 20, skill: 20, exp: 20 }, ['path_study', 'kaoyan_signup']), endings)
-      .id === 'study_retry',
-    '考研报名但学业不达标 → 再战一年',
+    resolveEnding(build({ study: 20, skill: 20, exp: 20 }, ['path_study', 'kaoyan']), endings).id ===
+      'study_retry',
+    '考研报名但考场未达标 → 再战一年',
   );
   assert(
-    resolveEnding(build({ study: 20, skill: 20, exp: 20 }, ['path_civil', 'guokao_signup']), endings)
+    resolveEnding(build({ study: 20, skill: 20, exp: 20 }, ['path_civil', 'guokao', 'civil_exam_pass']), endings)
       .id === 'civil_pass',
-    '考公 + 国考报名 → 上岸',
+    '考公 + 国考报名 + 笔试达标 → 上岸',
   );
   assert(
-    resolveEnding(build({ study: 20, skill: 45, exp: 20 }, ['path_free', 'studio_offer']), endings)
+    resolveEnding(build({ study: 20, skill: 45, exp: 20 }, ['path_free', 'portfolio', 'studio']), endings)
       .id === 'free_seen',
-    '自由 + 工作室邀约 + 能力达标 → 作品被看见',
+    '自由 + 作品集 + 工作室邀约 → 作品被看见',
   );
   assert(
     resolveEnding(build({ study: 10, skill: 10, exp: 10, social: 10, mood: 10 }), endings).id ===

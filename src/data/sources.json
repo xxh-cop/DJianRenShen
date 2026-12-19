@@ -1,13 +1,24 @@
 {
   "sources": [
     { "id": "edu_kaoyan", "name": "中国研究生招生信息网", "domain": "yz.chsi.com.cn", "url": "https://yz.chsi.com.cn" },
-    { "id": "edu_intern", "name": "实习僧", "domain": "shixiseng.com", "url": "https://www.shixiseng.com" },
-    { "id": "edu_秋招", "name": "牛客网", "domain": "nowcoder.com", "url": "https://www.nowcoder.com" },
-    { "id": "edu_春招", "name": "应届生求职网", "domain": "yingjiesheng.com", "url": "https://www.yingjiesheng.com" },
+    { "id": "edu_intern", "name": "国家大学生就业服务平台", "domain": "24365.ncss.cn", "url": "https://24365.ncss.cn" },
+    { "id": "edu_秋招", "name": "国家大学生就业服务平台", "domain": "24365.ncss.cn", "url": "https://24365.ncss.cn" },
+    { "id": "edu_春招", "name": "国家大学生就业服务平台", "domain": "24365.ncss.cn", "url": "https://24365.ncss.cn" },
     { "id": "edu_gwy", "name": "国家公务员局", "domain": "www.scs.gov.cn", "url": "https://www.scs.gov.cn" },
-    { "id": "edu_事业单位", "name": "事业单位招聘网", "domain": "sydw.zgsydw.com", "url": "https://sydw.zgsydw.com" },
-    { "id": "edu_保研", "name": "保研论坛", "domain": "baoyanforum.net", "url": "https://www.baoyanforum.net" },
-    { "id": "edu_CET", "name": "中国教育考试网", "domain": "cet.neea.edu.cn", "url": "https://cet.neea.edu.cn" },
-    { "id": "edu_留学", "name": "Common App", "domain": "www.commonapp.org", "url": "https://www.commonapp.org" }
+    { "id": "edu_事业单位", "name": "人力资源社会保障部事业单位公开招聘服务平台", "domain": "www.sydwgkzp.cn", "url": "https://www.sydwgkzp.cn" },
+    { "id": "edu_保研", "name": "全国推免服务系统", "domain": "yz.chsi.com.cn", "url": "https://yz.chsi.com.cn/tm/" },
+    { "id": "edu_CET", "name": "全国大学英语四六级考试网站", "domain": "cet.neea.edu.cn", "url": "https://cet.neea.edu.cn" },
+    { "id": "edu_留学", "name": "Common App", "domain": "www.commonapp.org", "url": "https://www.commonapp.org" },
+    { "id": "edu_UCAS", "name": "UCAS", "domain": "www.ucas.com", "url": "https://www.ucas.com" },
+    { "id": "edu_创新大赛", "name": "全国大学生创业服务网", "domain": "cy.ncss.cn", "url": "https://cy.ncss.cn" },
+    { "id": "edu_挑战杯", "name": "挑战杯官方网站", "domain": "www.tiaozhanbei.net", "url": "https://www.tiaozhanbei.net" },
+    { "id": "edu_夏令营", "name": "重庆交通大学研究生院 · 2026 年夏令营公告（示例）", "domain": "yjszs.cqjtu.edu.cn", "url": "https://yjszs.cqjtu.edu.cn/info/1099/2716.htm" },
+    { "id": "edu_提前批", "name": "郑州大学就业网 · 科大讯飞 2027 届提前批简章（示例）", "domain": "job.zzu.edu.cn", "url": "https://job.zzu.edu.cn/campus/view/id/1018547" },
+    { "id": "edu_暑期实习", "name": "深圳证券交易所 · 2026 年暑期实习生招收启事（示例）", "domain": "www.szse.cn", "url": "http://www.szse.cn/aboutus/online/infonotice/t20260403_619832.html" },
+    { "id": "edu_教资", "name": "中国教育考试网 · 中小学教师资格考试日程", "domain": "ntce.neea.edu.cn", "url": "https://ntce.neea.edu.cn/xhtml1/folder/1507/1260-1.htm" },
+    { "id": "edu_法考", "name": "司法部 · 2026 年国家统一法律职业资格考试公告", "domain": "www.moj.gov.cn", "url": "https://www.moj.gov.cn/pub/sfbgw/zwgkztzl/2026nianzhuanti/2026qgtysfky0611/ksdt20260611/202606/t20260611_536353.html" },
+    { "id": "edu_注会", "name": "中国注册会计师协会 · 2026 年注会考试报名安排", "domain": "www.cicpa.org.cn", "url": "https://www.cicpa.org.cn/xxfb/news/202603/t20260311_65853.html" },
+    { "id": "edu_ACCA", "name": "ACCA Global · Important dates", "domain": "www.accaglobal.com", "url": "https://www.accaglobal.com/us/en/student/getting-started/important-dates.html" },
+    { "id": "edu_交换", "name": "重庆大学国际合作与交流处 · 2026 年秋季学期交换生报名通知（示例）", "domain": "intex.cqu.edu.cn", "url": "https://intex.cqu.edu.cn/info/1027/6320.htm" }
   ]
 }

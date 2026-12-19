@@ -17,11 +17,11 @@
       "type": "fixed",
       "category": "宿舍",
       "title": "初次见面",
-      "text": "你推门进去，三个室友正拆纸箱，一起看向门口。",
+      "text": "你推门进去，三个室友正拆纸箱。阿卷桌上摆着闹钟，老陈在给耳机接线，小林把泡面藏进了柜子。",
       "options": [
-        { "id": "greet", "text": "挨个打招呼", "feedback": "几个人很快聊开，屋里没那么安静了。", "effect": { "attrs": { "social": 5, "mood": 2 }, "flag": ["met_roommates"] } },
-        { "id": "pack", "text": "先收拾床铺", "feedback": "床铺收拾得整齐，话还没说几句。", "effect": { "attrs": { "study": 3, "social": -2 }, "flag": ["met_roommates"] } },
-        { "id": "sleep", "text": "躺下装睡", "feedback": "你闭上眼，听着他们聊天到很晚。", "effect": { "attrs": { "mood": -2, "exp": 2 }, "flag": ["met_roommates"] } }
+        { "id": "greet", "text": "挨个打招呼", "feedback": "三个人都抬头，各自报了名字。", "effect": { "attrs": { "social": 5, "mood": 2 }, "rel": { "juan": 2, "chen": 2, "lin": 2 }, "flag": ["met_roommates"] } },
+        { "id": "chen", "text": "先帮老陈接线", "feedback": "老陈愣了愣，笑着把另一半耳机递给你。", "effect": { "attrs": { "social": 3, "mood": 1 }, "rel": { "chen": 3 }, "flag": ["met_roommates"] } },
+        { "id": "pack", "text": "先收拾床铺", "feedback": "床铺收拾整齐，屋里只剩拆箱子的声音。", "effect": { "attrs": { "study": 3, "social": -2 }, "flag": ["met_roommates"] } }
       ]
     },
     {
@@ -63,7 +63,7 @@
       "type": "fixed",
       "category": "学习",
       "title": "第一次期末",
-      "text": "复习资料堆在桌角。",
+      "text": "这学期的期末周，比想象中来得早。",
       "frame": "checklist",
       "checklist": { "title": "期末周 · 待办", "items": [{ "text": "高数错题", "done": true }, { "text": "英语听力" }, { "text": "专业重点" }], "remaining": "还有七项没做完。" },
       "options": [

@@ -90,7 +90,17 @@ export function apply(effect: Effect, state: GameState): Change[] {
 
   if (effect.path !== undefined) {
     state.path = effect.path;
+    // 路线 flag 统一由 effects 写入，保证岔路口/事件/结局判定读到同一份标记
+    if (effect.path) {
+      const pathFlag = `path_${effect.path}`;
+      if (!state.flags.includes(pathFlag)) state.flags.push(pathFlag);
+    }
     changes.push({ key: 'path', value: effect.path });
+  }
+
+  if (typeof effect.energy === 'number') {
+    state.energy = Math.max(0, Math.min(3, (state.energy ?? 3) + effect.energy));
+    changes.push({ key: 'energy', value: state.energy });
   }
 
   if (effect.romance !== undefined) {

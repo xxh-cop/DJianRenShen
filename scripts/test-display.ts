@@ -50,6 +50,11 @@ for (const viewport of viewports) {
       && Math.abs(layout.top * 2 + layout.height - viewport.height) < 1e-7,
   );
 }
+{
+  // fit < 2 时不再强制 ≥1：极小视口按实际 fit 铺满。
+  const tiny = computeDisplayLayout(480, 270);
+  check('480×270（fit=0.75）按实际比例 0.75 缩放', Math.abs(tiny.scale - 0.75) < 1e-9);
+}
 
 console.log('\n=== 触摸 / 逻辑坐标 ===');
 {
@@ -98,6 +103,8 @@ console.log('\n=== 主角归位（F5 动态 duration） ===');
   check('归位完成精确回到 192', end.finished && end.x === PLAYER_SCREEN_X && end.state === null);
   const idle = updatePlayerReturn(null, 1);
   check('无归位状态保持 192 且不重复完成', idle.x === PLAYER_SCREEN_X && !idle.finished);
+  const again = updatePlayerReturn(end.state, 0.5);
+  check('归位完成后重复调用保持幂等', again.finished === false && again.x === PLAYER_SCREEN_X && again.state === null);
   // 动态 duration 测试：高速度 → duration 短
   const fast = createPlayerReturn(STATION_END_X, 800);  // walkSpeed 800 → duration ≈ 0.32s
   const doneFast = updatePlayerReturn(fast, 0.5);

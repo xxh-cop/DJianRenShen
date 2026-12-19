@@ -232,7 +232,6 @@ export class RoadScene extends Phaser.Scene {
     this.playerReturn = null;
     this.timeFlipActive = false;
     this.cutscene = false;
-    this.walkLook = 0;
     this.stepAccumulator = 0;
     this.elapsed = data?.save?.elapsed ?? 0;
     this.gameMode = normalizeGameMode(data?.save?.mode ?? data?.save?.state.mode ?? data?.setup?.gameMode);
@@ -571,18 +570,11 @@ export class RoadScene extends Phaser.Scene {
     this.updateCat(delta);
   }
 
-  /** 镜头轻微前瞻 + 脚步音效 + 起步前倾；只改表现，不改 distance / 事件坐标。 */
-  private walkLook = 0;
+  /** 脚步音效与起步节奏；镜头保持固定（C1 方案：前瞻不移动主相机，避免全屏层露边）。 */
   private stepAccumulator = 0;
   private updateWalkFeel(dt: number): void {
     const moving = this.speed > 1;
-    const targetLook = moving ? 10 * Math.min(1, this.speed / 220) : 0;
-    this.walkLook += (targetLook - this.walkLook) * Math.min(1, dt * (moving ? 3.2 : 1.6));
-    const vistaPullback = this.timeline.segments[this.segmentIndex]?.scenes[this.sceneIndex]?.pullback ?? 0;
-    const look = this.stationKind || this.transition.isActive
-      ? 0
-      : Math.round(this.walkLook * (1 - vistaPullback * 0.6));
-    this.cameras.main.setScroll(-look, 0);
+    this.cameras.main.setScroll(0, 0);
 
     if (moving) {
       this.stepAccumulator += dt * this.speed;
@@ -645,10 +637,10 @@ export class RoadScene extends Phaser.Scene {
       && sceneIndex === 0
       && this.state.year === 1
       && this.state.term === 'autumn';
+    // 读档落在站台段、或二周目已看过序章时，直接以“报到站台”初始化（不播年份翻转）。
     const resumeArrival = firstOpeningScene
       && !this.introFlashback
-      && this.state.flags.includes('intro_seen')
-      && !this.state.newGamePlus;
+      && this.state.flags.includes('intro_seen');
     const atOpeningStation = firstOpeningScene && (this.introFlashback || resumeArrival);
     const atGraduationPlatform = scene.vista === 'graduation_night' && scene.scene === 'train_station';
     // 毕业夜后的告别短段沿用同一站台，避免主角在两个相邻 segment 之间跳回 30%。
@@ -717,6 +709,16 @@ export class RoadScene extends Phaser.Scene {
       rng: new RNG(sceneSeed),
       events: eventPool,
     });
+    // 快速模式开场站台没有随机空位（slots:0/pool:[]），但 pending 里的序章事件仍需落位；
+    // 不改时间轴数据，在此补齐序章摆位并消费 pending。
+    if (this.introFlashback && !this.scheduled.some((item) => item.eventId === INTRO_EVENT_ID)) {
+      const introAt = Math.round(scene.length / 2);
+      this.scheduled.push({ at: start + introAt, eventId: INTRO_EVENT_ID });
+      this.scheduled.sort((a, b) => a.at - b.at || a.eventId.localeCompare(b.eventId));
+      const pendingIdx = this.state.pending.findIndex((item) => item.event === INTRO_EVENT_ID);
+      if (pendingIdx >= 0) this.state.pending.splice(pendingIdx, 1);
+      if (!this.state.seenEvents.includes(INTRO_EVENT_ID)) this.state.seenEvents.push(INTRO_EVENT_ID);
+    }
 
     this.createMarkers();
 
@@ -774,7 +776,7 @@ export class RoadScene extends Phaser.Scene {
     }
     if (this.cat) {
       const localDistance = Math.max(0, this.distance - this.sceneStartDistance);
-      const alive = this.cat.update(Math.min(deltaMs, 50) / 1000, this.speed > 1, localDistance);
+      const alive = this.cat.update(Math.min(deltaMs, 50) / 1000, this.speed > 1, localDistance, this.playerX);
       if (!alive) {
         this.cat.destroy();
         this.cat = null;
@@ -1048,12 +1050,12 @@ export class RoadScene extends Phaser.Scene {
       // 已 taken 的不再更新
       if (isQuick) {
         if (this.state.flags.includes(`opt_${sign.id}_taken`)) {
-          w.view.update(this.distance, PLAYER_SCREEN_X, false);
+          w.view.update(this.distance, this.playerX, false);
           continue;
         }
       } else {
         if (findRecord(this.state, w.sign.id)) {
-          w.view.update(this.distance, PLAYER_SCREEN_X, false);
+          w.view.update(this.distance, this.playerX, false);
           continue;
         }
       }
@@ -1107,7 +1109,7 @@ export class RoadScene extends Phaser.Scene {
         bus.emit('ui:toast', { text: `机会：${sign.name}`, duration: 1400 });
       }
 
-      w.view.update(this.distance, PLAYER_SCREEN_X, st === 'open_ready');
+      w.view.update(this.distance, this.playerX, st === 'open_ready');
     }
   }
 

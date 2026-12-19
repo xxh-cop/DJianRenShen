@@ -9,6 +9,7 @@ import type { AttrKey, MajorKey } from '../core/types';
 import { majorDefs, traitDefs } from '../game/loadStory';
 import { audio } from '../game/Audio';
 import aboutJson from '../data/about.json' with { type: 'json' };
+import sourcesJson from '../data/sources.json' with { type: 'json' };
 
 const NAMES = ['林小满', '陈知行', '苏一', '周予安', '许星河', '何佳', '程野', '叶知秋'];
 const ATTR_KEYS: AttrKey[] = ['study', 'skill', 'exp', 'social', 'mood'];
@@ -62,14 +63,14 @@ export class Screens {
       <div class="screen-title">D键人生</div>
       <div class="screen-title-sub">按住 D，走完大学四年</div>
       <div class="screen-buttons">
-        <button type="button" class="screen-btn primary" data-action="quick">5 分钟体验（推荐）</button>
+        <button type="button" class="screen-btn primary" data-action="quick">开始（约 5 分钟）</button>
         <div class="screen-mode-hint">精选四年片段，保留核心选择、名场面与 HR 小游戏</div>
-        <button type="button" class="screen-btn" data-action="new">完整四年</button>
         <button type="button" class="screen-btn hidden" data-action="continue">继续最近存档</button>
         <button type="button" class="screen-btn hidden" data-action="continue-quick">继续快速存档</button>
         <button type="button" class="screen-btn ghost" data-action="toggle-more">更多 ▾</button>
       </div>
       <div class="screen-more hidden" data-panel="more">
+        <button type="button" class="screen-btn" data-action="new">完整四年（旧版）</button>
         <button type="button" class="screen-btn" data-action="settings">声音与手感</button>
         <button type="button" class="screen-btn" data-action="about">关于作品</button>
       </div>
@@ -87,8 +88,12 @@ export class Screens {
         <div class="setup-title">关于作品</div>
         <div class="about-section" data-about="targetAudience"></div>
         <div class="about-section" data-about="problem"></div>
+        <div class="about-section" data-about="solution"></div>
         <div class="about-section" data-about="gameplay"></div>
+        <div class="about-section" data-about="verification"></div>
         <div class="about-section" data-about="sourcesHint"></div>
+        <div class="about-section" data-about="sourcesList"></div>
+        <div class="about-section" data-about="credits"></div>
         <div class="about-section" data-about="creationProcessUrl"></div>
         <div class="about-section">
           <button type="button" class="screen-btn wide" data-action="export-quiz-data">导出试玩数据（JSON）</button>
@@ -400,11 +405,10 @@ export class Screens {
     const tpl = aboutJson as Record<string, unknown>;
     const sections: Array<[string, string, string]> = [
       ['targetAudience', '目标用户', (tpl.targetAudience as string) || '—'],
-      ['problem', '要解决的问题', (tpl.problem as string) || '—'],
-      // F0：sourcesHint 仅在 about.sources 非空时显示（sources 目前占位为空数组）
-      ...(Array.isArray(tpl.sources) && tpl.sources.length > 0
-        ? [['sourcesHint', '资料来源', (tpl.sourcesHint as string) || '—'] as [string, string, string]]
-        : []),
+      ['problem', '场景与困难', (tpl.problem as string) || '—'],
+      ['solution', '方案', (tpl.solution as string) || '—'],
+      ['verification', '效果怎么验证', (tpl.verification as string) || '—'],
+      ['sourcesHint', '资料来源', (tpl.sourcesHint as string) || '—'],
       ['creationProcessUrl', '创作过程', (tpl.creationProcessUrl as string) || '—'],
     ];
     for (const [key, label, text] of sections) {
@@ -420,6 +424,36 @@ export class Screens {
       }
       el.style.display = '';
       el.innerHTML = `<b>${label}：</b> ${text}`;
+    }
+    // 资料来源：从 sources.json 读取官方入口（去重）
+    const sourcesEl = panel.querySelector<HTMLElement>('[data-about="sourcesList"]');
+    if (sourcesEl) {
+      const list = ((sourcesJson as { sources?: Array<{ name: string; domain: string; url: string }> }).sources ?? []);
+      const seen = new Set<string>();
+      const items = list.filter((item) => {
+        if (!item.url || seen.has(item.url)) return false;
+        seen.add(item.url);
+        return true;
+      });
+      if (items.length === 0) {
+        sourcesEl.style.display = 'none';
+      } else {
+        sourcesEl.style.display = '';
+        sourcesEl.innerHTML = `<b>官方入口：</b><ul class="about-list">${items
+          .map((item) => `<li><a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.name}</a>（${item.domain}）</li>`)
+          .join('')}</ul>`;
+      }
+    }
+    // 素材来源：从 about.credits 读取
+    const creditsEl = panel.querySelector<HTMLElement>('[data-about="credits"]');
+    if (creditsEl) {
+      const items = ((tpl.credits as string[]) || []).filter((s) => typeof s === 'string' && s.trim().length > 0);
+      if (items.length === 0) {
+        creditsEl.style.display = 'none';
+      } else {
+        creditsEl.style.display = '';
+        creditsEl.innerHTML = `<b>素材来源：</b><ul class="about-list">${items.map((s) => `<li>${s}</li>`).join('')}</ul>`;
+      }
     }
     // gameplay 是数组，单独渲染；空数组 / 全为占位时隐藏整块
     const gpEl = panel.querySelector<HTMLElement>('[data-about="gameplay"]');

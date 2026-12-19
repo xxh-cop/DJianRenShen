@@ -141,7 +141,7 @@
       "type": "chain",
       "category": "心动",
       "title": "图书馆的 {crush}",
-      "text": "前排的人笔掉了，正好滚到你脚边。",
+      "text": "{crush}坐在靠窗的位置。旁边空着，桌上摊着同一本专业课的书。",
       "when": {
         "year": [
           1
@@ -162,6 +162,11 @@
             "not": {
               "flag": "crushA_passed"
             }
+          },
+          {
+            "not": {
+              "flag": "club_drama"
+            }
           }
         ]
       },
@@ -177,8 +182,8 @@
       "options": [
         {
           "id": "talk",
-          "text": "捡起并搭话",
-          "feedback": "{crush}说了声谢谢，声音很轻。",
+          "text": "坐过去",
+          "feedback": "{crush}抬头笑了一下，把书往旁边挪了挪。",
           "effect": {
             "rel": {
               "crushA": 6
@@ -196,8 +201,8 @@
         },
         {
           "id": "ignore",
-          "text": "低头走开",
-          "feedback": "笔留在原地，你也没回头。",
+          "text": "换一张桌子",
+          "feedback": "你在另一张桌子坐下，那本书一直在余光里。",
           "effect": {
             "flag": [
               "crushA_ignored",
@@ -486,9 +491,13 @@
           1,
           2
         ],
-        "term": "spring",
+        "term": [
+          "spring",
+          "autumn"
+        ],
         "scene": [
-          "library"
+          "library",
+          "major_building"
         ]
       },
       "require": {
@@ -1420,15 +1429,25 @@
       "type": "chain",
       "category": "心动",
       "title": "毕业去向",
-      "text": "毕业去向不同，你们第一次认真谈未来。",
+      "text": "大四上，毕业去向摆在眼前，你们第一次认真谈未来。",
       "when": {
         "year": [
           4
         ],
-        "term": "spring"
+        "term": "autumn"
       },
       "require": {
-        "flag": "crushA_together"
+        "any": [
+          {
+            "flag": "crushA_together"
+          },
+          {
+            "flag": "crushA_pursuing"
+          },
+          {
+            "flag": "crushA_friend"
+          }
+        ]
       },
       "weight": 40,
       "once": true,
@@ -1448,8 +1467,8 @@
         },
         {
           "id": "apart",
-          "text": "各自追梦",
-          "feedback": "你们说好不互相拖住。",
+          "text": "先异地试试",
+          "feedback": "你们说好每天打一个电话。",
           "effect": {
             "attrs": {
               "mood": 2
@@ -1464,7 +1483,7 @@
         },
         {
           "id": "talk",
-          "text": "好好聊一次",
+          "text": "好好告别",
           "feedback": "那一晚你们把害怕的事都说了出来。",
           "effect": {
             "attrs": {

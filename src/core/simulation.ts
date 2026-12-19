@@ -10,6 +10,12 @@ import type { EndingDef } from './endings';
 import { resolveRoommateOutcomes } from './roommates';
 import type { RoommateData } from './types';
 import {
+  isOpportunityActive,
+  opportunitiesForScene,
+  tryTakeOpportunity,
+} from './opportunities';
+import type { Opportunity } from './opportunities';
+import {
   HR_RESULT_READ_SECONDS,
   INTERVIEW_RESULT_READ_SECONDS,
   MINIGAME_INSTRUCTION_MS,
@@ -52,7 +58,8 @@ export const CHOICE_SECONDS = 1;
 export const TRANSITION_SECONDS = { scene: 0.25, semester: 0.9, train: 1.6 } as const;
 
 /** 好结局：理想 Offer 与稳稳起步 */
-export const GOOD_ENDINGS = ['ideal_offer', 'steady_start'];
+// story-v2：每条路线的好结局（推免上岸 / 考研上岸 / 理想 Offer / 上岸 / 作品被看见）
+export const GOOD_ENDINGS = ['baoyan', 'kaoyan_pass', 'ideal_offer', 'civil_pass', 'free_seen'];
 
 /**
  * 机器人偏好。任务里的「卷 / 躺」没有直接对应的 tag，
@@ -241,6 +248,8 @@ export interface SimulationInput {
   readingCharsPerSecond?: number;
   /** 平均每次选择耗时，默认 1.2 秒。 */
   choiceSeconds?: number;
+  /** 快速模式机会（默认读 opportunities.json） */
+  opportunities?: Opportunity[];
 }
 
 export interface SimulationResult {
@@ -389,6 +398,23 @@ export function simulateRun(input: SimulationInput): SimulationResult {
   };
 
   const choiceRng = new RNG(input.seed ^ 0x2545f491);
+  const applyTakeChanges = (changes: ReturnType<typeof tryTakeOpportunity>['changes']): void => {
+    for (const c of changes) {
+      if (c.key === 'energy') {
+        state.energy = (c.value as number) ?? 0;
+      } else if (c.key.startsWith('flag:')) {
+        const flag = c.key.slice(5);
+        if ((c.value as boolean) === true && !state.flags.includes(flag)) state.flags.push(flag);
+      } else if (c.key.startsWith('rel:')) {
+        const id = c.key.slice(4);
+        state.rel[id] = (state.rel[id] ?? 0) + (c.delta ?? 0);
+      } else if ((c.key as any) in state.attrs) {
+        (state.attrs as any)[c.key] = Math.max(0, Math.min(99, (state.attrs as any)[c.key] + (c.delta ?? 0)));
+      } else if (c.key === 'money') {
+        state.money = Math.max(0, state.money + (c.delta ?? 0));
+      }
+    }
+  };
   let firstScene = true;
   let lastSegmentIndex = -1;
 
@@ -407,6 +433,8 @@ export function simulateRun(input: SimulationInput): SimulationResult {
     state.sceneId = scene.scene;
     state.sceneIndex = sceneIndex;
     state.distance = distance;
+    // 与 RoadScene 一致：每进入一个场景重置精力为 3
+    state.energy = 3;
     if (segment.year === 4 && segment.term === 'autumn' && scene.scene === 'dorm') {
       const recovery = scheduleStickyRecovery(state);
       if (recovery) state.pending.push(recovery);
@@ -453,15 +481,54 @@ export function simulateRun(input: SimulationInput): SimulationResult {
         Math.imul(segmentIndex + 1, 0x9e3779b1) ^
         Math.imul(sceneIndex + 1, 0x85ebca6b)) >>>
       0;
+    const sceneStartVal = sceneStart(timeline, segmentIndex, sceneIndex);
     const scheduled = scheduleScene({
       scene,
-      sceneStart: sceneStart(timeline, segmentIndex, sceneIndex),
+      sceneStart: sceneStartVal,
       state,
       rng: new RNG(sceneSeed),
       events: input.events,
     });
 
-    for (const item of scheduled) {
+    // 快速模式机会与固定事件按路上的位置交错结算
+    const sceneOpps = gameMode === 'quick'
+      ? opportunitiesForScene(segment.year, segment.term, scene.scene).filter(
+          (o) => isOpportunityActive(o, segment.year, segment.term, state.path)
+            && !state.flags.includes(`opt_${o.id}_taken`),
+        )
+      : [];
+    type Action =
+      | { kind: 'event'; at: number; item: (typeof scheduled)[number] }
+      | { kind: 'opp'; at: number; opp: Opportunity };
+    const actions: Action[] = [
+      ...scheduled.map((item) => ({ kind: 'event' as const, at: item.at - sceneStartVal, item })),
+      ...sceneOpps.map((opp) => ({ kind: 'opp' as const, at: opp.at, opp })),
+    ].sort((a, b) => a.at - b.at || (a.kind === 'event' ? 0 : 1) - (b.kind === 'event' ? 0 : 1));
+
+    for (const action of actions) {
+      if (action.kind === 'opp') {
+        const opp = action.opp;
+        if (state.flags.includes(`opt_${opp.id}_taken`)) continue;
+        const affordable = state.energy >= opp.cost;
+        const takeRate = input.bot === 'random' ? 0.6 : input.bot === 'lie' ? 0.22 : 1;
+        const wantTake = affordable && (takeRate >= 1 || choiceRng.next() < takeRate);
+        if (!wantTake) continue;
+        const result = tryTakeOpportunity(opp, state);
+        if (!result.ok) continue;
+        applyTakeChanges(result.changes);
+        const oppSeconds = readingChars(opp.takeText) / readingSpeed + 1.0;
+        readSeconds += oppSeconds;
+        addDuration(state.year, opp.id, oppSeconds);
+        state.history.push({
+          year: state.year,
+          term: state.term,
+          scene: state.sceneId,
+          event: opp.id,
+          choice: 'take',
+        });
+        continue;
+      }
+      const item = action.item;
       const event = eventsById.get(item.eventId);
       if (!event) continue;
 
@@ -498,12 +565,13 @@ export function simulateRun(input: SimulationInput): SimulationResult {
           input.resumes,
           input.interview,
           BOT_DISCIPLINE[input.bot],
+          input.bot === 'random' ? 'random' : input.bot === 'lie' ? 'worst' : 'best',
         );
         apply(minigame.effect, state);
         minigameCount += 1;
         if (!minigameIds.includes(id)) minigameIds.push(id);
-        if (id === 'headwind' || id === 'headwind_exam') {
-          const bucket = id === 'headwind_exam' ? headwind.exam : headwind.final;
+        if (id === 'headwind' || id === 'headwind_exam' || id === 'headwind_civil_exam') {
+          const bucket = id === 'headwind' ? headwind.final : headwind.exam;
           bucket.played += 1;
           if (minigame.outcome === 'pass') bucket.passed += 1;
         }

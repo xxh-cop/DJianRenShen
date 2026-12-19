@@ -2,7 +2,7 @@
 
 > 更新时间：2026-12-19（T17 回归、性能与发布后全量重排）
 > 状态口径：已完成 / 部分完成 / 未完成。提交号为 git 短哈希，证据链接为仓库内相对路径。
-> 说明：T16（关于页、提交材料与可验证成果）尚未完整执行；T17 补全了 `about.json` 的 3 处 TODO(content) 以解除 `release-check --strict` 阻断，关于页重写、来源列表、README 与演示视频脚本仍待 T16。
+> 说明：T16 已补完（关于页重写与来源列表、`docs/credits.md` 同步、标题按钮文案、根目录 `README.md`、`docs/submission/demo-video-script.md`）；同时按 `story-v2.md` 对齐了结局矩阵、室友两结局、送别站台、快速时间轴人物节拍、机会落位与考题。验证：`npx tsx scripts/validate.ts` 通过，`npm test` 全绿，`npm run build` 成功，快速模拟 1200 局随机型 11 个结局全部出现。
 
 ## 问题清单 N01～N56
 
@@ -49,8 +49,8 @@
 | N17 | 室友结局被截断（卡片固定 36px 高、hidden overflow） | 已完成 | `bdf529d` | `src/ui/ui.css`（`.report-section` 无固定高度/overflow visible）、`scripts/test-report.ts`（I13） |
 | N18 | 室友卡片在画面外（SVG 1182px vs 容器 579px） | 已完成 | `bdf529d` | `docs/evidence/t15/accept-report.json`（无 overflowSections） |
 | N19 | 岔路标签显示英文内部 id（"study"） | 已完成 | `4d19d5f`、`bdf529d` | `scripts/test-report.ts`（报告文本无内部 id） |
-| N20 | 最有用的部分是空的（关键节点全部 verified 未设置） | 部分完成 | `bdf529d` | 已核实 4/13（c4 / six / kaoyan / gwy），报告与 .ics 只展示已核实节点并附 N20 说明；其余 9 条待 C1 逐条核实 |
-| N21 | "三年后"与选择无关（只按专业取文案） | 已完成 | `f6c580b`、`bdf529d` | `src/core/report.ts`、`scripts/test-report.ts` |
+| N20 | 最有用的部分是空的（关键节点全部 verified 未设置） | 已完成（13/13） | `bdf529d` + 本轮 | C1 逐条核对 9 条：7 条改为 verified=true 并修正官方入口（intern_summer / ia / baoyan / i20 / job_autumn / job_spring / biyesheng）；`cert` 补充核实教资 / 法考 / 注会 / ACCA 四类常见证书后改为 true；`exchange` 按重庆大学国际交流处 2026 年秋季交换生通知示例核实后改为 true；3 道未核实考题也已核实，6 题全部 verified；核实记录见 `docs/evidence/c1-verification.md`；报告与 .ics 只展示已核实节点 |
+| N21 | "三年后"与选择无关（只按专业取文案） | 已完成 | `f6c580b`、`bdf529d` + 本轮 | 本轮改为按「路线 × 结局」取 `ending.threeYears`，专业文案仅作旧数据兜底；`src/core/report.ts`、`scripts/test-report.ts` |
 | N22 | 桌面端提示错误（"长按图片保存到相册"） | 已完成 | `bdf529d` | `docs/evidence/t15/accept-report.json`（桌面/触屏分享提示不同） |
 
 ### F. 室友
@@ -119,7 +119,7 @@
 | N52 | flag 前后不一致（club_joined vs joined_club；约 75 个 flag 只设不读） | 已完成 | `d74ded5` | `scripts/check-flags.ts`、`npm run validate`（flag 检查阻断） |
 | N53 | 数据小错（required.json departure 加 rel.parents） | 已完成 | `d8ae261` | `src/data/events/required.json`、`scripts/validate.ts` |
 | N54 | 学长线不在快速模式 | 已完成 | `b5bc8ee`、`e2daf67` | `src/data/timeline_quick.json`、`scripts/test-story.ts` |
-| N55 | 关于页内容未完成（about.json 三处 TODO(content)、资料来源为空） | 部分完成 | `48a6cf8` | `about.json` 3 处 TODO 已清理、`about.sources` 仍为空；T16 关于页重写 / README / 视频脚本未完成 |
+| N55 | 关于页内容未完成（about.json 三处 TODO(content)、资料来源为空） | 已完成 | 本轮 | `about.json` 重写（目标用户 / 问题 / 方案 / 验证 / 玩法 / 素材来源）；关于页从 `sources.json` 渲染官方入口列表；`docs/credits.md` 补全；`README.md` 与 `docs/submission/demo-video-script.md` 已创建 |
 | N56 | 岔路口四个分支只有三条路（考公和自由都 laneHint="down"，两块路牌叠同一路） | 已完成 | `1361997` | `src/data/forks.json`、`scripts/test-forks.ts` |
 
 ---
@@ -144,7 +144,7 @@
 | T13 | 小游戏美术与考场布置（N11 N12） | P1 | 已完成 | `b1c8b4d` | `src/scenes/HeadwindScene.ts`、`scripts/test-minigame.ts` |
 | T14 | 音乐与环境音（N35 N36） | P1 | 已完成 | `58fe45c`、`1bcb845`、`65814e2`、`8acbeca`、`d36baa3` | `docs/credits.md`、`public/assets/audio/`、`scripts/test-audio.ts`；T17 裁剪重编码降体积 |
 | T15 | 结局报告重做 + 我的毕业倒计时（N17 N18 N19 N20 N21 N22 N41） | P0 | 已完成 | `bdf529d` | `docs/evidence/t15/`（3 结局整页截图、手机横屏、.ics、accept-report.json） |
-| T16 | 关于页、提交材料与可验证成果（N55 N39） | P1 | 未完成（仅 T17 清理 about TODO） | — | 缺：关于页重写与来源列表、credits 同步、标题按钮文案、README、演示视频脚本 |
+| T16 | 关于页、提交材料与可验证成果（N55 N39） | P1 | 已完成 | 本轮 | 关于页重写与来源列表、`docs/credits.md` 同步、标题按钮「开始（约 5 分钟）」+「完整四年（旧版）」移入更多、根目录 `README.md`、`docs/submission/demo-video-script.md` |
 | T17 | 回归、性能与发布 | P0 | 已完成 | `48a6cf8` | `docs/evidence/t17/playthrough-report.md`（快速 15/15、完整 1/1）、`docs/art/performance-budget.md`、`docs/balance/`、`docs/evidence/t17/dist-manifest.md`（本地备份 `dist-backup/dkey-life-v1.0.0-dist.zip`）、`v1.0.0` 标签 |
 
 ---

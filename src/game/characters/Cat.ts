@@ -53,8 +53,14 @@ export class Cat {
    * @param dt 秒
    * @param playerMoving 玩家是否按住前进
    * @param playerWorldX 玩家在当前场景的局部 x
+   * @param playerScreenX 玩家当前屏幕 x（站台固定镜头下随 distance 推进）
    */
-  update(dt: number, playerMoving: boolean, playerWorldX: number): boolean {
+  update(
+    dt: number,
+    playerMoving: boolean,
+    playerWorldX: number,
+    playerScreenX = PLAYER_SCREEN_X,
+  ): boolean {
     const offset = this.worldX - playerWorldX;
     if (this.following && this.followFor > 0) {
       this.followFor = Math.max(0, this.followFor - dt);
@@ -80,7 +86,7 @@ export class Cat {
       this.setMode(offset < -20 ? 'sit' : 'lie');
     }
 
-    const screenX = Math.round(this.worldX - playerWorldX + PLAYER_SCREEN_X);
+    const screenX = Math.round(this.worldX - playerWorldX + playerScreenX);
     this.sprite.x = screenX;
     this.sprite.setFlipX(this.facing === -1);
     this.sprite.setVisible(screenX > -80 && screenX < 720);

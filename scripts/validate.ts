@@ -1138,8 +1138,8 @@ if (!titles.some((title) => title.always)) {
 }
 
 // 本轮新增的标记 / 计数：既要有事件生产，也要有条件或 core 逻辑消费。
-const trackedFlags = new Set<string>(['juan_overdraft', 'juan_care', 'crush_unexpected']);
-const trackedCounters = new Set<string>(['exercise', 'talk', 'examPrep', 'juan_run']);
+const trackedFlags = new Set<string>(['juan_rested', 'juan_care', 'crush_unexpected']);
+const trackedCounters = new Set<string>(['exercise', 'talk', 'examPrep']);
 const crushFlagSuffixes: Record<string, string[]> = {
   A: ['quiz_done', 'rank_done', 'other_choice', 'confess_done', 'confess_pending', 'confess_choice', 'rejected'],
   B: ['prepare_done', 'conflict_done', 'story_done', 'other_choice', 'confess_done', 'confess_pending', 'rejected'],
@@ -1258,7 +1258,8 @@ for (const cast of farewell.cast) {
   if (cast.orFlag !== undefined && !cast.orFlag.trim()) {
     errors.push(`送别人物 ${cast.id} 的 orFlag 不能为空`);
   }
-  if (!cast.lines || cast.lines.length === 0 || cast.lines.some((line) => !line.trim())) {
+  const castLines = [cast.goodLine, cast.normalLine, ...(cast.lines ?? [])].filter((line): line is string => typeof line === 'string');
+  if (castLines.length === 0 || castLines.some((line) => !line.trim())) {
     errors.push(`送别人物 ${cast.id} 缺少有效台词`);
   }
 }

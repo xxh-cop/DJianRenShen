@@ -89,6 +89,8 @@ export class FarewellScene extends Phaser.Scene {
   /** T12：状态机替代原 departed 布尔 */
   private phase: FarewellPhase = 'walking';
   private cast: CastView[] = [];
+  /** 完整送别名单（含只发消息、不站台的人），报告后日谈要用 */
+  private allFarewell: FarewellCastResult[] = [];
   private activeBubble: CastView | null = null;
   private gameMode: GameMode = 'full';
   private timing!: DurationTracker;
@@ -148,7 +150,8 @@ export class FarewellScene extends Phaser.Scene {
     this.buildStation();
 
     const castData = buildFarewellCast(this.state, farewellData);
-    this.buildCast(castData);
+    this.allFarewell = castData;
+    this.buildCast(castData.filter((item) => !item.messageOnly));
 
     this.player = new Player(this, PLAYER_SCREEN_X, FEET_Y);
     this.player.apply(computeAppearance(this.state, appearanceData));
@@ -641,7 +644,7 @@ export class FarewellScene extends Phaser.Scene {
 
     const ending = resolveEnding(this.state, endingDefs);
     const roommates = resolveRoommateOutcomes(this.state, roommateData);
-    const farewell = this.cast.map((view) => view.data);
+    const farewell = this.allFarewell;
     const durationSeconds = this.timing.totalSeconds;
 
     console.log(`[farewell] ${ending.id} 送别 ${farewell.length} 人`);

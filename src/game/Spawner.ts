@@ -225,7 +225,7 @@ export class Spawner {
       npc.view.setGray(gray);
       this.applyBehavior(npc, dt);
 
-      if (!npc.shown && npc.view.container.x <= PLAYER_SCREEN_X + 96 && npc.view.container.x >= PLAYER_SCREEN_X - 170) {
+      if (!npc.shown && npc.view.container.x <= playerScreenX + 96 && npc.view.container.x >= playerScreenX - 170) {
         npc.shown = true;
       }
     }

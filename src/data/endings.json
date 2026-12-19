@@ -7,20 +7,22 @@
       "subtitle": "导师把你的名字写进了论文致谢。",
       "priority": 1,
       "path": "study",
-      "text": "夏令营回来后，导师主动联系你，说实验室名额留了一个。你把这个消息先告诉了阿卷，她回了一串表情包。",
+      "text": "夏令营回来后，导师主动联系你，说实验室名额留了一个。你把这个消息先告诉了阿卷，阿卷回了一串表情包。",
       "threeYears": "你在实验室待到很晚，导师把你的名字写进了论文致谢。你还记得大三那个夏天，投出去的第一份夏令营申请。",
-      "deciderNode": "你赶上了大三下的夏令营",
+      "deciderNode": "你赶上了大三下的夏令营，又走完了预推免",
       "condition": {
         "all": [
           { "flag": "path_study" },
-          { "flag": "pre_recommend" },
-          { "attr": "study", "gte": 50 }
+          { "flag": "camp" },
+          { "flag": "baoyan_ready" },
+          { "attr": "study", "gte": 45 }
         ]
       },
       "quickCondition": {
         "all": [
           { "flag": "path_study" },
-          { "flag": "pre_recommend" },
+          { "flag": "camp" },
+          { "flag": "baoyan_ready" },
           { "attr": "study", "gte": 35 }
         ]
       }
@@ -33,19 +35,21 @@
       "priority": 2,
       "path": "study",
       "text": "初试成绩比你估的高了 20 分。查分那天你比预想中平静，反而是老陈先喊了出来。",
-      "threeYears": "你在另一座城市读研。复试那天的紧张，现在想起来只剩一句'还好当时报了名'。",
-      "deciderNode": "你走进了考研考场",
+      "threeYears": "你在另一座城市读研。复试那天的紧张，现在想起来只剩一句「还好当时报了名」。",
+      "deciderNode": "你走进了考研考场，也顶住了门口的风",
       "condition": {
         "all": [
           { "flag": "path_study" },
-          { "flag": "kaoyan_signup" },
+          { "flag": "kaoyan" },
+          { "flag": "graduate_exam_pass" },
           { "attr": "study", "gte": 40 }
         ]
       },
       "quickCondition": {
         "all": [
           { "flag": "path_study" },
-          { "flag": "kaoyan_signup" },
+          { "flag": "kaoyan" },
+          { "flag": "graduate_exam_pass" },
           { "attr": "study", "gte": 28 }
         ]
       }
@@ -70,22 +74,22 @@
       "priority": 11,
       "path": "job",
       "text": "offer 到了。之前改过十几次的简历和自述，总算有了回音。",
-      "threeYears": "你已经能独立带一个小项目。新人问你 offer 是怎么拿到的，你说：'从大三那份实习开始。'",
-      "deciderNode": "你拿到了提前批 offer",
+      "threeYears": "你已经能独立带一个小项目。新人问你 offer 是怎么拿到的，你说：「从大三那份实习开始。」",
+      "deciderNode": "你先拿到了实习，又把面试聊到了 B 档以上",
       "condition": {
         "all": [
           { "flag": "path_job" },
-          { "flag": "early_batch" },
-          { "attr": "skill", "gte": 50 },
-          { "attr": "exp", "gte": 40 }
+          { "flag": "internship_done" },
+          { "any": [{ "flag": "interview_A" }, { "flag": "interview_B" }] },
+          { "attr": "skill", "gte": 45 }
         ]
       },
       "quickCondition": {
         "all": [
           { "flag": "path_job" },
-          { "flag": "early_batch" },
-          { "attr": "skill", "gte": 40 },
-          { "attr": "exp", "gte": 30 }
+          { "flag": "internship_done" },
+          { "any": [{ "flag": "interview_A" }, { "flag": "interview_B" }] },
+          { "attr": "skill", "gte": 32 }
         ]
       }
     },
@@ -102,13 +106,13 @@
       "condition": {
         "all": [
           { "flag": "path_job" },
-          { "attr": "skill", "gte": 35 }
+          { "any": [{ "flag": "early_batch" }, { "flag": "autumn_applied" }] }
         ]
       },
       "quickCondition": {
         "all": [
           { "flag": "path_job" },
-          { "attr": "skill", "gte": 28 }
+          { "any": [{ "flag": "early_batch" }, { "flag": "autumn_applied" }] }
         ]
       }
     },
@@ -122,7 +126,13 @@
       "text": "秋招没赶上，春天补录拿到了 offer。你把那年错过的提前批，写进了给学弟学妹的建议里。",
       "threeYears": "秋招没赶上，春天补录拿到了 offer。你把那年错过的提前批，写进了给学弟学妹的建议里。",
       "deciderNode": "你错过了提前批，春招补上了",
-      "condition": { "flag": "path_job" }
+      "condition": {
+        "all": [
+          { "flag": "path_job" },
+          { "flag": "spring_applied" },
+          { "not": { "any": [{ "flag": "early_batch" }, { "flag": "autumn_applied" }] } }
+        ]
+      }
     },
     {
       "id": "civil_pass",
@@ -131,19 +141,21 @@
       "subtitle": "政审、体检、公示，一步一步走下去。",
       "priority": 21,
       "path": "civil",
-      "text": "国考出分那天，你比自己预估的多了 12 分。政审、体检、公示，一步一步走下去。阿卷说她以后考来看你。",
+      "text": "国考出分那天，你比自己预估的多了 12 分。政审、体检、公示，一步一步走下去。阿卷说以后也要考来看你。",
       "threeYears": "你坐在窗口后面帮人办事，偶尔会想起考场门口的那阵风。",
-      "deciderNode": "你走进了国考考场",
+      "deciderNode": "你报上了国考或省考，也顶住了笔试",
       "condition": {
         "all": [
           { "flag": "path_civil" },
-          { "flag": "guokao_signup" }
+          { "any": [{ "flag": "guokao" }, { "flag": "shengkao" }] },
+          { "flag": "civil_exam_pass" }
         ]
       },
       "quickCondition": {
         "all": [
           { "flag": "path_civil" },
-          { "flag": "guokao_signup" }
+          { "any": [{ "flag": "guokao" }, { "flag": "shengkao" }] },
+          { "flag": "civil_exam_pass" }
         ]
       }
     },
@@ -168,19 +180,19 @@
       "path": "free",
       "text": "作品集投出去，第一个付费单比你想象中来得早。也许是工作室，也许是一家愿意给自由空间的公司。",
       "threeYears": "你做的东西有了第一批真正的用户。大学时那个没人看的作品集，被你放在了个人主页最上面。",
-      "deciderNode": "你的作品集有人愿意付费",
+      "deciderNode": "你做出了作品集，又参加了创新大赛或拿到了工作室邀约",
       "condition": {
         "all": [
           { "flag": "path_free" },
-          { "flag": "studio_offer" },
-          { "attr": "skill", "gte": 45 }
+          { "flag": "portfolio" },
+          { "any": [{ "flag": "contest" }, { "flag": "studio" }] }
         ]
       },
       "quickCondition": {
         "all": [
           { "flag": "path_free" },
-          { "flag": "studio_offer" },
-          { "attr": "skill", "gte": 30 }
+          { "flag": "portfolio" },
+          { "any": [{ "flag": "contest" }, { "flag": "studio" }] }
         ]
       }
     },

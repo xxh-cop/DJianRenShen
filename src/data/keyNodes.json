@@ -43,11 +43,11 @@
       "order": 3,
       "stage": "大二暑假",
       "title": "暑期实习",
-      "when": "大二 3-5 月投递；6-8 月实习",
-      "prepare": "简历 / 牛客网投递 / 准备笔试题",
+      "when": "大二/大三下学期投递；暑假 6—8 月实习（以企业公告为准）",
+      "prepare": "简历 / 国家大学生就业服务平台投递 / 准备笔试题",
       "official": {
-        "name": "实习僧",
-        "domain": "shixiseng.com"
+        "name": "国家大学生就业服务平台",
+        "domain": "24365.ncss.cn"
       },
       "tags": [
         "就业"
@@ -55,53 +55,58 @@
       "sourceCards": [
         "edu_intern"
       ],
-      "verified": false
+      "verified": true
     },
     {
       "id": "exchange",
       "order": 4,
       "stage": "大三上",
       "title": "交换生",
-      "when": "大三 3-5 月申请；9 月或次年 2 月出发",
-      "prepare": "学校国际交流处公告；语言成绩",
+      "when": "以本校国际交流处当年通知为准；校际交换一般分春秋季批次报名（如重庆大学 2026 年秋季学期交换生第三批 3 月 23 日截止、第四批 4 月 20 日截止）",
+      "prepare": "关注本校国际交流处公告；准备成绩单、语言成绩（四六级 / 雅思 / 托福等）与护照，按批次在线申请",
       "official": {
-        "name": "学校国际交流处",
-        "domain": ""
+        "name": "本校国际交流处（示例：重庆大学国际合作与交流处）",
+        "domain": "intex.cqu.edu.cn"
       },
       "tags": [
         "通用"
       ],
-      "sourceCards": [],
-      "verified": false
+      "sourceCards": [
+        "edu_交换"
+      ],
+      "verified": true
     },
     {
       "id": "ia",
       "order": 5,
       "stage": "大二上",
-      "title": "互联网+ / 挑战杯",
-      "when": "全年，学校 3-5 月选拔",
-      "prepare": "组队 + 立项 + 路演准备",
+      "title": "创新大赛 / 挑战杯",
+      "when": "中国国际大学生创新大赛：7—9 月报名（2026 年 8 月 10 日—9 月 25 日）；挑战杯以官网当年通知为准",
+      "prepare": "组队 + 立项 + 路演准备；关注学校选拔通知",
       "official": {
-        "name": "全国大学生创新创业大赛",
-        "domain": ""
+        "name": "全国大学生创业服务网",
+        "domain": "cy.ncss.cn"
       },
       "tags": [
         "就业",
         "考研"
       ],
-      "sourceCards": [],
-      "verified": false
+      "sourceCards": [
+        "edu_创新大赛",
+        "edu_挑战杯"
+      ],
+      "verified": true
     },
     {
       "id": "baoyan",
       "order": 6,
       "stage": "大四上",
       "title": "保研",
-      "when": "大三 9 月夏令营；大四 9 月推免系统开放",
-      "prepare": "绩点 + 科研 / 竞赛 / 论文；联系导师",
+      "when": "夏令营多在暑假（各校通知）；大四 9 月下旬—10 月推免服务系统开放（2026 年为 9 月 21 日—10 月 20 日）",
+      "prepare": "绩点 + 科研 / 竞赛 / 论文；联系导师；在推免服务系统填报志愿",
       "official": {
-        "name": "全国大学生保研信息平台",
-        "domain": "baoyan.cqu.edu.cn"
+        "name": "全国推免服务系统",
+        "domain": "yz.chsi.com.cn"
       },
       "tags": [
         "保研",
@@ -110,15 +115,15 @@
       "sourceCards": [
         "edu_保研"
       ],
-      "verified": false
+      "verified": true
     },
     {
       "id": "i20",
       "order": 7,
-      "stage": "大三上",
+      "stage": "大四上",
       "title": "留学申请",
-      "when": "大三下 9-12 月准备；大四 1-3 月申请",
-      "prepare": "托福 / 雅思 + GRE + 文书",
+      "when": "美国 Common App：8 月 1 日开放，早申多在 11 月、常规多在 1 月；英国 UCAS：9 月起可提交，1 月中旬平等考虑截止（2027 入学为 1 月 13 日）",
+      "prepare": "托福 / 雅思 + 文书 + 推荐信；按目标院校官网核对截止日",
       "official": {
         "name": "Common App / UCAS",
         "domain": "www.commonapp.org"
@@ -127,20 +132,21 @@
         "通用"
       ],
       "sourceCards": [
-        "edu_留学"
+        "edu_留学",
+        "edu_UCAS"
       ],
-      "verified": false
+      "verified": true
     },
     {
       "id": "job_autumn",
       "order": 8,
       "stage": "大四上",
       "title": "秋招",
-      "when": "大四 7-10 月投递",
-      "prepare": "简历 / 牛客网刷面经 / 笔试",
+      "when": "大四 9—11 月秋招黄金期（教育部“金秋启航”校园招聘月）；部分企业提前批更早",
+      "prepare": "简历 / 国家大学生就业服务平台投递 / 笔试面试",
       "official": {
-        "name": "牛客网",
-        "domain": "nowcoder.com"
+        "name": "国家大学生就业服务平台",
+        "domain": "24365.ncss.cn"
       },
       "tags": [
         "就业"
@@ -148,14 +154,14 @@
       "sourceCards": [
         "edu_秋招"
       ],
-      "verified": false
+      "verified": true
     },
     {
       "id": "kaoyan",
       "order": 9,
       "stage": "大四下",
       "title": "考研",
-      "when": "大四 9-12 月报名；12 月底笔试",
+      "when": "大四 9 月下旬预报名、10 月正式报名；12 月下旬初试",
       "prepare": "关注目标院校官网招生简章；10 月研招网报名",
       "official": {
         "name": "中国研究生招生信息网",
@@ -194,11 +200,11 @@
       "order": 11,
       "stage": "大四下",
       "title": "春招补录",
-      "when": "大四 2-4 月",
-      "prepare": "未拿到 offer 的同学注意，春招名额少竞争大",
+      "when": "大四 3—5 月春季招聘（教育部“春季促就业攻坚行动”）",
+      "prepare": "未拿到 offer 的同学关注春招补录，名额少竞争大",
       "official": {
-        "name": "应届生求职网",
-        "domain": "yingjiesheng.com"
+        "name": "国家大学生就业服务平台",
+        "domain": "24365.ncss.cn"
       },
       "tags": [
         "就业"
@@ -206,18 +212,18 @@
       "sourceCards": [
         "edu_春招"
       ],
-      "verified": false
+      "verified": true
     },
     {
       "id": "biyesheng",
       "order": 12,
       "stage": "大四下",
       "title": "事业单位",
-      "when": "全年不定期；春招秋招都有",
-      "prepare": "各地人社局公告；笔试内容行测+公基+申论",
+      "when": "全年不定期，各单位单独发布公告（如人社部所属单位 2026 年 3 月报名、商务部 4 月报名）",
+      "prepare": "关注人社部事业单位招聘平台及各地人社局公告；笔试内容以公告为准",
       "official": {
-        "name": "事业单位招聘网",
-        "domain": "sydw.zgsydw.com"
+        "name": "人力资源社会保障部事业单位公开招聘服务平台",
+        "domain": "www.sydwgkzp.cn"
       },
       "tags": [
         "考公"
@@ -225,24 +231,29 @@
       "sourceCards": [
         "edu_事业单位"
       ],
-      "verified": false
+      "verified": true
     },
     {
       "id": "cert",
       "order": 13,
       "stage": "大二上",
       "title": "专业证书",
-      "when": "因专业而异；通常 3-6 月",
-      "prepare": "ACCA / 法考 / 注册会计师 / 教师资格",
+      "when": "以各证书主管部门当年公告为准：教师资格笔试一般 3 月 / 9 月；法考客观题 9 月、主观题 10 月；注会专业阶段 8 月；ACCA 3 / 6 / 9 / 12 月考季",
+      "prepare": "按目标证书官网核对报名条件与时间（教资 ntce.neea.edu.cn、法考 moj.gov.cn、注会 cicpa.org.cn、ACCA accaglobal.com）",
       "official": {
-        "name": "各行业资格考试官网",
-        "domain": ""
+        "name": "各证书主管部门官网（教资 / 司法部 / 中注协 / ACCA）",
+        "domain": "ntce.neea.edu.cn"
       },
       "tags": [
         "就业"
       ],
-      "sourceCards": [],
-      "verified": false
+      "sourceCards": [
+        "edu_教资",
+        "edu_法考",
+        "edu_注会",
+        "edu_ACCA"
+      ],
+      "verified": true
     }
   ]
 }

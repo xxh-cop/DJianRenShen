@@ -202,17 +202,19 @@ console.log('\n=== 送别长廊 ===');
     crushA: 10,
   });
   const cast = buildFarewellCast(state, farewellData);
-  assert(cast.some((item) => item.id === 'juan'), '关系达标的阿卷出现在站台');
-  assert(!cast.some((item) => item.id === 'lin'), '关系不达标的小林不出现');
-  assert(cast.some((item) => item.id === 'cat'), '喂过猫 → 橘猫出现');
-  assert(cast.some((item) => item.id === 'crush'), '在一起 → 心动的人出现');
-  assert(cast.every((item) => item.line.length > 0), '每个出现的人都说一句话');
+  const station = cast.filter((item) => !item.messageOnly);
+  assert(station.some((item) => item.id === 'juan'), '关系达标的阿卷出现在站台');
+  assert(!station.some((item) => item.id === 'lin'), '关系不达标的小林不站台');
+  assert(cast.some((item) => item.id === 'lin' && item.messageOnly && item.absentMessage), '关系不达标的小林会发一条消息（报告里出现）');
+  assert(station.some((item) => item.id === 'cat'), '喂过猫 → 橘猫出现');
+  assert(station.some((item) => item.id === 'crush'), '在一起 → 心动的人出现');
+  assert(station.every((item) => (item.line ?? '').length > 0), '每个站台出现的人都说一句话');
 
   const same = buildFarewellCast(state, farewellData);
   assert(JSON.stringify(cast) === JSON.stringify(same), '同状态送别语固定（可复现）');
 
-  const positions = farewellCastPositions(farewellData.length, cast.length);
-  assert(positions.length === cast.length, '每个送别者都有站位');
+  const positions = farewellCastPositions(farewellData.length, station.length);
+  assert(positions.length === station.length, '每个站台送别者都有站位');
   assert(positions.every((x) => x >= 300 && x <= farewellData.length - 40), '站位在 300～终点前 40px 内');
   assert(positions.every((x, index) => index === 0 || x > positions[index - 1]), '站位按顺序递增，不重叠');
   assert(farewellCastPositions(farewellData.length, 0).length === 0, '空阵容不生成站位');
@@ -272,9 +274,10 @@ console.log('\n=== 报告数据 ===');
   assert(model.mainTitle === model.titles[0].name, '主称号取最稀有的一个');
   assert(model.share.seed === state.seed, '分享卡带上人生编号（种子）');
 
-  const finance = buildReport({
+  const otherEnding = endings.find((item) => item.id !== ending.id && item.threeYears && item.threeYears !== ending.threeYears);
+  const other = buildReport({
     state: makeState('finance'),
-    ending,
+    ending: otherEnding ?? ending,
     endings,
     events,
     majorNames,
@@ -287,7 +290,7 @@ console.log('\n=== 报告数据 ===');
     singleAfterstory: farewellData.single,
     durationSeconds: 540,
   });
-  assert(finance.threeYears !== model.threeYears, '不同专业的「三年后」文案不同');
+  assert(other.threeYears !== model.threeYears, '不同结局的「三年后」文案不同（路线 × 结局）');
 
   const crushState = makeState('computer', ['crushA_friend', 'crush_female']);
   const crushText = crushAfterstory(crushState, farewellData);

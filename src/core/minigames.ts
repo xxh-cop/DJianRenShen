@@ -304,6 +304,7 @@ export function isMinigameId(value: string): value is MinigameId {
     value === 'course_grab' ||
     value === 'headwind' ||
     value === 'headwind_exam' ||
+    value === 'headwind_civil_exam' ||
     value === 'hr_six' ||
     value === 'interview'
   );
@@ -357,7 +358,11 @@ export function headwindResult(
   variant: MinigameVariant,
   progress: number,
 ): MinigameResult {
-  const id: MinigameId = variant === 'exam' ? 'headwind_exam' : 'headwind';
+  const id: MinigameId = variant === 'exam'
+    ? 'headwind_exam'
+    : variant === 'civil'
+      ? 'headwind_civil_exam'
+      : 'headwind';
   if (pass) {
     if (variant === 'exam') {
       return {
@@ -366,6 +371,15 @@ export function headwindResult(
         score: Math.round(progress),
         feedback: '考场门口的风没拦住你，你坐下来，把笔握稳。',
         effect: { attrs: { study: 4, mood: 5 }, flag: ['graduate_exam_pass'] },
+      };
+    }
+    if (variant === 'civil') {
+      return {
+        id,
+        outcome: 'pass',
+        score: Math.round(progress),
+        feedback: '你顶住风走进国考考场，行测和申论都写到了最后一行。',
+        effect: { attrs: { study: 4, mood: 5 }, flag: ['civil_exam_pass'] },
       };
     }
     return {
@@ -384,6 +398,15 @@ export function headwindResult(
       score: Math.round(progress),
       feedback: '你被风吹得站不稳，进考场时已经迟了。',
       effect: { attrs: { mood: -10, study: -2 }, flag: ['graduate_exam_fail'] },
+    };
+  }
+  if (variant === 'civil') {
+    return {
+      id,
+      outcome: 'fail',
+      score: Math.round(progress),
+      feedback: '风把你的答题节奏打乱了，最后一道大题没写完。',
+      effect: { attrs: { mood: -10, study: -2 }, flag: ['civil_exam_fail'] },
     };
   }
   return {
@@ -427,6 +450,7 @@ export function simulateMinigame(
   resumes?: ResumeData,
   interview?: InterviewData,
   discipline = 1,
+  interviewMode: 'best' | 'random' | 'worst' = 'best',
 ): MinigameResult {
   if (id === 'hr_six') {
     if (!resumes) throw new Error('simulateMinigame: hr_six 需要简历数据');
@@ -435,7 +459,7 @@ export function simulateMinigame(
 
   if (id === 'interview') {
     if (!interview) throw new Error('simulateMinigame: interview 需要面试数据');
-    const outcome = simulateInterview(state, interview, rng);
+    const outcome = simulateInterview(state, interview, rng, interviewMode);
     return {
       id: 'interview',
       outcome: outcome.grade === 'C' ? 'fail' : 'pass',
@@ -455,7 +479,11 @@ export function simulateMinigame(
     return courseGrabResult(outcome);
   }
 
-  const variant: MinigameVariant = id === 'headwind_exam' ? 'exam' : 'final';
+  const variant: MinigameVariant = id === 'headwind_exam'
+    ? 'exam'
+    : id === 'headwind_civil_exam'
+      ? 'civil'
+      : 'final';
   const passRate = headwindPassChance(state, variant, discipline);
   const pass = rng.next() < passRate;
   const progress = pass ? HEADWIND.distance : Math.round(HEADWIND.startProgress + 12);

@@ -4,28 +4,16 @@
   "walkSpeed": 165,
   "cast": [
     {
-      "id": "juan",
-      "name": "阿卷",
-      "role": "室友",
+      "id": "parents",
+      "name": "爸妈",
+      "role": "家人",
       "side": "left",
-      "threshold": 4,
-      "lines": [
-        "「以后没人半夜给你留灯了，记得自己早点睡。」",
-        "「绩点我拿到了，但这次我想先睡个好觉。」"
-      ],
-      "afterstory": "阿卷去了那家最想去的公司，偶尔在群里发凌晨两点的工位照片，也会补一句「我现在会按时吃饭了」。"
-    },
-    {
-      "id": "chen",
-      "name": "老陈",
-      "role": "室友",
-      "side": "right",
-      "threshold": 4,
-      "lines": [
-        "「等我上了大师，第一个请你吃饭。」",
-        "「你当年那句『去试试』，我一直记着。」"
-      ],
-      "afterstory": "老陈把游戏玩成了工作，朋友圈里一半是比赛，一半是夜宵。{ta:chen} 还是那副吊儿郎当的样子，但做事很认真。"
+      "threshold": 3,
+      "orFlag": "parents_call_done",
+      "goodLine": "妈把一袋橘子塞进你包里：「路上吃，别省着。」爸站在后面，只说了一句：「钱不够了打电话。」",
+      "normalLine": "爸站在后面，只说了一句：「到了发个消息。」",
+      "absentMessage": "妈发来消息：「路上吃，别省着。」",
+      "afterstory": "爸妈的白发又多了几根，视频里总说家里一切都好。上次你说要回来，他们提前问了车次，还把你房间的床单换了。"
     },
     {
       "id": "lin",
@@ -33,50 +21,61 @@
       "role": "室友",
       "side": "left",
       "threshold": 4,
-      "lines": [
-        "「谢谢你那会儿没有假装看不见我。」",
-        "「以后有消息，还第一个告诉你。」"
-      ],
-      "afterstory": "小林毕业后在一座南方城市上班，偶尔发来自己做的饭和周末的路线。{ta:lin} 说话还是轻，遇到拿不准的事会先列一张清单。"
+      "orFlag": "lin_cared",
+      "goodLine": "「谢谢你那会儿没有假装看不见我。」",
+      "normalLine": "「以后有消息，我也会告诉你的。」",
+      "absentMessage": "小林发来消息：「我先走啦，祝你一路顺风。」",
+      "afterstory": "{ta:lin}说，等稳定下来，想请室友们吃顿饭。"
     },
     {
-      "id": "senior",
-      "name": "学长",
-      "role": "学长",
+      "id": "chen",
+      "name": "老陈",
+      "role": "室友",
       "side": "right",
-      "threshold": 3,
-      "orFlag": "met_senior",
-      "lines": [
-        "「资料我发你邮箱了，别急着全看完。」",
-        "「下次来这座城市，提前说一声，我请你吃饭。」"
-      ],
-      "afterstory": "学长在外地安了家，偶尔回学校还会问起你。{ta:senior} 说，看到你走到今天，比 {ta:senior} 自己升职还高兴。"
+      "threshold": 4,
+      "orFlag": "chen_game",
+      "goodLine": "「你当年那句『去试试』，我一直记着。」",
+      "normalLine": "「等我上了大师，第一个请你吃饭。」",
+      "absentMessage": "老陈发来消息：「等我上了大师，第一个请你吃饭。」",
+      "afterstory": "{ta:chen}还在做游戏，偶尔在群里发新版本的截图。"
+    },
+    {
+      "id": "juan",
+      "name": "阿卷",
+      "role": "室友",
+      "side": "left",
+      "threshold": 4,
+      "orFlag": "juan_care",
+      "goodLine": "「以后没人半夜给你留灯了，记得自己早点睡。」",
+      "normalLine": "「绩点我拿到了，但这次我想先睡个好觉。」",
+      "absentMessage": "阿卷发来消息：「我先回实验室了，到了说一声。」",
+      "afterstory": "{ta:juan}说，大三那个夏天之后，才学会把休息写进计划表。"
     },
     {
       "id": "cat",
-      "name": "橘猫",
+      "name": "饭团",
       "role": "橘猫",
       "side": "right",
       "threshold": 2,
       "orFlag": "cat_friend",
-      "lines": [
-        "「喵。」",
-        "它在你脚边绕了一圈，尾巴扫过你的裤脚。"
-      ],
-      "afterstory": "那只橘猫还在校园里晃悠，被新一届学生喂得更圆了。有人给它搭了个窝，就在你当年常坐的长椅旁。"
+      "afterCrush": true,
+      "goodLine": "「喵。」",
+      "normalLine": "「喵。」",
+      "absentMessage": "你在站台角落看见一只很像饭团的橘猫，它看了你一眼，跑开了。",
+      "afterstory": "饭团还在校园里晃悠，被新一届学生喂得更圆了。有人给它搭了个窝，就在你当年常坐的长椅旁。"
     },
     {
-      "id": "parents",
-      "name": "爸妈",
-      "role": "家人",
-      "side": "left",
-      "threshold": 3,
-      "orFlag": "parents_call_done",
-      "lines": [
-        "「常回来看看，家里永远有你的房间。」",
-        "「注意身体，钱不够了说一声。」"
-      ],
-      "afterstory": "爸妈的白发又多了几根，视频里总说家里一切都好。上次你说要回来，他们提前问了车次，还把你房间的床单换了。"
+      "id": "senior",
+      "name": "程远",
+      "role": "学长",
+      "side": "right",
+      "threshold": 999,
+      "orFlag": "met_senior",
+      "messageOnly": true,
+      "goodLine": "「今年迎新我回不去了，帮我看看有没有拖三个箱子的新生。」",
+      "normalLine": "「今年迎新我回不去了，帮我看看有没有拖三个箱子的新生。」",
+      "absentMessage": "程远发来消息：「今年迎新我回不去了，帮我看看有没有拖三个箱子的新生。」",
+      "afterstory": "程远今年又在迎新现场，帮一个拖三个箱子的新生提了行李。{ta:senior} 说，看到你走到今天，比 {ta:senior} 自己升职还高兴。"
     },
     {
       "id": "first_gen",
@@ -85,10 +84,10 @@
       "side": "left",
       "threshold": 1,
       "orFlag": "first_gen_teach",
-      "lines": [
-        "「出去闯吧，家里有我们。」",
-        "「你教我们用的手机挂号，上周终于用上了。」"
-      ],
+      "messageOnly": true,
+      "goodLine": "「出去闯吧，家里有我们。」",
+      "normalLine": "「出去闯吧，家里有我们。」",
+      "absentMessage": "家里发来消息：「出去闯吧，家里有我们。」",
       "afterstory": "你是家里第一个来这么远的地方上学的人。你寄回的校徽钥匙扣被父亲挂在钥匙上，视频时他会举起来给你看。"
     }
   ],
@@ -101,7 +100,11 @@
     "together": "你们把城市、车票和下一次见面的日期写进同一份备忘录。发车前，对方又检查了一遍你的车票。",
     "friend": "你们偶尔还会聊天，分享最近做的一顿饭或一张晚霞照片。没有再约着见面，也没有谁删掉谁的联系方式。",
     "pursuing": "你把喜欢说出口了。对方没有立刻回答，你们约好先各自考完这周的试，再找时间把话说清楚。",
-    "missed": "你偶尔还会翻到那次聊天记录，停在最后一句没发出去的话。后来你关掉手机，去楼下取了快递。"
+    "missed": "你偶尔还会翻到那次聊天记录，停在最后一句没发出去的话。后来你关掉手机，去楼下取了快递。",
+    "spokenTogether": "「下一站见。」",
+    "spokenApart": "「到了给我打电话。」",
+    "spokenFriend": "「祝你一路顺风。」",
+    "spokenMissed": "「祝你一路顺风。」"
   },
   "single": "周末你去看了展，回来跟着教程做了一顿饭。冰箱上贴着下周的课表，还有一张看展时拍下的门票。"
 }

@@ -119,7 +119,10 @@ function walkJson(node: unknown, cb: (v: unknown, ctx: { lastKey: string; locati
   }
 }
 
-function isEffectCtx(loc: string): boolean { return /\.effect(\b|\.)/.test(loc); }
+function isEffectCtx(loc: string): boolean {
+  // 面试评级里的 flag 也是「达成即设置」的标记
+  return /\.effect(\b|\.)/.test(loc) || /\.grades\./.test(loc);
+}
 function isConditionCtx(loc: string): boolean {
   return /\.require(\b|\.)/.test(loc)
     || /\.when(\b|\.)/.test(loc)
@@ -144,11 +147,28 @@ function scanTs(): Map<string, string[]> {
   return readFlags;
 }
 
+/** TS 里通过 effect 对象设置的 flag（如小游戏结果 flag: ['graduate_exam_pass']） */
+function scanTsSetFlags(): Map<string, string[]> {
+  const setFlags = new Map<string, string[]>();
+  const files: string[] = [];
+  walkFiles('src', files, ['.ts', '.tsx']);
+  for (const filePath of files) {
+    const rel = path.relative(process.cwd(), filePath).replace(/\\/g, '/');
+    const c = fs.readFileSync(filePath, 'utf-8');
+    for (const m of c.matchAll(/flag:\s*\[([^\]]*)\]/g)) {
+      for (const s of m[1].matchAll(/['"]([^'"]+)['"]/g)) add(setFlags, s[1], rel);
+    }
+    for (const m of c.matchAll(/flag:\s*['"]([^'"]+)['"]/g)) add(setFlags, m[1], rel);
+  }
+  return setFlags;
+}
+
 // ── 主 ──
 
 export function checkFlags(opts: { strict?: boolean } = {}): number {
   const jsonRes = scanJson();
   const tsRead = scanTs();
+  for (const [k, v] of scanTsSetFlags()) add(jsonRes.setFlags, k, v.join(', '));
 
   // 合并读取集合
   const allRead = jsonRes.readFlags;

@@ -191,6 +191,10 @@ async function main(): Promise<void> {
     await waitFor(session, `window.__dkeyGame.scene.getScene('RoadScene').waiting`, '序章事件触发', 6000);
     await key(session, 'keyUp', 'KeyD', 'd', 68);
 
+    // T10：首次序章前会先弹 Quiz 前测；截图流程跳过答题，直接进入序章事件。
+    await waitFor(session, `Boolean(document.querySelector('.quiz-skip') && !document.querySelector('.quiz-skip').classList.contains('hidden'))`, '前测跳过按钮', 6000);
+    await evaluate(session, `document.querySelector('.quiz-skip').click()`);
+
     await waitFor(session, `Boolean(document.querySelector('.narrative-skip') && !document.querySelector('.narrative-skip').classList.contains('hidden'))`, '序章跳过按钮');
     await evaluate(session, `document.querySelector('.narrative-skip').click()`);
     await waitFor(session, `window.__dkeyGame.scene.getScene('RoadScene').timeFlipActive`, '年份翻转开始');

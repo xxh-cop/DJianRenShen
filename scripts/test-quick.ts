@@ -99,11 +99,11 @@ console.log('\n=== 快速引用与前置校验 ===');
   const errors2 = validateQuickTimeline(unreachable, { sceneIds, events, initialModifiers });
   check('错误学年的心动连锁被检出', errors2.some((error) => error.includes('crush_ask') && error.includes('无法')));
 
-  // 给 year=1 spring 的 canteen 加 crush_style pool，再加永远不可达的 when，
+  // 给 year=1 spring 的 convenience_store 加 crush_style pool，再加永远不可达的 when，
   // validator 应报「场景条件没有可行路线」。
   const unreachableScene = structuredClone(quick);
   const crASeg = unreachableScene.segments.find((s) => s.year === 1 && s.term === 'spring')!;
-  const crAScene = crASeg.scenes.find((s: { scene: string }) => s.scene === 'canteen') as any;
+  const crAScene = crASeg.scenes.find((s: { scene: string }) => s.scene === 'convenience_store') as any;
   crAScene.pool = ['crush_style'];
   crAScene.when = { flag: 'never_chosen_in_quick' };
   const errors3 = validateQuickTimeline(unreachableScene, { sceneIds, events, initialModifiers });
@@ -183,7 +183,7 @@ console.log('\n=== 精选池实际调度 ===');
   check('奖学金愿望完成事件在属性达标时可触发', scheduleWith(scholarshipScene, scholarship, 'wish_scholarship_done').includes('wish_scholarship_done'));
 
   // crush_ask when: year=1 spring
-  const romanceScene = { ...findScene(1, 'spring', 'canteen'), year: 1, term: 'spring' };
+  const romanceScene = { ...findScene(1, 'spring', 'convenience_store'), year: 1, term: 'spring' };
   const crush = createBaseState('computer', '', 'male', '测试', 1);
   crush.flags.push('crushA_met');
   crush.crushPref = 'female'; // C6-4：不开启=off，心动线测试要显式开启

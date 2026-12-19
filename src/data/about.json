@@ -1,12 +1,19 @@
 {
-  "targetAudience": "准大学生、大一和大二学生，以及想提前了解大学节奏与关键节点的年轻人。",
-  "problem": "大学里的关键节点散落在年级群、公众号和学长口中，很多机会有窗口期，等知道的时候已经错过。",
+  "targetAudience": "大一、大二学生和准大学生。",
+  "problem": "关键节点的信息散落在年级群、公众号和学长口中，很多机会有窗口期，等知道的时候已经错过。",
+  "solution": "5 分钟走完大学四年：亲身体会一次「错过」，再带走一份按自己年级生成的时间表。",
+  "verification": "「学长的考题」前测 / 复测对比（本机匿名存档，可导出 JSON），以及真实输入走查记录与试玩数据。",
   "gameplay": [
     "按住 D 走路，经过路牌会自动停下 —— 按 W 查看机会",
     "遇到岔路口停下，选一条走下去 —— 不同选择会改变你在故事里的属性",
     "快速模式约 5 分钟走完，完整模式可以慢慢看每一段剧情"
   ],
-  "sourcesHint": "资料来源来自公开可查的高校官网、教育部公告、主流求职平台与社交媒体讨论整理而成",
-  "sources": [],
-  "creationProcessUrl": "创作过程记录见仓库 docs/devlog.md 与 docs/ai-usage.md"
+  "sourcesHint": "以下为公开可查的官方入口，具体时间以当年官方公告为准。",
+  "credits": [
+    "音乐与环境音：Suno AI（Pro plan 商业使用）、Freesound（CC0）、项目脚本合成，详见 docs/credits.md",
+    "画面与角色：项目脚本生成（scripts/generate-art.ts / generate-characters.ts），详见 docs/art/",
+    "代码与文案：项目作者编写，部分文案由 AI 辅助起草并经人工审核，详见 docs/ai-usage.md",
+    "创作过程：docs/devlog.md（开发日志）、docs/ai-usage.md（AI 使用记录）、docs/evidence/（改版前后对比截图）"
+  ],
+  "creationProcessUrl": "创作过程：docs/devlog.md（开发日志）、docs/ai-usage.md（AI 使用记录）、docs/evidence/（改版前后对比截图）"
 }

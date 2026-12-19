@@ -1,455 +1,588 @@
 {
-    "mode": "quick",
-    "segments": [
+  "mode": "quick",
+  "segments": [
+    {
+      "year": 1,
+      "term": "autumn",
+      "speed": 1,
+      "season": "autumn",
+      "time": "day",
+      "scenes": [
         {
-            "year": 1,
-            "term": "autumn",
-            "speed": 1,
-            "season": "autumn",
-            "time": "day",
-            "scenes": [
-                {
-                    "scene": "train_station",
-                    "length": 480,
-                    "fixed": [],
-                    "slots": 0,
-                    "pool": [],
-                    "time": "dusk",
-                    "link": "train",
-                    "vista": "opening_platform"
-                },
-                {
-                    "scene": "school_gate",
-                    "length": 420,
-                    "fixed": [
-                        {
-                            "at": 210,
-                            "event": "report_arrival"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "link": "walk"
-                },
-                {
-                    "scene": "dorm",
-                    "length": 500,
-                    "fixed": [
-                        {
-                            "at": 250,
-                            "event": "meet_roommates"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "link": "walk"
-                },
-                {
-                    "scene": "playground",
-                    "length": 400,
-                    "fixed": [],
-                    "slots": 0,
-                    "pool": [],
-                    "link": "walk"
-                },
-                {
-                    "scene": "library",
-                    "length": 630,
-                    "fixed": [
-                        {
-                            "at": 315,
-                            "event": "first_final"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "link": "walk"
-                }
-            ]
+          "scene": "train_station",
+          "length": 480,
+          "fixed": [],
+          "slots": 0,
+          "pool": [],
+          "time": "dusk",
+          "link": "train",
+          "vista": "opening_platform"
         },
         {
-            "year": 1,
-            "term": "spring",
-            "speed": 1,
-            "season": "spring",
-            "time": "day",
-            "scenes": [
-                {
-                    "scene": "hometown",
-                    "length": 500,
-                    "fixed": [
-                        {
-                            "at": 240,
-                            "event": "spring_festival"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "time": "dusk",
-                    "link": "train",
-                    "vista": "spring_home"
-                },
-                {
-                    "scene": "teaching_building",
-                    "length": 560,
-                    "fixed": [
-                        {
-                            "at": 300,
-                            "event": "cet_exam"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "link": "walk"
-                },
-                {
-                    "scene": "canteen",
-                    "length": 480,
-                    "fixed": [],
-                    "slots": 0,
-                    "pool": [],
-                    "link": "walk"
-                }
-            ]
+          "scene": "school_gate",
+          "length": 420,
+          "fixed": [
+            {
+              "at": 210,
+              "event": "report_arrival"
+            },
+            {
+              "at": 380,
+              "event": "senior_meet"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "link": "walk"
         },
         {
-            "year": 2,
-            "term": "autumn",
-            "speed": 1,
-            "season": "autumn",
-            "time": "day",
-            "scenes": [
-                {
-                    "scene": "major_building",
-                    "length": 560,
-                    "fixed": [],
-                    "slots": 0,
-                    "pool": [],
-                    "link": "walk"
-                },
-                {
-                    "scene": "canteen",
-                    "length": 480,
-                    "fixed": [],
-                    "slots": 0,
-                    "pool": [],
-                    "link": "walk"
-                }
-            ]
+          "scene": "dorm",
+          "length": 460,
+          "fixed": [
+            {
+              "at": 250,
+              "event": "meet_roommates"
+            },
+            {
+              "at": 420,
+              "event": "sticky_first_night"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "link": "walk"
         },
         {
-            "year": 2,
-            "term": "spring",
-            "speed": 1,
-            "season": "spring",
-            "time": "day",
-            "scenes": [
-                {
-                    "scene": "major_building",
-                    "length": 580,
-                    "fixed": [
-                        {
-                            "at": 290,
-                            "event": "choose_path"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "link": "walk",
-                    "transitionLength": 500,
-                    "vista": "road_split"
-                }
-            ]
+          "scene": "playground",
+          "length": 470,
+          "fixed": [
+            {
+              "at": 60,
+              "event": "juan_morning_run"
+            },
+            {
+              "at": 420,
+              "event": "crushB_meet"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "link": "walk"
         },
         {
-            "year": 3,
-            "term": "autumn",
-            "speed": 1,
-            "season": "autumn",
-            "time": "day",
-            "scenes": [
-                {
-                    "scene": "study_room",
-                    "length": 560,
-                    "fixed": [
-                        {
-                            "at": 280,
-                            "event": "first_prep_study"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "when": {
-                        "path": [
-                            "study"
-                        ]
-                    },
-                    "link": "timeskip",
-                    "transitionLength": 300
-                },
-                {
-                    "scene": "study_room",
-                    "length": 560,
-                    "fixed": [
-                        {
-                            "at": 280,
-                            "event": "first_prep_study"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "when": {
-                        "path": [
-                            "civil"
-                        ]
-                    },
-                    "link": "timeskip",
-                    "transitionLength": 300
-                },
-                {
-                    "scene": "office",
-                    "length": 560,
-                    "fixed": [
-                        {
-                            "at": 280,
-                            "event": "first_internship_job"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "when": {
-                        "path": [
-                            "job"
-                        ]
-                    },
-                    "link": "timeskip",
-                    "transitionLength": 300
-                },
-                {
-                    "scene": "shopping_street",
-                    "length": 560,
-                    "fixed": [],
-                    "slots": 0,
-                    "pool": [],
-                    "when": {
-                        "path": [
-                            "free"
-                        ]
-                    },
-                    "link": "timeskip",
-                    "transitionLength": 300
-                }
-            ]
-        },
-        {
-            "year": 3,
-            "term": "spring",
-            "speed": 1,
-            "season": "spring",
-            "time": "day",
-            "scenes": [
-                {
-                    "scene": "job_fair",
-                    "length": 620,
-                    "fixed": [
-                        {
-                            "at": 280,
-                            "event": "summer_internship_fair"
-                        },
-                        {
-                            "at": 450,
-                            "event": "hr_six_seconds"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "when": {
-                        "path": [
-                            "study",
-                            "job",
-                            "civil",
-                            "free"
-                        ]
-                    },
-                    "link": "timeskip",
-                    "transitionLength": 300,
-                    "vista": "job_fair_busy"
-                },
-                {
-                    "scene": "study_room",
-                    "length": 480,
-                    "fixed": [],
-                    "slots": 0,
-                    "pool": [],
-                    "when": {
-                        "path": [
-                            "study"
-                        ]
-                    },
-                    "link": "walk"
-                },
-                {
-                    "scene": "study_room",
-                    "length": 480,
-                    "fixed": [],
-                    "slots": 0,
-                    "pool": [],
-                    "when": {
-                        "path": [
-                            "civil"
-                        ]
-                    },
-                    "link": "walk"
-                },
-                {
-                    "scene": "office",
-                    "length": 480,
-                    "fixed": [],
-                    "slots": 0,
-                    "pool": [],
-                    "when": {
-                        "path": [
-                            "job"
-                        ]
-                    },
-                    "link": "walk"
-                },
-                {
-                    "scene": "shopping_street",
-                    "length": 480,
-                    "fixed": [],
-                    "slots": 0,
-                    "pool": [],
-                    "when": {
-                        "path": [
-                            "free"
-                        ]
-                    },
-                    "link": "walk"
-                }
-            ]
-        },
-        {
-            "year": 4,
-            "term": "autumn",
-            "speed": 1,
-            "season": "autumn",
-            "time": "day",
-            "scenes": [
-                {
-                    "scene": "exam_hall",
-                    "length": 620,
-                    "fixed": [
-                        {
-                            "at": 310,
-                            "event": "graduate_exam"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "when": {
-                        "path": [
-                            "study"
-                        ]
-                    },
-                    "link": "timeskip"
-                },
-                {
-                    "scene": "exam_hall",
-                    "length": 620,
-                    "fixed": [
-                        {
-                            "at": 310,
-                            "event": "civil_exam"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "when": {
-                        "path": [
-                            "civil"
-                        ]
-                    },
-                    "link": "timeskip"
-                },
-                {
-                    "scene": "interview_building",
-                    "length": 620,
-                    "fixed": [
-                        {
-                            "at": 250,
-                            "event": "autumn_interview"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "when": {
-                        "path": [
-                            "job"
-                        ]
-                    },
-                    "link": "timeskip"
-                },
-                {
-                    "scene": "shopping_street",
-                    "length": 620,
-                    "fixed": [],
-                    "slots": 0,
-                    "pool": [],
-                    "when": {
-                        "path": [
-                            "free"
-                        ]
-                    },
-                    "link": "timeskip"
-                }
-            ]
-        },
-        {
-            "year": 4,
-            "term": "spring",
-            "speed": 1,
-            "season": "spring",
-            "time": "day",
-            "scenes": [
-                {
-                    "scene": "dorm",
-                    "length": 480,
-                    "fixed": [],
-                    "slots": 0,
-                    "pool": [],
-                    "link": "walk"
-                },
-                {
-                    "scene": "auditorium",
-                    "length": 500,
-                    "fixed": [
-                        {
-                            "at": 250,
-                            "event": "graduation"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "link": "walk",
-                    "vista": "graduation_ceremony"
-                },
-                {
-                    "scene": "train_station",
-                    "length": 580,
-                    "fixed": [
-                        {
-                            "at": 290,
-                            "event": "departure"
-                        }
-                    ],
-                    "slots": 0,
-                    "pool": [],
-                    "time": "dusk",
-                    "link": "walk",
-                    "vista": "graduation_night"
-                }
-            ]
+          "scene": "library",
+          "length": 550,
+          "fixed": [
+            {
+              "at": 315,
+              "event": "first_final"
+            },
+            {
+              "at": 500,
+              "event": "crush_meet_library"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "link": "walk"
         }
-    ]
+      ]
+    },
+    {
+      "year": 1,
+      "term": "spring",
+      "speed": 1,
+      "season": "spring",
+      "time": "day",
+      "scenes": [
+        {
+          "scene": "hometown",
+          "length": 420,
+          "fixed": [
+            {
+              "at": 240,
+              "event": "spring_festival"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "time": "dusk",
+          "link": "train",
+          "vista": "spring_home"
+        },
+        {
+          "scene": "teaching_building",
+          "length": 700,
+          "fixed": [
+            {
+              "at": 300,
+              "event": "cet_exam"
+            },
+            {
+              "at": 470,
+              "event": "crushB_ask"
+            },
+            {
+              "at": 470,
+              "event": "crush_ask"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "link": "walk"
+        },
+        {
+          "scene": "convenience_store",
+          "length": 340,
+          "fixed": [
+            {
+              "at": 240,
+              "event": "lin_invite_club"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "link": "walk"
+        }
+      ]
+    },
+    {
+      "year": 2,
+      "term": "autumn",
+      "speed": 1,
+      "season": "autumn",
+      "time": "day",
+      "scenes": [
+        {
+          "scene": "major_building",
+          "length": 860,
+          "fixed": [
+            {
+              "at": 180,
+              "event": "chen_game_night"
+            },
+            {
+              "at": 820,
+              "event": "crushB_prepare"
+            },
+            {
+              "at": 820,
+              "event": "crushA_quiz"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "link": "walk"
+        },
+        {
+          "scene": "canteen",
+          "length": 340,
+          "fixed": [],
+          "slots": 0,
+          "pool": [],
+          "link": "walk"
+        }
+      ]
+    },
+    {
+      "year": 2,
+      "term": "spring",
+      "speed": 1,
+      "season": "spring",
+      "time": "day",
+      "scenes": [
+        {
+          "scene": "major_building",
+          "length": 820,
+          "fixed": [
+            {
+              "at": 290,
+              "event": "choose_path"
+            },
+            {
+              "at": 620,
+              "event": "juan_phone"
+            },
+            {
+              "at": 790,
+              "event": "crushB_show_failure"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "link": "walk",
+          "transitionLength": 500,
+          "vista": "road_split"
+        }
+      ]
+    },
+    {
+      "year": 3,
+      "term": "autumn",
+      "speed": 1,
+      "season": "autumn",
+      "time": "day",
+      "scenes": [
+        {
+          "scene": "study_room",
+          "length": 760,
+          "fixed": [
+            {
+              "at": 120,
+              "event": "chen_turn_pro"
+            },
+            {
+              "at": 280,
+              "event": "first_prep_study"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "when": {
+            "path": [
+              "study"
+            ]
+          },
+          "link": "timeskip",
+          "transitionLength": 300
+        },
+        {
+          "scene": "study_room",
+          "length": 540,
+          "fixed": [
+            {
+              "at": 120,
+              "event": "chen_turn_pro"
+            },
+            {
+              "at": 280,
+              "event": "first_prep_study"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "when": {
+            "path": [
+              "civil"
+            ]
+          },
+          "link": "timeskip",
+          "transitionLength": 300
+        },
+        {
+          "scene": "office",
+          "length": 500,
+          "fixed": [
+            {
+              "at": 120,
+              "event": "chen_turn_pro"
+            },
+            {
+              "at": 280,
+              "event": "first_internship_job"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "when": {
+            "path": [
+              "job"
+            ]
+          },
+          "link": "timeskip",
+          "transitionLength": 300
+        },
+        {
+          "scene": "shopping_street",
+          "length": 540,
+          "fixed": [
+            {
+              "at": 120,
+              "event": "chen_turn_pro"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "when": {
+            "path": [
+              "free"
+            ]
+          },
+          "link": "timeskip",
+          "transitionLength": 300
+        }
+      ]
+    },
+    {
+      "year": 3,
+      "term": "spring",
+      "speed": 1,
+      "season": "spring",
+      "time": "day",
+      "scenes": [
+        {
+          "scene": "job_fair",
+          "length": 680,
+          "fixed": [
+            {
+              "at": 280,
+              "event": "summer_internship_fair"
+            },
+            {
+              "at": 450,
+              "event": "hr_six_seconds"
+            },
+            {
+              "at": 620,
+              "event": "juan_subway_pale"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "when": {
+            "path": [
+              "study",
+              "job",
+              "civil",
+              "free"
+            ]
+          },
+          "link": "timeskip",
+          "transitionLength": 300,
+          "vista": "job_fair_busy"
+        },
+        {
+          "scene": "study_room",
+          "length": 420,
+          "fixed": [],
+          "slots": 0,
+          "pool": [],
+          "when": {
+            "path": [
+              "study"
+            ]
+          },
+          "link": "walk"
+        },
+        {
+          "scene": "study_room",
+          "length": 420,
+          "fixed": [],
+          "slots": 0,
+          "pool": [],
+          "when": {
+            "path": [
+              "civil"
+            ]
+          },
+          "link": "walk"
+        },
+        {
+          "scene": "office",
+          "length": 450,
+          "fixed": [],
+          "slots": 0,
+          "pool": [],
+          "when": {
+            "path": [
+              "job"
+            ]
+          },
+          "link": "walk"
+        },
+        {
+          "scene": "shopping_street",
+          "length": 420,
+          "fixed": [],
+          "slots": 0,
+          "pool": [],
+          "when": {
+            "path": [
+              "free"
+            ]
+          },
+          "link": "walk"
+        }
+      ]
+    },
+    {
+      "year": 4,
+      "term": "autumn",
+      "speed": 1,
+      "season": "autumn",
+      "time": "day",
+      "scenes": [
+        {
+          "scene": "dorm",
+          "length": 460,
+          "fixed": [],
+          "slots": 0,
+          "pool": [],
+          "link": "walk"
+        },
+        {
+          "scene": "exam_hall",
+          "length": 760,
+          "fixed": [
+            {
+              "at": 360,
+              "event": "graduate_exam"
+            },
+            {
+              "at": 700,
+              "event": "crushB_final"
+            },
+            {
+              "at": 700,
+              "event": "crush_final"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "when": {
+            "path": [
+              "study"
+            ]
+          },
+          "link": "timeskip"
+        },
+        {
+          "scene": "exam_hall",
+          "length": 760,
+          "fixed": [
+            {
+              "at": 360,
+              "event": "civil_exam"
+            },
+            {
+              "at": 700,
+              "event": "crushB_final"
+            },
+            {
+              "at": 700,
+              "event": "crush_final"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "when": {
+            "path": [
+              "civil"
+            ]
+          },
+          "link": "timeskip"
+        },
+        {
+          "scene": "interview_building",
+          "length": 650,
+          "fixed": [
+            {
+              "at": 60,
+              "event": "lin_share_info"
+            },
+            {
+              "at": 250,
+              "event": "autumn_interview"
+            },
+            {
+              "at": 470,
+              "event": "crush_final"
+            },
+            {
+              "at": 470,
+              "event": "crushB_final"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "when": {
+            "path": [
+              "job"
+            ]
+          },
+          "link": "timeskip"
+        },
+        {
+          "scene": "shopping_street",
+          "length": 720,
+          "fixed": [
+            {
+              "at": 140,
+              "event": "chen_cast"
+            },
+            {
+              "at": 300,
+              "event": "lin_share_info"
+            },
+            {
+              "at": 470,
+              "event": "crush_final"
+            },
+            {
+              "at": 470,
+              "event": "crushB_final"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "when": {
+            "path": [
+              "free"
+            ]
+          },
+          "link": "timeskip"
+        }
+      ]
+    },
+    {
+      "year": 4,
+      "term": "spring",
+      "speed": 1,
+      "season": "spring",
+      "time": "day",
+      "scenes": [
+        {
+          "scene": "dorm",
+          "length": 400,
+          "fixed": [],
+          "slots": 0,
+          "pool": [],
+          "link": "walk"
+        },
+        {
+          "scene": "auditorium",
+          "length": 660,
+          "fixed": [
+            {
+              "at": 250,
+              "event": "graduation"
+            },
+            {
+              "at": 430,
+              "event": "juan_graduation"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "link": "walk",
+          "vista": "graduation_ceremony"
+        },
+        {
+          "scene": "train_station",
+          "length": 420,
+          "fixed": [
+            {
+              "at": 290,
+              "event": "departure"
+            }
+          ],
+          "slots": 0,
+          "pool": [],
+          "time": "dusk",
+          "link": "walk",
+          "vista": "graduation_night"
+        }
+      ]
+    }
+  ]
 }

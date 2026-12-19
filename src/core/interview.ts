@@ -268,13 +268,18 @@ export function simulateInterview(
   state: GameState,
   data: InterviewData,
   rng: RNG,
+  mode: 'best' | 'random' | 'worst' = 'best',
 ): InterviewOutcome {
   const session = createInterview(state, data, rng);
   while (!session.finished) {
     const usable = session.options.filter((option) => !option.locked);
     if (usable.length === 0) break;
-    const best = usable.reduce((a, b) => (b.score > a.score ? b : a));
-    answerInterview(session, best.id, 0, state, data);
+    const chosen = mode === 'random'
+      ? rng.pick(usable)
+      : mode === 'worst'
+        ? usable.reduce((a, b) => (b.score < a.score ? b : a))
+        : usable.reduce((a, b) => (b.score > a.score ? b : a));
+    answerInterview(session, chosen.id, 0, state, data);
   }
   return interviewOutcome(session, data);
 }
