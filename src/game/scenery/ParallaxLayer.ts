@@ -182,6 +182,10 @@ export class ParallaxLayer {
     return this.active.size + this.glow.size;
   }
 
+  /**
+   * 清空 active/glow — sprite 回收到 pool（同一场景内复用），不 destroy。
+   * 调用时机：场景过渡前，但同一 Scenery 实例还会继续用（如天气变化）。
+   */
   clear(): void {
     for (const [id, pooled] of this.active) {
       pooled.sprite.setVisible(false);
@@ -195,8 +199,28 @@ export class ParallaxLayer {
     }
   }
 
+  /**
+   * 彻底销毁：container + pool 里所有 sprite（包括 directScene 不进 container 的）。
+   * 调用时机：Scenery.destroy()（切场景时，旧 Scenery 实例不再使用）。
+   */
   destroy(): void {
+    // 1. 销毁 container 里的子对象（间接 destroy 进了 container 的 pooled sprites）
     this.container.destroy(true);
+    // 2. 销毁 pool 里残留的 sprites — 关键！directScene 的 sprite 是 scene.add.image
+    //    创建的，没进 container，container.destroy(true) 不会带走它们。
+    //    如果只 clear pools map，这些 sprite 会永远活着 → scene.children 泄漏。
+    for (const [, pooledList] of this.pools) {
+      for (const p of pooledList) {
+        if (p.sprite && p.sprite.active) p.sprite.destroy();
+      }
+    }
+    // 3. active/glow 里的 sprite 如果是 directScene，同样没进 container
+    for (const [, pooled] of this.active) {
+      if (pooled.sprite && pooled.sprite.active) pooled.sprite.destroy();
+    }
+    for (const [, sprite] of this.glow) {
+      if (sprite && sprite.active) sprite.destroy();
+    }
     this.active.clear();
     this.glow.clear();
     this.pools.clear();
