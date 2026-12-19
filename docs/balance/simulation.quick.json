@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-12T11:02:42.852Z",
+  "generatedAt": "2026-12-18T01:15:26.537Z",
   "mode": "quick",
-  "runsPerBot": 1000,
+  "runsPerBot": 30,
   "baseSeed": 20261129,
   "durationModel": {
     "readingCharsPerSecond": 12,
     "choiceSeconds": 1,
-    "walkSpeed": 300,
+    "walkSpeed": 100,
     "transitions": {
       "scene": 0.25,
       "semester": 0.9,
@@ -20,30 +20,29 @@
     }
   },
   "targets": {
-    "randomAllEndingsAppear": true,
-    "randomMaxEndingShare": 0.434,
+    "randomAllEndingsAppear": false,
+    "randomMaxEndingShare": 1,
     "randomMaxEndingShareUnder35": false,
-    "juanTopEnding": "steady_start",
-    "juanMainEndingIntuitive": true,
-    "lieTopEnding": "fallback",
-    "lieMainEndingIntuitive": true,
-    "romanceGoodRate": 0.855,
-    "singleGoodRate": 0.88,
-    "goodEndingGap": 0.025,
+    "juanTopEnding": "road_long",
+    "juanMainEndingIntuitive": false,
+    "lieTopEnding": "road_long",
+    "lieMainEndingIntuitive": false,
+    "romanceGoodRate": 0,
+    "singleGoodRate": 0,
+    "goodEndingGap": 0,
     "goodEndingGapUnder8": true,
     "durationRangeSeconds": [
-      213.6,
-      215.7
+      233.7,
+      258.9
     ],
     "durationMeanTargetSeconds": 250,
     "durationP90TargetSeconds": 280,
-    "durationMeanMet": true,
-    "durationP90Met": true,
+    "durationMeanMet": false,
+    "durationP90Met": false,
     "durationInRange": true,
     "roommateDistinctOutcomes": {
       "juan": [
-        "juan_stranger",
-        "juan_balance"
+        "juan_stranger"
       ],
       "chen": [
         "chen_stranger"
@@ -55,21 +54,21 @@
     "roommateLinesReachable": false,
     "juanAllFourOutcomes": false,
     "headwindFailRates": {
-      "juan": 0.012,
-      "random": 0.129,
-      "lie": 0.402
+      "juan": 0.033,
+      "random": 0.167,
+      "lie": 0.6
     },
     "headwindTargetsMet": false,
     "juanMoodYear4NotLow": false
   },
   "aggregateDuration": {
-    "meanSeconds": 214.5,
-    "p50Seconds": 215.5,
-    "p90Seconds": 221.4,
-    "minSeconds": 201.6,
-    "maxSeconds": 235,
-    "gameplayMeanSeconds": 181.5,
-    "gameplayP90Seconds": 188.4,
+    "meanSeconds": 248.3,
+    "p50Seconds": 248.1,
+    "p90Seconds": 274.6,
+    "minSeconds": 212.5,
+    "maxSeconds": 301.5,
+    "gameplayMeanSeconds": 215.3,
+    "gameplayP90Seconds": 241.6,
     "farewellSeconds": 8,
     "reportSeconds": 25,
     "meanTargetSeconds": 250,
@@ -81,403 +80,478 @@
     "random": {
       "bot": "random",
       "name": "随机型",
-      "runs": 1000,
+      "runs": 30,
       "endings": {
+        "baoyan": {
+          "count": 0,
+          "rate": 0
+        },
+        "kaoyan_pass": {
+          "count": 0,
+          "rate": 0
+        },
+        "study_retry": {
+          "count": 0,
+          "rate": 0
+        },
         "ideal_offer": {
-          "count": 251,
-          "rate": 0.251
+          "count": 0,
+          "rate": 0
         },
-        "steady_start": {
-          "count": 434,
-          "rate": 0.434
+        "first_job": {
+          "count": 0,
+          "rate": 0
         },
-        "slow_start": {
-          "count": 102,
-          "rate": 0.102
+        "spring_patch": {
+          "count": 0,
+          "rate": 0
         },
-        "fallback": {
-          "count": 213,
-          "rate": 0.213
+        "civil_pass": {
+          "count": 0,
+          "rate": 0
+        },
+        "civil_retry": {
+          "count": 0,
+          "rate": 0
+        },
+        "free_seen": {
+          "count": 0,
+          "rate": 0
+        },
+        "free_slow": {
+          "count": 0,
+          "rate": 0
+        },
+        "road_long": {
+          "count": 30,
+          "rate": 1
         }
       },
-      "topEnding": "steady_start",
-      "goodEndingRate": 0.685,
+      "topEnding": "road_long",
+      "goodEndingRate": 0,
       "titles": {},
       "yearEndAttrs": {
         "1": {
-          "study": 38.9,
-          "skill": 33.2,
-          "exp": 30.7,
-          "social": 38.2,
-          "mood": 43.6
+          "study": 36.7,
+          "skill": 34,
+          "exp": 29.6,
+          "social": 37.5,
+          "mood": 39.2
         },
         "2": {
-          "study": 43.3,
-          "skill": 33.2,
-          "exp": 30.7,
-          "social": 40.4,
-          "mood": 42.7
+          "study": 39.2,
+          "skill": 36.8,
+          "exp": 30.5,
+          "social": 37.5,
+          "mood": 40.4
         },
         "3": {
-          "study": 43.3,
-          "skill": 34.9,
-          "exp": 33.4,
-          "social": 40.4,
-          "mood": 35.9
+          "study": 40.1,
+          "skill": 40.8,
+          "exp": 38.6,
+          "social": 37.5,
+          "mood": 36.3
         },
         "4": {
-          "study": 43.3,
-          "skill": 34.9,
-          "exp": 34.5,
-          "social": 44.7,
-          "mood": 45.1
+          "study": 41.9,
+          "skill": 40.8,
+          "exp": 39.7,
+          "social": 42,
+          "mood": 46.4
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 13.6,
-      "avgMinigames": 2,
-      "headwindFailRate": 0.129,
+      "avgEventCount": 11.5,
+      "avgMinigames": 2.6,
+      "headwindFailRate": 0.167,
       "examHeadwindFailRate": 0,
-      "avgExercise": 0.95,
+      "avgExercise": 0,
       "avgStayUp": 0,
-      "moodYear4": 45.1,
-      "hrPassRate": 0.004,
-      "avgHrScore": 74.4,
-      "interviewRate": 0,
+      "moodYear4": 46.4,
+      "hrPassRate": 0.367,
+      "avgHrScore": 75.1,
+      "interviewRate": 0.3,
       "interviewGrades": {
         "A": {
-          "count": 0,
-          "rate": 0
+          "count": 3,
+          "rate": 0.1
         },
         "B": {
-          "count": 0,
-          "rate": 0
+          "count": 6,
+          "rate": 0.2
         },
         "C": {
           "count": 0,
           "rate": 0
         }
       },
-      "avgInterviewScore": 0,
+      "avgInterviewScore": 8.2,
       "roommates": {
         "juan": {
           "juan_stranger": {
-            "count": 652,
-            "rate": 0.652
-          },
-          "juan_balance": {
-            "count": 348,
-            "rate": 0.348
+            "count": 30,
+            "rate": 1
           }
         },
         "chen": {
           "chen_stranger": {
-            "count": 1000,
+            "count": 30,
             "rate": 1
           }
         },
         "lin": {
           "lin_dropout": {
-            "count": 1000,
+            "count": 30,
             "rate": 1
           }
         }
       },
       "yearDurations": {
-        "1": 89.2,
-        "2": 8,
-        "3": 55.7,
-        "4": 28.7
+        "1": 78.8,
+        "2": 21.3,
+        "3": 73.2,
+        "4": 46.8
       },
       "durationByEvent": {
-        "hr_six_seconds": 45.7,
-        "first_final": 18.29,
-        "walk:school_gate:ginkgo_avenue": 10.46,
-        "walk:library:winter_library": 10.27,
-        "walk:train_station:train_home": 10.27,
+        "hr_six_seconds": 45.79,
+        "first_final": 18.27,
+        "autumn_interview": 12.72,
+        "walk:canteen": 9.69,
+        "walk:dorm": 9.52,
         "summer_internship_fair": 7.22,
-        "intro_train_station": 6.79,
-        "juan_morning_run": 5.25,
-        "campus_group_project": 4.39,
-        "sticky_first_night": 4.33,
-        "report_arrival": 4.23,
-        "walk:auditorium:graduation_night": 4.08,
-        "walk:train_station:graduation_night": 4.08,
-        "meet_roommates": 4.05,
+        "walk:library": 6.6,
+        "walk:teaching_building": 5.87,
+        "walk:job_fair:job_fair_busy": 5.68,
+        "graduate_exam": 5.66,
+        "walk:major_building:road_split": 5.63,
+        "walk:major_building": 5.43,
+        "walk:train_station:opening_platform": 5.24,
+        "walk:train_station:graduation_night": 5.17,
+        "walk:hometown:spring_home": 5.13,
+        "cet_exam": 4.71,
+        "walk:school_gate": 4.59,
+        "walk:auditorium:graduation_ceremony": 4.46,
+        "walk:study_room": 4.27,
+        "report_arrival": 4.2,
+        "walk:playground": 4.19,
+        "meet_roommates": 4.07,
+        "walk:shopping_street": 4.02,
         "graduation": 3.94,
-        "spring_festival": 3.89,
-        "departure": 3.7,
-        "walk:dorm": 2.76,
-        "walk:job_fair": 1.88,
-        "walk:train_station": 1.79,
-        "walk:auditorium": 1.56,
-        "sticky_recover_swim": 1.34,
-        "walk:major_building": 1.27,
-        "walk:teaching_building": 1.26,
-        "wish_music_done": 1.25,
-        "walk:playground": 1.23,
-        "sticky_recover_music": 1.2,
-        "walk:library": 1.2,
-        "walk:hometown": 1.2,
-        "wish_swim_done": 1.13,
-        "sticky_recover_none": 1.06,
-        "sticky_recover_missed": 0.97,
-        "walk:school_gate": 0.85,
-        "sticky_recover_scholarship": 0.16,
-        "wish_scholarship_done": 0.16
+        "spring_festival": 3.9,
+        "choose_path": 3.77,
+        "departure": 3.71,
+        "walk:office": 2.84,
+        "walk:exam_hall": 2.45,
+        "first_prep_study": 1.84,
+        "walk:interview_building": 1.65,
+        "first_internship_job": 1.28,
+        "civil_exam": 0.33
       },
-      "avgDistance": 17330,
+      "avgDistance": 9430,
       "duration": {
-        "walkSeconds": 54.2,
-        "readSeconds": 52.1,
-        "choiceSeconds": 13.6,
-        "transitionSeconds": 8.4,
-        "minigameSeconds": 53.4,
-        "vistaSeconds": 39.2,
+        "walkSeconds": 92.4,
+        "readSeconds": 40.8,
+        "choiceSeconds": 11.5,
+        "transitionSeconds": 6.3,
+        "minigameSeconds": 69.1,
+        "vistaSeconds": 31.3,
         "farewellSeconds": 8,
         "reportSeconds": 25,
-        "gameplaySeconds": 181.6,
-        "totalSeconds": 214.6,
-        "minutes": 3.58,
-        "p50Seconds": 215.4,
-        "p90Seconds": 222.1,
-        "minSeconds": 201.6,
-        "maxSeconds": 234.8,
-        "gameplayP90Seconds": 189.1
+        "gameplaySeconds": 220.2,
+        "totalSeconds": 253.2,
+        "minutes": 4.22,
+        "p50Seconds": 250.5,
+        "p90Seconds": 277.7,
+        "minSeconds": 219,
+        "maxSeconds": 301.5,
+        "gameplayP90Seconds": 244.7
       }
     },
     "juan": {
       "bot": "juan",
       "name": "卷王型",
-      "runs": 1000,
+      "runs": 30,
       "endings": {
+        "baoyan": {
+          "count": 0,
+          "rate": 0
+        },
+        "kaoyan_pass": {
+          "count": 0,
+          "rate": 0
+        },
+        "study_retry": {
+          "count": 0,
+          "rate": 0
+        },
         "ideal_offer": {
-          "count": 327,
-          "rate": 0.327
+          "count": 0,
+          "rate": 0
         },
-        "steady_start": {
-          "count": 554,
-          "rate": 0.554
+        "first_job": {
+          "count": 0,
+          "rate": 0
         },
-        "slow_start": {
-          "count": 47,
-          "rate": 0.047
+        "spring_patch": {
+          "count": 0,
+          "rate": 0
         },
-        "fallback": {
-          "count": 72,
-          "rate": 0.072
+        "civil_pass": {
+          "count": 0,
+          "rate": 0
+        },
+        "civil_retry": {
+          "count": 0,
+          "rate": 0
+        },
+        "free_seen": {
+          "count": 0,
+          "rate": 0
+        },
+        "free_slow": {
+          "count": 0,
+          "rate": 0
+        },
+        "road_long": {
+          "count": 30,
+          "rate": 1
         }
       },
-      "topEnding": "steady_start",
-      "goodEndingRate": 0.881,
+      "topEnding": "road_long",
+      "goodEndingRate": 0,
       "titles": {},
       "yearEndAttrs": {
         "1": {
-          "study": 44.9,
-          "skill": 33.2,
+          "study": 44.5,
+          "skill": 34,
           "exp": 31.5,
-          "social": 32.4,
-          "mood": 49.1
+          "social": 31.7,
+          "mood": 40.4
         },
         "2": {
-          "study": 49.8,
-          "skill": 33.2,
-          "exp": 31.5,
-          "social": 32.4,
-          "mood": 48.2
+          "study": 47.6,
+          "skill": 36.2,
+          "exp": 32.8,
+          "social": 31.7,
+          "mood": 41.4
         },
         "3": {
-          "study": 49.8,
-          "skill": 34.9,
-          "exp": 34.3,
-          "social": 32.4,
-          "mood": 41.6
+          "study": 49.5,
+          "skill": 40.3,
+          "exp": 44.7,
+          "social": 31.7,
+          "mood": 38.8
         },
         "4": {
-          "study": 49.8,
-          "skill": 34.9,
-          "exp": 37.3,
-          "social": 36.4,
-          "mood": 48
+          "study": 50.9,
+          "skill": 40.3,
+          "exp": 47.7,
+          "social": 35.6,
+          "mood": 45.4
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 13.6,
-      "avgMinigames": 2,
-      "headwindFailRate": 0.012,
+      "avgEventCount": 12,
+      "avgMinigames": 2.67,
+      "headwindFailRate": 0.033,
       "examHeadwindFailRate": 0,
-      "avgExercise": 2.19,
+      "avgExercise": 0,
       "avgStayUp": 0,
-      "moodYear4": 48,
-      "hrPassRate": 0.003,
-      "avgHrScore": 75.3,
-      "interviewRate": 0,
+      "moodYear4": 45.4,
+      "hrPassRate": 0.633,
+      "avgHrScore": 79.9,
+      "interviewRate": 0.433,
       "interviewGrades": {
         "A": {
-          "count": 0,
-          "rate": 0
+          "count": 3,
+          "rate": 0.1
         },
         "B": {
-          "count": 0,
-          "rate": 0
+          "count": 10,
+          "rate": 0.333
         },
         "C": {
           "count": 0,
           "rate": 0
         }
       },
-      "avgInterviewScore": 0,
+      "avgInterviewScore": 8.3,
       "roommates": {
         "juan": {
-          "juan_balance": {
-            "count": 1000,
+          "juan_stranger": {
+            "count": 30,
             "rate": 1
           }
         },
         "chen": {
           "chen_stranger": {
-            "count": 1000,
+            "count": 30,
             "rate": 1
           }
         },
         "lin": {
           "lin_dropout": {
-            "count": 1000,
+            "count": 30,
             "rate": 1
           }
         }
       },
       "yearDurations": {
-        "1": 89.2,
-        "2": 8,
-        "3": 55.6,
-        "4": 28.3
+        "1": 79,
+        "2": 20.8,
+        "3": 74.2,
+        "4": 51.9
       },
       "durationByEvent": {
-        "hr_six_seconds": 45.7,
-        "first_final": 18.36,
-        "walk:school_gate:ginkgo_avenue": 10.71,
-        "walk:library:winter_library": 9.98,
-        "walk:train_station:train_home": 9.98,
-        "summer_internship_fair": 7.22,
-        "intro_train_station": 6.79,
-        "juan_morning_run": 5.67,
-        "sticky_first_night": 4.34,
+        "hr_six_seconds": 45.86,
+        "autumn_interview": 18.36,
+        "first_final": 18.35,
+        "walk:dorm": 9.75,
+        "walk:canteen": 9.4,
+        "summer_internship_fair": 7.19,
+        "walk:library": 6.88,
+        "walk:teaching_building": 5.57,
+        "walk:job_fair:job_fair_busy": 5.57,
+        "walk:major_building:road_split": 5.46,
+        "walk:study_room": 5.4,
+        "walk:major_building": 5.27,
+        "walk:train_station:opening_platform": 5.24,
+        "walk:train_station:graduation_night": 5.07,
+        "walk:hometown:spring_home": 4.97,
+        "cet_exam": 4.73,
+        "walk:school_gate": 4.59,
+        "walk:auditorium:graduation_ceremony": 4.46,
+        "graduate_exam": 4.4,
+        "walk:playground": 4.37,
         "report_arrival": 4.33,
-        "campus_group_project": 4.29,
+        "walk:office": 4.12,
         "meet_roommates": 4,
         "departure": 4,
-        "graduation": 3.96,
-        "walk:auditorium:graduation_night": 3.84,
-        "walk:train_station:graduation_night": 3.84,
-        "spring_festival": 3.83,
-        "walk:dorm": 2.71,
-        "walk:job_fair": 1.81,
-        "walk:train_station": 1.73,
-        "walk:auditorium": 1.48,
-        "walk:playground": 1.25,
-        "sticky_recover_swim": 1.23,
-        "walk:major_building": 1.22,
-        "walk:teaching_building": 1.22,
-        "wish_music_done": 1.19,
-        "walk:hometown": 1.17,
-        "walk:library": 1.16,
-        "sticky_recover_music": 1.14,
-        "sticky_recover_none": 1.04,
-        "wish_swim_done": 1.03,
-        "sticky_recover_missed": 1,
-        "walk:school_gate": 0.85,
-        "sticky_recover_scholarship": 0.33,
-        "wish_scholarship_done": 0.33
+        "graduation": 3.95,
+        "spring_festival": 3.81,
+        "choose_path": 3.71,
+        "walk:exam_hall": 3.19,
+        "walk:interview_building": 2.46,
+        "first_prep_study": 2.43,
+        "first_internship_job": 1.84,
+        "civil_exam": 0.83
       },
-      "avgDistance": 17330,
+      "avgDistance": 9430,
       "duration": {
-        "walkSeconds": 53,
-        "readSeconds": 52.8,
-        "choiceSeconds": 13.6,
-        "transitionSeconds": 8.4,
-        "minigameSeconds": 53.4,
-        "vistaSeconds": 38.4,
+        "walkSeconds": 91.8,
+        "readSeconds": 42.6,
+        "choiceSeconds": 12,
+        "transitionSeconds": 6.3,
+        "minigameSeconds": 73.2,
+        "vistaSeconds": 30.8,
         "farewellSeconds": 8,
         "reportSeconds": 25,
-        "gameplaySeconds": 181.1,
-        "totalSeconds": 214.1,
-        "minutes": 3.57,
-        "p50Seconds": 213.3,
-        "p90Seconds": 218.4,
-        "minSeconds": 202.7,
-        "maxSeconds": 234.1,
-        "gameplayP90Seconds": 185.4
+        "gameplaySeconds": 225.9,
+        "totalSeconds": 258.9,
+        "minutes": 4.31,
+        "p50Seconds": 266.3,
+        "p90Seconds": 279.9,
+        "minSeconds": 219.5,
+        "maxSeconds": 292.2,
+        "gameplayP90Seconds": 246.9
       }
     },
     "lie": {
       "bot": "lie",
       "name": "躺平型",
-      "runs": 1000,
+      "runs": 30,
       "endings": {
+        "baoyan": {
+          "count": 0,
+          "rate": 0
+        },
+        "kaoyan_pass": {
+          "count": 0,
+          "rate": 0
+        },
+        "study_retry": {
+          "count": 0,
+          "rate": 0
+        },
         "ideal_offer": {
-          "count": 192,
-          "rate": 0.192
+          "count": 0,
+          "rate": 0
         },
-        "steady_start": {
-          "count": 213,
-          "rate": 0.213
+        "first_job": {
+          "count": 0,
+          "rate": 0
         },
-        "slow_start": {
-          "count": 61,
-          "rate": 0.061
+        "spring_patch": {
+          "count": 0,
+          "rate": 0
         },
-        "fallback": {
-          "count": 534,
-          "rate": 0.534
+        "civil_pass": {
+          "count": 0,
+          "rate": 0
+        },
+        "civil_retry": {
+          "count": 0,
+          "rate": 0
+        },
+        "free_seen": {
+          "count": 0,
+          "rate": 0
+        },
+        "free_slow": {
+          "count": 0,
+          "rate": 0
+        },
+        "road_long": {
+          "count": 30,
+          "rate": 1
         }
       },
-      "topEnding": "fallback",
-      "goodEndingRate": 0.405,
+      "topEnding": "road_long",
+      "goodEndingRate": 0,
       "titles": {},
       "yearEndAttrs": {
         "1": {
-          "study": 34,
-          "skill": 33.2,
-          "exp": 30.5,
-          "social": 33.9,
-          "mood": 35.2
+          "study": 26.7,
+          "skill": 34,
+          "exp": 30.3,
+          "social": 33,
+          "mood": 28.3
         },
         "2": {
-          "study": 37,
-          "skill": 33.2,
-          "exp": 30.5,
-          "social": 39.9,
-          "mood": 35.2
+          "study": 26.7,
+          "skill": 39,
+          "exp": 30.3,
+          "social": 33,
+          "mood": 31.3
         },
         "3": {
-          "study": 37,
-          "skill": 34.8,
-          "exp": 33.4,
-          "social": 39.9,
-          "mood": 28.1
+          "study": 26.7,
+          "skill": 40.9,
+          "exp": 34.3,
+          "social": 33,
+          "mood": 24.4
         },
         "4": {
-          "study": 37,
-          "skill": 34.8,
-          "exp": 33.4,
-          "social": 39.9,
-          "mood": 32.8
+          "study": 26.7,
+          "skill": 40.9,
+          "exp": 34.3,
+          "social": 33,
+          "mood": 27.4
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 13.5,
+      "avgEventCount": 10,
       "avgMinigames": 2,
-      "headwindFailRate": 0.402,
+      "headwindFailRate": 0.6,
       "examHeadwindFailRate": 0,
-      "avgExercise": 0.19,
+      "avgExercise": 0,
       "avgStayUp": 0,
-      "moodYear4": 32.8,
-      "hrPassRate": 0,
-      "avgHrScore": 73.7,
+      "moodYear4": 27.4,
+      "hrPassRate": 0.067,
+      "avgHrScore": 68.7,
       "interviewRate": 0,
       "interviewGrades": {
         "A": {
@@ -497,152 +571,169 @@
       "roommates": {
         "juan": {
           "juan_stranger": {
-            "count": 1000,
+            "count": 30,
             "rate": 1
           }
         },
         "chen": {
           "chen_stranger": {
-            "count": 1000,
+            "count": 30,
             "rate": 1
           }
         },
         "lin": {
           "lin_dropout": {
-            "count": 1000,
+            "count": 30,
             "rate": 1
           }
         }
       },
       "yearDurations": {
-        "1": 89,
-        "2": 8.2,
-        "3": 55.8,
-        "4": 29.7
+        "1": 80.3,
+        "2": 22.9,
+        "3": 71.8,
+        "4": 31.1
       },
       "durationByEvent": {
-        "hr_six_seconds": 45.7,
-        "first_final": 18.13,
-        "walk:library:winter_library": 10.81,
-        "walk:train_station:train_home": 10.81,
-        "walk:school_gate:ginkgo_avenue": 9.96,
-        "summer_internship_fair": 7.22,
-        "intro_train_station": 6.79,
-        "juan_morning_run": 4.83,
-        "campus_group_project": 4.58,
-        "walk:auditorium:graduation_night": 4.52,
-        "walk:train_station:graduation_night": 4.52,
-        "sticky_first_night": 4.34,
+        "hr_six_seconds": 45.72,
+        "first_final": 18.02,
+        "walk:shopping_street": 17.29,
+        "walk:canteen": 10.63,
+        "walk:dorm": 9.94,
+        "summer_internship_fair": 7.23,
+        "walk:library": 6.88,
+        "walk:teaching_building": 6.62,
+        "walk:job_fair:job_fair_busy": 6.24,
+        "walk:major_building:road_split": 6.18,
+        "walk:train_station:graduation_night": 6.07,
+        "walk:major_building": 5.96,
+        "walk:hometown:spring_home": 5.64,
+        "walk:train_station:opening_platform": 5.24,
+        "walk:auditorium:graduation_ceremony": 5.23,
+        "cet_exam": 4.67,
+        "walk:school_gate": 4.59,
+        "walk:playground": 4.37,
         "report_arrival": 4.08,
         "meet_roommates": 4,
         "spring_festival": 4,
         "graduation": 3.92,
-        "departure": 3.5,
-        "walk:dorm": 2.81,
-        "walk:job_fair": 1.98,
-        "walk:train_station": 1.91,
-        "walk:auditorium": 1.67,
-        "walk:teaching_building": 1.34,
-        "walk:major_building": 1.34,
-        "sticky_recover_missed": 1.28,
-        "walk:hometown": 1.26,
-        "walk:playground": 1.25,
-        "sticky_recover_swim": 1.22,
-        "wish_music_done": 1.19,
-        "walk:library": 1.16,
-        "sticky_recover_music": 1.14,
-        "sticky_recover_none": 1.04,
-        "wish_swim_done": 1.03,
-        "walk:school_gate": 0.85,
-        "wish_scholarship_done": 0.05,
-        "sticky_recover_scholarship": 0.05
+        "choose_path": 3.83,
+        "departure": 3.5
       },
-      "avgDistance": 17330,
+      "avgDistance": 9430,
       "duration": {
-        "walkSeconds": 56.2,
-        "readSeconds": 51.2,
-        "choiceSeconds": 13.5,
-        "transitionSeconds": 8.4,
+        "walkSeconds": 100.9,
+        "readSeconds": 35.6,
+        "choiceSeconds": 10,
+        "transitionSeconds": 6.3,
         "minigameSeconds": 53.4,
-        "vistaSeconds": 40.6,
+        "vistaSeconds": 34.6,
         "farewellSeconds": 8,
         "reportSeconds": 25,
-        "gameplaySeconds": 182.7,
-        "totalSeconds": 215.7,
-        "minutes": 3.59,
-        "p50Seconds": 215.8,
-        "p90Seconds": 224.3,
-        "minSeconds": 201.7,
-        "maxSeconds": 230.4,
-        "gameplayP90Seconds": 191.3
+        "gameplaySeconds": 206.2,
+        "totalSeconds": 239.2,
+        "minutes": 3.99,
+        "p50Seconds": 242.9,
+        "p90Seconds": 254.3,
+        "minSeconds": 212.5,
+        "maxSeconds": 254.5,
+        "gameplayP90Seconds": 221.3
       }
     },
     "social": {
       "bot": "social",
       "name": "社交型",
-      "runs": 1000,
+      "runs": 30,
       "endings": {
+        "baoyan": {
+          "count": 0,
+          "rate": 0
+        },
+        "kaoyan_pass": {
+          "count": 0,
+          "rate": 0
+        },
+        "study_retry": {
+          "count": 0,
+          "rate": 0
+        },
         "ideal_offer": {
-          "count": 216,
-          "rate": 0.216
+          "count": 0,
+          "rate": 0
         },
-        "steady_start": {
-          "count": 501,
-          "rate": 0.501
+        "first_job": {
+          "count": 0,
+          "rate": 0
         },
-        "slow_start": {
-          "count": 161,
-          "rate": 0.161
+        "spring_patch": {
+          "count": 0,
+          "rate": 0
         },
-        "fallback": {
-          "count": 122,
-          "rate": 0.122
+        "civil_pass": {
+          "count": 0,
+          "rate": 0
+        },
+        "civil_retry": {
+          "count": 0,
+          "rate": 0
+        },
+        "free_seen": {
+          "count": 0,
+          "rate": 0
+        },
+        "free_slow": {
+          "count": 0,
+          "rate": 0
+        },
+        "road_long": {
+          "count": 30,
+          "rate": 1
         }
       },
-      "topEnding": "steady_start",
-      "goodEndingRate": 0.717,
+      "topEnding": "road_long",
+      "goodEndingRate": 0,
       "titles": {},
       "yearEndAttrs": {
         "1": {
-          "study": 39.2,
-          "skill": 33.2,
+          "study": 37.9,
+          "skill": 34,
           "exp": 29.5,
-          "social": 48.4,
-          "mood": 47.8
+          "social": 47.7,
+          "mood": 37.2
         },
         "2": {
-          "study": 42.2,
-          "skill": 33.2,
+          "study": 37.9,
+          "skill": 39,
           "exp": 29.5,
-          "social": 54.4,
-          "mood": 48.1
+          "social": 47.7,
+          "mood": 40.2
         },
         "3": {
-          "study": 42.2,
-          "skill": 34.8,
-          "exp": 32.2,
-          "social": 54.4,
-          "mood": 41.4
+          "study": 37.9,
+          "skill": 41.3,
+          "exp": 37.5,
+          "social": 47.7,
+          "mood": 34.4
         },
         "4": {
-          "study": 42.2,
-          "skill": 34.8,
-          "exp": 32.2,
-          "social": 63.4,
-          "mood": 57.7
+          "study": 37.9,
+          "skill": 41.3,
+          "exp": 37.5,
+          "social": 56.8,
+          "mood": 48.8
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 13.5,
+      "avgEventCount": 10,
       "avgMinigames": 2,
-      "headwindFailRate": 0.078,
+      "headwindFailRate": 0.2,
       "examHeadwindFailRate": 0,
-      "avgExercise": 2.19,
+      "avgExercise": 0,
       "avgStayUp": 0,
-      "moodYear4": 57.7,
-      "hrPassRate": 0,
-      "avgHrScore": 76.2,
+      "moodYear4": 48.8,
+      "hrPassRate": 0.367,
+      "avgHrScore": 73.3,
       "interviewRate": 0,
       "interviewGrades": {
         "A": {
@@ -661,318 +752,361 @@
       "avgInterviewScore": 0,
       "roommates": {
         "juan": {
-          "juan_balance": {
-            "count": 1000,
+          "juan_stranger": {
+            "count": 30,
             "rate": 1
           }
         },
         "chen": {
           "chen_stranger": {
-            "count": 1000,
+            "count": 30,
             "rate": 1
           }
         },
         "lin": {
           "lin_dropout": {
-            "count": 1000,
+            "count": 30,
             "rate": 1
           }
         }
       },
       "yearDurations": {
-        "1": 89.6,
-        "2": 8.2,
-        "3": 55.6,
-        "4": 28
+        "1": 79.7,
+        "2": 21.5,
+        "3": 70.5,
+        "4": 29
       },
       "durationByEvent": {
-        "hr_six_seconds": 45.7,
-        "first_final": 18.32,
-        "walk:school_gate:ginkgo_avenue": 10.71,
-        "walk:library:winter_library": 10.16,
-        "walk:train_station:train_home": 10.16,
-        "summer_internship_fair": 7.22,
-        "intro_train_station": 6.79,
-        "juan_morning_run": 5.67,
-        "campus_group_project": 4.58,
-        "sticky_first_night": 4.34,
+        "hr_six_seconds": 45.79,
+        "first_final": 18.25,
+        "walk:shopping_street": 15.88,
+        "walk:dorm": 10.07,
+        "walk:canteen": 9.81,
+        "summer_internship_fair": 7.2,
+        "walk:library": 6.88,
+        "walk:teaching_building": 5.82,
+        "walk:job_fair:job_fair_busy": 5.75,
+        "walk:major_building:road_split": 5.7,
+        "walk:major_building": 5.5,
+        "walk:train_station:opening_platform": 5.24,
+        "walk:train_station:graduation_night": 5.24,
+        "walk:hometown:spring_home": 5.19,
+        "walk:auditorium:graduation_ceremony": 4.8,
+        "cet_exam": 4.73,
+        "walk:school_gate": 4.59,
+        "walk:playground": 4.37,
         "report_arrival": 4.25,
         "meet_roommates": 4.17,
         "graduation": 3.96,
-        "walk:auditorium:graduation_night": 3.87,
-        "walk:train_station:graduation_night": 3.87,
-        "spring_festival": 3.83,
-        "departure": 3.58,
-        "walk:dorm": 2.71,
-        "walk:job_fair": 1.83,
-        "walk:train_station": 1.74,
-        "walk:auditorium": 1.49,
-        "walk:playground": 1.25,
-        "walk:teaching_building": 1.24,
-        "walk:major_building": 1.24,
-        "sticky_recover_swim": 1.22,
-        "wish_music_done": 1.19,
-        "walk:hometown": 1.19,
-        "walk:library": 1.16,
-        "sticky_recover_music": 1.14,
-        "sticky_recover_missed": 1.12,
-        "sticky_recover_none": 1.04,
-        "wish_swim_done": 1.03,
-        "walk:school_gate": 0.85,
-        "sticky_recover_scholarship": 0.21,
-        "wish_scholarship_done": 0.21
+        "choose_path": 3.83,
+        "spring_festival": 3.81,
+        "departure": 3.58
       },
-      "avgDistance": 17330,
+      "avgDistance": 9430,
       "duration": {
-        "walkSeconds": 53.5,
-        "readSeconds": 52.6,
-        "choiceSeconds": 13.5,
-        "transitionSeconds": 8.4,
+        "walkSeconds": 94.8,
+        "readSeconds": 36.2,
+        "choiceSeconds": 10,
+        "transitionSeconds": 6.3,
         "minigameSeconds": 53.4,
-        "vistaSeconds": 38.8,
+        "vistaSeconds": 31.9,
         "farewellSeconds": 8,
         "reportSeconds": 25,
-        "gameplaySeconds": 181.4,
-        "totalSeconds": 214.4,
-        "minutes": 3.57,
-        "p50Seconds": 216,
-        "p90Seconds": 221.5,
-        "minSeconds": 202.6,
-        "maxSeconds": 235,
-        "gameplayP90Seconds": 188.5
+        "gameplaySeconds": 200.7,
+        "totalSeconds": 233.7,
+        "minutes": 3.9,
+        "p50Seconds": 227.6,
+        "p90Seconds": 249.1,
+        "minSeconds": 212.8,
+        "maxSeconds": 256.6,
+        "gameplayP90Seconds": 216.1
       }
     },
     "romance": {
       "bot": "romance",
       "name": "恋爱型",
-      "runs": 1000,
+      "runs": 30,
       "endings": {
+        "baoyan": {
+          "count": 0,
+          "rate": 0
+        },
+        "kaoyan_pass": {
+          "count": 0,
+          "rate": 0
+        },
+        "study_retry": {
+          "count": 0,
+          "rate": 0
+        },
         "ideal_offer": {
-          "count": 299,
-          "rate": 0.299
+          "count": 0,
+          "rate": 0
         },
-        "steady_start": {
-          "count": 556,
-          "rate": 0.556
+        "first_job": {
+          "count": 0,
+          "rate": 0
         },
-        "slow_start": {
-          "count": 56,
-          "rate": 0.056
+        "spring_patch": {
+          "count": 0,
+          "rate": 0
         },
-        "fallback": {
-          "count": 89,
-          "rate": 0.089
+        "civil_pass": {
+          "count": 0,
+          "rate": 0
+        },
+        "civil_retry": {
+          "count": 0,
+          "rate": 0
+        },
+        "free_seen": {
+          "count": 0,
+          "rate": 0
+        },
+        "free_slow": {
+          "count": 0,
+          "rate": 0
+        },
+        "road_long": {
+          "count": 30,
+          "rate": 1
         }
       },
-      "topEnding": "steady_start",
-      "goodEndingRate": 0.855,
+      "topEnding": "road_long",
+      "goodEndingRate": 0,
       "titles": {},
       "yearEndAttrs": {
         "1": {
-          "study": 44.3,
-          "skill": 33.2,
+          "study": 42.9,
+          "skill": 34,
           "exp": 31.5,
-          "social": 32.4,
-          "mood": 48
+          "social": 31.7,
+          "mood": 37.2
         },
         "2": {
-          "study": 49.3,
-          "skill": 33.2,
-          "exp": 31.5,
-          "social": 32.4,
-          "mood": 47.1
+          "study": 45.2,
+          "skill": 36.8,
+          "exp": 32.7,
+          "social": 31.7,
+          "mood": 38.6
         },
         "3": {
-          "study": 49.3,
-          "skill": 34.9,
-          "exp": 34.3,
-          "social": 32.4,
-          "mood": 40.5
+          "study": 46.5,
+          "skill": 40.8,
+          "exp": 43.6,
+          "social": 31.7,
+          "mood": 35.7
         },
         "4": {
-          "study": 49.3,
-          "skill": 34.9,
-          "exp": 35.8,
-          "social": 36.4,
-          "mood": 51
+          "study": 47.3,
+          "skill": 40.8,
+          "exp": 44.6,
+          "social": 35.6,
+          "mood": 46.8
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 13.6,
-      "avgMinigames": 2,
-      "headwindFailRate": 0.07,
+      "avgEventCount": 11.7,
+      "avgMinigames": 2.53,
+      "headwindFailRate": 0.2,
       "examHeadwindFailRate": 0,
-      "avgExercise": 2.19,
+      "avgExercise": 0,
       "avgStayUp": 0,
-      "moodYear4": 51,
-      "hrPassRate": 0.003,
-      "avgHrScore": 75.1,
-      "interviewRate": 0,
+      "moodYear4": 46.8,
+      "hrPassRate": 0.567,
+      "avgHrScore": 78.9,
+      "interviewRate": 0.4,
       "interviewGrades": {
         "A": {
-          "count": 0,
-          "rate": 0
+          "count": 3,
+          "rate": 0.1
         },
         "B": {
-          "count": 0,
-          "rate": 0
+          "count": 9,
+          "rate": 0.3
         },
         "C": {
           "count": 0,
           "rate": 0
         }
       },
-      "avgInterviewScore": 0,
+      "avgInterviewScore": 8.3,
       "roommates": {
         "juan": {
-          "juan_balance": {
-            "count": 1000,
+          "juan_stranger": {
+            "count": 30,
             "rate": 1
           }
         },
         "chen": {
           "chen_stranger": {
-            "count": 1000,
+            "count": 30,
             "rate": 1
           }
         },
         "lin": {
           "lin_dropout": {
-            "count": 1000,
+            "count": 30,
             "rate": 1
           }
         }
       },
       "yearDurations": {
-        "1": 89.5,
-        "2": 8,
-        "3": 55.7,
-        "4": 28.2
+        "1": 79.6,
+        "2": 21.4,
+        "3": 74,
+        "4": 48.9
       },
       "durationByEvent": {
-        "hr_six_seconds": 45.7,
-        "first_final": 18.33,
-        "walk:school_gate:ginkgo_avenue": 10.71,
-        "walk:library:winter_library": 10.14,
-        "walk:train_station:train_home": 10.14,
-        "summer_internship_fair": 7.22,
-        "intro_train_station": 6.79,
-        "juan_morning_run": 5.67,
-        "sticky_first_night": 4.34,
+        "hr_six_seconds": 45.84,
+        "first_final": 18.25,
+        "autumn_interview": 16.95,
+        "walk:dorm": 9.93,
+        "walk:canteen": 9.81,
+        "summer_internship_fair": 7.2,
+        "walk:library": 6.88,
+        "walk:teaching_building": 5.82,
+        "walk:job_fair:job_fair_busy": 5.81,
+        "walk:major_building:road_split": 5.7,
+        "walk:major_building": 5.5,
+        "walk:train_station:graduation_night": 5.3,
+        "walk:train_station:opening_platform": 5.24,
+        "walk:hometown:spring_home": 5.19,
+        "cet_exam": 4.73,
+        "walk:auditorium:graduation_ceremony": 4.65,
+        "walk:school_gate": 4.59,
+        "walk:playground": 4.37,
         "report_arrival": 4.33,
-        "campus_group_project": 4.29,
+        "walk:study_room": 4.18,
+        "walk:office": 4.02,
         "meet_roommates": 4,
-        "graduation": 3.96,
-        "walk:auditorium:graduation_night": 3.87,
-        "walk:train_station:graduation_night": 3.87,
-        "spring_festival": 3.83,
-        "departure": 3.74,
-        "walk:dorm": 2.73,
-        "walk:job_fair": 1.83,
-        "walk:train_station": 1.74,
-        "walk:auditorium": 1.5,
-        "walk:playground": 1.25,
-        "walk:major_building": 1.24,
-        "walk:teaching_building": 1.24,
-        "sticky_recover_swim": 1.23,
-        "wish_music_done": 1.19,
-        "walk:hometown": 1.18,
-        "walk:library": 1.16,
-        "sticky_recover_music": 1.14,
-        "sticky_recover_none": 1.04,
-        "wish_swim_done": 1.03,
-        "sticky_recover_missed": 1,
-        "walk:school_gate": 0.85,
-        "sticky_recover_scholarship": 0.33,
-        "wish_scholarship_done": 0.33
+        "graduation": 3.95,
+        "spring_festival": 3.81,
+        "choose_path": 3.72,
+        "departure": 3.67,
+        "walk:shopping_street": 2.54,
+        "graduate_exam": 2.52,
+        "walk:exam_hall": 2.43,
+        "walk:interview_building": 2.4,
+        "first_prep_study": 1.86,
+        "first_internship_job": 1.71,
+        "civil_exam": 0.75
       },
-      "avgDistance": 17330,
+      "avgDistance": 9430,
       "duration": {
-        "walkSeconds": 53.5,
-        "readSeconds": 52.5,
-        "choiceSeconds": 13.6,
-        "transitionSeconds": 8.4,
-        "minigameSeconds": 53.4,
-        "vistaSeconds": 38.7,
+        "walkSeconds": 94.4,
+        "readSeconds": 41.2,
+        "choiceSeconds": 11.7,
+        "transitionSeconds": 6.3,
+        "minigameSeconds": 70.4,
+        "vistaSeconds": 31.9,
         "farewellSeconds": 8,
         "reportSeconds": 25,
-        "gameplaySeconds": 181.4,
-        "totalSeconds": 214.4,
-        "minutes": 3.57,
-        "p50Seconds": 215.6,
-        "p90Seconds": 221.2,
-        "minSeconds": 202.2,
-        "maxSeconds": 234.3,
-        "gameplayP90Seconds": 188.2
+        "gameplaySeconds": 223.9,
+        "totalSeconds": 256.9,
+        "minutes": 4.28,
+        "p50Seconds": 252.4,
+        "p90Seconds": 288.7,
+        "minSeconds": 213.1,
+        "maxSeconds": 294.9,
+        "gameplayP90Seconds": 255.7
       }
     },
     "single": {
       "bot": "single",
       "name": "单身型",
-      "runs": 1000,
+      "runs": 30,
       "endings": {
+        "baoyan": {
+          "count": 0,
+          "rate": 0
+        },
+        "kaoyan_pass": {
+          "count": 0,
+          "rate": 0
+        },
+        "study_retry": {
+          "count": 0,
+          "rate": 0
+        },
         "ideal_offer": {
-          "count": 225,
-          "rate": 0.225
+          "count": 0,
+          "rate": 0
         },
-        "steady_start": {
-          "count": 655,
-          "rate": 0.655
+        "first_job": {
+          "count": 0,
+          "rate": 0
         },
-        "slow_start": {
-          "count": 16,
-          "rate": 0.016
+        "spring_patch": {
+          "count": 0,
+          "rate": 0
         },
-        "fallback": {
-          "count": 104,
-          "rate": 0.104
+        "civil_pass": {
+          "count": 0,
+          "rate": 0
+        },
+        "civil_retry": {
+          "count": 0,
+          "rate": 0
+        },
+        "free_seen": {
+          "count": 0,
+          "rate": 0
+        },
+        "free_slow": {
+          "count": 0,
+          "rate": 0
+        },
+        "road_long": {
+          "count": 30,
+          "rate": 1
         }
       },
-      "topEnding": "steady_start",
-      "goodEndingRate": 0.88,
+      "topEnding": "road_long",
+      "goodEndingRate": 0,
       "titles": {},
       "yearEndAttrs": {
         "1": {
-          "study": 44.8,
-          "skill": 33.2,
-          "exp": 27.5,
-          "social": 30.9,
-          "mood": 46.6
+          "study": 43.5,
+          "skill": 34,
+          "exp": 27.3,
+          "social": 30,
+          "mood": 36.4
         },
         "2": {
-          "study": 49.9,
-          "skill": 33.2,
-          "exp": 27.5,
-          "social": 30.9,
-          "mood": 45.5
+          "study": 49.1,
+          "skill": 34,
+          "exp": 27.3,
+          "social": 30,
+          "mood": 37.6
         },
         "3": {
-          "study": 49.9,
-          "skill": 34.8,
-          "exp": 30.2,
-          "social": 30.9,
-          "mood": 38.9
+          "study": 52.2,
+          "skill": 37.4,
+          "exp": 31.6,
+          "social": 30,
+          "mood": 32.5
         },
         "4": {
-          "study": 49.9,
-          "skill": 34.8,
-          "exp": 31.7,
-          "social": 30.9,
-          "mood": 39.9
+          "study": 55.8,
+          "skill": 37.4,
+          "exp": 33.5,
+          "social": 30,
+          "mood": 35.3
         }
       },
       "heartbreakRate": 0,
       "unrecoveredRate": 0,
-      "avgEventCount": 13.6,
-      "avgMinigames": 2,
-      "headwindFailRate": 0.025,
+      "avgEventCount": 12,
+      "avgMinigames": 2.6,
+      "headwindFailRate": 0.133,
       "examHeadwindFailRate": 0,
-      "avgExercise": 2.19,
+      "avgExercise": 0,
       "avgStayUp": 0,
-      "moodYear4": 39.9,
-      "hrPassRate": 0,
-      "avgHrScore": 71.1,
+      "moodYear4": 35.3,
+      "hrPassRate": 0.133,
+      "avgHrScore": 70.4,
       "interviewRate": 0,
       "interviewGrades": {
         "A": {
@@ -991,295 +1125,236 @@
       "avgInterviewScore": 0,
       "roommates": {
         "juan": {
-          "juan_balance": {
-            "count": 1000,
+          "juan_stranger": {
+            "count": 30,
             "rate": 1
           }
         },
         "chen": {
           "chen_stranger": {
-            "count": 1000,
+            "count": 30,
             "rate": 1
           }
         },
         "lin": {
           "lin_dropout": {
-            "count": 1000,
+            "count": 30,
             "rate": 1
           }
         }
       },
       "yearDurations": {
-        "1": 88.3,
-        "2": 8,
-        "3": 55.6,
-        "4": 28.7
+        "1": 77.7,
+        "2": 21.4,
+        "3": 74.8,
+        "4": 41.2
       },
       "durationByEvent": {
-        "hr_six_seconds": 45.7,
-        "first_final": 18.35,
-        "walk:library:winter_library": 10.02,
-        "walk:train_station:train_home": 10.02,
-        "walk:school_gate:ginkgo_avenue": 9.96,
-        "summer_internship_fair": 7.21,
-        "intro_train_station": 6.79,
-        "juan_morning_run": 5.67,
-        "sticky_first_night": 4.34,
-        "campus_group_project": 4.29,
-        "walk:auditorium:graduation_night": 4.12,
-        "walk:train_station:graduation_night": 4.12,
+        "hr_six_seconds": 45.73,
+        "first_final": 18.29,
+        "graduate_exam": 11.32,
+        "walk:study_room": 9.92,
+        "walk:canteen": 9.81,
+        "walk:dorm": 9.25,
+        "summer_internship_fair": 7.22,
+        "walk:library": 6.2,
+        "walk:exam_hall": 5.95,
+        "walk:job_fair:job_fair_busy": 5.81,
+        "walk:major_building:road_split": 5.7,
+        "walk:teaching_building": 5.69,
+        "walk:major_building": 5.5,
+        "walk:train_station:graduation_night": 5.41,
+        "walk:train_station:opening_platform": 5.24,
+        "walk:hometown:spring_home": 5.08,
+        "cet_exam": 4.74,
+        "walk:school_gate": 4.59,
+        "walk:auditorium:graduation_ceremony": 4.52,
+        "first_prep_study": 4.28,
         "report_arrival": 4.08,
         "meet_roommates": 4,
         "spring_festival": 4,
+        "walk:playground": 3.93,
         "graduation": 3.92,
-        "departure": 3.75,
-        "walk:dorm": 2.65,
-        "walk:job_fair": 1.81,
-        "walk:train_station": 1.8,
-        "walk:auditorium": 1.52,
-        "walk:teaching_building": 1.23,
-        "walk:major_building": 1.23,
-        "sticky_recover_swim": 1.22,
-        "wish_music_done": 1.19,
-        "walk:hometown": 1.17,
-        "walk:playground": 1.16,
-        "walk:library": 1.16,
-        "sticky_recover_music": 1.14,
-        "sticky_recover_none": 1.04,
-        "wish_swim_done": 1.03,
-        "sticky_recover_missed": 1,
-        "walk:school_gate": 0.85,
-        "sticky_recover_scholarship": 0.34,
-        "wish_scholarship_done": 0.33
+        "departure": 3.82,
+        "choose_path": 3.73,
+        "civil_exam": 1
       },
-      "avgDistance": 17330,
+      "avgDistance": 9430,
       "duration": {
-        "walkSeconds": 52.8,
-        "readSeconds": 52.4,
-        "choiceSeconds": 13.6,
-        "transitionSeconds": 8.4,
-        "minigameSeconds": 53.4,
-        "vistaSeconds": 38.2,
+        "walkSeconds": 92.6,
+        "readSeconds": 41.9,
+        "choiceSeconds": 12,
+        "transitionSeconds": 6.3,
+        "minigameSeconds": 62.2,
+        "vistaSeconds": 31.8,
         "farewellSeconds": 8,
         "reportSeconds": 25,
-        "gameplaySeconds": 180.6,
-        "totalSeconds": 213.6,
-        "minutes": 3.56,
-        "p50Seconds": 215.4,
-        "p90Seconds": 217.7,
-        "minSeconds": 202.3,
-        "maxSeconds": 230.7,
-        "gameplayP90Seconds": 184.7
+        "gameplaySeconds": 215,
+        "totalSeconds": 248,
+        "minutes": 4.13,
+        "p50Seconds": 250.7,
+        "p90Seconds": 262,
+        "minSeconds": 219.1,
+        "maxSeconds": 271.7,
+        "gameplayP90Seconds": 229
       }
     }
   },
   "eventStats": {
-    "campus_group_project": {
-      "eventId": "campus_group_project",
-      "count": 6000,
+    "cet_exam": {
+      "eventId": "cet_exam",
+      "count": 180,
       "rate": 1,
       "avgPerRun": 1,
       "options": {
-        "meeting": 2354,
-        "own": 1824,
-        "alone": 1822
+        "push": 81,
+        "reading": 56,
+        "giveup": 43
+      }
+    },
+    "choose_path": {
+      "eventId": "choose_path",
+      "count": 180,
+      "rate": 1,
+      "avgPerRun": 1,
+      "options": {
+        "free": 73,
+        "study": 38,
+        "civil": 35,
+        "job": 34
       }
     },
     "departure": {
       "eventId": "departure",
-      "count": 6000,
+      "count": 180,
       "rate": 1,
       "avgPerRun": 1,
       "options": {
-        "straight": 2329,
-        "look": 2329,
-        "dinner": 1342
+        "straight": 70,
+        "look": 69,
+        "dinner": 41
       }
     },
     "first_final": {
       "eventId": "first_final",
-      "count": 6000,
+      "count": 180,
       "rate": 1,
       "avgPerRun": 1,
       "options": {
-        "start": 6000
+        "start": 180
       }
     },
     "graduation": {
       "eventId": "graduation",
-      "count": 6000,
+      "count": 180,
       "rate": 1,
       "avgPerRun": 1,
       "options": {
-        "leave": 2341,
-        "thanks": 1849,
-        "photo": 1810
+        "leave": 69,
+        "photo": 61,
+        "thanks": 50
       }
     },
     "hr_six_seconds": {
       "eventId": "hr_six_seconds",
-      "count": 6000,
+      "count": 180,
       "rate": 1,
       "avgPerRun": 1,
       "options": {
-        "start": 6000
-      }
-    },
-    "intro_train_station": {
-      "eventId": "intro_train_station",
-      "count": 6000,
-      "rate": 1,
-      "avgPerRun": 1,
-      "options": {
-        "look_around": 3036,
-        "open_chat": 2964
-      }
-    },
-    "juan_morning_run": {
-      "eventId": "juan_morning_run",
-      "count": 6000,
-      "rate": 1,
-      "avgPerRun": 1,
-      "options": {
-        "join": 4348,
-        "sleep": 1337,
-        "later": 315
+        "start": 180
       }
     },
     "meet_roommates": {
       "eventId": "meet_roommates",
-      "count": 6000,
+      "count": 180,
       "rate": 1,
       "avgPerRun": 1,
       "options": {
-        "pack": 3296,
-        "sleep": 1378,
-        "greet": 1326
+        "pack": 100,
+        "greet": 43,
+        "sleep": 37
       }
     },
     "report_arrival": {
       "eventId": "report_arrival",
-      "count": 6000,
+      "count": 180,
       "rate": 1,
       "avgPerRun": 1,
       "options": {
-        "walk": 2344,
-        "call": 2319,
-        "follow": 1337
+        "call": 74,
+        "walk": 69,
+        "follow": 37
       }
     },
     "spring_festival": {
       "eventId": "spring_festival",
-      "count": 6000,
+      "count": 180,
       "rate": 1,
       "avgPerRun": 1,
       "options": {
-        "quiet": 2361,
-        "honest": 1853,
-        "good": 1786
-      }
-    },
-    "sticky_first_night": {
-      "eventId": "sticky_first_night",
-      "count": 6000,
-      "rate": 1,
-      "avgPerRun": 1,
-      "options": {
-        "scholarship": 1585,
-        "swim": 1542,
-        "none": 1457,
-        "music": 1416
+        "quiet": 71,
+        "honest": 60,
+        "good": 49
       }
     },
     "summer_internship_fair": {
       "eventId": "summer_internship_fair",
-      "count": 6000,
+      "count": 180,
       "rate": 1,
       "avgPerRun": 1,
       "options": {
-        "spread": 2072,
-        "watch": 2013,
-        "target": 1915
+        "watch": 64,
+        "spread": 64,
+        "target": 52
       }
     },
-    "sticky_recover_swim": {
-      "eventId": "sticky_recover_swim",
-      "count": 1542,
-      "rate": 0.257,
-      "avgPerRun": 0.26,
+    "first_prep_study": {
+      "eventId": "first_prep_study",
+      "count": 73,
+      "rate": 0.406,
+      "avgPerRun": 0.41,
       "options": {
-        "keep": 771,
-        "toss": 771
+        "plan": 28,
+        "rest": 25,
+        "adjust": 20
       }
     },
-    "wish_swim_done": {
-      "eventId": "wish_swim_done",
-      "count": 1542,
-      "rate": 0.257,
-      "avgPerRun": 0.26,
+    "graduate_exam": {
+      "eventId": "graduate_exam",
+      "count": 38,
+      "rate": 0.211,
+      "avgPerRun": 0.21,
       "options": {
-        "next": 935,
-        "done": 607
+        "start": 38
       }
     },
-    "sticky_recover_none": {
-      "eventId": "sticky_recover_none",
-      "count": 1457,
-      "rate": 0.243,
-      "avgPerRun": 0.24,
+    "civil_exam": {
+      "eventId": "civil_exam",
+      "count": 35,
+      "rate": 0.194,
+      "avgPerRun": 0.19,
       "options": {
-        "write": 762,
-        "leave": 695
+        "start": 35
       }
     },
-    "sticky_recover_music": {
-      "eventId": "sticky_recover_music",
-      "count": 1416,
-      "rate": 0.236,
-      "avgPerRun": 0.24,
+    "autumn_interview": {
+      "eventId": "autumn_interview",
+      "count": 34,
+      "rate": 0.189,
+      "avgPerRun": 0.19,
       "options": {
-        "keep": 720,
-        "toss": 696
+        "start": 34
       }
     },
-    "wish_music_done": {
-      "eventId": "wish_music_done",
-      "count": 1416,
-      "rate": 0.236,
-      "avgPerRun": 0.24,
+    "first_internship_job": {
+      "eventId": "first_internship_job",
+      "count": 34,
+      "rate": 0.189,
+      "avgPerRun": 0.19,
       "options": {
-        "stay": 719,
-        "early": 697
-      }
-    },
-    "sticky_recover_missed": {
-      "eventId": "sticky_recover_missed",
-      "count": 1305,
-      "rate": 0.218,
-      "avgPerRun": 0.22,
-      "options": {
-        "toss": 676,
-        "keep": 629
-      }
-    },
-    "sticky_recover_scholarship": {
-      "eventId": "sticky_recover_scholarship",
-      "count": 280,
-      "rate": 0.047,
-      "avgPerRun": 0.05,
-      "options": {
-        "keep": 143,
-        "toss": 137
-      }
-    },
-    "wish_scholarship_done": {
-      "eventId": "wish_scholarship_done",
-      "count": 280,
-      "rate": 0.047,
-      "avgPerRun": 0.05,
-      "options": {
-        "check": 149,
-        "quiet": 131
+        "rest": 15,
+        "plan": 10,
+        "adjust": 9
       }
     }
   }
