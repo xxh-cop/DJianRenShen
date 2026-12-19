@@ -1067,14 +1067,34 @@
 .report-scroll {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 8px 12px 4px;
+  box-sizing: border-box;
 }
 
+/* T15：单列竖排 · 全宽卡片 · 不设固定高度 · 不隐藏溢出 */
 .report-section {
-  margin-bottom: 10px;
-  padding: 8px 10px;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+  padding: 10px 12px;
   background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #2a3245;
   border-left: 2px solid #4a5268;
+  border-radius: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.report-section-body {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .report-section.hidden {
@@ -2327,3 +2347,97 @@
 
 /* UI 层 Quiz panel 里复用的 Choices 挂载位置 */
 .quiz-choices-mount { position: relative; margin-top: 8px; }
+
+/* ------------------------------ T15：报告新板块 ------------------------------ */
+
+.report-decider {
+  margin-top: 8px;
+  padding: 6px 8px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #ffd76a;
+  background: rgba(255, 215, 106, 0.08);
+  border: 1px solid #4a3f1a;
+  border-radius: 4px;
+}
+
+/* ② 四个人的四条路 */
+.report-fourpaths { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.report-path-legend { font-size: 10px; color: #8a93a8; }
+.report-path-row {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  background: #121926;
+  border: 1px solid #2a3245;
+  border-radius: 6px;
+}
+.report-path-row.is-you { border-color: #6b5a20; background: rgba(255, 215, 106, 0.06); }
+.report-path-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.report-path-name { font-size: 13px; color: #ffffff; }
+.report-path-row.is-you .report-path-name { color: #ffd76a; }
+.report-path-route {
+  font-size: 10px;
+  padding: 1px 6px;
+  color: #9fb0cc;
+  border: 1px solid #3a4558;
+  border-radius: 3px;
+}
+.report-path-result { margin-left: auto; font-size: 12px; color: #8fd6a0; }
+.report-path-nodes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.report-path-node { font-size: 11px; padding: 2px 6px; border-radius: 3px; }
+.report-path-node.caught { color: #67C23A; background: rgba(103, 194, 58, 0.12); }
+.report-path-node.missed { color: #E6A23C; background: rgba(230, 162, 60, 0.12); }
+.report-path-node.locked { color: #8a93a8; background: rgba(138, 147, 168, 0.12); }
+
+/* ③ 你的简历 */
+.report-resume-lines { display: flex; flex-direction: column; gap: 4px; }
+.report-resume-line {
+  font-size: 11px;
+  color: #cfd6e6;
+  padding: 3px 6px;
+  border-left: 2px solid transparent;
+}
+.report-resume-line.highlight {
+  color: #ffd76a;
+  background: rgba(255, 215, 106, 0.08);
+  border-left-color: #ffd76a;
+}
+.report-resume-missing { margin-top: 8px; font-size: 11px; color: #e6a23c; }
+.report-resume-tip { margin-top: 4px; font-size: 11px; color: #8fd6a0; }
+
+/* ⑤ 心动对象 */
+.report-crush-name { font-size: 13px; color: #ffb3c7; margin-bottom: 4px; }
+.report-crush-text { font-size: 11px; line-height: 1.7; color: #dfe5f2; }
+
+/* ⑦ 我的毕业倒计时 */
+.report-countdown-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.report-countdown-chip {
+  font-family: inherit;
+  font-size: 11px;
+  color: #cfd6e6;
+  cursor: pointer;
+  padding: 3px 8px;
+  background: #141b28;
+  border: 1px solid #3a4558;
+  border-radius: 3px;
+}
+.report-countdown-chip.active {
+  color: #ffd76a;
+  border-color: #ffd76a;
+  background: rgba(255, 215, 106, 0.08);
+}
+.report-countdown-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.report-countdown-item {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  background: #121926;
+  border: 1px solid #2a3245;
+  border-radius: 6px;
+}
+.report-countdown-when { font-size: 10px; color: #ffd76a; letter-spacing: 1px; }
+.report-countdown-title { font-size: 12px; color: #ffffff; margin-top: 2px; }
+.report-countdown-action { font-size: 11px; color: #cfd6e6; margin-top: 3px; line-height: 1.5; }
+.report-countdown-official { display: block; font-size: 10px; color: #6fa8ff; margin-top: 3px; text-decoration: none; }
+a.report-countdown-official:hover { text-decoration: underline; }

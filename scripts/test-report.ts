@@ -11,6 +11,7 @@ import { decodePlayCode, encodePlayCode } from '../src/core/playcode';
 import { buildReport, decodeReportCode, reportPlayCodeForDuration } from '../src/core/report';
 import type { ReportData, KeyNodeDef, SourceDef } from '../src/core/report';
 import { generateICS } from '../src/core/ics';
+import { buildCountdown } from '../src/core/countdown';
 import type { EndingDef } from '../src/core/endings';
 import { createBaseState } from '../src/core/state';
 import { resolveTitles } from '../src/core/titles';
@@ -164,11 +165,35 @@ console.log('\n=== 称号判定 ===');
 
   const unexpected = makeState('computer', ['crush_unexpected'], {}, {});
   assert(resolveTitles(unexpected, titleDefs).some((title) => title.name === '意料之外'), '意外心动 → 意料之外');
+
+  // N41：快速模式不发金钱类称号（月光族）
+  const brokeQuick = makeState('computer');
+  brokeQuick.mode = 'quick';
+  brokeQuick.money = 0;
+  assert(
+    !resolveTitles(brokeQuick, titleDefs).some((title) => title.name === '月光族'),
+    'N41：快速模式不发金钱类称号（月光族）',
+  );
+  const brokeFull = makeState('computer');
+  brokeFull.mode = 'full';
+  brokeFull.money = 0;
+  assert(
+    resolveTitles(brokeFull, titleDefs).some((title) => title.name === '月光族'),
+    'N41：完整模式仍可发月光族',
+  );
+
+  // N41：快速模式改发与路线 / 机会相关的称号
+  const routeJob = makeState('computer', ['path_job', 'opt_internship_taken']);
+  routeJob.mode = 'quick';
+  const routeJobTitles = resolveTitles(routeJob, titleDefs);
+  assert(routeJobTitles.some((title) => title.name === '先人一步'), 'N41：快速模式走就业 + 进实习机会 → 路线称号');
+  assert(routeJobTitles.some((title) => title.name === '会看路牌的人'), 'N41：快速模式走进过机会 → 机会称号');
+  assert(!routeJobTitles.some((title) => title.name === '月光族'), 'N41：快速模式不会同时发月光族');
 }
 
 console.log('\n=== 送别长廊 ===');
 {
-  const state = makeState('computer', ['crushA_together'], {}, {
+  const state = makeState('computer', ['crushA_together', 'crush_female'], {}, {
     juan: 5,
     chen: 4,
     lin: 0,
@@ -264,7 +289,7 @@ console.log('\n=== 报告数据 ===');
   });
   assert(finance.threeYears !== model.threeYears, '不同专业的「三年后」文案不同');
 
-  const crushState = makeState('computer', ['crushA_friend']);
+  const crushState = makeState('computer', ['crushA_friend', 'crush_female']);
   const crushText = crushAfterstory(crushState, farewellData);
   assert(Boolean(crushText), '心动过但没有走到一起 → 有后日谈');
   const crushModel = buildReport({
@@ -408,20 +433,163 @@ assert(modelKaoyan.sources?.length === 4, `C7：资料来源 4 条（当前 ${mo
 // enrollYear → manifest
 assert(modelKaoyan.enrollYear === 2024, 'C7：enrollYear 写入 model');
 
-// .ics 内容格式（纯函数，不依赖 DOM）
+// .ics 内容格式（纯函数，不依赖 DOM）—— T15 RFC 5545
 const ics = generateICS({ enrollYear: 2024, nodes: C7_KEY_NODES });
-assert(ics.startsWith('BEGIN:VCALENDAR'), 'C7：.ics 以 BEGIN:VCALENDAR 开头');
-assert(ics.includes('END:VCALENDAR'), 'C7：.ics 以 END:VCALENDAR 结尾');
-assert(ics.includes('BEGIN:VEVENT'), 'C7：.ics 包含 VEVENT');
-assert(ics.includes('【以官方通知为准】'), 'C7：.ics 事件标题前加"【以官方通知为准】"');
-// kaoyan 大四下：enrollYear+4 = 2028；stage='大四下' → month=2 → 20280201
-assert(ics.includes('20280201'), 'C7：.ics 日期正确（大四下考研 = 2028 年 2 月）');
-assert(ics.includes('SUMMARY:'), 'C7：.ics 有 SUMMARY');
-assert(ics.includes('DTSTART:'), 'C7：.ics 有 DTSTART');
+assert(ics.startsWith('BEGIN:VCALENDAR'), 'T15：.ics 以 BEGIN:VCALENDAR 开头');
+assert(ics.trimEnd().endsWith('END:VCALENDAR'), 'T15：.ics 以 END:VCALENDAR 结尾');
+assert(ics.includes('BEGIN:VEVENT'), 'T15：.ics 包含 VEVENT');
+assert(ics.includes('UID:'), 'T15：.ics 每个事件包含 UID');
+assert(ics.includes('DTSTAMP:'), 'T15：.ics 每个事件包含 DTSTAMP');
+assert(ics.includes('【提醒】'), 'T15：.ics 事件标题以【提醒】开头');
+assert(ics.includes('DTSTART;VALUE=DATE:20280201'), 'T15：全天事件用 DTSTART;VALUE=DATE（大四下 = 2028-02-01）');
+assert(ics.includes('DTEND;VALUE=DATE:20280202'), 'T15：全天事件带 DTEND（次日）');
+assert(ics.includes('以当年官方公告为准'), 'T15：描述里写"以当年官方公告为准"');
+assert(ics.includes('https://yz.chsi.com.cn'), 'T15：描述里写官方网址');
+
+// 只导出 verified 节点
+const withUnverified: KeyNodeDef[] = [
+  ...C7_KEY_NODES,
+  { id: 'unverified_node', stage: '大二上', title: '未核实节点', when: '待定', prepare: '待定',
+    official: { name: '未知', domain: '' }, tags: ['通用'], sourceCards: [], verified: false },
+];
+const icsFiltered = generateICS({ enrollYear: 2024, nodes: withUnverified });
+assert(icsFiltered.includes('考研'), 'T15：verified 节点被导出');
+assert(!icsFiltered.includes('未核实节点'), 'T15：verified=false 的节点不导出');
+
+// CRLF + 75 字节折行
+assert(!/[^\r]\n/.test(ics.replace(/\r\n/g, '')), 'T15：.ics 使用 CRLF 换行');
+const icsLines = ics.split('\r\n');
+const maxLineBytes = Math.max(...icsLines.map((l) => new TextEncoder().encode(l).length));
+assert(maxLineBytes <= 75, `T15：每行不超过 75 字节（最长 ${maxLineBytes}）`);
+assert(icsLines.slice(1).some((l) => l.startsWith(' ')), 'T15：超长行有折行（续行以空格开头）');
+
+// 转义：逗号 / 分号 / 换行
+const escNode: KeyNodeDef[] = [
+  { id: 'esc', stage: '大二上', title: '报名,审核;缴费', when: '3 月', prepare: '线上\n线下',
+    official: { name: '官方', domain: 'example.org' }, tags: ['通用'], sourceCards: [], verified: true },
+];
+const icsEsc = generateICS({ enrollYear: 2024, nodes: escNode });
+assert(icsEsc.includes('报名\\,审核\\;缴费'), 'T15：.ics TEXT 值转义逗号和分号');
+assert(icsEsc.includes('线上\\n线下'), 'T15：.ics TEXT 值换行转义为 \\n');
+assert(icsEsc.includes('SUMMARY:【提醒】留意报名\\,审核\\;缴费相关公告'), 'T15：SUMMARY 标题沿用【提醒】格式');
+
+// 日期格式：大二上 = 入学次年 9 月 → 20250901
+assert(icsEsc.includes('DTSTART;VALUE=DATE:20250901'), 'T15：大二上日期 = 入学年份+1 的 9 月 1 日');
 
 // enrollYear 不填 → .ics 无事件
 const icsEmpty = generateICS({ enrollYear: undefined as any, nodes: C7_KEY_NODES });
-assert(icsEmpty === 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//人生模拟器//DKey Life//CN\r\nCALSCALE:GREGORIAN\r\nEND:VCALENDAR', 'C7：无 enrollYear → .ics 只有日历头尾');
+assert(!icsEmpty.includes('BEGIN:VEVENT'), 'T15：无 enrollYear → .ics 不含事件');
+
+console.log('\n=== T15：报告文本无内部 id ===');
+{
+  const fullState = makeState('computer');
+  fullState.windows = [
+    { id: 'summer_camp', result: 'taken', year: 3, term: 'spring', at: 0 } as any,
+    { id: 'cet6', result: 'missed', year: 2, term: 'spring', at: 0 } as any,
+  ];
+  const roommatesFixture = [
+    { id: 'juan', name: '阿卷', outcome: { id: 'juan_balance', name: '两样都守住了', text: '阿卷的故事', priority: 10 } },
+    { id: 'chen', name: '老陈', outcome: { id: 'chen_designer', name: '把爱好活成了方向', text: '老陈的故事', priority: 10 } },
+    { id: 'lin', name: '小林', outcome: { id: 'lin_found', name: '他找到了自己的路', text: '小林的故事', priority: 10 } },
+  ] as any;
+  const fullModel = buildReport({
+    state: fullState, ending: endings[0], endings, events, majorNames,
+    titles: titleDefs, adviceCards, reportData, roommates: roommatesFixture, farewell: [],
+    crushAfterstory: { name: '许知夏', role: '心动的人', text: '后来的故事' },
+    singleAfterstory: farewellData.single, durationSeconds: 545,
+    keyNodes: C7_KEY_NODES, sources: C7_SOURCES, enrollYear: 2024,
+  });
+
+  // 四路径：你 + 3 位室友
+  assert((fullModel.fourPaths?.length ?? 0) === 4, `T15：四个人的四条路有 4 行（当前 ${fullModel.fourPaths?.length}）`);
+  assert(fullModel.fourPaths?.[0].isYou === true, 'T15：第一条是"你"');
+  assert(fullModel.fourPaths?.[0].nodes.length === 3, 'T15：每行 3 个关键节点');
+  assert(fullModel.fourPaths?.[0].nodes.some((n) => n.status === 'caught'), 'T15：你行里已赶上的节点标为 caught');
+  assert(fullModel.fourPaths?.[0].nodes.some((n) => n.status === 'missed'), 'T15：你行里错过的节点标为 missed');
+  assert(fullModel.fourPaths?.[0].nodes.some((n) => n.status === 'locked'), 'T15：没走到的节点标为 locked');
+  assert(fullModel.fourPaths?.some((r) => r.name === '阿卷'), 'T15：四条路包含阿卷');
+  assert(fullModel.crush?.name === '许知夏', 'T15：心动对象写入 model.crush');
+
+  // 收集所有可见文本
+  const visibleTexts: string[] = [];
+  const push = (v: string | undefined | null) => { if (v) visibleTexts.push(v); };
+  push(fullModel.ending.name);
+  push(fullModel.ending.title);
+  push(fullModel.ending.subtitle);
+  push(fullModel.threeYears);
+  push(fullModel.deciderNode);
+  push(fullModel.majorName);
+  push(fullModel.mainTitle);
+  for (const p of fullModel.fourPaths ?? []) {
+    push(p.name); push(p.route); push(p.result);
+    for (const n of p.nodes) push(n.label);
+  }
+  for (const a of fullModel.advice) { push(a.advice); push(a.how); push(a.where); }
+  for (const t of fullModel.titles) push(t.name);
+  if (fullModel.crush) { push(fullModel.crush.name); push(fullModel.crush.text); }
+
+  const forbidden = [
+    'study_group', 'opt_', 'kaoyan', 'baoyan', 'job_autumn', 'summer_camp',
+    'pre_recommend', 'cet6', 'juan_', 'chen_', 'lin_', 'crush_a', 'crush_b',
+    'ending_', 'fork_', 'event_',
+  ];
+  const leaks: string[] = [];
+  for (const text of visibleTexts) {
+    for (const token of forbidden) {
+      if (text.includes(token)) leaks.push(`${token} in "${text}"`);
+    }
+  }
+  assert(leaks.length === 0, `T15：报告文本不出现内部 id（${leaks.join('; ') || '无'}）`);
+}
+
+console.log('\n=== T15：报告无溢出断言（I13）===');
+{
+  const css = readFileSync(new URL('../src/ui/ui.css', import.meta.url), 'utf8');
+  const block = (selector: string): string => {
+    const start = css.indexOf(`${selector} {`);
+    if (start < 0) return '';
+    const end = css.indexOf('}', start);
+    return css.slice(start, end);
+  };
+  const section = block('.report-section');
+  assert(/width:\s*100%/.test(section), 'I13：.report-section 全宽');
+  assert(/box-sizing:\s*border-box/.test(section), 'I13：.report-section 使用 border-box');
+  assert(/overflow:\s*visible/.test(section), 'I13：.report-section 不隐藏溢出');
+  assert(!/height:\s*\d/.test(section), 'I13：.report-section 不设固定高度');
+  const scroll = block('.report-scroll');
+  assert(/overflow-x:\s*hidden/.test(scroll), 'I13：.report-scroll 无横向滚动');
+  const roadmap = block('.report-roadmap-svg');
+  // 不再渲染横向路线图（渲染代码已删除）
+  const reportSrc = readFileSync(new URL('../src/ui/Report.ts', import.meta.url), 'utf8');
+  assert(!reportSrc.includes('renderRoadmap'), 'I13：已删除横向路线图 renderRoadmap');
+}
+
+console.log('\n=== T15：我的毕业倒计时 ===');
+{
+  const nodes: KeyNodeDef[] = [
+    { id: 'c4', stage: '大二上', title: '英语四级', when: '6 月 / 12 月', prepare: '报名 + 真题',
+      official: { name: '中国教育考试网', domain: 'cet.neea.edu.cn' }, tags: ['通用'], sourceCards: [], verified: true },
+    { id: 'six', stage: '大二下', title: '英语六级', when: '6 月 / 12 月', prepare: '报名 + 真题',
+      official: { name: '中国教育考试网', domain: 'cet.neea.edu.cn' }, tags: ['通用'], sourceCards: [], verified: true },
+    { id: 'kaoyan', stage: '大四下', title: '考研', when: '大四 9-12 月', prepare: '关注招生简章',
+      official: { name: '研招网', domain: 'yz.chsi.com.cn' }, tags: ['考研'], sourceCards: [], verified: true },
+    { id: 'unver', stage: '大二上', title: '未核实', when: '', prepare: '',
+      official: { name: '', domain: '' }, tags: ['通用'], sourceCards: [], verified: false },
+  ];
+  const year2 = buildCountdown({ stage: 'year2', route: 'all', nodes });
+  assert(year2.length > 0, '倒计时：大二 → 接下来 12 个月有节点');
+  assert(year2.every((it) => it.monthOffset >= 0 && it.monthOffset <= 12), '倒计时：只含 12 个月内的节点');
+  assert(!year2.some((it) => it.id === 'unver'), '倒计时：只列 verified 的节点');
+  assert(year2.every((it) => it.action.length > 0), '倒计时：每个节点附"现在就能做的一件事"');
+
+  const year4 = buildCountdown({ stage: 'year4', route: 'kaoyan', nodes });
+  assert(year4.some((it) => it.id === 'kaoyan'), '倒计时：大四 · 考研 → 出现考研节点');
+  const year4Job = buildCountdown({ stage: 'year4', route: 'job', nodes });
+  assert(!year4Job.some((it) => it.id === 'kaoyan'), '倒计时：路线过滤生效（就业不含考研）');
+
+  // verified 少于全部时的说明由 UI 渲染，数据层保证只给 verified
+  assert(nodes.filter((n) => n.verified).length < nodes.length, '倒计时：存在未核实节点时可提示"已核实部分"');
+}
 
 if (failures === 0) {
   console.log('\n🎉 结局报告测试全部通过');

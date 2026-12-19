@@ -39,6 +39,8 @@ export class Hud {
     this.moneyEl = document.createElement('div');
     this.moneyEl.className = 'hud-money';
     this.moneyEl.textContent = '¥ 0';
+    // N41：快速模式隐藏金钱栏（避免"月光族"等金钱类称号的土壤）
+    this.moneyEl.style.display = '';
 
     // T5：精力显示 ●●●
     this.energyEl = document.createElement('div');
@@ -83,6 +85,11 @@ export class Hud {
   setTerm(year: number, term: Term): void {
     const yearText = YEAR_LABEL[year - 1] ?? `大${year}`;
     this.termEl.textContent = `${yearText} · ${TERM_LABEL[term] ?? ''}`;
+  }
+
+  /** N41：快速模式不显示金钱栏（避免金钱类称号出现） */
+  setQuickMode(isQuick: boolean): void {
+    this.moneyEl.style.display = isQuick ? 'none' : '';
   }
 
   private readonly shownValues = new Map<AttrKey, number>();

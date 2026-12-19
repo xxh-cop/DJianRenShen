@@ -119,12 +119,32 @@ export interface ShareReport {
   money: number;
 }
 
+/** T15：四个人的四条路 */
+export interface FourPathNode {
+  label: string;
+  status: 'caught' | 'missed' | 'locked';
+}
+
+export interface FourPath {
+  id: string;
+  name: string;
+  /** 中文路线名，如 深造 / 就业 / 考公 / 自由 */
+  route: string;
+  isYou: boolean;
+  nodes: FourPathNode[];
+  result: string;
+}
+
 export interface ReportModel {
   ending: EndingDef;
   majorName: string;
   threeYears: string;
   /** story-v2: 决定性节点句子，如"你赶上了夏令营" */
   deciderNode: string;
+  /** T15：四个人的四条路（你 + 阿卷 / 老陈 / 小林） */
+  fourPaths?: FourPath[];
+  /** T15：心动对象（如果有） */
+  crush?: AfterstoryItem | null;
   afterstory: AfterstoryItem[];
   replays: ReportReplay[];
   advice: AdviceCard[];
@@ -280,9 +300,97 @@ export function reportPlayCodeForDuration(input: BuildReportInput, durationSecon
   );
 }
 
+/* ------------------------------ T15：四个人的四条路 ------------------------------ */
+
+/** 每条路线要赶的 3 个关键节点（对应 opportunities 里的机会 id） */
+const PATH_NODES: Record<string, { id: string; label: string }[]> = {
+  study: [
+    { id: 'cet6', label: '英语六级' },
+    { id: 'summer_camp', label: '夏令营' },
+    { id: 'pre_recommend', label: '预推免' },
+  ],
+  job: [
+    { id: 'internship', label: '暑期实习' },
+    { id: 'autumn_recruit', label: '秋招' },
+    { id: 'spring_recruit', label: '春招补录' },
+  ],
+  civil: [
+    { id: 'civil_mock', label: '行测模考' },
+    { id: 'guokao_signup', label: '国考报名' },
+    { id: 'shengkao', label: '省考' },
+  ],
+  free: [
+    { id: 'portfolio', label: '作品集' },
+    { id: 'innovation_contest', label: '创新竞赛' },
+    { id: 'studio_offer', label: '工作室 offer' },
+  ],
+};
+
+const ROOMMATE_ROUTE: Record<string, { route: string; label: string }> = {
+  juan: { route: 'study', label: '深造' },
+  chen: { route: 'free', label: '自由' },
+  lin: { route: 'civil', label: '考公' },
+};
+
+/** 室友的 3 个节点状态由结局 id 推导（相同结局固定） */
+const ROOMMATE_STATUS: Record<string, FourPathNode['status'][]> = {
+  juan_balance: ['caught', 'caught', 'caught'],
+  juan_recovered: ['caught', 'caught', 'locked'],
+  juan_burnout: ['caught', 'caught', 'missed'],
+  juan_stranger: ['locked', 'locked', 'locked'],
+  chen_designer: ['caught', 'caught', 'caught'],
+  chen_delay: ['caught', 'missed', 'locked'],
+  chen_stranger: ['locked', 'locked', 'locked'],
+  lin_found: ['caught', 'caught', 'caught'],
+  lin_dropout: ['caught', 'missed', 'locked'],
+};
+
+function windowStatus(state: GameState, oppId: string): FourPathNode['status'] {
+  const hit = (state.windows ?? []).find((w) => w.id === oppId);
+  if (!hit) return 'locked';
+  return hit.result === 'taken' ? 'caught' : 'missed';
+}
+
+function buildFourPaths(input: BuildReportInput): FourPath[] {
+  const { state, ending, roommates } = input;
+  const youRouteKey = ending.path ?? state.path ?? 'free';
+  const youRoute = PATH_NAMES[youRouteKey] ?? '自己的路';
+  const youNodes: FourPathNode[] = (PATH_NODES[youRouteKey] ?? PATH_NODES.free).map((n) => ({
+    label: n.label,
+    status: windowStatus(state, n.id),
+  }));
+
+  const rows: FourPath[] = [
+    {
+      id: 'you',
+      name: state.name || '你',
+      route: youRoute,
+      isYou: true,
+      nodes: youNodes,
+      result: ending.name,
+    },
+  ];
+
+  for (const rm of roommates) {
+    const meta = ROOMMATE_ROUTE[rm.id] ?? { route: 'free', label: '自由' };
+    const defs = PATH_NODES[meta.route] ?? PATH_NODES.free;
+    const statuses = ROOMMATE_STATUS[rm.outcome.id] ?? ['locked', 'locked', 'locked'];
+    rows.push({
+      id: rm.id,
+      name: rm.name,
+      route: meta.label,
+      isYou: false,
+      nodes: defs.map((n, i) => ({ label: n.label, status: statuses[i] ?? 'locked' })),
+      result: rm.outcome.name,
+    });
+  }
+  return rows;
+}
+
 /** 组装报告数据；同输入结果固定，方便测试与分享 */
 export function buildReport(input: BuildReportInput): ReportModel {
   const { state, ending, reportData } = input;
+  const fourPaths = buildFourPaths(input);
   const titles = resolveTitles(state, input.titles);
   const main = mainTitle(titles);
   let advice = resolveAdvice(state, input.adviceCards);
@@ -319,11 +427,13 @@ export function buildReport(input: BuildReportInput): ReportModel {
   return {
     ending,
     majorName: input.majorNames[state.major] ?? state.major,
-    threeYears: ending.threeYears
-      ?? reportData.threeYears[state.major]
+    threeYears: reportData.threeYears[state.major]
+      ?? ending.threeYears
       ?? reportData.threeYears.default
       ?? '',
     deciderNode: ending.deciderNode ?? '',
+    fourPaths,
+    crush: input.crushAfterstory,
     afterstory: buildAfterstory(
       input.roommates,
       input.farewell,

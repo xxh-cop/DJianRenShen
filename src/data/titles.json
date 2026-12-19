@@ -187,6 +187,36 @@
       "rarity": 1,
       "desc": "你走完了这四年，平平安安地到了站台。",
       "always": true
+    },
+    {
+      "id": "route_early",
+      "name": "先人一步",
+      "rarity": 3,
+      "desc": "你知道自己要往哪走，也赶上了路上的关键机会。",
+      "condition": {
+        "all": [
+          { "any": [{ "flag": "path_study" }, { "flag": "path_job" }, { "flag": "path_civil" }, { "flag": "path_free" }] },
+          { "any": [{ "flag": "opt_summer_camp_taken" }, { "flag": "opt_internship_taken" }, { "flag": "opt_early_batch_taken" }, { "flag": "opt_autumn_recruit_taken" }, { "flag": "opt_civil_mock_taken" }, { "flag": "opt_guokao_signup_taken" }, { "flag": "opt_portfolio_taken" }, { "flag": "opt_innovation_contest_taken" }, { "flag": "opt_cet6_taken" }] }
+        ]
+      }
+    },
+    {
+      "id": "opportunity_seen",
+      "name": "会看路牌的人",
+      "rarity": 2,
+      "desc": "路边亮过的机会，你没有全部错过。",
+      "condition": {
+        "any": [
+          { "flag": "opt_internship_taken" },
+          { "flag": "opt_summer_camp_taken" },
+          { "flag": "opt_civil_mock_taken" },
+          { "flag": "opt_portfolio_taken" },
+          { "flag": "opt_cet6_taken" },
+          { "flag": "opt_early_batch_taken" },
+          { "flag": "opt_guokao_signup_taken" },
+          { "flag": "opt_innovation_contest_taken" }
+        ]
+      }
     }
   ]
 }

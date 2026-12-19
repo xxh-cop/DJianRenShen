@@ -1,0 +1,244 @@
+{
+  "scenarios": [
+    {
+      "key": "ideal_offer",
+      "file": "report-01-ideal-offer.png",
+      "desktop": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "scrollScrollWidth": 625,
+        "scrollClientWidth": 625,
+        "overflowSections": [],
+        "ok": true,
+        "heads": [
+          "① 你的去向",
+          "② 四个人的四条路",
+          "③ 你的简历",
+          "④ 学长的考题 · 复测",
+          "⑤ 心动对象",
+          "⑥ 下一步建议",
+          "⑦ 我的毕业倒计时",
+          "⑧ 导出与分享"
+        ],
+        "fourPathRows": 4,
+        "fourPathNodes": [
+          [
+            "caught:✓ 暑期实习",
+            "caught:✓ 秋招",
+            "missed:✗ 春招补录"
+          ],
+          [
+            "caught:✓ 英语六级",
+            "caught:✓ 夏令营",
+            "caught:✓ 预推免"
+          ],
+          [
+            "caught:✓ 作品集",
+            "caught:✓ 创新竞赛",
+            "caught:✓ 工作室 offer"
+          ],
+          [
+            "caught:✓ 行测模考",
+            "caught:✓ 国考报名",
+            "caught:✓ 省考"
+          ]
+        ],
+        "shareHint": [],
+        "shareButton": [
+          "下载图片"
+        ],
+        "countdownItems": [
+          "这个月 | 英语四级 | 现在就能做的一件事：CET-4 报名 + 刷真题 | 官方入口：中国教育考试网",
+          "5 个月后 | 英语六级 | 现在就能做的一件事：CET-6 报名 + 刷真题 | 官方入口：中国教育考试网"
+        ],
+        "badHits": []
+      },
+      "mobile": {
+        "innerWidth": 858,
+        "innerHeight": 397,
+        "docScrollWidth": 858,
+        "scrollScrollWidth": 640,
+        "scrollClientWidth": 640,
+        "overflowSections": [],
+        "ok": true,
+        "shareHint": [
+          "长按图片保存到相册"
+        ],
+        "shareButton": []
+      },
+      "countdownSwitch": null,
+      "errors": [],
+      "icsExport": {
+        "clickedIcs": "导出日历（.ics）",
+        "icsFile": "毕业倒计时_2024.ics",
+        "dst": "B:\\work\\DJianRenShen\\work\\docs\\evidence\\t15\\毕业倒计时_2024.ics",
+        "bytes": 1266,
+        "lines": 49
+      }
+    },
+    {
+      "key": "kaoyan_pass",
+      "file": "report-02-kaoyan.png",
+      "desktop": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "scrollScrollWidth": 625,
+        "scrollClientWidth": 625,
+        "overflowSections": [],
+        "ok": true,
+        "heads": [
+          "① 你的去向",
+          "② 四个人的四条路",
+          "③ 你的简历",
+          "④ 学长的考题 · 复测",
+          "⑥ 下一步建议",
+          "⑦ 我的毕业倒计时",
+          "⑧ 导出与分享"
+        ],
+        "fourPathRows": 4,
+        "fourPathNodes": [
+          [
+            "caught:✓ 英语六级",
+            "caught:✓ 夏令营",
+            "missed:✗ 预推免"
+          ],
+          [
+            "caught:✓ 英语六级",
+            "caught:✓ 夏令营",
+            "missed:✗ 预推免"
+          ],
+          [
+            "caught:✓ 作品集",
+            "missed:✗ 创新竞赛",
+            "locked:🔒 工作室 offer"
+          ],
+          [
+            "caught:✓ 行测模考",
+            "caught:✓ 国考报名",
+            "caught:✓ 省考"
+          ]
+        ],
+        "shareHint": [],
+        "shareButton": [
+          "下载图片"
+        ],
+        "countdownItems": [
+          "这个月 | 英语四级 | 现在就能做的一件事：CET-4 报名 + 刷真题 | 官方入口：中国教育考试网",
+          "5 个月后 | 英语六级 | 现在就能做的一件事：CET-6 报名 + 刷真题 | 官方入口：中国教育考试网"
+        ],
+        "badHits": []
+      },
+      "mobile": {
+        "innerWidth": 858,
+        "innerHeight": 397,
+        "docScrollWidth": 858,
+        "scrollScrollWidth": 640,
+        "scrollClientWidth": 640,
+        "overflowSections": [],
+        "ok": true,
+        "shareHint": [
+          "长按图片保存到相册"
+        ],
+        "shareButton": []
+      },
+      "countdownSwitch": null,
+      "errors": [],
+      "icsExport": null
+    },
+    {
+      "key": "civil_pass",
+      "file": "report-03-civil.png",
+      "desktop": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "scrollScrollWidth": 625,
+        "scrollClientWidth": 625,
+        "overflowSections": [],
+        "ok": true,
+        "heads": [
+          "① 你的去向",
+          "② 四个人的四条路",
+          "③ 你的简历",
+          "④ 学长的考题 · 复测",
+          "⑥ 下一步建议",
+          "⑦ 我的毕业倒计时",
+          "⑧ 导出与分享"
+        ],
+        "fourPathRows": 4,
+        "fourPathNodes": [
+          [
+            "caught:✓ 行测模考",
+            "caught:✓ 国考报名",
+            "missed:✗ 省考"
+          ],
+          [
+            "caught:✓ 英语六级",
+            "caught:✓ 夏令营",
+            "locked:🔒 预推免"
+          ],
+          [
+            "locked:🔒 作品集",
+            "locked:🔒 创新竞赛",
+            "locked:🔒 工作室 offer"
+          ],
+          [
+            "caught:✓ 行测模考",
+            "missed:✗ 国考报名",
+            "locked:🔒 省考"
+          ]
+        ],
+        "shareHint": [],
+        "shareButton": [
+          "下载图片"
+        ],
+        "countdownItems": [
+          "这个月 | 英语四级 | 现在就能做的一件事：CET-4 报名 + 刷真题 | 官方入口：中国教育考试网",
+          "5 个月后 | 英语六级 | 现在就能做的一件事：CET-6 报名 + 刷真题 | 官方入口：中国教育考试网"
+        ],
+        "badHits": []
+      },
+      "mobile": {
+        "innerWidth": 858,
+        "innerHeight": 397,
+        "docScrollWidth": 858,
+        "scrollScrollWidth": 640,
+        "scrollClientWidth": 640,
+        "overflowSections": [],
+        "ok": true,
+        "shareHint": [
+          "长按图片保存到相册"
+        ],
+        "shareButton": []
+      },
+      "countdownSwitch": {
+        "items": [
+          "5 个月后 | 考研 | 现在就能做的一件事：关注目标院校官网招生简章；10 月研招网报名 | 官方入口：中国研究生招生信息网"
+        ],
+        "notes": [
+          "选一选你现在在哪一年、想走哪条路，看看接下来 12 个月要赶的节点（只列已核实的）。",
+          "关键节点共 13 条，已核实 4 条；先列出已核实的部分，其余核实后陆续补上。"
+        ],
+        "exports": [
+          "官方入口：中国研究生招生信息网"
+        ]
+      },
+      "errors": [],
+      "icsExport": null
+    }
+  ],
+  "ics": {
+    "clickedIcs": "导出日历（.ics）",
+    "icsFile": "毕业倒计时_2024.ics",
+    "dst": "B:\\work\\DJianRenShen\\work\\docs\\evidence\\t15\\毕业倒计时_2024.ics",
+    "bytes": 1266,
+    "lines": 49
+  },
+  "errors": [],
+  "hudQuickMode": {
+    "display": "none",
+    "text": "¥ 0"
+  }
+}

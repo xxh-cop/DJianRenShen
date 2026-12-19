@@ -23,10 +23,24 @@ export interface TitleResult {
   desc: string;
 }
 
+/** 条件里是否用到金钱（N41：快速模式不发放金钱类称号） */
+function usesMoney(cond: Condition | undefined): boolean {
+  if (!cond) return false;
+  const c = cond as Record<string, any>;
+  if ('money' in c) return true;
+  if (Array.isArray(c.all)) return c.all.some((item) => usesMoney(item as Condition));
+  if (Array.isArray(c.any)) return c.any.some((item) => usesMoney(item as Condition));
+  if (c.not) return usesMoney(c.not as Condition);
+  return false;
+}
+
 /** 返回本局获得的称号，按稀有度从高到低排序 */
 export function resolveTitles(state: GameState, defs: TitleDef[]): TitleResult[] {
   const earned: TitleResult[] = [];
+  const quick = state.mode === 'quick';
   for (const def of defs) {
+    // N41：快速模式不发金钱类称号（如"月光族"）
+    if (quick && usesMoney(def.condition)) continue;
     const byName = state.titles.includes(def.name);
     const byCondition = def.condition ? check(def.condition, state) : false;
     if (byName || byCondition || def.always) {

@@ -1,0 +1,48 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//DKey Life//Graduation Report//ZH-CN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:2024-c4@dkey-life
+DTSTAMP:20261219T041611Z
+DTSTART;VALUE=DATE:20250901
+DTEND;VALUE=DATE:20250902
+SUMMARY:【提醒】留意英语四级相关公告
+DESCRIPTION:时间：6 月 / 12 月\n准备：CET-4 报名 + 刷真题\n官
+ 方入口：https://cet.neea.edu.cn\n以当年官方公告为准
+URL:https://cet.neea.edu.cn
+END:VEVENT
+BEGIN:VEVENT
+UID:2024-six@dkey-life
+DTSTAMP:20261219T041611Z
+DTSTART;VALUE=DATE:20260201
+DTEND;VALUE=DATE:20260202
+SUMMARY:【提醒】留意英语六级相关公告
+DESCRIPTION:时间：6 月 / 12 月\n准备：CET-6 报名 + 刷真题\n官
+ 方入口：https://cet.neea.edu.cn\n以当年官方公告为准
+URL:https://cet.neea.edu.cn
+END:VEVENT
+BEGIN:VEVENT
+UID:2024-kaoyan@dkey-life
+DTSTAMP:20261219T041611Z
+DTSTART;VALUE=DATE:20280201
+DTEND;VALUE=DATE:20280202
+SUMMARY:【提醒】留意考研相关公告
+DESCRIPTION:时间：大四 9-12 月报名；12 月底笔试\n准备：关
+ 注目标院校官网招生简章；10 月研招网报名\n官方入口：
+ https://yz.chsi.com.cn\n以当年官方公告为准
+URL:https://yz.chsi.com.cn
+END:VEVENT
+BEGIN:VEVENT
+UID:2024-gwy@dkey-life
+DTSTAMP:20261219T041611Z
+DTSTART;VALUE=DATE:20280201
+DTEND;VALUE=DATE:20280202
+SUMMARY:【提醒】留意国家公务员相关公告
+DESCRIPTION:时间：大四 10 月报名；11 月底笔试；次年 3-4 月
+ 面试\n准备：行测 / 申论，关注国考公告\n官方入口：http
+ s://www.scs.gov.cn\n以当年官方公告为准
+URL:https://www.scs.gov.cn
+END:VEVENT
+END:VCALENDAR

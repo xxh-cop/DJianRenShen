@@ -68,7 +68,11 @@ export function mountUi(root: HTMLElement): void {
       interview.hide();
     }
     if (screen === 'title') screens.showTitle(Boolean(hasSave), Boolean(payload.hasQuickSave));
-    else if (screen === 'setup') screens.showSetup(payload.gameMode);
+    else if (screen === 'setup') {
+      screens.showSetup(payload.gameMode);
+      // N41：setup 页面就能判定 gameMode，提前让 HUD 隐藏金钱栏
+      hud.setQuickMode(payload.gameMode === 'quick');
+    }
     else screens.hideAll();
   });
 
