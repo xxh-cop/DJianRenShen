@@ -83,6 +83,8 @@ export class Scenery {
     front?: Phaser.GameObjects.TileSprite | null;
     overlay?: Phaser.GameObjects.TileSprite | null;
   } | null = null;
+  /** 地面 tile 的扁平列表：每帧滚动直接遍历，不再 Object.entries 分配。 */
+  private groundTileList: Array<{ tile: Phaser.GameObjects.TileSprite; band: SceneryBand | null }> = [];
   private weatherEmitter: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private weatherOverlay: Phaser.GameObjects.Rectangle;
   private weatherTexture = '';
@@ -397,7 +399,7 @@ export class Scenery {
       (['back', 'walk', 'front', 'overlay'] as const).forEach((k) => this.groundTiles?.[k]?.setVisible(visible));
     }
     this.weatherOverlay.setVisible(visible);
-    for (const layer of this.layers) layer.container.setVisible(visible);
+    for (const layer of this.layers) layer.setVisible(visible);
     this.weatherEmitter?.setVisible(visible);
     for (const object of this.ambientObjects) {
       if ('setVisible' in object) {
@@ -416,27 +418,21 @@ export class Scenery {
     const offsetY = Math.round(VISTA_PULLBACK_OFFSET_Y * this.vistaMix);
     const elapsed = this.scene.time.now / 1000;
     for (const layer of this.layers) {
-      const instances = result.instances.filter((item) => item.layer === layer.layer);
+      // ChunkBuilder 已按层分好组（块范围变化时才重算），这里不再每帧 filter。
       // F6：同时传 factors（Layer 级，ChunkBuilder 兼容）和 bandFactors（Band 级，实例 x 计算用）。
       // ParallaxLayer 优先用 bandFactors 实时查 band 系数，不再信任固化的 item.factor。
       layer.update(
-        distance, instances, this.time, this.layout.lights.windows,
+        distance, result.byLayer[layer.layer], this.time, this.layout.lights.windows,
         this.factors, offsetY, elapsed, this.bandFactors,
       );
     }
-    if (this.ground) this.ground.tilePositionX = Math.round(distance);
     // F6：地面三带 tile 和它上面的 band 物件用同一个系数——"脚下那条地面带的速度"。
     // 地面带 ↔ band 映射：back→props_back, walk→props_walk, front→props_front, overlay→props_walk。
-    if (this.groundTiles) {
-      const bandMap = {
-        back: this.bandFactors.props_back,
-        walk: this.bandFactors.props_walk,
-        front: this.bandFactors.props_front,
-        overlay: this.bandFactors.props_walk,
-      } as const;
-      for (const [k, tile] of Object.entries(this.groundTiles)) {
-        if (tile) tile.tilePositionX = Math.round(distance * bandMap[k as keyof typeof bandMap]);
-      }
+    const bands = this.bandFactors;
+    const tiles = this.groundTileList;
+    for (let i = 0; i < tiles.length; i++) {
+      const entry = tiles[i];
+      entry.tile.tilePositionX = Math.round(distance * (entry.band ? bands[entry.band] : 1));
     }
     if (this.reflection) this.reflection.tilePositionX = Math.round(distance);
     this.clouds.tilePositionX = Math.round(distance * this.factors.sky);
@@ -593,6 +589,7 @@ export class Scenery {
       (['back', 'walk', 'front', 'overlay'] as const).forEach((k) => this.groundTiles?.[k]?.destroy());
       this.groundTiles = null;
     }
+    this.groundTileList = [];
   }
 
   private setGround(frameOrLayout: string | typeof this.layout.ground): void {
@@ -615,6 +612,7 @@ export class Scenery {
         front: createGroundBandTile(this.scene, bands.front.frame, bands.front.y, bands.front.height),
         overlay: overlay ? createGroundBandTile(this.scene, overlay.frame, overlay.y, overlay.height, -9) : null,
       };
+      this.rebuildGroundTileList();
       this.lastGroundFrame = sig;
       return;
     }
@@ -627,7 +625,27 @@ export class Scenery {
     }
     this.ground?.destroy();
     this.ground = createGroundTile(this.scene, frame);
+    this.rebuildGroundTileList();
     this.lastGroundFrame = frame;
+  }
+
+  /** 地面 tile 变化后重建扁平列表；band 决定滚动系数（"脚下那条地面带的速度"）。 */
+  private rebuildGroundTileList(): void {
+    const list: Array<{ tile: Phaser.GameObjects.TileSprite; band: SceneryBand | null }> = [];
+    const tiles = this.groundTiles;
+    if (tiles) {
+      const pairs: Array<[Phaser.GameObjects.TileSprite | null | undefined, SceneryBand]> = [
+        [tiles.back, 'props_back'],
+        [tiles.walk, 'props_walk'],
+        [tiles.front, 'props_front'],
+        [tiles.overlay, 'props_walk'],
+      ];
+      for (const [tile, band] of pairs) {
+        if (tile) list.push({ tile, band });
+      }
+    }
+    if (this.ground) list.push({ tile: this.ground, band: null });
+    this.groundTileList = list;
   }
 
   private skyTexture(time: SceneryTime): string {

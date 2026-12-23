@@ -7,10 +7,62 @@ import { atlasTextureKey, sceneryManifest } from './assets';
 
 interface PooledSprite {
   sprite: Phaser.GameObjects.Image;
-  instanceId: string;
   /** T2：是否直接 scene.add（不进 container）。这些 sprite 的 depth 在场景全局坐标系里比较。 */
   directScene?: boolean;
+  /** 回收时使用的池 key（与取用时保持一致，否则精灵永远无法复用）。 */
+  poolKey: string;
+  /** 精灵当前是否被本帧标记为需要（用于回收判定）。 */
+  stamp: number;
+  /** 上一次写入的时段 tint；时段变化时才重新 setTint。 */
+  lastTint: number;
+  /** 夜光层精灵（跟随主精灵，不单独存 map）。 */
+  glow: Phaser.GameObjects.Image | null;
+  glowPoolKey: string;
 }
+
+/** T2：这些 band 的 depth 要和 Player 在同一坐标系里比较，因此直接 scene.add。 */
+const DIRECT_BANDS = new Set(['props_back', 'props_walk', 'props_front', 'curb_silhouette', 'canopy']);
+
+/**
+ * T6：层次化——props_front(312) > props_walk(310) > Player(307+y+1=308+y) > props_back(307)。
+ * 表是常量，必须提到模块级：原来每帧每个精灵都重建一次对象，是主要的每帧分配来源。
+ */
+const BAND_DEPTH_BASE: Record<string, number> = {
+  skyline: 200,
+  buildings: 280,
+  landmark: 280,
+  canopy: 800,
+  props_front: 312,
+  props_walk: 310,
+  props_back: 307,
+  curb_silhouette: 313,
+  foreground_old: 311,
+};
+
+const BAND_ALPHA: Record<string, number> = {
+  canopy: 1.0,
+  props_front: 1.0,
+  curb_silhouette: 1.0,
+  foreground_old: 0.72,
+  skyline: 0.72,
+  props_back: 1.0,
+  props_walk: 1.0,
+  buildings: 1.0,
+  landmark: 1.0,
+};
+
+const DEFAULT_DEPTH_BASE = 310;
+
+/** 时段 tint 表（乘法调制）。 */
+const TIME_TINT: Record<SceneryTime, number> = {
+  night: 0x65749c,
+  dusk: 0xd8b2a0,
+  dawn: 0xbfd0df,
+  day: 0xffffff,
+};
+
+/** 视差层的可见半宽：超出 ±320px 的实例不进渲染集合。 */
+const VISIBLE_MARGIN = 320;
 
 /** 一个视差层：只维护当前可见块的精灵，离开范围即回收。 */
 export class ParallaxLayer {
@@ -18,7 +70,7 @@ export class ParallaxLayer {
   readonly container: Phaser.GameObjects.Container;
   private readonly pools = new Map<string, PooledSprite[]>();
   private readonly active = new Map<string, PooledSprite>();
-  private readonly glow = new Map<string, Phaser.GameObjects.Image>();
+  private stamp = 0;
 
   constructor(private readonly scene: Phaser.Scene, layer: SceneryLayer, depth: number) {
     this.layer = layer;
@@ -39,101 +91,34 @@ export class ParallaxLayer {
     if (this.layer === 'sky' || this.layer === 'ground') return;
     // 拉远时只有远景层整体下移，露出更多天空；道具 / 前景与地面保持对齐。
     const offsetY = this.layer === 'skyline' ? yOffset : 0;
-    // F6：优先用实时 bandFactors 查 band 系数。band 不存在时回退 Layer 级。
-    // 完全不信任固化的 item.factor——那样会导致名场面拉远时物件相对地面滑动。
-    const visible = instances
-      .map((item) => {
-        const band = (item.band ?? this.layer) as SceneryBand;
-        const factor = bandFactors?.[band] ?? factors[item.layer] ?? item.factor ?? 1.0;
-        return { item, factor, x: Math.round(192 + (item.x - distance) * factor) };
-      })
-      .filter(({ x }) => x > -320 && x < GAME_WIDTH + 320);
-    const needed = new Set(visible.map(({ item }) => item.id));
+    const stamp = ++this.stamp;
+    const night = time === 'night';
+    const glowActive = night && glowEnabled;
+    const tint = TIME_TINT[time] ?? 0xffffff;
+    const minX = -VISIBLE_MARGIN;
+    const maxX = GAME_WIDTH + VISIBLE_MARGIN;
 
-    for (const [id, pooled] of this.active) {
-      if (needed.has(id)) continue;
-      pooled.sprite.setVisible(false);
-      this.poolFor(`main:${pooled.sprite.texture.key}`).push(pooled);
-      this.active.delete(id);
-    }
+    for (let i = 0; i < instances.length; i++) {
+      const item = instances[i];
+      const band = (item.band ?? this.layer) as SceneryBand;
+      const factor = bandFactors?.[band] ?? factors[item.layer] ?? item.factor ?? 1.0;
+      const x = Math.round(192 + (item.x - distance) * factor);
+      if (x <= minX || x >= maxX) continue;
 
-    for (const [id, sprite] of this.glow) {
-      const sourceId = id.slice(0, -5);
-      const source = this.active.get(sourceId);
-      if (!source || !needed.has(sourceId) || time !== 'night' || !glowEnabled) {
-        sprite.setVisible(false);
-        this.poolFor(sprite.texture.key).push({ sprite, instanceId: id });
-        this.glow.delete(id);
-      }
-    }
-
-    for (const { item, x } of visible) {
-      let pooled = this.active.get(item.id);
+      let pooled: PooledSprite | null | undefined = this.active.get(item.id);
       if (!pooled) {
-        const frame = sceneryManifest.frames[item.frame] ?? sceneryManifest.frames[item.asset];
-        if (!frame) continue;
-        const atlas = atlasTextureKey(frame.atlas);
-        // T2：决定 sprite 是直接 scene.add（不进 container）还是进 container。
-        // WALK_BANDS + canopy + curb_silhouette 直接 scene.add——这些的 depth
-        // 要和 Player container depth 在同一个坐标系里比较。
-        const band = (item.band ?? this.layer) as string;
-        const DIRECT_BANDS = new Set(['props_back', 'props_walk', 'props_front', 'curb_silhouette', 'canopy']);
-        const directScene = DIRECT_BANDS.has(band);
-        const pool = this.poolFor(`main:${atlas}:${directScene ? 'direct' : 'container'}`);
-        pooled = pool.pop();
-        if (!pooled) {
-          const sprite = this.scene.add.image(0, 0, atlas, frame.frame);
-          if (!directScene) this.container.add(sprite);
-          pooled = { sprite, instanceId: '', directScene };
-        } else {
-          pooled.directScene = directScene;
-        }
-        pooled.instanceId = item.id;
-        pooled.sprite.setTexture(atlas, frame.frame);
-        pooled.sprite.setVisible(true);
-        this.active.set(item.id, pooled);
+        pooled = this.acquire(item, band);
+        if (!pooled) continue;
       }
+      pooled.stamp = stamp;
 
       const sprite = pooled.sprite;
       sprite.x = x;
       sprite.y = item.y + offsetY;
-      sprite.setOrigin(0.5, 1);
-      sprite.setScale(item.scale);
-
-      // F6 深度 / alpha：统一从 item.band 取（渲染循环内重新声明，避免 map 闭包作用域）。
-      // T6：props_front > props_walk > Player(307+y+1) > props_back，形成前/中/后层次。
-      const band = (item.band ?? this.layer) as string;
-      const BAND_FIXED_DEPTH_BASE: Record<string, number> = {
-        skyline: 200,
-        buildings: 280,
-        landmark: 280,
-        canopy: 800,
-        // T6：层次化——props_front(312) > props_walk(310) > Player(307+y+1=308+y) > props_back(307)
-        props_front: 312,
-        props_walk: 310,
-        props_back: 307,
-        curb_silhouette: 313,   // 路边剪影应最前（> props_front）
-        foreground_old: 311,    // 兼容旧资产（半透明过渡）
-      };
-      const baseDepth = BAND_FIXED_DEPTH_BASE[band] ?? 310;
-      sprite.setDepth(baseDepth + item.y);
-
-      // alpha：band 级规则。
-      const bandAlpha: Record<string, number> = {
-        canopy: 1.0,
-        props_front: 1.0,
-        curb_silhouette: 1.0,
-        foreground_old: 0.72,
-        skyline: 0.72,
-        props_back: 1.0,
-        props_walk: 1.0,
-        buildings: 1.0,
-        landmark: 1.0,
-      };
-      const alpha = bandAlpha[band] ?? (this.layer === 'foreground' ? 0.72 : this.layer === 'skyline' ? 0.72 : 1);
-      sprite.setAlpha(alpha);
-      const tint = time === 'night' ? 0x65749c : time === 'dusk' ? 0xd8b2a0 : time === 'dawn' ? 0xbfd0df : 0xffffff;
-      sprite.setTint(tint);
+      if (pooled.lastTint !== tint) {
+        pooled.lastTint = tint;
+        sprite.setTint(tint);
+      }
 
       // 会动的环境元素：同一 sprite 按时间切帧，不新增对象。
       const animation = sceneryManifest.animations?.[item.asset];
@@ -145,41 +130,39 @@ export class ParallaxLayer {
         }
       }
 
-      if (item.glowFrame && time === 'night' && glowEnabled) {
-        const glowKey = sceneryManifest.glow[item.asset] ?? item.glowFrame;
-        const glowFrame = sceneryManifest.frames[glowKey];
-        const glowId = `${item.id}:glow`;
-        if (glowFrame) {
-          let glowSprite = this.glow.get(glowId);
-          const atlas = atlasTextureKey(glowFrame.atlas);
-          const sourceDirectScene = pooled.directScene === true; // T2：glow 跟 source 同是否 directScene
-          if (!glowSprite || glowSprite.texture.key !== atlas) {
-            if (glowSprite) {
-              glowSprite.setVisible(false);
-              this.poolFor(`glow:${atlas}:${sourceDirectScene ? 'direct' : 'container'}`).push({ sprite: glowSprite, instanceId: glowId });
-              this.glow.delete(glowId);
-            }
-            const pool = this.poolFor(`glow:${atlas}:${sourceDirectScene ? 'direct' : 'container'}`);
-            const reused = pool.pop();
-            if (reused) {
-              glowSprite = reused.sprite;
-              glowSprite.setTexture(atlas, glowFrame.frame);
-            } else {
-              glowSprite = this.scene.add.image(0, 0, atlas, glowFrame.frame);
-              if (!sourceDirectScene) this.container.add(glowSprite);
-            }
-            glowSprite.setOrigin(0.5, 1).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.82);
-            this.glow.set(glowId, glowSprite);
-          }
-          glowSprite.setPosition(sprite.x, sprite.y).setScale(item.scale).setVisible(true);
-          glowSprite.setDepth(sprite.depth + 1);
-        }
+      if (item.glowFrame && glowActive) {
+        this.syncGlow(pooled, item, sprite);
+      } else if (pooled.glow) {
+        this.releaseGlow(pooled);
       }
+    }
+
+    // 回收本帧不再需要的精灵（Map 迭代中 delete 是安全的）。
+    for (const [id, pooled] of this.active) {
+      if (pooled.stamp === stamp) continue;
+      this.release(pooled);
+      this.active.delete(id);
     }
   }
 
   get activeCount(): number {
-    return this.active.size + this.glow.size;
+    let count = this.active.size;
+    for (const pooled of this.active.values()) {
+      if (pooled.glow) count += 1;
+    }
+    return count;
+  }
+
+  /**
+   * 整层显隐。directScene 的精灵不在 container 里，只隐藏 container 会漏掉它们
+   * （固定镜头站台下表现为站台上叠着场景道具）。
+   */
+  setVisible(visible: boolean): void {
+    this.container.setVisible(visible);
+    for (const pooled of this.active.values()) {
+      pooled.sprite.setVisible(visible);
+      pooled.glow?.setVisible(visible);
+    }
   }
 
   /**
@@ -187,16 +170,10 @@ export class ParallaxLayer {
    * 调用时机：场景过渡前，但同一 Scenery 实例还会继续用（如天气变化）。
    */
   clear(): void {
-    for (const [id, pooled] of this.active) {
-      pooled.sprite.setVisible(false);
-      this.poolFor(`main:${pooled.sprite.texture.key}`).push(pooled);
-      this.active.delete(id);
+    for (const [, pooled] of this.active) {
+      this.release(pooled);
     }
-    for (const [id, sprite] of this.glow) {
-      sprite.setVisible(false);
-      this.poolFor(`glow:${sprite.texture.key}`).push({ sprite, instanceId: id });
-      this.glow.delete(id);
-    }
+    this.active.clear();
   }
 
   /**
@@ -208,22 +185,107 @@ export class ParallaxLayer {
     this.container.destroy(true);
     // 2. 销毁 pool 里残留的 sprites — 关键！directScene 的 sprite 是 scene.add.image
     //    创建的，没进 container，container.destroy(true) 不会带走它们。
-    //    如果只 clear pools map，这些 sprite 会永远活着 → scene.children 泄漏。
     for (const [, pooledList] of this.pools) {
-      for (const p of pooledList) {
-        if (p.sprite && p.sprite.active) p.sprite.destroy();
+      for (const pooled of pooledList) {
+        if (pooled.sprite?.active) pooled.sprite.destroy();
+        if (pooled.glow?.active) pooled.glow.destroy();
       }
     }
-    // 3. active/glow 里的 sprite 如果是 directScene，同样没进 container
+    // 3. active 里的 sprite 如果是 directScene，同样没进 container
     for (const [, pooled] of this.active) {
-      if (pooled.sprite && pooled.sprite.active) pooled.sprite.destroy();
-    }
-    for (const [, sprite] of this.glow) {
-      if (sprite && sprite.active) sprite.destroy();
+      if (pooled.sprite?.active) pooled.sprite.destroy();
+      if (pooled.glow?.active) pooled.glow.destroy();
     }
     this.active.clear();
-    this.glow.clear();
     this.pools.clear();
+  }
+
+  /** 取一个精灵并按实例完成一次性设置（纹理 / 深度 / 透明度 / 缩放 / tint）。 */
+  private acquire(item: LayoutInstance, band: string): PooledSprite | null {
+    const frame = sceneryManifest.frames[item.frame] ?? sceneryManifest.frames[item.asset];
+    if (!frame) return null;
+    const atlas = atlasTextureKey(frame.atlas);
+    const directScene = DIRECT_BANDS.has(band);
+    const poolKey = `main:${atlas}:${directScene ? 'direct' : 'container'}`;
+    let pooled = this.poolFor(poolKey).pop();
+    if (!pooled) {
+      const sprite = this.scene.add.image(0, 0, atlas, frame.frame);
+      if (!directScene) this.container.add(sprite);
+      pooled = {
+        sprite,
+        directScene,
+        poolKey,
+        stamp: 0,
+        lastTint: -1,
+        glow: null,
+        glowPoolKey: '',
+      };
+    }
+    pooled.stamp = 0;
+    pooled.lastTint = -1;
+    const sprite = pooled.sprite;
+    sprite.setTexture(atlas, frame.frame);
+    sprite.setOrigin(0.5, 1);
+    sprite.setScale(item.scale);
+    // F6 深度 / alpha：统一从 item.band 取，实例生命周期内不变，只设置一次。
+    sprite.setDepth((BAND_DEPTH_BASE[band] ?? DEFAULT_DEPTH_BASE) + item.y);
+    sprite.setAlpha(BAND_ALPHA[band] ?? (this.layer === 'foreground' ? 0.72 : this.layer === 'skyline' ? 0.72 : 1));
+    sprite.setVisible(true);
+    this.active.set(item.id, pooled);
+    return pooled;
+  }
+
+  /** 夜光层：与主精灵同位、同缩放，ADD 混合。 */
+  private syncGlow(pooled: PooledSprite, item: LayoutInstance, source: Phaser.GameObjects.Image): void {
+    const glowKey = sceneryManifest.glow[item.asset] ?? item.glowFrame;
+    const glowFrame = sceneryManifest.frames[glowKey];
+    if (!glowFrame) {
+      if (pooled.glow) this.releaseGlow(pooled);
+      return;
+    }
+    const atlas = atlasTextureKey(glowFrame.atlas);
+    const direct = pooled.directScene === true;
+    const glowPoolKey = `glow:${atlas}:${direct ? 'direct' : 'container'}`;
+    let glow = pooled.glow;
+    if (!glow || glow.texture.key !== atlas) {
+      if (glow) this.releaseGlow(pooled);
+      const reused = this.poolFor(glowPoolKey).pop();
+      if (reused) {
+        glow = reused.sprite;
+        glow.setTexture(atlas, glowFrame.frame);
+      } else {
+        glow = this.scene.add.image(0, 0, atlas, glowFrame.frame);
+        if (!direct) this.container.add(glow);
+      }
+      glow.setOrigin(0.5, 1).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.82);
+      pooled.glow = glow;
+      pooled.glowPoolKey = glowPoolKey;
+    }
+    glow.setPosition(source.x, source.y).setScale(item.scale).setVisible(true);
+    glow.setDepth(source.depth + 1);
+  }
+
+  private releaseGlow(pooled: PooledSprite): void {
+    const glow = pooled.glow;
+    if (!glow) return;
+    glow.setVisible(false);
+    this.poolFor(pooled.glowPoolKey).push({
+      sprite: glow,
+      directScene: pooled.directScene,
+      poolKey: pooled.glowPoolKey,
+      stamp: 0,
+      lastTint: -1,
+      glow: null,
+      glowPoolKey: '',
+    });
+    pooled.glow = null;
+    pooled.glowPoolKey = '';
+  }
+
+  private release(pooled: PooledSprite): void {
+    if (pooled.glow) this.releaseGlow(pooled);
+    pooled.sprite.setVisible(false);
+    this.poolFor(pooled.poolKey).push(pooled);
   }
 
   private poolFor(key: string): PooledSprite[] {

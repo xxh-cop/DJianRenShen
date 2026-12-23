@@ -11,8 +11,8 @@ import {
   buildNpcSpawns,
   NPC_LANE_TINT,
   NPC_LANE_Y,
+  NPC_RANDOM_LIMIT,
   npcGray,
-  visibleRandomNpcs,
 } from '../core/characters';
 import type { NpcBehavior, NpcSpawn, ResolvedNpcProfile } from '../core/characters';
 import type { ScheduledEvent } from '../core/scheduler';
@@ -66,6 +66,8 @@ interface ActiveNpc {
   offset: number;
   phase: number;
   shown: boolean;
+  /** 已应用的灰度状态；只有变化时才重新 tint。 */
+  gray: boolean;
   bubbleAt?: number;
 }
 
@@ -81,6 +83,11 @@ export class Spawner {
   /** 离屏 NPC 不销毁，按外观复用；destroy 时统一释放。 */
   private readonly pool: NpcView[] = [];
   private layout: NpcSpawn[] = [];
+  /** 布局按 kind 预先分组，每帧只需做窗口过滤，不再 filter 整个布局。 */
+  private randomLayout: NpcSpawn[] = [];
+  private fixedLayout: NpcSpawn[] = [];
+  private readonly wanted = new Map<string, NpcSpawn>();
+  private readonly visibleRandom: NpcSpawn[] = [];
   private sceneStart = 0;
   private activeInner: Phaser.GameObjects.Text | null = null;
   private elapsed = 0;
@@ -114,6 +121,13 @@ export class Spawner {
           fixed: context.profile.fixed,
         },
       });
+      this.randomLayout = this.layout.filter((spawn) => spawn.kind === 'random');
+      this.fixedLayout = this.layout.filter((spawn) => spawn.kind === 'fixed');
+    } else {
+      // 没有场景上下文（固定镜头站台等）：清空布局，站台不生成路人。
+      this.layout = [];
+      this.randomLayout = [];
+      this.fixedLayout = [];
     }
     if (this.nextBubbleAt < start + 300) {
       this.nextBubbleAt = start + this.rng.int(600, 1200);
@@ -181,33 +195,53 @@ export class Spawner {
     // 布局使用场景局部坐标，ctx.distance() 是全局累计距离。
     const localDistance = Math.max(0, distance - this.sceneStart);
 
-    const random = visibleRandomNpcs(this.layout, localDistance);
-    const fixed = this.layout.filter((npc) => npc.kind === 'fixed'
-      && npc.worldX > localDistance - 500 && npc.worldX < localDistance + 900);
-    const wanted = new Map<string, NpcSpawn>();
-    for (const spawn of [...random, ...fixed]) wanted.set(spawn.id, spawn);
+    // 可见集合每帧重算（NPC 会走位），但复用容器避免每帧分配。
+    const wanted = this.wanted;
+    wanted.clear();
+    const random = this.visibleRandom;
+    random.length = 0;
+    const from = localDistance - 260;
+    const to = localDistance + 700;
+    const randomLayout = this.randomLayout;
+    for (let i = 0; i < randomLayout.length; i++) {
+      const spawn = randomLayout[i];
+      if (spawn.worldX > from && spawn.worldX < to) random.push(spawn);
+    }
+    if (random.length > NPC_RANDOM_LIMIT) {
+      // 超出上限时只保留离玩家最近的一批（与 core.visibleRandomNpcs 同一规则）。
+      random.sort((a, b) => Math.abs(a.worldX - localDistance) - Math.abs(b.worldX - localDistance));
+      random.length = NPC_RANDOM_LIMIT;
+    }
+    for (let i = 0; i < random.length; i++) wanted.set(random[i].id, random[i]);
+    const fixedLayout = this.fixedLayout;
+    for (let i = 0; i < fixedLayout.length; i++) {
+      const spawn = fixedLayout[i];
+      if (spawn.worldX > localDistance - 500 && spawn.worldX < localDistance + 900) wanted.set(spawn.id, spawn);
+    }
 
-    for (const active of [...this.npcs]) {
-      if (!wanted.has(active.spawn.id)) {
-        this.releaseNpc(active);
-      }
+    for (let i = this.npcs.length - 1; i >= 0; i--) {
+      if (!wanted.has(this.npcs[i].spawn.id)) this.releaseNpcAt(i);
     }
     for (const spawn of wanted.values()) {
-      if (!this.npcs.some((npc) => npc.spawn.id === spawn.id)) {
-        const view = this.acquireNpc(spawn);
-        view.setGray(gray);
-        const active: ActiveNpc = {
-          spawn, view, offset: 0, phase: this.rng.next() * Math.PI * 2, shown: false,
-        };
-        this.npcs.push(active);
-        if (spawn.bubble) {
-          view.scheduleBubble(spawn.bubble, 500 + this.rng.int(0, 500));
-        }
+      let exists = false;
+      for (let i = 0; i < this.npcs.length; i++) {
+        if (this.npcs[i].spawn.id === spawn.id) { exists = true; break; }
+      }
+      if (exists) continue;
+      const view = this.acquireNpc(spawn);
+      view.setGray(gray);
+      const active: ActiveNpc = {
+        spawn, view, offset: 0, phase: this.rng.next() * Math.PI * 2, shown: false, gray,
+      };
+      this.npcs.push(active);
+      if (spawn.bubble) {
+        view.scheduleBubble(spawn.bubble, 500 + this.rng.int(0, 500));
       }
     }
 
     const moving = this.ctx.moving?.() ?? true;
-    for (const npc of this.npcs) {
+    for (let i = this.npcs.length - 1; i >= 0; i--) {
+      const npc = this.npcs[i];
       const behavior = npc.spawn.behavior;
       const speed = this.behaviorSpeed(behavior, moving);
       npc.offset += speed * dt;
@@ -219,10 +253,13 @@ export class Spawner {
       npc.view.worldX = npc.spawn.worldX + npc.offset;
       const alive = npc.view.updatePosition(localDistance, playerScreenX);
       if (!alive) {
-        this.releaseNpc(npc);
+        this.releaseNpcAt(i);
         continue;
       }
-      npc.view.setGray(gray);
+      if (npc.gray !== gray) {
+        npc.gray = gray;
+        npc.view.setGray(gray);
+      }
       this.applyBehavior(npc, dt);
 
       if (!npc.shown && npc.view.container.x <= playerScreenX + 96 && npc.view.container.x >= playerScreenX - 170) {
@@ -326,9 +363,11 @@ export class Spawner {
     return new NpcView(this.scene, spawn, feetYForLane(spawn), tintForLane(spawn));
   }
 
-  private releaseNpc(active: ActiveNpc, destroying = false): void {
+  private releaseNpcAt(index: number, destroying = false): void {
+    const active = this.npcs[index];
+    if (!active) return;
+    this.npcs.splice(index, 1);
     const view = active.view;
-    this.npcs = this.npcs.filter((item) => item !== active);
     // Phaser 关闭场景时可能已先销毁显示对象；不能再访问 sprite.anims。
     if (!view.container?.active || !view.sprite?.active) return;
     view.sprite.anims.stop();
@@ -339,7 +378,7 @@ export class Spawner {
   }
 
   private clearNpcs(destroying = false): void {
-    for (const npc of [...this.npcs]) this.releaseNpc(npc, destroying);
+    for (let i = this.npcs.length - 1; i >= 0; i--) this.releaseNpcAt(i, destroying);
     this.npcs = [];
   }
 

@@ -97,7 +97,14 @@ function genderPronoun(g: Gender | string | undefined): string | undefined {
 
 function isProduction(): boolean {
   try {
-    // Vite 在客户端会注入 import.meta.env，Node 测试里没有
+    // 直接写 import.meta.env.PROD：Vite 构建时会静态替换成 true / false。
+    // 不能先赋给局部变量再走可选链，否则产物里会留下运行时不存在的 import.meta.env，
+    // 导致正式构建仍按开发模式抛错，事件文本解析失败直接卡死游戏。
+    const prod = import.meta.env.PROD;
+    if (typeof prod === 'boolean') return prod;
+  } catch { /* Node 下没有 import.meta.env */ }
+  try {
+    // Node 测试里没有 import.meta.env
     const env = (globalThis as unknown as { process?: { env?: Record<string, string> } }).process?.env;
     if (env?.NODE_ENV === 'production') return true;
     return !!env?.TRAE_CI_PROD; // validate/build 时可以设这个

@@ -10,7 +10,7 @@
       "scenes": [
         {
           "scene": "train_station",
-          "length": 480,
+          "length": 256,
           "fixed": [],
           "slots": 0,
           "pool": [],
@@ -474,7 +474,7 @@
         },
         {
           "scene": "interview_building",
-          "length": 650,
+          "length": 900,
           "fixed": [
             {
               "at": 60,
@@ -569,10 +569,10 @@
         },
         {
           "scene": "train_station",
-          "length": 420,
+          "length": 256,
           "fixed": [
             {
-              "at": 290,
+              "at": 200,
               "event": "departure"
             }
           ],

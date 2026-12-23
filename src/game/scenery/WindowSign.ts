@@ -41,6 +41,9 @@ export class WindowSignView {
   public lockedText = '';
   /** 进入 open_ready/open_blocked 时是否已播过摇晃动画 */
   private shaken = false;
+  /** 上一次已套用的状态 / 提示可见性；状态没变就不重复 setText / setColor（那会重绘文字纹理）。 */
+  private appliedStatus: OpportunityViewStatus | null = null;
+  private appliedReady: boolean | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -106,12 +109,26 @@ export class WindowSignView {
   update(distance: number, playerScreenX: number, isPlayerReady: boolean): void {
     const screenX = Math.round(playerScreenX + (this.worldX - distance) * 1.0); // 路牌走 props_walk band（factor=1.0）
     this.container.x = screenX;
-    this.container.y = 284;  // 后带位置，立柱底端
+    const onScreen = screenX > -120 && screenX < GAME_WIDTH + 120;
 
-    // 视口裁剪
-    this.container.setVisible(screenX > -120 && screenX < GAME_WIDTH + 120);
+    if (this.status === 'taken') {
+      // taken 之后位置 / 透明度交给淡出补间，不能再每帧覆盖（否则补间失效，牌子永远不消失）。
+      this.container.setVisible(onScreen);
+    } else {
+      this.container.y = 284;  // 后带位置，立柱底端
+      // 视口裁剪
+      this.container.setVisible(onScreen && this.status !== 'upcoming');
+    }
 
-    this.applyStatusVisual(isPlayerReady);
+    if (this.status !== this.appliedStatus || isPlayerReady !== this.appliedReady) {
+      this.appliedStatus = this.status;
+      this.appliedReady = isPlayerReady;
+      this.applyStatusVisual(isPlayerReady);
+    }
+    // open_ready 的呼吸发光是唯一需要每帧刷新的视觉。
+    if (this.status === 'open_ready') {
+      this.glow.setAlpha(0.45 + Math.sin(this.scene.time.now / 200) * 0.15);
+    }
   }
 
   private applyStatusVisual(isPlayerReady: boolean): void {

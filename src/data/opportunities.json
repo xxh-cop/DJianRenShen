@@ -73,7 +73,7 @@
         "term": "spring"
       },
       "scene": "teaching_building",
-      "at": 560,
+      "at": 645,
       "span": 90,
       "kind": "competition",
       "cost": 2,
@@ -194,7 +194,7 @@
         "term": "autumn"
       },
       "scene": "major_building",
-      "at": 300,
+      "at": 350,
       "span": 60,
       "kind": "career",
       "cost": 1,
@@ -222,7 +222,7 @@
         "term": "spring"
       },
       "scene": "major_building",
-      "at": 180,
+      "at": 100,
       "span": 60,
       "kind": "career",
       "cost": 1,
@@ -411,7 +411,7 @@
         "term": "autumn"
       },
       "scene": "office",
-      "at": 400,
+      "at": 450,
       "span": 70,
       "kind": "career",
       "cost": 1,
@@ -488,7 +488,7 @@
         "term": "autumn"
       },
       "scene": "interview_building",
-      "at": 330,
+      "at": 650,
       "span": 70,
       "kind": "career",
       "cost": 1,
@@ -521,7 +521,7 @@
         "term": "autumn"
       },
       "scene": "interview_building",
-      "at": 540,
+      "at": 800,
       "span": 90,
       "kind": "career",
       "cost": 1,
@@ -769,7 +769,7 @@
         "term": "autumn"
       },
       "scene": "shopping_street",
-      "at": 620,
+      "at": 650,
       "span": 70,
       "kind": "career",
       "cost": 1,

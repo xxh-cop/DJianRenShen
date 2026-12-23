@@ -52,6 +52,14 @@
   color: #ffd76a;
 }
 
+.hud-energy {
+  padding: 2px 8px;
+  color: #9fd8ff;
+  background: rgba(10, 10, 18, 0.72);
+  border: 1px solid #3a3a4a;
+  letter-spacing: 0.05em;
+}
+
 .hud-bars {
   display: flex;
   gap: 6px;

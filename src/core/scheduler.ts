@@ -59,6 +59,13 @@ function strongestPick(candidates: GameEvent[], rng: RNG, state: GameState): Gam
   return best.length === 1 ? best[0] : rng.pick(best);
 }
 
+/** 心动线事件：数据字段 line="crush"，或 id 带 crush_ / crushA_ / crushB_ / crushC_ 前缀（老数据可能缺 line）。 */
+function isCrushEvent(event: GameEvent): boolean {
+  if ((event as unknown as { line?: string }).line === 'crush') return true;
+  const id = event.id ?? '';
+  return id.startsWith('crush_') || id.startsWith('crushA_') || id.startsWith('crushB_') || id.startsWith('crushC_');
+}
+
 /**
  * 为场景生成事件列表。
  * 会修改 state：消费到期伏笔、记录 once 与最近事件分类。
@@ -82,8 +89,10 @@ export function scheduleScene(params: {
     // C6-4：fixed 事件也要过 require/when 条件（如 crushPref !== 'off'）
     if (event.when && !scene.allowWhen && !check(event.when, state, rng)) continue;
     if (event.require && !check(event.require, state, rng)) continue;
-    // F10 B43：过滤依据从 id 前缀 crush_ 改成数据字段 line，避免漏网（例如将来加非 crush_ 前缀但 line="crush" 的事件）
-    if (state.crushPref === 'off' && (event as any).line === 'crush') continue;
+    // F10 B43：过滤依据从 id 前缀 crush_ 改成数据字段 line，避免漏网（例如将来加非 crush_ 前缀但 line="crush" 的事件）。
+    // 同时保留 id 前缀判断：老数据里的心动事件可能没有 line 字段，只看 line 会漏排，
+    // 心动线关闭时就会弹出带 {crush} 占位符的事件（无法解析 → 对话框打不开 → 卡死）。
+    if (state.crushPref === 'off' && isCrushEvent(event)) continue;
     fixedEntries.push({ eventId: event.id, localAt: fixed.at });
     used.add(event.id);
     if (event.once && !state.seenEvents.includes(event.id)) {
@@ -102,8 +111,8 @@ export function scheduleScene(params: {
     if (!isRandomAllowed(event)) return false;
     if (used.has(event.id)) return false;
     if (event.once && state.seenEvents.includes(event.id)) return false;
-    // C6-4：心动线设置为 off 时跳过所有 crush 事件（crushA_* / crush_* 前缀）
-    if (state.crushPref === 'off' && (event.id.startsWith('crush_') || event.id.startsWith('crushA_') || event.id.startsWith('crushB_') || event.id.startsWith('crushC_'))) return false;
+    // C6-4：心动线设置为 off 时跳过所有 crush 事件（crushA_* / crush_* 前缀或 line="crush"）
+    if (state.crushPref === 'off' && isCrushEvent(event)) return false;
     // C6-1：场景锁定事件只在匹配场景出现
     if (event.where && !event.where.includes(scene.scene)) return false;
     if (event.when && !scene.allowWhen && !check(event.when, state, rng)) return false;

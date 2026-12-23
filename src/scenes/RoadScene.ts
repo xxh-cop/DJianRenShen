@@ -47,8 +47,9 @@ import { walkSpeedFor } from '../core/walkFeel';
 import { screenToGameX } from '../core/display';
 import {
   createPlayerReturn,
+  stationArrived as stationArrivedAt,
+  stationMarkerScreenX,
   stationPlayerX,
-  stationTrackRange,
   updatePlayerReturn,
 } from '../core/stageShot';
 import type { PlayerReturnState } from '../core/stageShot';
@@ -91,7 +92,6 @@ import { Scenery } from '../game/scenery/Scenery';
 import { pendingSceneryPages, preloadScenery } from '../game/scenery/assets';
 import { Transition } from '../game/Transition';
 import { DebugPanel } from '../game/scenery/DebugPanel';
-import { StationTrackCoordinator } from '../game/scenery/StationTrackCoordinator';
 import { clearSave, getCleared, saveGame } from '../game/save';
 import type { SaveData } from '../game/save';
 
@@ -112,6 +112,7 @@ const MINIGAME_SCENES: Record<string, string> = {
   course_grab: 'CourseGrab',
   headwind: 'Headwind',
   headwind_exam: 'Headwind',
+  headwind_civil_exam: 'Headwind',
   hr_six: 'HrSixSeconds',
   interview: 'Interview',
 };
@@ -191,7 +192,8 @@ export class RoadScene extends Phaser.Scene {
   private stageShot: StageShot | null = null;
   private stationKind: 'intro' | 'graduation' | null = null;
   private introArrived = false;
-  private readonly stationTrack = new StationTrackCoordinator();
+  /** 固定镜头站台轨道的起点（全局 distance）。站台世界不滚动，主角屏幕 x = 192 + (distance - 起点)。 */
+  private stationStart = 0;
   private playerX = PLAYER_SCREEN_X;
   private playerReturn: PlayerReturnState | null = null;
   private timeFlipActive = false;
@@ -227,7 +229,7 @@ export class RoadScene extends Phaser.Scene {
     this.stageShot = null;
     this.stationKind = null;
     this.introArrived = false;
-    this.stationTrack.reset();
+    this.stationStart = 0;
     this.playerX = PLAYER_SCREEN_X;
     this.playerReturn = null;
     this.timeFlipActive = false;
@@ -532,13 +534,14 @@ export class RoadScene extends Phaser.Scene {
     }
 
     this.scenery?.update(sceneLocalDistance(this.distance, this.sceneStartDistance));
+    let stationArrived = false;
     if (this.stationKind) {
       if (!this.playerReturn) {
-        // F5：固定镜头段 playerDistance 只按当前 scene 的 start 计算。
-        // 跨连续 train_station 段 playerDistance 重新从 0 开始。
-        const playerDistance = this.distance - this.sceneStartDistance;
+        // F5：固定镜头段的 playerDistance = distance - 站台轨道起点（当前站台场景的起点）。
+        const playerDistance = this.distance - this.stationStart;
         this.playerX = stationPlayerX(playerDistance);
         this.player.container.x = this.playerX;
+        stationArrived = stationArrivedAt(playerDistance);
       }
     } else if (!this.playerReturn && !this.transition.isActive && !this.transitionPending) {
       // 只在 transition 既没 active 也没 pending 时写 PLAYER_SCREEN_X。
@@ -548,8 +551,10 @@ export class RoadScene extends Phaser.Scene {
       this.player.container.x = PLAYER_SCREEN_X;
     }
 
-    this.player.setMoving(this.speed > 1 && !this.playerReturn && !this.timeFlipActive, this.speed);
-    this.updateWalkFeel(dt);
+    // 已走到车门正下方时不再播放走路动画（站台是固定镜头，再走就是原地踏步）。
+    const walking = this.speed > 1 && !this.playerReturn && !this.timeFlipActive && !stationArrived;
+    this.player.setMoving(walking, this.speed);
+    this.updateWalkFeel(dt, walking);
 
     // C3 Phase 2：按 W / 上方向键触发 takeWindow（isDown + wasDown 做 justDown 一次性触发）
     const upNow = this.upKey.isDown;
@@ -565,15 +570,14 @@ export class RoadScene extends Phaser.Scene {
     this.updateMarkers();
     // C3 Phase 2：每帧更新路牌状态
     this.updateWindowSigns();
-    // cutscene 型名场面不出气泡。
-    if (!this.cutscene) this.spawner?.update(delta);
+    // cutscene 型名场面不出气泡；固定镜头站台不生成路人。
+    if (!this.cutscene && !this.stationKind) this.spawner?.update(delta);
     this.updateCat(delta);
   }
 
   /** 脚步音效与起步节奏；镜头保持固定（C1 方案：前瞻不移动主相机，避免全屏层露边）。 */
   private stepAccumulator = 0;
-  private updateWalkFeel(dt: number): void {
-    const moving = this.speed > 1;
+  private updateWalkFeel(dt: number, moving: boolean): void {
     this.cameras.main.setScroll(0, 0);
 
     if (moving) {
@@ -599,8 +603,6 @@ export class RoadScene extends Phaser.Scene {
     const scene = segment.scenes[sceneIndex];
     if (!scene) return;
 
-    const previousStationKind = this.stationKind;
-    const previousSegmentIndex = this.segmentIndex;
     const start = sceneStart(this.timeline, segmentIndex, sceneIndex);
     this.sceneStartDistance = start;
     this.segmentIndex = segmentIndex;
@@ -642,17 +644,16 @@ export class RoadScene extends Phaser.Scene {
       && !this.introFlashback
       && this.state.flags.includes('intro_seen');
     const atOpeningStation = firstOpeningScene && (this.introFlashback || resumeArrival);
-    const atGraduationPlatform = scene.vista === 'graduation_night' && scene.scene === 'train_station';
-    // 毕业夜后的告别短段沿用同一站台，避免主角在两个相邻 segment 之间跳回 30%。
-    const continuesGraduation = scene.scene === 'train_station'
+    // 毕业送别站台 = 大四最后一个场景的火车站：固定镜头，主角从左走到车门正下方。
+    // 毕业夜名场面（如 4-summer 的 graduation_night 长镜头）不是最后一个场景，保持正常滚动行走，
+    // 否则长轨道在固定镜头下会变成原地踏步。
+    const atGraduationPlatform = scene.scene === 'train_station'
       && segment.year === 4
-      && segment.term === 'summer'
-      && segmentIndex === previousSegmentIndex
-      && previousStationKind === 'graduation';
-    const stationMode = atOpeningStation || atGraduationPlatform || continuesGraduation;
+      && sceneIndex === segment.scenes.length - 1;
+    const stationMode = atOpeningStation || atGraduationPlatform;
     const nextStationKind: 'intro' | 'graduation' | null = atOpeningStation
       ? 'intro'
-      : atGraduationPlatform || continuesGraduation
+      : atGraduationPlatform
         ? 'graduation'
         : null;
     const openingTime = atOpeningStation ? 'dusk' as const : undefined;
@@ -668,11 +669,11 @@ export class RoadScene extends Phaser.Scene {
     }
     if (this.stageShot && this.introArrived) this.stageShot.setArrival();
 
-    if (stationMode && !continuesGraduation) {
-      const track = stationTrackRange(segment.scenes, sceneIndex);
-      this.stationTrack.beginTrack(start, track.length);
-    } else if (!stationMode) {
-      this.stationTrack.reset();
+    if (stationMode) {
+      // 固定镜头站台：轨道 = 当前场景自身（长度必须 ≤ 主角屏幕移动范围 + 32px，由 validate 校验）。
+      this.stationStart = start;
+    } else {
+      this.stationStart = 0;
     }
     this.player?.setLuggageVisible(this.introArrived && segmentIndex === 0 && sceneIndex <= 1);
     // cutscene 型名场面：自动前进、隐藏主角、不出气泡。
@@ -728,7 +729,8 @@ export class RoadScene extends Phaser.Scene {
     // C5 Phase 1：初始化岔路口（每场景重建，每场景最多 1 个 active）
     this.initForks(scene);
 
-    this.spawner?.enterScene(start, this.spawnerContext());
+    // 固定镜头站台是静态构图，不生成路人；其余场景按确定性布局生成。
+    this.spawner?.enterScene(start, stationMode ? undefined : this.spawnerContext());
     this.saveProgress();
 
     const def = sceneDefs.find((item) => item.id === scene.scene);
@@ -976,8 +978,12 @@ export class RoadScene extends Phaser.Scene {
   }
 
   private updateMarkers(): void {
+    // 站台固定镜头：世界不滚动，标记固定在站台坐标系里（屏幕 x 只取决于它在轨道上的位置）。
+    const stationStart = this.stationKind ? this.stationStart : 0;
     for (const marker of this.markers) {
-      const x = marker.at - this.distance + this.playerX;
+      const x = this.stationKind
+        ? stationMarkerScreenX(marker.at, stationStart)
+        : marker.at - this.distance + this.playerX;
       marker.view.x = Math.round(x);
       marker.view.setVisible(marker.at > this.distance && x > -40 && x < GAME_WIDTH + 40);
     }
@@ -1265,8 +1271,9 @@ export class RoadScene extends Phaser.Scene {
 
   private triggerEvent(index: number): void {
     const item = this.scheduled[index];
+    if (!item) return;
     const event = this.eventsById.get(item.eventId);
-    if (!item || !event) return;
+    if (!event) return;
 
     // T10：序章 intro_train_station 之前先弹 Quiz 前测（只在首次、未做过时触发）
     if (event.id === INTRO_EVENT_ID && this.state.quizSeed === undefined) {
@@ -1489,6 +1496,12 @@ export class RoadScene extends Phaser.Scene {
   }
 
   private readonly handleTouch = (event: TouchEvent): void => {
+    // 触摸落在对话 / 选项 / 叙事面板等 DOM 界面上时不拦截默认行为，
+    // 否则浏览器不会派发 click，触屏玩家点选项和对话框会毫无反应。
+    const target = event.target as Element | null;
+    if (target?.closest?.('.dialog, .choices, .narrative-frame, .screen, .quiz-layer, .hr-layer, .interview-layer, button, input')) {
+      return;
+    }
     event.preventDefault();
     const isEnding = event.type === 'touchend' || event.type === 'touchcancel';
 

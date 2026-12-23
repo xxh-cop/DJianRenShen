@@ -9,7 +9,7 @@
             "scenes": [
                 {
                     "scene": "train_station",
-                    "length": 469,
+                    "length": 256,
                     "fixed": [],
                     "slots": 1,
                     "link": "train"
@@ -701,10 +701,10 @@
                 },
                 {
                     "scene": "train_station",
-                    "length": 612,
+                    "length": 288,
                     "fixed": [
                         {
-                            "at": 286,
+                            "at": 16,
                             "event": "departure"
                         }
                     ],

@@ -629,6 +629,20 @@ export function crushStyleGender(flags: readonly string[] | undefined): 'male' |
   return null;
 }
 
+/**
+ * 当前心动对象性别：crush_style 选择过的 flag 优先，其次回退到开局心动线设置。
+ * 心动线开启时开局就已经确定性别，但 crush_style / 首次相遇事件触发时 flag 还没写入，
+ * 不回退会让 {crush} 解析失败（事件打不开 → 游戏卡死）。
+ */
+export function crushGenderOf(
+  state: Pick<GameState, 'flags' | 'crushPref'> | null | undefined,
+): 'male' | 'female' | undefined {
+  const styled = crushStyleGender(state?.flags);
+  if (styled) return styled;
+  if (state?.crushPref === 'female' || state?.crushPref === 'male') return state.crushPref;
+  return undefined;
+}
+
 /** 送别长廊实际入选的候选人，避免用 C > B > A 猜测时选错。 */
 export function selectedCrushCharacterId(flags: readonly string[]): 'crush_a' | 'crush_b' | 'crush_c' | null {
   const selected = ['crushC', 'crushB', 'crushA'].find((prefix) =>

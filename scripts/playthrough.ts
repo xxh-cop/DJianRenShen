@@ -501,6 +501,12 @@ async function runOnce(
         }
       }
     });
+    // 未捕获异常同样算错误：它不会出现在 console 里，却会让界面回调中断（事件对话框打不开 → 卡死）。
+    s.on('Runtime.exceptionThrown', (p: any) => {
+      const details = p.exceptionDetails ?? {};
+      const description = details.exception?.description ?? details.text ?? '未知异常';
+      consoleErrors.push(`[exception] ${String(description).split('\n')[0]}`);
+    });
 
     // 导航
     const url = `${baseUrl}?seed=${opts.seed}`;

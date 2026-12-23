@@ -1,15 +1,15 @@
 # T17 真实输入回归（quick · seed=20260101 · careful）
 
-**真实输入回归 · 2026-12-19T05:33:48.523Z**
+**真实输入回归 · 2026-12-19T12:25:03.172Z**
 
 | 指标 | 值 |
 |------|----|
-| 总时长 | 181s |
-| 结局 | 路还长 |
-| 场景数 | 13 |
+| 总时长 | 208s |
+| 结局 | 再战一年 |
+| 场景数 | 14 |
 | 不变量违反 | 0 |
 | Console error | 0 |
-| 大四行走帧率 | 平均 60.5 fps（样本 101，最低 60，最高 60.8） |
+| 大四行走帧率 | 平均 60.6 fps（样本 121，最低 60.3，最高 60.9） |
 | 卡壳位置 | - |
 
 ## 场景序列
@@ -21,8 +21,9 @@
 - library
 - hometown
 - teaching_building
-- canteen
+- convenience_store
 - major_building
+- canteen
 - office
 - job_fair
 - interview_building

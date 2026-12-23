@@ -155,11 +155,14 @@ game.events.once(Phaser.Core.Events.READY, () => {
     document.getElementById('stage'),
     game.scale,
   );
-  // Dev 预览模式下让 canvas 可被 screenshot（WebGL 默认用完即清屏）
-  try {
-    const renderer = (game as any).renderer;
-    if (renderer?.context?.preserveDrawingBuffer !== undefined) {
-      renderer.context.preserveDrawingBuffer = true;
-    }
-  } catch { /* 忽略 */ }
+  // preserveDrawingBuffer 会让 WebGL 每帧多一次缓冲区拷贝，正式运行必须关闭；
+  // 只在开发 / 自动走查（需要 canvas 截图与读像素）时打开。
+  if (import.meta.env.DEV || (import.meta.env as any).MODE === 'autotest') {
+    try {
+      const renderer = (game as any).renderer;
+      if (renderer?.context?.preserveDrawingBuffer !== undefined) {
+        renderer.context.preserveDrawingBuffer = true;
+      }
+    } catch { /* 忽略 */ }
+  }
 });

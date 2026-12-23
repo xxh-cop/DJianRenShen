@@ -15,6 +15,7 @@ import quickTimelineRaw from '../src/data/timeline_quick.json';
 import keyNodesRaw from '../src/data/keyNodes.json';
 import sourcesRaw from '../src/data/sources.json';
 import { validateQuickTimeline } from '../src/core/quickValidation';
+import { STATION_PLAYER_RANGE } from '../src/core/stageShot';
 import { validateReachability } from './validate-reachability';
 import { checkFlags } from './check-flags';
 
@@ -771,6 +772,25 @@ for (const segment of timeline.segments) {
       }
     }
   }
+}
+
+// 固定镜头站台（开场站台 / 大四最后的送别站台）：轨道长度不能超过主角屏幕移动范围 + 32px。
+// 站台世界不滚动，主角只能从 192px 走到 448px；轨道再长，后半段就变成原地踏步。
+for (const [modeName, data] of [['full', timeline], ['quick', quickTimelineRaw]] as const) {
+  const segments = (data as unknown as { segments: Array<{ year: number; term: string; scenes: Array<{ scene: string; length?: number }> }> }).segments;
+  segments.forEach((segment, segmentIndex) => {
+    segment.scenes.forEach((scene, index) => {
+      const opening = segmentIndex === 0 && index === 0 && segment.year === 1 && segment.term === 'autumn';
+      const farewell = segment.year === 4 && index === segment.scenes.length - 1;
+      if (scene.scene !== 'train_station' || !(opening || farewell)) return;
+      const length = scene.length ?? 0;
+      if (length > STATION_PLAYER_RANGE + 32) {
+        errors.push(
+          `${modeName} 第 ${segment.year} 学年 ${segment.term} 的固定镜头站台长度 ${length} 超过 ${STATION_PLAYER_RANGE + 32}（主角只能在屏幕上走 ${STATION_PLAYER_RANGE}px）`,
+        );
+      }
+    });
+  });
 }
 
 const resumeIds = new Set<string>();

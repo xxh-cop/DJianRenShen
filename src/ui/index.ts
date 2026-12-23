@@ -1,5 +1,5 @@
 import { bus, BUS } from '../bus';
-import { crushStyleGender, portraitPath, selectedCrushCharacterId, speakerToCharacter } from '../core/characters';
+import { crushGenderOf, portraitPath, selectedCrushCharacterId, speakerToCharacter } from '../core/characters';
 import { pickQuiz } from '../core/quiz';
 import { resolveLocalized } from '../core/text';
 import { textResolve, type ResolveContext } from '../core/textResolve';
@@ -100,19 +100,21 @@ export function mountUi(root: HTMLElement): void {
 
   let state: GameState | null = null;
   let lastChanges: Change[] = [];
+  /** 当前正在展示的事件 id，用于确定 {crush} 对应 A 线还是 B 线候选人。 */
+  let activeEventId = '';
 
   const buildCtx = (): ResolveContext => {
     const crushId = selectedCrushCharacterId(state?.flags ?? []);
-    const variant = crushId === 'crush_b' ? 'b' : 'a'; // c 线暂时 fallback 到 a
+    const variant = activeEventId.startsWith('crushB') || crushId === 'crush_b' ? 'b' : 'a'; // c 线暂时 fallback 到 a
     return {
       playerGender: state?.gender,
       playerName: state?.name,
-      crushGender: crushStyleGender(state?.flags) ?? undefined,
+      crushGender: crushGenderOf(state),
       crushVariant: variant,
     };
   };
 
-  const resolve = (text: string): string => textResolve(text, buildCtx());
+  const resolve = (text: string, ctx?: ResolveContext): string => textResolve(text, ctx ?? buildCtx());
 
   const textOf = (value: LocalizedText): string => {
     if (typeof value === 'string') return resolve(value);
@@ -197,13 +199,14 @@ export function mountUi(root: HTMLElement): void {
 
   bus.on(BUS.EVENT_START, (payload) => {
     const event = payload.event;
+    activeEventId = event.id;
     dialog.setGameMode(state?.mode === 'quick' ? 'quick' : 'full');
     choices.hide();
     narrative.hide();
     const speakerId = speakerToCharacter(event.speaker, state ?? null);
     const portraitGender = speakerId?.startsWith('crush_')
       // T4：心动对象性别只取开局 crushPref，不再 fallback 到主角性别
-      ? (crushStyleGender(state?.flags) ?? 'female')
+      ? (crushGenderOf(state) ?? 'female')
       : state?.gender ?? '';
     const portraitUrl = speakerId && state
       ? portraitPath(speakerId, portraitGender, event.mood ?? 'calm', state.year)
@@ -224,7 +227,11 @@ export function mountUi(root: HTMLElement): void {
 
     const choiceItems = event.options.map((option) => ({
       id: option.id,
-      text: resolve(option.text),
+      // crush_style 的两个选项就是"选谁"：分别按选项自身的性别解析候选人名字
+      text:
+        event.id === 'crush_style' && (option.id === 'female' || option.id === 'male')
+          ? resolve(option.text, { ...buildCtx(), crushGender: option.id })
+          : resolve(option.text),
       dejaVu: newGamePlus && isKeyOption(option),
     }));
     const choiceOptions = { timeLimit: event.timeLimit, timeoutOptionId: event.timeoutOption };
@@ -243,6 +250,7 @@ export function mountUi(root: HTMLElement): void {
   });
 
   bus.on(BUS.EVENT_FEEDBACK, (payload) => {
+    activeEventId = payload.eventId;
     narrative.hide();
     if (payload.skipFeedback) {
       bus.emit(BUS.EVENT_END, { eventId: payload.eventId });

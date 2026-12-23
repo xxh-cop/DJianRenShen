@@ -18,6 +18,10 @@ import { GAME_WIDTH, PLAYER_SCREEN_X } from '../config';
  * marker.at 仍按 distance 语义，固定镜头段里 marker 的屏幕坐标：
  *   markerScreenX = PLAYER_SCREEN_X + (marker.at - stationStart)
  * （因为世界不滚动，distance 推进多少主角就向右走多少，marker 跟着主角在同一坐标系）
+ *
+ * === 轨道长度约束 ===
+ * 站台世界不滚动，主角最多只能走 STATION_PLAYER_RANGE（256px）。
+ * 因此固定镜头站台的场景 length 必须 ≤ 256 + 32（validate 校验），否则后半段会变成原地踏步。
  */
 
 export const STATION_END_X = Math.round(GAME_WIDTH * 0.7);    // 448
@@ -93,32 +97,6 @@ export function updatePlayerReturn(
  */
 export function stationMarkerScreenX(markerAt: number, stationStart: number): number {
   return PLAYER_SCREEN_X + (markerAt - stationStart);
-}
-
-export interface StationTrackScene {
-  scene: string;
-  length: number;
-}
-
-/**
- * 同一片站内连续的 train_station 段共用一条横向轨道。
- * 每段 length 至少要能让主角走完 STATION_PLAYER_RANGE（256px）+ 事件间隔 padding。
- */
-export function stationTrackRange(
-  scenes: readonly StationTrackScene[],
-  currentIndex: number,
-): { firstIndex: number; lastIndex: number; length: number } {
-  const current = scenes[currentIndex];
-  if (!current || current.scene !== 'train_station') {
-    return { firstIndex: currentIndex, lastIndex: currentIndex, length: 0 };
-  }
-  let firstIndex = currentIndex;
-  let lastIndex = currentIndex;
-  while (firstIndex > 0 && scenes[firstIndex - 1]?.scene === 'train_station') firstIndex -= 1;
-  while (lastIndex + 1 < scenes.length && scenes[lastIndex + 1]?.scene === 'train_station') lastIndex += 1;
-  let length = 0;
-  for (let i = firstIndex; i <= lastIndex; i++) length += Math.max(0, scenes[i]?.length ?? 0);
-  return { firstIndex, lastIndex, length: Math.max(1, length) };
 }
 
 export function clamp01(value: number): number {

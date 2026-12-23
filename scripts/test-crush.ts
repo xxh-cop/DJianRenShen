@@ -9,6 +9,8 @@ import type { EndingDef } from '../src/core/endings';
 import { RNG } from '../src/core/rng';
 import { romanceMultiplier, scheduleScene } from '../src/core/scheduler';
 import { createBaseState } from '../src/core/state';
+import { crushGenderOf } from '../src/core/characters';
+import { textResolve } from '../src/core/textResolve';
 import type { TimelineData } from '../src/core/timeline';
 import { eventPool } from '../src/game/loadStory';
 import { resolveTimeline, sceneStart } from '../src/core/timeline';
@@ -305,6 +307,71 @@ console.log('\n=== 时间轴仍可完整解析 ===');
     const resolved = timeline && (timeline as unknown as { segments: unknown[] });
     assert(Array.isArray(resolved.segments) && resolved.segments.length === 16, `romance=${romance} 不影响 16 个学期的时间轴数据`);
   }
+}
+
+console.log('\n=== 心动线关闭时，固定事件也必须被过滤 ===');
+{
+  // 回归：fixed 事件曾只按 line 字段过滤，缺 line 的老数据（如 crush_meet_library）会漏排，
+  // 心动线关闭时弹出带 {crush} 占位符的事件 → 文本解析抛错 → 事件对话框打不开 → 卡死。
+  const scene = { scene: 'library', length: 550, fixed: [{ at: 500, event: 'crush_meet_library' }], slots: 0 };
+  const off = baseState('active');
+  off.crushPref = 'off';
+  off.year = 1;
+  off.term = 'autumn';
+  off.sceneId = 'library';
+  const scheduledOff = scheduleScene({ scene, sceneStart: 0, state: off, rng: new RNG(3), events });
+  assert(!scheduledOff.some((item) => item.eventId === 'crush_meet_library'), '心动线关闭时不调度固定的心动事件');
+
+  const on = baseState('active');
+  on.year = 1;
+  on.term = 'autumn';
+  on.sceneId = 'library';
+  const scheduledOn = scheduleScene({ scene, sceneStart: 0, state: on, rng: new RNG(3), events });
+  assert(scheduledOn.some((item) => item.eventId === 'crush_meet_library'), '心动线开启时固定的心动事件正常调度');
+}
+
+console.log('\n=== 心动线开启但尚未选风格时，{crush} 占位符仍可解析 ===');
+{
+  // 回归：crush_style / 首次相遇事件触发时 crush_female / crush_male flag 还没写入，
+  // 之前 buildCtx 只读 flag → {crush} 解析失败抛错 → 事件打不开、游戏卡死。
+  const collectStrings = (value: unknown, out: string[]): void => {
+    if (typeof value === 'string') out.push(value);
+    else if (Array.isArray(value)) value.forEach((item) => collectStrings(item, out));
+    else if (value && typeof value === 'object') Object.values(value as Record<string, unknown>).forEach((item) => collectStrings(item, out));
+  };
+  for (const pref of ['female', 'male'] as const) {
+    const state = baseState('active');
+    state.crushPref = pref;
+    state.flags = state.flags.filter((flag) => flag !== 'crush_female' && flag !== 'crush_male');
+    const gender = crushGenderOf(state);
+    assert(gender === pref, `crushPref=${pref} 时 crushGenderOf 回退到开局设置`);
+    const bad: string[] = [];
+    let checked = 0;
+    for (const event of events) {
+      const raw = JSON.stringify(event);
+      if (!/\{crush\}|\{ta:crush\}/.test(raw)) continue;
+      checked += 1;
+      const ctx = {
+        playerGender: state.gender,
+        playerName: state.name,
+        crushGender: gender,
+        crushVariant: (event.id.startsWith('crushB') ? 'b' : 'a') as 'a' | 'b',
+      };
+      const strings: string[] = [];
+      collectStrings({ title: event.title, text: event.text, options: event.options, chat: event.chat, call: event.call, checklist: event.checklist, wall: event.wall }, strings);
+      try {
+        if (strings.some((text) => textResolve(text, ctx).includes('{'))) bad.push(event.id);
+      } catch {
+        bad.push(event.id);
+      }
+    }
+    assert(bad.length === 0, `${pref}：${checked} 个含 {crush} 的事件全部可解析${bad.length ? `（失败：${bad.join(',')}）` : ''}`);
+  }
+  const femaleName = textResolve('{crush}', { playerGender: 'male', crushGender: 'female' });
+  const maleName = textResolve('{crush}', { playerGender: 'male', crushGender: 'male' });
+  assert(femaleName !== maleName && !femaleName.includes('{') && !maleName.includes('{'), 'crush_style 的两个选项分别解析为女生 / 男生候选人');
+  const bName = textResolve('{crush}', { crushGender: 'female', crushVariant: 'b' });
+  assert(bName !== femaleName && !bName.includes('{'), 'crushB 线 {crush} 使用 B 线候选人名字');
 }
 
 if (failures > 0) {

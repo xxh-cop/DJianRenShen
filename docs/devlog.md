@@ -1438,3 +1438,84 @@ CDP 截图 | ✓ 两张 | docs/evidence/f0/intro.png / report.png
 - [ ] 1366×768 笔记本与 844×390 手机横屏：D 键 / 触摸右半屏行走、对话框点击命中。
 - [ ] 毕业夜站台到告别段：主角 x 不回跳、无黑边。
 - [ ] 读档落在开场站台 / 二周目：直接显示清晨报到站台与行李箱，无年份翻转。
+
+### 性能与画面优化 + 全局修 bug（2026-12-19）
+
+针对「使用起来非常卡、加载很慢」做全局排查，并完整跑通 validate / test / build / 浏览器走查。
+
+#### 运行时性能（每帧热点）
+
+- `ParallaxLayer` 重写：原先每帧对可见实例做 `map + filter`、每帧 `new Set`、每个精灵每帧重建深度 / 透明度常量表，并重复调用 `setTexture / setOrigin / setScale / setDepth / setAlpha / setTint`；现在深度 / 透明度 / 缩放只在取用精灵时写一次，tint 只在时段变化时写，回收改用帧戳比对，热路径零分配。
+- 修掉精灵池 key 不一致导致精灵永远无法复用的问题（回收写 `main:<atlas>`，取用读 `main:<atlas>:direct|container`）。
+- `ChunkBuilder` 改为按渲染层分桶（块范围变化时才重算），`Scenery.update` 不再每帧 4 次 `filter` 全量实例；地面 tile 滚动改用扁平数组，不再 `Object.entries`。
+- `Spawner.updateNpcs` 不再每帧 `filter` 整个布局 / `new Map` / 数组拷贝，NPC 灰度 tint 只在变化时写。
+- `WindowSign.update` 原先每帧 `setText / setColor`（会重绘文字纹理），现在只在状态变化时套用；同时修掉 taken 状态每帧被覆盖、导致路牌淡出补间失效的问题。
+- `main.ts`：`preserveDrawingBuffer` 只在 DEV / autotest 下开启（正式运行每帧少一次缓冲区拷贝）。
+
+#### 画面问题
+
+- **开局站台后半段「原地走路」**：站台是固定镜头，主角屏幕可走范围只有 256px，而开场站台长度 480（快速）/ 469（完整）远超 256，走完后主角停在 448px 继续播走路动画。修复：开场站台长度改为 256（主角正好走到车门正下方时场景结束），毕业送别站台收敛到 288；主角到达车门后不再播放走路动画；`validate.ts` 新增固定镜头站台长度上限校验（≤ 256 + 32）。
+- **站台里叠着场景道具和路人**：`directScene` 的道具精灵不在 layer container 内，`Scenery.setVisible(false)` 漏掉了它们；`Spawner` 在站台也照常生成路人。修复后开场 / 送别站台是干净的静态构图（`docs/art/review/c1/` 截图已更新）。
+- 站台事件标记改用 `stationMarkerScreenX`，固定镜头下不再随 distance 漂移。
+- 完整模式的毕业夜长镜头（`graduation_night` vista，1104px）不再被误判成固定镜头站台，恢复为正常滚动行走；固定镜头只保留「开场站台」与「大四最后一个场景的送别站台」。
+
+#### Bug
+
+- **心动线关闭时游戏卡死（严重）**：fixed 事件只按 `line === 'crush'` 过滤，缺 `line` 字段的老数据（如 `crush_meet_library`）照常调度；心动线关闭时 `{crush}` 无法解析，而 `textResolve` 在浏览器里永远判定为「非生产」直接抛错 → 事件对话框打不开 → 玩家卡死。修复：fixed 与随机池统一用 `isCrushEvent`（line 字段 + id 前缀）；`textResolve` 只在开发模式抛错，正式构建降级保留占位符；`test-crush.ts` 增加回归用例。
+- 快速模式 7 个机会因与事件标记间距不足被永久跳过（I12）：把 `at` 移到可用区间，`4-autumn interview_building` 长度 650 → 900 以容纳提前批 / 正式批两块路牌。
+- `playthrough.ts` 现在把未捕获异常也计入 console error（此前卡死时报告 0 error）。
+
+#### 清理
+
+- 删除 `StationTrackCoordinator`（轨道起点改为 `RoadScene.stationStart` 字段）与 `core/stageShot.ts` 中已无引用的 `stationTrackRange`，同步删除对应测试。
+- 移除 `PooledSprite` 中只写不读的字段。
+
+#### 验证结果
+
+- `npx tsx scripts/validate.ts`：通过。
+- `npm test`：全部通过（含新增心动线回归用例）。
+- `npm run build`：成功。
+- `npx tsx scripts/capture-c1.ts`（preview 1366×657）：通过；到达检查 `scene=train_station / station=intro / playerX=320 / distance=128`，4 张截图更新到 `docs/art/review/c1/`。
+- `npx tsx scripts/playthrough.ts --mode=full --seed=20260101 --strategy=careful`：走到结局，397s，不变量违反 0，console error 0（`docs/evidence/t17/playthrough-full-report.md`）。
+- `npm run playthrough`（快速模式 3 种子 × 3 策略，共 9 局）：9/9 走到结局，不变量违反 0，console error 0；大四行走平均 60.4～60.6 fps（无头软件渲染）、最低 60.1 fps；单局 189～213s（报告 `docs/evidence/t17/playthrough-report.md`）。
+- `npm run release-check -- --strict`：硬错误 0，dist 16.5MB（阈值 20MB）。
+- `npx tsx scripts/simulate.ts --mode=both --runs=200 --seed=20261129`：快速模式均值 319.4s / P90 349.8s，完整模式均值 536.8s / P90 552.9s，均未达 250s / 510s 目标。**该未达标在 HEAD 基线上同样存在**（基线完整模式 541.8s、快速 318.8s），本轮改动没有恶化（略降）。样本量为每 bot 200 局。
+- 本地 preview 加载：首屏可交互 279ms、进入 RoadScene 225ms。
+
+#### 待人工手感验收
+
+- [ ] 毕业送别站台（完整模式大四最后一个场景）：主角走到车门正下方后不再原地踏步。
+- [ ] 1366×768 笔记本与 844×390 手机横屏：行走、对话框点击命中、帧率。
+
+### 卡死修复：心动线 {crush} 占位符 + 正式构建降级失效（2026-12-22）
+
+针对「经常卡住、点击什么都没用、右上角三个点也没反应」排查并修复。
+
+#### 根因
+
+1. **正式构建里 `textResolve` 仍然按开发模式抛错**：上一轮把 `isProduction()` 改成先取 `const meta = import.meta` 再走 `meta?.env?.PROD`，Vite 只静态替换字面量 `import.meta.env.PROD`，产物里留下运行时不存在的 `import.meta.env`，于是浏览器里永远判定为非生产 → 任何解析失败的占位符都抛异常。
+2. **心动线开启后 `{crush}` 解析失败**：`ui/index.ts` 的 `buildCtx` 只从 `crush_female / crush_male` flag 取心动对象性别，但这两个 flag 要等 `crush_style` 事件选完才写入；而心动线一开启，`crush_style` / `crush_meet_library` / `crushB_*` 等事件在 flag 写入前就会触发（完整模式大一上食堂 `crush_style@219`，或图书馆 `crush_meet_library@167`，正好对应截图里的图书馆场景）。`resolve(option.text)` / `textOf` 抛异常发生在 `RoadScene.update → bus.emit(EVENT_START)` 里，Phaser 的 RAF 回调中断后不再排下一帧 → 画面冻结在事件点前、没有任何对话框、点击全部无效。
+3. 同时修掉：
+   - `crush_style` 两个选项原本都是 `{crush}`，会解析成同一个名字；现在按选项自身性别分别解析（女生候选人 / 男生候选人）。
+   - `crushB_*` 事件在 `crushB_met` 写入前解析成 A 线名字；现在按事件 id 前缀选择 B 线候选人。
+   - 触屏设备上 `RoadScene.handleTouch` 对 window 的 touchstart 无条件 `preventDefault()`，会取消浏览器合成 click，导致触屏玩家点对话框 / 选项毫无反应；现在落在 DOM 界面上的触摸不拦截，也不触发右半屏行走。
+   - 逆风小游戏粒子使用的 `__white` 纹理从未创建，风的粒子显示成绿色缺失纹理方块；现在在 Headwind 启动时生成 8×8 白色纹理。
+   - 快速模式 `headwind_civil_exam` 没在 `MINIGAME_SCENES` 映射里，会错误回退到抢课小游戏；补上映射。
+   - `triggerEvent` 先读 `item.eventId` 再判空的小问题；HUD 右上角 `●●●` 加上「精力」标签与和学期 / 金钱一致的底框，明确它是精力指示器而不是菜单按钮。
+
+#### 验证结果
+
+- `npm run validate`：通过。
+- `npm test`：全部通过（`test-crush.ts` 新增：心动线开启但未选风格时 39 个含 `{crush}` 事件在男 / 女设置下全部可解析、`crush_style` 两选项名字不同、`crushB` 使用 B 线名字）。
+- `npm run build`：成功；产物里 `isProduction()` 已静态替换为 `return true`，不再含 `import.meta.env`。
+- dev + preview 无头浏览器实测（完整模式、心动线女生、seed=20260101）：
+  - 食堂 `crush_style@219` 正常弹出对话框与选项「许知夏 / 陆知行」，选择后反馈正常结束，循环持续运行。
+  - 图书馆 `crush_meet_library@167` 正常弹出「图书馆的 许知夏」，循环持续运行，无占位符残留。
+  - 生产构建强制制造无法解析的占位符（`crushPref=off`）：对话框正常显示保留的 `{crush}`，循环不冻结。
+  - `first_final` → 走进考场 → Headwind 流程正常，逆风粒子为白色、无绿色缺失纹理方块。
+  - 触摸模拟（CDP touch）：点选项成功进入反馈对话框。
+- `npx tsx scripts/release-check.ts`：硬错误 0，dist 16.5MB。
+
+#### 说明
+
+- 右上角「●●●」是「本学精力」指示器，不是暂停 / 菜单按钮（游戏内没有暂停菜单）；已改成「精力 ●●●」并加底框避免误认。

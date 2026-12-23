@@ -173,6 +173,13 @@ export class Headwind extends MinigameScene {
 
     // === T13 步骤 1+2：粒子风（emitter 白色斜向碎片） ===
     this.windStrength = this.spec.wind;
+    if (!this.textures.exists('__white')) {
+      const gfx = this.make.graphics({ x: 0, y: 0 }, false);
+      gfx.fillStyle(0xffffff, 1);
+      gfx.fillRect(0, 0, 8, 8);
+      gfx.generateTexture('__white', 8, 8);
+      gfx.destroy();
+    }
     this.add.particles(0, 0, '__white', {
       x: { min: GAME_WIDTH - 40, max: GAME_WIDTH + 40 },
       y: { min: 60, max: 230 },

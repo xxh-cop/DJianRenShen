@@ -45,8 +45,8 @@ export class Hud {
     // T5：精力显示 ●●●
     this.energyEl = document.createElement('div');
     this.energyEl.className = 'hud-energy';
-    this.energyEl.title = '本学精力：走进机会会消耗';
-    this.energyEl.textContent = '●●●';
+    this.energyEl.title = '本学精力：走进机会会消耗（不是按钮）';
+    this.energyEl.textContent = '精力 ●●●';
 
     top.append(this.termEl, this.moneyEl, this.energyEl);
 
@@ -124,7 +124,7 @@ export class Hud {
     // T5：精力 ●●● / ●●○ / ●○○ / ○○○
     const e = state.energy ?? 3;
     const dots = '●'.repeat(e) + '○'.repeat(Math.max(0, 3 - e));
-    this.energyEl.textContent = dots;
+    this.energyEl.textContent = `精力 ${dots}`;
     this.energyEl.style.opacity = e <= 1 ? '0.6' : '1';
   }
 
