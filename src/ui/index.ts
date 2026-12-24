@@ -42,6 +42,19 @@ function summarize(changes: Change[]): string {
 export function mountUi(root: HTMLElement): void {
   const hud = new Hud(root);
   const toast = new Toast(root, hud);
+  const uiToast = document.createElement('div');
+  uiToast.className = 'ui-toast';
+  root.appendChild(uiToast);
+  let uiToastTimer: number | undefined;
+  bus.on('ui:toast', (payload) => {
+    if (uiToastTimer !== undefined) window.clearTimeout(uiToastTimer);
+    uiToast.textContent = payload.text;
+    uiToast.classList.add('show');
+    uiToastTimer = window.setTimeout(() => {
+      uiToast.classList.remove('show');
+      uiToastTimer = undefined;
+    }, payload.duration ?? 1600);
+  });
   const dialog = new Dialog(root);
   const choices = new Choices(root);
   const narrative = new NarrativeFrame(root, (text) => textOf(text));
@@ -138,10 +151,23 @@ export function mountUi(root: HTMLElement): void {
     hud.setTerm(payload.year, payload.term);
   });
 
-  bus.on(BUS.MINIGAME_START, () => {
+  let headwindHiddenHud = false;
+
+  bus.on(BUS.MINIGAME_START, (payload) => {
     dialog.hide();
     choices.hide();
     narrative.hide();
+    if (payload.id.startsWith('headwind')) {
+      hud.setVisible(false);
+      headwindHiddenHud = true;
+    }
+  });
+
+  bus.on(BUS.MINIGAME_END, () => {
+    if (headwindHiddenHud) {
+      headwindHiddenHud = false;
+      hud.setVisible(true);
+    }
   });
 
   bus.on(BUS.HR_START, (payload) => {

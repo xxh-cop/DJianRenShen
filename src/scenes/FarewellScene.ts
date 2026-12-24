@@ -15,7 +15,7 @@ import { preloadPlayer } from '../game/playerAssets';
 import { createCharacterSprite } from '../game/characters/NpcView';
 import { preloadCharacters } from '../game/characters/characterAssets';
 import { Cat } from '../game/characters/Cat';
-import { characterAssetId, crushStyleGender, selectedCrushCharacterId } from '../core/characters';
+import { characterAssetId, crushGenderOf, selectedCrushCharacterId } from '../core/characters';
 import { normalizeGameMode } from '../core/mode';
 import type { GameMode } from '../core/mode';
 import { DurationTracker, emptyDurationSummary } from '../core/duration';
@@ -54,6 +54,10 @@ const DOOR_HINT_DELAY = 800;        // 到站门后，显示"松开 D"提示等 
 const BOARD_ANIM_DURATION = 600;    // 主角上车动画（alpha 0.7→0）
 const DOOR_CLOSE_DURATION = 400;    // 关车门动画
 const TRAIN_DEPART_DURATION = 3500; // 列车横穿画面开出（3.5s，T12 要求 3～4s）
+const HAND_SCALE = 0.4;             // 挥手手掌缩放（约 0.4 倍，接近头部比例）
+const HAND_HOME_X = 4;              // 挥手手掌初始 x，贴近角色右臂
+const HAND_HOME_Y = -28;            // 挥手手掌初始 y
+const HAND_WAVE_DISTANCE = 4 * HAND_SCALE; // 挥手横向位移按同样比例缩小
 
 interface CastView {
   data: FarewellCastResult;
@@ -108,6 +112,10 @@ export class FarewellScene extends Phaser.Scene {
   private pauseUntil = 0;
   /** T12：doorReady 阶段按 D 开始 boarding */
   private boardingScheduled = false;
+  /** T12：doorReady 阶段必须松开 D 后再按才上车 */
+  private releasedAtDoor = false;
+  /** 走路阶段提示文字：到站门后销毁，避免与 doorHint 重叠 */
+  private walkHint?: Phaser.GameObjects.Text;
   /** T12：doorReady 阶段提示文字 */
   private doorHint?: Phaser.GameObjects.Text;
 
@@ -133,6 +141,7 @@ export class FarewellScene extends Phaser.Scene {
     this.rightHalfTouches.clear();
     this.pauseUntil = 0;
     this.boardingScheduled = false;
+    this.walkHint = undefined;
     this.doorHint = undefined;
 
     // T12 步骤 4：读 farewell.json 的配置（目前 FarewellScene 用统一 STATION_PLAYER_RANGE + walkSpeedFor；
@@ -147,6 +156,8 @@ export class FarewellScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.boardingScheduled = false;
+    this.releasedAtDoor = false;
     this.buildStation();
 
     const castData = buildFarewellCast(this.state, farewellData);
@@ -167,7 +178,7 @@ export class FarewellScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(8);
 
-    const hint = this.add
+    this.walkHint = this.add
       .text(GAME_WIDTH / 2, 350, '按住 D 走向列车 · 空格跳过', {
         fontFamily: FONT,
         fontSize: '10px',
@@ -175,8 +186,8 @@ export class FarewellScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(8);
-    hint.setText('按住 D / 右半屏走向列车 · 空格或双指轻点跳过');
-    this.tweens.add({ targets: hint, alpha: 0.35, duration: 900, yoyo: true, repeat: -1 });
+    this.walkHint.setText('按住 D / 右半屏走向列车 · 空格或双指轻点跳过');
+    this.tweens.add({ targets: this.walkHint, alpha: 0.35, duration: 900, yoyo: true, repeat: -1 });
 
     const keyboard = this.input.keyboard;
     if (!keyboard) throw new Error('键盘输入插件未启用');
@@ -296,8 +307,9 @@ export class FarewellScene extends Phaser.Scene {
     this.speed = 0;
     this.player.setMoving(false);
 
-    // 按 D / 右半屏 → 触发 boarding
-    if (held && !this.boardingScheduled) {
+    // 必须先松开 D，再按才触发 boarding
+    if (!held) this.releasedAtDoor = true;
+    if (held && this.releasedAtDoor && !this.boardingScheduled) {
       this.boardingScheduled = true;
       this.doBoardingAndDepart();
     }
@@ -317,6 +329,13 @@ export class FarewellScene extends Phaser.Scene {
         duration: 500,
         onComplete: () => { if (this.activeBubble) this.activeBubble = null; },
       });
+    }
+
+    // 创建 doorHint 之前销毁底部走路提示，保证同一时间只有一行提示
+    if (this.walkHint) {
+      this.tweens.killTweensOf(this.walkHint);
+      this.walkHint.destroy();
+      this.walkHint = undefined;
     }
 
     // 提示文字："松开 D，回头看一眼" → 700ms 后变成"按 D 上车"
@@ -345,12 +364,12 @@ export class FarewellScene extends Phaser.Scene {
     // T12：cast 挥手动画——hand 手臂显示 + x 方向来回摆（240ms × 4 次）+ scaleX 翻转让手看起来左右晃
     for (const view of this.cast) {
       view.hand.setVisible(true);
-      view.hand.setPosition(14, -28);
-      view.hand.setScale(1, 1);
+      view.hand.setPosition(HAND_HOME_X, HAND_HOME_Y);
+      view.hand.setScale(HAND_SCALE, HAND_SCALE);
       view.hand.setRotation(0);
       const group = this.tweens.add({
         targets: view.hand,
-        x: 18,
+        x: HAND_HOME_X + HAND_WAVE_DISTANCE,
         rotation: 0.25,
         duration: 240,
         yoyo: true,
@@ -400,9 +419,6 @@ export class FarewellScene extends Phaser.Scene {
       this.phase = 'departing';
       if (this.doorHint) { this.doorHint.destroy(); this.doorHint = undefined; }
 
-      // 站台淡出（cast + 站台地面一起 fadeOut 让列车更突出）
-      this.cameras.main.fadeOut(900, 8, 10, 16);
-
       // 列车从左往右开出（body 左边缘 230 → 画面外 -640 ≈ 横穿画面）
       // drawStation 里 train.container.x=0，body 是 container 里的 rect x=230
       // 所以我们 tween container 本身，左移 -640 让整列车从画面左端消失
@@ -447,7 +463,8 @@ export class FarewellScene extends Phaser.Scene {
             duration: 600,
             onComplete: () => {
               echoBanner.destroy();
-              this.finish();
+              this.cameras.main.fadeOut(400, 8, 10, 16);
+              this.time.delayedCall(420, () => this.finish());
             },
           });
         },
@@ -555,7 +572,7 @@ export class FarewellScene extends Phaser.Scene {
           ? selectedCrushCharacterId(this.state.flags) ?? 'crush_a'
           : data.id === 'first_gen' ? 'father' : data.id;
         const appearanceGender = characterId.startsWith('crush_')
-          ? (crushStyleGender(this.state.flags) ?? this.state.gender)
+          ? (crushGenderOf(this.state) ?? this.state.gender)
           : this.state.gender;
         const lookId = characterAssetId(characterId, appearanceGender, 4);
         container.add(createCharacterSprite(this, lookId));
@@ -573,7 +590,8 @@ export class FarewellScene extends Phaser.Scene {
       hand.fillRect(12, -6, 3, 8);       // 食指
       hand.fillRect(16, -5, 3, 7);       // 中指
       hand.fillRect(20, -4, 3, 6);       // 无名指
-      hand.setPosition(14, -28);         // 右手位置（身体右侧，头顶以上）
+      hand.setPosition(HAND_HOME_X, HAND_HOME_Y); // 右手位置，贴近角色手臂
+      hand.setScale(HAND_SCALE, HAND_SCALE);
       hand.setVisible(false);
       container.add(hand);
 

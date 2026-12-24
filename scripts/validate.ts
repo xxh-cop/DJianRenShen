@@ -568,10 +568,10 @@ const quickEventById = new Map(allEvents.map((event) => [event.id, event as unkn
 // T7：按 story-v2 节拍表重排后，quick 关键事件用 required.json 实际存在且有意义的
 const quickRequired = [
   'meet_roommates', 'first_final', 'spring_festival', 'choose_path',
-  'hr_six_seconds', 'graduate_exam', 'civil_exam', 'graduation', 'departure',
+  'hr_six_seconds', 'graduate_exam', 'civil_exam', 'graduation',
 ];
 // F7：岔路口在 data/forks.json（不再是 timeline 里的事件），单独验证
-const quickRequiredForks = ['c3_sophomore_fork_quick'];
+const quickRequiredForks: string[] = [];
 const quickRequiredWindows = ['quick_club_recruit', 'quick_competition_signup', 'quick_intern_spring'];
 errors.push(...validateQuickTimeline(quickTimeline, {
   sceneIds,

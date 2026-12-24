@@ -26,12 +26,12 @@ export const STATION_LAYOUT = {
     x: 230,              // body 左边缘
     y: 206,              // body top
     width: 410,          // body 右边缘 = 230+410 = 640
-    height: 132,
+    height: 108,
     stripeY: 250,        // 蓝条纹 top
     roofY: 200,          // 车顶 top
   },
   // T12：车门停在主角终点(448)正前方 12px 处，宽 24px，车身内
-  door: { x: 448 - 8, y: 226, width: 24, height: 96 },  // 226..322 覆盖车身主要区
+  door: { x: 448 - 8, y: 226, width: 24, height: 84 },  // 226..310 覆盖车身主要区
 } as const;
 
 export interface StationView {
@@ -77,7 +77,7 @@ export function drawStation(
 
   const train = scene.add.container(0, 0).setDepth(2);
   const t = STATION_LAYOUT.train;
-  const body = scene.add.rectangle(t.x, t.y, t.width, t.height, 0x2f3b57).setOrigin(0);
+  const body = scene.add.rectangle(t.x, t.y, t.width, t.height, 0x4a5a80).setOrigin(0);
   const stripe = scene.add.rectangle(t.x, t.stripeY, t.width, 16, 0x4d7bd1).setOrigin(0);
   const roof = scene.add.rectangle(t.x, t.roofY, t.width, 10, 0x1f2740).setOrigin(0);
   train.add([body, stripe, roof]);

@@ -71,7 +71,7 @@ function baseState(overrides: Partial<GameState> = {}): GameState {
     assertEqual(opportunityStatus(club, s.distance, s), 'upcoming');
   });
   test('在窗口内 → open_ready', () => {
-    const s = baseState({ distance: 340 });
+    const s = baseState({ distance: 300 });
     assertEqual(opportunityStatus(club, s.distance, s), 'open_ready');
   });
   test('超过 deadline → missed', () => {

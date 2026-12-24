@@ -272,20 +272,20 @@ export class Report {
    * ⑤ 心动对象 ⑥ 下一步建议 ⑦ 我的毕业倒计时 ⑧ 导出与分享
    */
   private buildSections(model: ReportModel): Section[] {
-    const sections: Section[] = [
-      this.section('① 你的去向', () => this.renderEnding(model)),
-      this.section('② 四个人的四条路', () => this.renderFourPaths(model)),
-      this.section('③ 你的简历', () => this.renderResume()),
-    ];
-    if (this.quizPicked && this.quizPre) {
-      sections.push(this.section('④ 学长的考题 · 复测', () => this.renderQuizPost(model)));
-    }
-    if (model.crush) {
-      sections.push(this.section('⑤ 心动对象', () => this.renderCrush(model)));
-    }
-    sections.push(this.section('⑥ 下一步建议', () => this.renderAdvice(model)));
-    sections.push(this.section('⑦ 我的毕业倒计时', () => this.renderCountdown()));
-    sections.push(this.section('⑧ 导出与分享', () => this.renderShare(model)));
+    const numerals = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
+    const sections: Section[] = [];
+    const add = (title: string, render: () => HTMLElement): void => {
+      const mark = numerals[sections.length] ?? '';
+      sections.push(this.section(`${mark} ${title}`, render));
+    };
+    add('你的去向', () => this.renderEnding(model));
+    add('四个人的四条路', () => this.renderFourPaths(model));
+    add('你的简历', () => this.renderResume());
+    if (this.quizPicked && this.quizPre) add('学长的考题 · 复测', () => this.renderQuizPost(model));
+    if (model.crush) add('心动对象', () => this.renderCrush(model));
+    add('下一步建议', () => this.renderAdvice(model));
+    add('我的毕业倒计时', () => this.renderCountdown());
+    add('导出与分享', () => this.renderShare(model));
     return sections;
   }
 

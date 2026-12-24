@@ -617,10 +617,12 @@ export class RoadScene extends Phaser.Scene {
       segment.term === 'autumn' &&
       this.state.pending.some((pending) => pending.event === INTRO_EVENT_ID);
 
+    if (this.state.year !== segment.year || this.state.term !== segment.term || this.state.energy === undefined) {
+      // T5：每学期开始重置精力为 3；同一学期换场景不回满
+      this.state.energy = 3;
+    }
     this.state.year = segment.year;
     this.state.term = segment.term;
-    // T5：每学期开始重置精力为 3
-    this.state.energy = 3;
     this.state.sceneIndex = sceneIndex;
     this.state.sceneId = scene.scene;
     this.state.mode = this.gameMode;
@@ -1146,29 +1148,25 @@ export class RoadScene extends Phaser.Scene {
         return false;
       }
 
-      // 应用 changes 到 state
+      // 应用 changes 到 state：effects 已由 tryTakeOpportunity 内的 apply 写入，这里只处理精力、标记与硬撑扣心态
       for (const c of result.changes) {
         if (c.key === 'energy') {
           this.state.energy = (c.value as number) ?? 0;
         } else if (c.key.startsWith('flag:')) {
           const flag = c.key.slice(5);
           if ((c.value as boolean) === true && !this.state.flags.includes(flag)) this.state.flags.push(flag);
-        } else if (c.key.startsWith('rel:')) {
-          const id = c.key.slice(4);
-          this.state.rel[id] = (this.state.rel[id] ?? 0) + (c.delta ?? 0);
-        } else if ((c.key as any) in this.state.attrs) {
-          (this.state.attrs as any)[c.key] = Math.max(0, Math.min(99, (this.state.attrs as any)[c.key] + (c.delta ?? 0)));
-        } else if (c.key === 'money') {
-          this.state.money = Math.max(0, this.state.money + (c.delta ?? 0));
+        } else if (result.hardPush && c.key === 'mood' && c.delta === -10) {
+          this.state.attrs.mood = Math.max(0, Math.min(100, this.state.attrs.mood + c.delta));
         }
       }
 
       best.view.status = 'taken';
+      this.emitStateChanged(result.changes);
 
-      // T5：硬撑警告
-      if (result.hardPush) {
-        bus.emit('ui:toast', { text: '⚠ 精力不足，硬撑进去（心态 −10）', duration: 2000 });
-      }
+      const toastText = result.hardPush
+        ? `✓ ${best.sign.name}：${best.sign.takeText} · 硬撑进去（心态 −10）`
+        : `✓ ${best.sign.name}：${best.sign.takeText}`;
+      bus.emit('ui:toast', { text: toastText, duration: 2200 });
 
       console.log(`[opportunity:take] ${best.sign.id} hardPush=${result.hardPush}`);
     } else {
@@ -1238,16 +1236,16 @@ export class RoadScene extends Phaser.Scene {
     if (!upNow) this.forkGate.markReleased('KeyW');
     if (!downNow) this.forkGate.markReleased('KeyS');
 
-    if (upNow && !this.forkUpWasDown) this.forkRoad.cycleHighlight(1);
+    if (upNow && !this.forkUpWasDown) this.forkRoad.cycleHighlight(-1);
     this.forkUpWasDown = upNow;
 
-    if (downNow && !this.forkDownWasDown) this.forkRoad.cycleHighlight(-1);
+    if (downNow && !this.forkDownWasDown) this.forkRoad.cycleHighlight(1);
     this.forkDownWasDown = downNow;
 
     // T3：D 键确认必须通过 InputGate
     // Phaser 没有 event.repeat 概念——InputGate 条件 2（held 穿过）已经挡住持续按住的情况
     // 激活瞬间 KeyD 已按住 → 必须先 markReleased（玩家真松开再按）
-    if (this.forkGate.consume('fork-d', this.time.now, 'KeyD', false)) {
+    if (dNow && this.forkGate.consume('fork-d', this.time.now, 'KeyD', false)) {
       const chosen = this.forkRoad.confirm();
       if (chosen && this.currentFork) {
         const result = chooseBranch(this.currentFork, chosen, this.state);

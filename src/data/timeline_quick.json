@@ -54,15 +54,11 @@
         },
         {
           "scene": "playground",
-          "length": 470,
+          "length": 397,
           "fixed": [
             {
               "at": 60,
               "event": "juan_morning_run"
-            },
-            {
-              "at": 420,
-              "event": "crushB_meet"
             }
           ],
           "slots": 0,
@@ -80,6 +76,10 @@
             {
               "at": 500,
               "event": "crush_meet_library"
+            },
+            {
+              "at": 500,
+              "event": "crushB_meet"
             }
           ],
           "slots": 0,
@@ -97,7 +97,7 @@
       "scenes": [
         {
           "scene": "hometown",
-          "length": 420,
+          "length": 300,
           "fixed": [
             {
               "at": 240,
@@ -133,7 +133,7 @@
         },
         {
           "scene": "convenience_store",
-          "length": 340,
+          "length": 300,
           "fixed": [
             {
               "at": 240,
@@ -414,7 +414,7 @@
       "scenes": [
         {
           "scene": "dorm",
-          "length": 460,
+          "length": 330,
           "fixed": [],
           "slots": 0,
           "pool": [],
@@ -425,7 +425,7 @@
           "length": 760,
           "fixed": [
             {
-              "at": 360,
+              "at": 520,
               "event": "graduate_exam"
             },
             {
@@ -451,7 +451,7 @@
           "length": 760,
           "fixed": [
             {
-              "at": 360,
+              "at": 520,
               "event": "civil_exam"
             },
             {
@@ -474,23 +474,23 @@
         },
         {
           "scene": "interview_building",
-          "length": 900,
+          "length": 840,
           "fixed": [
             {
               "at": 60,
               "event": "lin_share_info"
             },
             {
-              "at": 250,
-              "event": "autumn_interview"
-            },
-            {
-              "at": 470,
+              "at": 580,
               "event": "crush_final"
             },
             {
-              "at": 470,
+              "at": 580,
               "event": "crushB_final"
+            },
+            {
+              "at": 780,
+              "event": "autumn_interview"
             }
           ],
           "slots": 0,
@@ -551,7 +551,7 @@
         },
         {
           "scene": "auditorium",
-          "length": 660,
+          "length": 490,
           "fixed": [
             {
               "at": 250,
@@ -566,21 +566,6 @@
           "pool": [],
           "link": "walk",
           "vista": "graduation_ceremony"
-        },
-        {
-          "scene": "train_station",
-          "length": 256,
-          "fixed": [
-            {
-              "at": 200,
-              "event": "departure"
-            }
-          ],
-          "slots": 0,
-          "pool": [],
-          "time": "dusk",
-          "link": "walk",
-          "vista": "graduation_night"
         }
       ]
     }

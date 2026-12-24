@@ -160,15 +160,15 @@
         "id": "entry_club_leader",
         "section": "校园经历",
         "time": "大二",
-        "title": "摄影社 · 副社长",
-        "bullets": ["带 8 个人办了两场外拍，活动报名翻了一倍"],
+        "title": "话剧社 · 副社长",
+        "bullets": ["带 8 个人排了两场演出，报名人数翻了一倍"],
         "require": { "flag": "club_leader" }
       },
       {
         "id": "entry_club_member",
         "section": "校园经历",
         "time": "大一",
-        "title": "摄影社 · 社员",
+        "title": "话剧社 · 社员",
         "bullets": ["参与社团活动，负责现场记录"],
         "require": {
           "all": [{ "flag": "joined_club" }, { "flag": "club_leader", "present": false }]

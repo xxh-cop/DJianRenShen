@@ -21,6 +21,7 @@ const C = {
   sportShade: hex('#3d8a52'),
   white: hex('#f7f9ff'),
   pants: hex('#2f3550'),
+  pantsDark: hex('#232944'),
   shoe: hex('#e8e8f0'),
   sole: hex('#b9bcc9'),
   eye: hex('#1a1a24'),
@@ -79,6 +80,24 @@ function torsoTopOf(bob: number): number {
   return headTopOf(bob) + 14;
 }
 
+/** 从顶部到底部逐行偏移绘制斜向肢体（腿 / 手臂） */
+function drawSlanted(
+  sheet: Sheet,
+  ox: number,
+  topX: number,
+  bottomX: number,
+  topY: number,
+  height: number,
+  width: number,
+  color: RGBA,
+): void {
+  for (let i = 0; i < height; i++) {
+    const t = height <= 1 ? 0 : i / (height - 1);
+    const x = Math.round(topX + (bottomX - topX) * t);
+    sheet.rect(ox + x, topY + i, width, 1, color);
+  }
+}
+
 function drawBody(sheet: Sheet, frame: number): void {
   const ox = frame * FRAME_W;
   const { bob, swing } = pose(frame);
@@ -88,6 +107,34 @@ function drawBody(sheet: Sheet, frame: number): void {
 
   // 影子
   sheet.rect(ox + 9, 46, 14, 1, C.shadow);
+
+  if (frame < 6) {
+    // 侧面走路（朝右）：两腿从胯部 x=14 斜向脚，前腿先画在身体前侧
+    const stride = swing * 2;
+    const backFootX = 14 + stride;
+    const frontFootX = 14 - stride;
+    const drawLeg = (footX: number, color: RGBA): void => {
+      drawSlanted(sheet, ox, 14, footX, legTop, 12, 4, color);
+      sheet.rect(ox + footX - 1, 44, 6, 2, C.shoe);
+      sheet.rect(ox + footX - 1, 46, 6, 1, C.sole);
+    };
+    // 先画后腿（裤子颜色调暗），再画前腿
+    drawLeg(backFootX, C.pantsDark);
+    drawLeg(frontFootX, C.pants);
+
+    // 躯干（皮肤底色，会被衣服覆盖）
+    sheet.rect(ox + 12, torsoTop, 8, 13, C.skinShade);
+
+    // 一条手臂，摆动方向与前腿相反
+    drawSlanted(sheet, ox, 14, 14 + stride, torsoTop + 1, 11, 3, C.skin);
+
+    // 脖子和头，鼻子在右侧凸出 1 像素
+    sheet.rect(ox + 14, headTop + 12, 4, 2, C.skinShade);
+    sheet.rect(ox + 10, headTop, 12, 12, C.skin);
+    sheet.rect(ox + 22, headTop + 6, 1, 2, C.skin);
+    sheet.rect(ox + 10, headTop + 9, 1, 2, C.skinShade);
+    return;
+  }
 
   // 腿 + 鞋
   const leftLegX = 11 + swing;
@@ -117,6 +164,40 @@ function drawClothes(sheet: Sheet, frame: number, variant: string): void {
   const { bob, swing } = pose(frame);
   const headTop = headTopOf(bob);
   const torsoTop = torsoTopOf(bob);
+
+  if (frame < 6) {
+    // 侧面走路：躯干 x=12 宽 8，只画一条手臂，摆动方向与前腿相反
+    const stride = swing * 2;
+    const armXBottom = 14 + stride;
+    const arm = (color: RGBA): void => drawSlanted(sheet, ox, 14, armXBottom, torsoTop + 1, 10, 3, color);
+
+    if (variant === 'shirt') {
+      sheet.rect(ox + 12, torsoTop, 8, 13, C.shirt);
+      sheet.rect(ox + 14, torsoTop, 4, 2, C.shirtShade);
+      for (let y = torsoTop + 4; y < torsoTop + 12; y += 3) {
+        sheet.rect(ox + 17, y, 1, 1, C.shirtShade);
+      }
+      arm(C.shirt);
+      return;
+    }
+
+    if (variant === 'sport') {
+      sheet.rect(ox + 12, torsoTop, 8, 13, C.sport);
+      sheet.rect(ox + 12, torsoTop + 3, 8, 2, C.white);
+      sheet.rect(ox + 12, torsoTop + 10, 8, 1, C.sportShade);
+      arm(C.sport);
+      return;
+    }
+
+    // hoodie
+    sheet.rect(ox + 12, torsoTop, 8, 13, C.hoodie);
+    sheet.rect(ox + 11, headTop + 11, 10, 3, C.hoodieShade);
+    sheet.rect(ox + 12, torsoTop + 8, 8, 1, C.hoodieShade);
+    sheet.rect(ox + 15, torsoTop + 1, 1, 3, C.white);
+    sheet.rect(ox + 18, torsoTop + 1, 1, 3, C.white);
+    arm(C.hoodie);
+    return;
+  }
 
   if (variant === 'shirt') {
     sheet.rect(ox + 10, torsoTop, 12, 13, C.shirt);
@@ -155,6 +236,14 @@ function drawHair(sheet: Sheet, frame: number, variant: string): void {
 
   switch (variant) {
     case 'bob':
+      if (frame < 6) {
+        // 侧面：头发偏向脑后（左侧），脸露在右侧
+        sheet.rect(ox + 10, headTop - 1, 11, 5, C.hairDark);
+        sheet.rect(ox + 10, headTop + 4, 3, 8, C.hairDark);
+        sheet.rect(ox + 10, headTop + 3, 5, 2, C.hairDark);
+        sheet.rect(ox + 11, headTop, 2, 1, C.hairLight);
+        break;
+      }
       sheet.rect(ox + 9, headTop - 1, 14, 5, C.hairDark);
       sheet.rect(ox + 9, headTop + 4, 2, 8, C.hairDark);
       sheet.rect(ox + 21, headTop + 4, 2, 8, C.hairDark);
@@ -162,6 +251,15 @@ function drawHair(sheet: Sheet, frame: number, variant: string): void {
       sheet.rect(ox + 11, headTop, 2, 1, C.hairLight);
       break;
     case 'messy':
+      if (frame < 6) {
+        sheet.rect(ox + 10, headTop - 1, 11, 4, C.hairDark);
+        sheet.rect(ox + 9, headTop - 3, 2, 2, C.hairDark);
+        sheet.rect(ox + 13, headTop - 4, 2, 3, C.hairDark);
+        sheet.rect(ox + 17, headTop - 3, 2, 2, C.hairDark);
+        sheet.rect(ox + 10, headTop + 3, 2, 4, C.hairDark);
+        sheet.rect(ox + 10, headTop + 2, 4, 2, C.hairDark);
+        break;
+      }
       sheet.rect(ox + 9, headTop - 1, 14, 4, C.hairDark);
       sheet.rect(ox + 10, headTop - 3, 2, 2, C.hairDark);
       sheet.rect(ox + 14, headTop - 4, 2, 3, C.hairDark);
@@ -183,6 +281,13 @@ function drawHair(sheet: Sheet, frame: number, variant: string): void {
       break;
     default:
       // short
+      if (frame < 6) {
+        sheet.rect(ox + 10, headTop - 1, 11, 4, C.hairDark);
+        sheet.rect(ox + 10, headTop + 4, 3, 4, C.hairDark);
+        sheet.rect(ox + 10, headTop + 2, 5, 2, C.hairDark);
+        sheet.rect(ox + 11, headTop, 3, 1, C.hairLight);
+        break;
+      }
       sheet.rect(ox + 9, headTop - 1, 14, 5, C.hairDark);
       sheet.rect(ox + 9, headTop + 4, 2, 4, C.hairDark);
       sheet.rect(ox + 10, headTop + 2, 6, 2, C.hairDark);
@@ -195,6 +300,16 @@ function drawFace(sheet: Sheet, frame: number, variant: string): void {
   const ox = frame * FRAME_W;
   const { bob } = pose(frame);
   const headTop = headTopOf(bob);
+
+  if (frame < 6) {
+    // 侧面只画一只眼睛、一张嘴；黑眼圈也只画一侧
+    sheet.rect(ox + 19, headTop + 6, 2, 2, C.eye);
+    sheet.rect(ox + 19, headTop + 10, 2, 1, C.mouth);
+    if (variant === 'dark_circles') {
+      sheet.rect(ox + 19, headTop + 9, 2, 1, C.hairLight);
+    }
+    return;
+  }
 
   sheet.rect(ox + 13, headTop + 7, 2, 2, C.eye);
   sheet.rect(ox + 18, headTop + 7, 2, 2, C.eye);

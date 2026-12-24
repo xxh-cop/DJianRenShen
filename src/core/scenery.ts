@@ -470,10 +470,10 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
     const factor = BAND_PARALLAX[band];
     // 前景不遮挡主角 x±48 / y 282–330：
     //   canopy 天然在 y=60 不会挡主角；
-    //   props_front（路桩/灌木剪影）y 放在 348+ 避开主角脚底 330；
+    //   props_front（路桩/灌木剪影）y 放在 366+ 避开主角脚底 330；
     //   foreground_old 过渡期保留在 SCENERY_PROP_Y=330（P2 逐步淘汰）。
     const fgY = band === 'canopy' ? 60
-      : band === 'props_front' ? 348
+      : band === 'props_front' ? 366
       : SCENERY_PROP_Y;
     addRepeated(
       {

@@ -231,7 +231,7 @@ console.log('\n=== 分支场景可解析 ===');
     const state = createBaseState('computer', '', 'male', '测试', 1);
     state.path = path;
     const resolved = resolveTimeline(quick, state);
-    check(`quick path=${path} 保留大三节点和最终送别`, resolved.segments.some((segment) => segment.year === 3) && resolved.segments.at(-1)?.scenes.some((scene) => scene.scene === 'train_station'));
+    check(`quick path=${path} 保留大三节点和最终送别`, resolved.segments.some((segment) => segment.year === 3) && resolved.segments.at(-1)?.scenes.some((scene) => scene.scene === 'auditorium'));
   }
 }
 

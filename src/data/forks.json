@@ -1,56 +1,6 @@
 {
   "forks": [
     {
-      "id": "c3_sophomore_fork_quick",
-      "year": 2,
-      "term": "spring",
-      "scene": "major_building",
-      "at": 100,
-      "modes": ["quick"],
-      "branches": [
-        {
-          "id": "study",
-          "label": "深造",
-          "description": "大三起会出现夏令营、预推免、考研报名。学业将是你的主战场。",
-          "keyNode": "夏令营 · 预推免",
-          "effect": { "path": "study", "attrs": { "study": 4 } },
-          "flag": "branch_study",
-          "companion": "juan",
-          "laneHint": "up"
-        },
-        {
-          "id": "job",
-          "label": "就业",
-          "description": "暑期实习、秋招面试、提前批。HR 会问你简历上那些事。",
-          "keyNode": "暑期实习 · 提前批",
-          "effect": { "path": "job", "attrs": { "skill": 3, "exp": 2 } },
-          "flag": "branch_job",
-          "companion": "senior",
-          "laneHint": "mid"
-        },
-        {
-          "id": "civil",
-          "label": "考公",
-          "description": "模考、营、选调生讲座，国考和省考就在大四上。",
-          "keyNode": "国考 · 省考",
-          "effect": { "path": "civil", "attrs": { "study": 3, "mood": 2 } },
-          "flag": "branch_civil",
-          "companion": "lin",
-          "laneHint": "down"
-        },
-        {
-          "id": "free",
-          "label": "自由",
-          "description": "作品集、创新大赛、工作室邀约。你得自己攒东西。",
-          "keyNode": "作品集 · 创新大赛",
-          "effect": { "path": "free", "attrs": { "skill": 3, "mood": 2 } },
-          "flag": "branch_free",
-          "companion": "chen",
-          "laneHint": "deep"
-        }
-      ]
-    },
-    {
       "id": "c3_sophomore_fork_full",
       "year": 2,
       "term": "spring",

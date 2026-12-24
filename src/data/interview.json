@@ -115,7 +115,13 @@
         {
           "id": "tech",
           "label": "详细讲技术方案和取舍",
-          "require": { "attr": "skill", "gte": 60 },
+          "require": {
+            "any": [
+              { "attr": "skill", "gte": 60 },
+              { "flag": "course_project" },
+              { "flag": "comp_team" }
+            ]
+          },
           "lockedHint": "你没做过类似的项目，讲不出技术细节",
           "score": 3,
           "tension": -3,

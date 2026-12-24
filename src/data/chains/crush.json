@@ -1462,7 +1462,10 @@
             },
             "rel": {
               "crushA": 5
-            }
+            },
+            "flag": [
+              "crushA_together"
+            ]
           }
         },
         {

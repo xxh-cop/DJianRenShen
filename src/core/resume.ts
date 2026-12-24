@@ -145,7 +145,7 @@ const KIND_SECTION_MAP: Record<string, string> = {
   club: '校园经历',
   competition: '项目经历',
   intern: '实习经历',
-  career: '实习经历',
+  career: '求职进展',
   exam: '技能证书',
   postgrad: '深造经历',
   civil: '公考经历',

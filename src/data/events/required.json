@@ -86,6 +86,11 @@
       "category": "学习",
       "title": "考研考场",
       "text": "考场门口风很大，你最后看了一眼笔记。",
+      "when": {
+        "not": {
+          "flag": "opt_pre_recommend_taken"
+        }
+      },
       "options": [
         { "id": "start", "text": "顶风进去", "effect": { "minigame": "headwind_exam" } }
       ]

@@ -188,7 +188,7 @@ export function validateReachability(): number {
   for (const w of quickWindows) {
     if (sceneLengthIn(qTimeline, w.year, w.term, w.scene) !== null) reachableWindows++;
   }
-  if (reachableForks < 1) errorsFor('R4', `快速模式可达 fork 数 = ${reachableForks}，应 ≥ 1`);
+  if (quickForks.length > 0 && reachableForks < 1) errorsFor('R4', `快速模式可达 fork 数 = ${reachableForks}，应 ≥ 1`);
   if (reachableWindows < 3) errorsFor('R4', `快速模式可达 window 数 = ${reachableWindows}（${quickWindows.length} 条），应 ≥ 3`);
 
   // ---- R5：站台段预留函数 ----

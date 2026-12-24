@@ -347,19 +347,25 @@ const ROOMMATE_STATUS: Record<string, FourPathNode['status'][]> = {
   lin_quiet: ['caught', 'missed', 'locked'],
 };
 
-function windowStatus(state: GameState, oppId: string): FourPathNode['status'] {
-  const hit = (state.windows ?? []).find((w) => w.id === oppId);
-  if (!hit) return 'locked';
-  return hit.result === 'taken' ? 'caught' : 'missed';
+function windowStatus(state: GameState, oppId: string, quick: boolean): FourPathNode['status'] {
+  if (state.flags.includes(`opt_${oppId}_taken`)) return 'caught';
+  if (oppId === 'internship' && state.flags.includes('internship_done')) return 'caught';
+  if (!quick) {
+    const hit = (state.windows ?? []).find((w) => w.id === oppId);
+    if (!hit) return 'locked';
+    return hit.result === 'taken' ? 'caught' : 'missed';
+  }
+  return 'missed';
 }
 
 function buildFourPaths(input: BuildReportInput): FourPath[] {
   const { state, ending, roommates } = input;
+  const quick = input.quick ?? state.mode === 'quick';
   const youRouteKey = ending.path ?? state.path ?? 'free';
   const youRoute = PATH_NAMES[youRouteKey] ?? '自己的路';
   const youNodes: FourPathNode[] = (PATH_NODES[youRouteKey] ?? PATH_NODES.free).map((n) => ({
     label: n.label,
-    status: windowStatus(state, n.id),
+    status: windowStatus(state, n.id, quick),
   }));
 
   const rows: FourPath[] = [

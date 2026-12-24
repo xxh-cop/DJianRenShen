@@ -5,7 +5,7 @@
       "type": "chain",
       "category": "心动",
       "title": "社团的 {crush}",
-      "text": "社团招新摊位前，{crush}递来一张报名表，笑着等你接。",
+      "text": "图书馆门口，话剧社的{crush}认出了你，递来一张排练表。",
       "when": {
         "year": [
           1
@@ -13,7 +13,8 @@
         "term": "autumn",
         "scene": [
           "club_center",
-          "playground"
+          "playground",
+          "library"
         ]
       },
       "require": {
@@ -50,7 +51,7 @@
       "options": [
         {
           "id": "join",
-          "text": "报名加入",
+          "text": "接过来，问哪天排练",
           "feedback": "{crush}记下你的名字，提醒你周三排练别迟到。",
           "effect": {
             "rel": {
@@ -70,7 +71,7 @@
         {
           "id": "ignore",
           "text": "笑笑走开",
-          "feedback": "你没接过表格，摊位前很快围了别人。",
+          "feedback": "你没接过排练表，{crush}很快被别人叫走了。",
           "effect": {
             "flag": [
               "crushB_passed"
@@ -1366,7 +1367,10 @@
             },
             "rel": {
               "crushB": 5
-            }
+            },
+            "flag": [
+              "crushB_together"
+            ]
           }
         },
         {

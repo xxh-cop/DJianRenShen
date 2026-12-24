@@ -3,7 +3,7 @@
  * 纯逻辑，不依赖 Phaser / DOM；站位与气泡由画面层负责。
  * story-v2：顺序 爸妈 → 小林 → 老陈 → 阿卷 → 心动对象 → 车门；没到阈值的人不出现，但会发一条消息（在报告里出现）。
  */
-import { crushStyleGender, selectedCrushCharacterId } from './characters';
+import { crushGenderOf, selectedCrushCharacterId } from './characters';
 import { textResolve } from './textResolve';
 import type { GameState } from './types';
 
@@ -101,7 +101,7 @@ export function crushName(state: GameState): string {
   const crushId = selectedCrushCharacterId(state.flags);
   const variant = crushId === 'crush_b' ? 'b' : 'a';
   return textResolve('{crush}', {
-    crushGender: crushStyleGender(state.flags) ?? undefined,
+    crushGender: crushGenderOf(state),
     crushVariant: variant,
   });
 }
@@ -174,7 +174,7 @@ export function buildFarewellCast(state: GameState, data: FarewellData): Farewel
   const ctx = {
     playerGender: state.gender,
     playerName: state.name,
-    crushGender: crushStyleGender(state.flags) ?? undefined,
+    crushGender: crushGenderOf(state),
     crushVariant: variant,
   };
 

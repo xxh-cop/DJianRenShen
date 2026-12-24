@@ -398,20 +398,15 @@ export function simulateRun(input: SimulationInput): SimulationResult {
   };
 
   const choiceRng = new RNG(input.seed ^ 0x2545f491);
-  const applyTakeChanges = (changes: ReturnType<typeof tryTakeOpportunity>['changes']): void => {
+  const applyTakeChanges = (changes: ReturnType<typeof tryTakeOpportunity>['changes'], hardPush: boolean): void => {
     for (const c of changes) {
       if (c.key === 'energy') {
         state.energy = (c.value as number) ?? 0;
       } else if (c.key.startsWith('flag:')) {
         const flag = c.key.slice(5);
         if ((c.value as boolean) === true && !state.flags.includes(flag)) state.flags.push(flag);
-      } else if (c.key.startsWith('rel:')) {
-        const id = c.key.slice(4);
-        state.rel[id] = (state.rel[id] ?? 0) + (c.delta ?? 0);
-      } else if ((c.key as any) in state.attrs) {
-        (state.attrs as any)[c.key] = Math.max(0, Math.min(99, (state.attrs as any)[c.key] + (c.delta ?? 0)));
-      } else if (c.key === 'money') {
-        state.money = Math.max(0, state.money + (c.delta ?? 0));
+      } else if (hardPush && c.key === 'mood' && c.delta === -10) {
+        state.attrs.mood = Math.max(0, Math.min(100, state.attrs.mood + c.delta));
       }
     }
   };
@@ -428,13 +423,15 @@ export function simulateRun(input: SimulationInput): SimulationResult {
     const scene = segment?.scenes[sceneIndex];
     if (!segment || !scene) break;
 
+    if (state.year !== segment.year || state.term !== segment.term || state.energy === undefined) {
+      // 与 RoadScene 一致：每学期开始重置精力为 3；同一学期换场景不回满
+      state.energy = 3;
+    }
     state.year = segment.year;
     state.term = segment.term;
     state.sceneId = scene.scene;
     state.sceneIndex = sceneIndex;
     state.distance = distance;
-    // 与 RoadScene 一致：每进入一个场景重置精力为 3
-    state.energy = 3;
     if (segment.year === 4 && segment.term === 'autumn' && scene.scene === 'dorm') {
       const recovery = scheduleStickyRecovery(state);
       if (recovery) state.pending.push(recovery);
@@ -515,7 +512,7 @@ export function simulateRun(input: SimulationInput): SimulationResult {
         if (!wantTake) continue;
         const result = tryTakeOpportunity(opp, state);
         if (!result.ok) continue;
-        applyTakeChanges(result.changes);
+        applyTakeChanges(result.changes, result.hardPush === true);
         const oppSeconds = readingChars(opp.takeText) / readingSpeed + 1.0;
         readSeconds += oppSeconds;
         addDuration(state.year, opp.id, oppSeconds);
