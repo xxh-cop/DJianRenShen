@@ -1113,17 +1113,22 @@ export class RoadScene extends Phaser.Scene {
 
         const cost = (sign as Opportunity).cost ?? 0;
         const costPart = cost > 0 ? `（精力 −${cost}）` : '';
+        const isTouch = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
         // 全局第一块牌子：完整教学提示；之后每块只发一条提示
         if (!this.firstWindowPromptGlobal) {
           this.firstWindowPromptGlobal = true;
           this.windowSlowdown = { remaining: 1.2, total: 1.2 };
           bus.emit('ui:toast', {
-            text: `机会：${sign.name}  按 W 走进去${costPart}，不要就按住 D`,
+            text: isTouch
+              ? `机会：${sign.name}  点牌子走进去${costPart}，不要就继续走`
+              : `机会：${sign.name}  按 W 走进去${costPart}，不要就按住 D`,
             duration: 3200,
           });
         } else {
           bus.emit('ui:toast', {
-            text: `机会：${sign.name}  按 W${costPart}`,
+            text: isTouch
+              ? `机会：${sign.name}  点牌子${costPart}`
+              : `机会：${sign.name}  按 W${costPart}`,
             duration: 1800,
           });
         }

@@ -70,7 +70,9 @@ export class WindowSignView {
     this.glow.setDisplaySize(panelWidth + 12, 34);
 
     const cost = (sign as unknown as { cost?: number }).cost ?? 0;
-    const promptText = cost > 0 ? `按 W 走进去 · 精力 −${cost}` : '按 W 走进去';
+    const isTouch = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
+    const promptBase = isTouch ? '点牌子走进去' : '按 W 走进去';
+    const promptText = cost > 0 ? `${promptBase} · 精力 −${cost}` : promptBase;
     this.prompt = scene.add.text(0, 0, promptText, {
       fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
       fontSize: '12px',

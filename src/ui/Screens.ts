@@ -479,7 +479,7 @@ export class Screens {
       // SSR 或隐私模式下 localStorage 不可用，跳过提示
       return;
     }
-    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    const isTouch = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
     const toast = document.createElement('div');
     toast.className = 'first-run-toast';
     toast.innerHTML = isTouch
