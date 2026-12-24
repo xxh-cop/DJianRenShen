@@ -89,7 +89,8 @@
           { "flag": "path_job" },
           { "flag": "internship_done" },
           { "any": [{ "flag": "interview_A" }, { "flag": "interview_B" }] },
-          { "attr": "skill", "gte": 32 }
+          { "attr": "skill", "gte": 32 },
+          { "any": [{ "flag": "opt_internship_taken" }, { "flag": "early_batch" }, { "flag": "autumn_applied" }] }
         ]
       }
     },
@@ -102,7 +103,7 @@
       "path": "job",
       "text": "你先去了一家不算大的公司。第一年很忙，但你知道自己想往哪儿走了。",
       "threeYears": "你先去了一家不算大的公司。第一年很忙，但你知道自己想往哪儿走了。",
-      "deciderNode": "你赶上了秋招",
+      "deciderNode": "你走进面试间，先拿下了一份 offer",
       "condition": {
         "all": [
           { "flag": "path_job" },
@@ -112,7 +113,7 @@
       "quickCondition": {
         "all": [
           { "flag": "path_job" },
-          { "any": [{ "flag": "early_batch" }, { "flag": "autumn_applied" }] }
+          { "any": [{ "flag": "early_batch" }, { "flag": "autumn_applied" }, { "flag": "interview_A" }, { "flag": "interview_B" }] }
         ]
       }
     },

@@ -18,7 +18,7 @@
     { "id": "comic_con", "name": "漫展", "bgKey": "bg-comic", "color": "#efc1d8" },
     { "id": "subway", "name": "地铁", "bgKey": "bg-subway", "color": "#a8b3c4" },
     { "id": "office", "name": "写字楼", "bgKey": "bg-office", "color": "#b8c9d8" },
-    { "id": "study_room", "name": "考研自习室", "bgKey": "bg-study-room", "color": "#d6d0be" },
+    { "id": "study_room", "name": "自习室", "bgKey": "bg-study-room", "color": "#d6d0be" },
     { "id": "rental", "name": "出租屋", "bgKey": "bg-rental", "color": "#d8c8b8" },
     { "id": "job_fair", "name": "招聘会", "bgKey": "bg-job-fair", "color": "#c8d8e8" },
     { "id": "interview_building", "name": "面试大楼", "bgKey": "bg-interview", "color": "#c0c8d8" },

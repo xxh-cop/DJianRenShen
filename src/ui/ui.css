@@ -456,7 +456,9 @@
   font-size: 22px;
   line-height: 1.2;
   text-align: center;
-  white-space: nowrap;
+  width: max-content;
+  max-width: 88%;
+  white-space: normal;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.2s ease;

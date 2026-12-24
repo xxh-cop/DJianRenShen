@@ -546,8 +546,8 @@ export class FarewellScene extends Phaser.Scene {
 
   private buildCast(castData: FarewellCastResult[]): void {
     // T12：cast 站位按间距 min 56px（故事 v2 要求至少 64px；quick 模式下 2~5 人，满足 64px）
-    const screenStart = PLAYER_SCREEN_X + 32;  // 224
-    const screenEnd = PLAYER_SCREEN_X + STATION_PLAYER_RANGE - 32; // 416
+    const screenStart = PLAYER_SCREEN_X;  // 192
+    const screenEnd = PLAYER_SCREEN_X + STATION_PLAYER_RANGE - 40; // 408
     const positions = FarewellScene.screenPositions(castData.length, screenStart, screenEnd);
 
     castData.forEach((data, index) => {
@@ -647,7 +647,7 @@ export class FarewellScene extends Phaser.Scene {
   private static screenPositions(count: number, start: number, end: number): number[] {
     if (count <= 0) return [];
     if (count === 1) return [Math.round((start + end) / 2)];
-    const minGap = 56;
+    const minGap = 48;
     const range = end - start;
     const idealGap = range / (count - 1);
     const gap = Math.max(minGap, idealGap);
@@ -660,7 +660,7 @@ export class FarewellScene extends Phaser.Scene {
     this.finished = true;
     this.phase = 'finished';
 
-    const ending = resolveEnding(this.state, endingDefs);
+    const ending = resolveEnding(this.state, endingDefs, this.gameMode);
     const roommates = resolveRoommateOutcomes(this.state, roommateData);
     const farewell = this.allFarewell;
     const durationSeconds = this.timing.totalSeconds;

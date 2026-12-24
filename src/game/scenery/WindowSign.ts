@@ -35,6 +35,8 @@ export class WindowSignView {
 
   /** 当前世界坐标（local distance in scene） */
   public worldX = 0;
+  /** 点击牌面 / 气泡时的回调（快速模式用于抓机会） */
+  public onTap: (() => void) | null = null;
   /** T5：扩展为 6 种状态（含 previewed） */
   public status: OpportunityViewStatus = 'upcoming';
   /** 机会的前置条件未满足原因（T5 open_blocked 时显示） */
@@ -49,29 +51,44 @@ export class WindowSignView {
     private readonly scene: Phaser.Scene,
     public readonly sign: WindowSign,
   ) {
-    this.container = scene.add.container(0, 0).setDepth(5);
-    this.pole = scene.add.image(0, 0, '__blank_pixel').setOrigin(0.5, 1).setDisplaySize(6, 60).setTint(POLE_COLOR);
+    this.container = scene.add.container(0, 0).setDepth(700);
+    this.pole = scene.add.image(0, 0, '__blank_pixel').setOrigin(0.5, 1).setDisplaySize(6, 44).setTint(POLE_COLOR);
     this.panel = scene.add.image(0, 0, '__blank_pixel').setOrigin(0.5, 0.5).setDisplaySize(72, 24).setTint(SIGN_BG);
     this.glow = scene.add.image(0, 0, '__blank_pixel').setOrigin(0.5, 0.5).setDisplaySize(88, 40).setTint(0xfff4c0).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
     this.badge = scene.add.image(0, 0, '__blank_pixel').setOrigin(0.5, 0.5).setDisplaySize(56, 14).setTint(0xffffff).setAlpha(0);
 
     // 面板文字（路牌上的短名）
     const label = scene.add.text(0, -1, signLabel(sign), {
-      fontFamily: '10px "Microsoft YaHei", "PingFang SC", sans-serif',
+      fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+      fontSize: '11px',
       color: '#2a1a0c',
       fontStyle: 'bold',
     }).setOrigin(0.5, 0.5).setDepth(1);
 
-    this.prompt = scene.add.text(0, 0, '↑ W', {
-      fontFamily: 'bold 11px "Microsoft YaHei", sans-serif',
+    const panelWidth = Math.max(72, Math.ceil(label.width) + 16);
+    this.panel.setDisplaySize(panelWidth, 24);
+    this.glow.setDisplaySize(panelWidth + 12, 34);
+
+    const cost = (sign as unknown as { cost?: number }).cost ?? 0;
+    const promptText = cost > 0 ? `按 W 走进去 · 精力 −${cost}` : '按 W 走进去';
+    this.prompt = scene.add.text(0, 0, promptText, {
+      fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+      fontSize: '12px',
       color: '#ffe066',
       backgroundColor: '#5a3826',
       padding: { x: 4, y: 2 },
-    }).setOrigin(0.5, 1).setDepth(10).setAlpha(0);
+      fontStyle: 'bold',
+    }).setOrigin(0.5, 1).setDepth(900).setAlpha(0);
+
+    this.panel.setInteractive({ useHandCursor: true });
+    this.prompt.setInteractive({ useHandCursor: true });
+    this.panel.on('pointerdown', () => this.onTap?.());
+    this.prompt.on('pointerdown', () => this.onTap?.());
 
     // panel 上的"已截止"覆盖层（missed 时显示）
     const expired = scene.add.text(0, -1, '已截止', {
-      fontFamily: 'bold 9px sans-serif',
+      fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+      fontSize: '10px',
       color: '#ff3b3b',
     }).setOrigin(0.5, 0.5).setDepth(2).setAlpha(0);
 
@@ -90,7 +107,7 @@ export class WindowSignView {
     if (this.quizHint) children.push(this.quizHint);
     this.container.add(children);
     // pole at x=0, y=0 (anchor bottom); panel at x=0, y=-24 (刚好叠 pole 顶)
-    this.pole.setPosition(0, 6);
+    this.pole.setPosition(0, 32);
     this.panel.setPosition(0, -24);
     label.setPosition(0, -24);
     expired.setPosition(0, -24);
@@ -116,6 +133,7 @@ export class WindowSignView {
       this.container.setVisible(onScreen);
     } else {
       this.container.y = 284;  // 后带位置，立柱底端
+      this.prompt.setPosition(screenX, 242); // 气泡始终停在牌子正上方
       // 视口裁剪
       this.container.setVisible(onScreen && this.status !== 'upcoming');
     }
@@ -201,7 +219,7 @@ export class WindowSignView {
         this.glow.setAlpha(0);
         this.prompt.setAlpha(0);
         expired.setAlpha(1);
-        label.setAlpha(0.4);
+        label.setAlpha(0);
         this.quizHint?.setAlpha(0);
         break;
     }

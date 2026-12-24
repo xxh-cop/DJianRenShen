@@ -263,9 +263,9 @@
       "id": "juan_phone",
       "type": "chain",
       "category": "室友",
-      "title": "阳台上的电话",
+      "title": "走廊尽头的电话",
       "speaker": "阿卷",
-      "text": "大二下，{ta:juan}在阳台接家里的电话，声音越来越低。",
+      "text": "专业楼走廊尽头，阿卷在接家里的电话，声音越来越低。",
       "when": {
         "year": [
           2
@@ -351,9 +351,9 @@
       "id": "juan_subway_pale",
       "type": "chain",
       "category": "室友",
-      "title": "地铁站里的阿卷",
+      "title": "招聘会门口的阿卷",
       "speaker": "阿卷",
-      "text": "去夏令营面试的地铁上，阿卷脸色发白，手一直在抖。",
+      "text": "招聘会门口碰见阿卷。{ta:juan}正要去面夏令营，脸色发白，手一直在抖。",
       "when": {
         "year": [
           3
@@ -372,7 +372,7 @@
       "options": [
         {
           "id": "hospital",
-          "text": "陪{ta:juan}下车，去心理中心坐坐",
+          "text": "陪{ta:juan}去心理中心坐坐",
           "tags": [
             "社交",
             "自律"
@@ -398,11 +398,11 @@
         },
         {
           "id": "water",
-          "text": "递一瓶水，陪{ta:juan}坐一站",
+          "text": "递一瓶水，陪{ta:juan}站一会儿",
           "tags": [
             "生活"
           ],
-          "feedback": "{ta:juan}道了谢，缓了一会儿，下一站还是下了车。",
+          "feedback": "{ta:juan}道了谢，缓了一会儿，还是往地铁站走了。",
           "effect": {
             "flag": [
               "juan_care"
@@ -421,7 +421,7 @@
           "tags": [
             "独处"
           ],
-          "feedback": "你说了很多，{ta:juan}只是点头。车门开时，手还在抖。",
+          "feedback": "你说了很多，{ta:juan}只是点头。转身走的时候，手还在抖。",
           "effect": {
             "attrs": {
               "mood": -2
@@ -536,7 +536,7 @@
       "category": "室友",
       "title": "老陈的段位",
       "speaker": "老陈",
-      "text": "凌晨一点，老陈摘下耳机：「我上大师了。你说，我能靠这个吃饭吗？」",
+      "text": "上课路上，老陈摘下耳机：「昨晚凌晨一点，我上大师了。你说，我能靠这个吃饭吗？」",
       "when": {
         "year": [
           2
@@ -581,7 +581,7 @@
         {
           "id": "sleep",
           "text": "早点睡吧",
-          "feedback": "老陈关了电脑，屏幕黑下去之前还亮了一下。",
+          "feedback": "老陈笑了笑，说今晚不打了。",
           "effect": {
             "attrs": {
               "mood": 2
@@ -595,9 +595,9 @@
       "id": "chen_turn_pro",
       "type": "chain",
       "category": "室友",
-      "title": "漫展上的老陈",
+      "title": "老陈的漫展照片",
       "speaker": "老陈",
-      "text": "漫展上，老陈盯着舞台看了很久，忽然说{ta:chen}也想做这个。",
+      "text": "老陈从漫展回来，翻着舞台照片给你看，忽然说{ta:chen}也想做这个。",
       "when": {
         "year": [
           3

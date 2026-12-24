@@ -1019,7 +1019,12 @@ export class RoadScene extends Phaser.Scene {
 
       // 初始状态：快速模式用 opportunityStatus（含 previewed），完整模式用 windowStatus
       if (this.gameMode === 'quick') {
-        view.status = opportunityStatus(sign as Opportunity, localDistance, this.state) as any;
+        const initialStatus = opportunityStatus(sign as Opportunity, localDistance, this.state);
+        // 进场时已经在范围内也先设为 upcoming，让下一帧正常触发一次提示
+        view.status = (initialStatus === 'open_ready' ? 'upcoming' : initialStatus) as any;
+        view.onTap = () => {
+          if (!this.forkActive) this.tryTakeWindowSign();
+        };
       } else {
         view.status = (findRecord(this.state, sign.id)?.result ?? 'upcoming') as any;
       }
@@ -1077,7 +1082,11 @@ export class RoadScene extends Phaser.Scene {
       if (isQuick) {
         if (st === 'missed' && prevSt !== 'missed') {
           // T5：自动算错过（neverExpires 不会到这里）
-          const missedText = (sign as Opportunity).missText || `${sign.name} · 已截止`;
+          // 从 open_blocked 变成 missed 时显示锁定原因，而不是通用的报名截止
+          const opp = sign as Opportunity;
+          const missedText = prevSt === 'open_blocked'
+            ? (w.view.lockedText || opp.lockedText || `${sign.name} · 已截止`)
+            : (opp.missText || `${sign.name} · 已截止`);
           bus.emit('ui:toast', { text: missedText, duration: 1600 });
         }
         // open_blocked 时传 lockedText 给 view
@@ -1102,19 +1111,22 @@ export class RoadScene extends Phaser.Scene {
         this.windowSlowdown = { remaining: 0.8, total: 0.8 };
         audio.playSfx('bike_bell');
 
-        // 全局一次性说明（只在第一块路牌弹）
+        const cost = (sign as Opportunity).cost ?? 0;
+        const costPart = cost > 0 ? `（精力 −${cost}）` : '';
+        // 全局第一块牌子：完整教学提示；之后每块只发一条提示
         if (!this.firstWindowPromptGlobal) {
           this.firstWindowPromptGlobal = true;
-          // T5：第一机会（club_fair）教学：降速 30% + 操作说明
-          if (isQuick && (sign as Opportunity).id === 'club_fair') {
-            this.windowSlowdown = { remaining: 1.2, total: 1.2 };
-            bus.emit('ui:toast', { text: 'W 走进去（●●●精力），按住 D 继续走', duration: 2600 });
-          } else {
-            bus.emit('ui:toast', { text: '↑ W 或点路牌 · 有机会', duration: 1800 });
-          }
+          this.windowSlowdown = { remaining: 1.2, total: 1.2 };
+          bus.emit('ui:toast', {
+            text: `机会：${sign.name}  按 W 走进去${costPart}，不要就按住 D`,
+            duration: 3200,
+          });
+        } else {
+          bus.emit('ui:toast', {
+            text: `机会：${sign.name}  按 W${costPart}`,
+            duration: 1800,
+          });
         }
-        // 当前路牌名字（每块路牌首次出现都显示）
-        bus.emit('ui:toast', { text: `机会：${sign.name}`, duration: 1400 });
       }
 
       w.view.update(this.distance, this.playerX, st === 'open_ready');
