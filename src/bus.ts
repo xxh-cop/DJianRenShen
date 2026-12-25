@@ -2,7 +2,7 @@ import type { EndingDef } from './core/endings';
 import type { FarewellCastResult } from './core/farewell';
 import type { GameMode } from './core/mode';
 import type { MinigameResult } from './core/minigames';
-import type { InterviewOutcome, InterviewRoundView } from './core/interview';
+import type { InterviewBreathResult, InterviewOutcome, InterviewRoundView } from './core/interview';
 import type { FictionalResume, OwnResume } from './core/resume';
 import type {
   Change,
@@ -28,6 +28,7 @@ export const BUS = {
   HR_HIDE: 'hr:hide',
   INTERVIEW_START: 'interview:start',
   INTERVIEW_ANSWER: 'interview:answer',
+  INTERVIEW_BREATHE: 'interview:breathe',
   INTERVIEW_RESULT: 'interview:result',
   INTERVIEW_DONE: 'interview:done',
   INTERVIEW_HIDE: 'interview:hide',
@@ -41,7 +42,6 @@ export const BUS = {
   GAME_RESTART: 'game:restart',
   /** 报告页重开：只清当前模式，保留另一模式的存档 */
   GAME_RESTART_MODE: 'game:restart-mode',
-  QUICK_TO_FULL: 'game:quick-to-full',
   /** T10：序章学长考题前测 */
   QUIZ_PRE_TEST: 'quiz:pre-test',
   QUIZ_PRE_TEST_DONE: 'quiz:pre-test-done',
@@ -55,7 +55,6 @@ export type ScreenName = 'title' | 'setup' | 'game' | 'preview' | 'farewell' | '
 
 export interface UiScreenPayload {
   screen: ScreenName;
-  hasSave?: boolean;
   hasQuickSave?: boolean;
   gameMode?: GameMode;
 }
@@ -105,6 +104,8 @@ export interface EventStartPayload {
 export interface EventChoicePayload {
   eventId: string;
   optionId: string;
+  /** 限选待办里玩家勾选的项 id；界面只上报 id，不算效果 */
+  picks?: string[];
   /** 序章显式跳过：仍执行选项效果，但不显示选择反馈 */
   skipFeedback?: boolean;
 }
@@ -163,16 +164,22 @@ export interface InterviewStartPayload {
   eventId: string;
   debug: boolean;
   round: InterviewRoundView;
-  /** 按住 D 每秒降低的紧张值，界面据此实时显示 */
-  breathePerSecond: number;
-  /** 紧张值到这个数以上容易说错话 */
-  slipAt: number;
+  /** 当前心态，界面用来显示深呼吸概率 */
+  mood: number;
+  /** 当前心态下深呼吸稳住的概率（0～100） */
+  breathPercent: number;
+  /** 刚做完一次深呼吸时带上结果，界面显示实际变化 */
+  breath?: InterviewBreathResult;
 }
 
-/** 面试：玩家选了选项，并带上这一题按住 D 的时长 */
+/** 面试：玩家选了选项 */
 export interface InterviewAnswerPayload {
   optionId: string;
-  breatheMs: number;
+}
+
+/** 面试：玩家点了一次深呼吸 */
+export interface InterviewBreathePayload {
+  eventId: string;
 }
 
 /** 面试：结果页数据 */
@@ -227,6 +234,7 @@ export interface GameEvents {
   'hr:hide': Record<string, never>;
   'interview:start': InterviewStartPayload;
   'interview:answer': InterviewAnswerPayload;
+  'interview:breathe': InterviewBreathePayload;
   'interview:result': InterviewResultPayload;
   'interview:done': InterviewDonePayload;
   'interview:hide': Record<string, never>;
@@ -239,7 +247,6 @@ export interface GameEvents {
   'game:ended': GameEndedPayload;
   'game:restart': Record<string, never>;
   'game:restart-mode': { gameMode: GameMode };
-  'game:quick-to-full': Record<string, never>;
   /** C3 Phase 2：机会路牌首次出现时弹出短提示 */
   'ui:toast': { text: string; duration?: number };
   /** T10：序章学长考题前测 / 复测 */

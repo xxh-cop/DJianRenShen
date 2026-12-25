@@ -1,5 +1,6 @@
 import { bus, BUS } from '../bus';
 import { crushGenderOf, portraitPath, selectedCrushCharacterId, speakerToCharacter } from '../core/characters';
+import { visibleItems } from '../core/checklist';
 import { pickQuiz } from '../core/quiz';
 import { resolveLocalized } from '../core/text';
 import { textResolve, type ResolveContext } from '../core/textResolve';
@@ -76,11 +77,12 @@ export function mountUi(root: HTMLElement): void {
   let interviewEventId = '';
   const interview = new Interview(root, {
     onAnswer: (answer) => bus.emit(BUS.INTERVIEW_ANSWER, answer),
+    onBreathe: (payload) => bus.emit(BUS.INTERVIEW_BREATHE, payload),
     onDone: () => bus.emit(BUS.INTERVIEW_DONE, { eventId: interviewEventId }),
   });
 
   bus.on(BUS.UI_SCREEN, (payload) => {
-    const { screen, hasSave } = payload;
+    const { screen } = payload;
     hud.setVisible(screen === 'game');
     if (screen !== 'ending') report?.hide();
     if (screen !== 'game') {
@@ -91,7 +93,7 @@ export function mountUi(root: HTMLElement): void {
       hr.hide();
       interview.hide();
     }
-    if (screen === 'title') screens.showTitle(Boolean(hasSave), Boolean(payload.hasQuickSave));
+    if (screen === 'title') screens.showTitle(Boolean(payload.hasQuickSave));
     else if (screen === 'setup') {
       screens.showSetup(payload.gameMode);
       // N41：setup 页面就能判定 gameMode，提前让 HUD 隐藏金钱栏
@@ -151,23 +153,15 @@ export function mountUi(root: HTMLElement): void {
     hud.setTerm(payload.year, payload.term);
   });
 
-  let headwindHiddenHud = false;
-
-  bus.on(BUS.MINIGAME_START, (payload) => {
+  bus.on(BUS.MINIGAME_START, () => {
     dialog.hide();
     choices.hide();
     narrative.hide();
-    if (payload.id.startsWith('headwind')) {
-      hud.setVisible(false);
-      headwindHiddenHud = true;
-    }
+    hud.setVisible(false);
   });
 
   bus.on(BUS.MINIGAME_END, () => {
-    if (headwindHiddenHud) {
-      headwindHiddenHud = false;
-      hud.setVisible(true);
-    }
+    hud.setVisible(true);
   });
 
   bus.on(BUS.HR_START, (payload) => {
@@ -226,7 +220,7 @@ export function mountUi(root: HTMLElement): void {
   bus.on(BUS.EVENT_START, (payload) => {
     const event = payload.event;
     activeEventId = event.id;
-    dialog.setGameMode(state?.mode === 'quick' ? 'quick' : 'full');
+    dialog.setGameMode('quick');
     choices.hide();
     narrative.hide();
     const speakerId = speakerToCharacter(event.speaker, state ?? null);
@@ -261,12 +255,18 @@ export function mountUi(root: HTMLElement): void {
       dejaVu: newGamePlus && isKeyOption(option),
     }));
     const choiceOptions = { timeLimit: event.timeLimit, timeoutOptionId: event.timeoutOption };
-    const pick = (optionId: string, skipFeedback = false) =>
-      bus.emit(BUS.EVENT_CHOICE, { eventId: event.id, optionId, skipFeedback });
+    const pick = (optionId: string, skipFeedback = false, picks?: string[]) =>
+      bus.emit(BUS.EVENT_CHOICE, {
+        eventId: event.id,
+        optionId,
+        skipFeedback,
+        ...(picks ? { picks } : {}),
+      });
 
     if (event.frame) {
       dialog.hide();
-      narrative.show(event, choiceItems, pick, choiceOptions);
+      const checklistItems = event.checklist && state ? visibleItems(event, state) : undefined;
+      narrative.show(event, choiceItems, pick, choiceOptions, checklistItems);
       return;
     }
 

@@ -1,5 +1,6 @@
 /** 场景资源加载与 manifest 查询。 */
 import manifestJson from '../../../public/assets/scenery/manifest.json';
+import { assetUrl } from '../../core/assetUrl';
 import type { SceneryManifest } from '../../core/sceneryTypes';
 
 export const sceneryManifest = manifestJson as SceneryManifest;
@@ -24,7 +25,7 @@ export function preloadScenery(scene: Phaser.Scene, year: number): number {
     if (page.group !== 'common' && page.group !== `year${year}`) continue;
     const key = atlasTextureKey(page.key);
     if (scene.textures.exists(key) || pending.has(key)) continue;
-    scene.load.atlas(key, `/assets/scenery/${page.image}`, `/assets/scenery/${page.json}`);
+    scene.load.atlas(key, assetUrl(`scenery/${page.image}`), assetUrl(`scenery/${page.json}`));
     pending.add(key);
     queued += 1;
   }

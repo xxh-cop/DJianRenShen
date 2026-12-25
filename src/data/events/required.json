@@ -62,10 +62,19 @@
       "id": "first_final",
       "type": "fixed",
       "category": "学习",
-      "title": "第一次期末",
-      "text": "这学期的期末周，比想象中来得早。",
+      "title": "期末前一晚",
+      "text": "明天考高数，熄灯前只够做两件事。",
       "frame": "checklist",
-      "checklist": { "title": "期末周 · 待办", "items": [{ "text": "高数错题", "done": true }, { "text": "英语听力" }, { "text": "专业重点" }], "remaining": "还有七项没做完。" },
+      "checklist": {
+        "title": "期末前一晚 · 只够做两件",
+        "pick": 2,
+        "items": [
+          { "id": "errors", "text": "过一遍错题", "note": "风小一点", "effect": { "flag": ["final_prep_errors"], "attrs": { "study": 1 } } },
+          { "id": "focus", "text": "背老师划的重点", "note": "起点往前", "effect": { "flag": ["final_prep_focus"] } },
+          { "id": "sleep", "text": "十一点前睡觉", "note": "不犯困", "effect": { "flag": ["final_prep_sleep"], "attrs": { "mood": 2 } } },
+          { "text": "和互助小组对过答案", "note": "风再小一点", "done": true, "when": { "flag": "opt_study_group_taken" } }
+        ]
+      },
       "options": [
         { "id": "start", "text": "走进考场", "effect": { "minigame": "headwind" } }
       ]
@@ -84,25 +93,71 @@
       "id": "graduate_exam",
       "type": "fixed",
       "category": "学习",
-      "title": "考研考场",
-      "text": "考场门口风很大，你最后看了一眼笔记。",
+      "title": "考研前一晚",
+      "text": "明天初试。今晚只够做两件事。",
+      "needs": { "flag": "kaoyan" },
+      "elseEvent": "graduate_missed",
       "when": {
         "not": {
           "flag": "opt_pre_recommend_taken"
         }
       },
+      "frame": "checklist",
+      "checklist": {
+        "title": "考研前一晚 · 只够做两件",
+        "pick": 2,
+        "items": [
+          { "id": "errors", "text": "过一遍错题", "note": "风小一点", "effect": { "flag": ["exam_prep_errors"], "attrs": { "study": 1 } } },
+          { "id": "focus", "text": "背老师划的重点", "note": "起点往前", "effect": { "flag": ["exam_prep_focus"] } },
+          { "id": "sleep", "text": "十一点前睡觉", "note": "不犯困", "effect": { "flag": ["exam_prep_sleep"], "attrs": { "mood": 2 } } }
+        ]
+      },
       "options": [
-        { "id": "start", "text": "顶风进去", "effect": { "minigame": "headwind_exam" } }
+        { "id": "start", "text": "走进考场", "effect": { "minigame": "headwind_exam" } }
+      ]
+    },
+    {
+      "id": "graduate_missed",
+      "type": "fixed",
+      "category": "学习",
+      "title": "十二月，考研那天",
+      "text": "考点门口排着长队，你没有准考证。十月报名的时候，你走过去了。",
+      "options": [
+        { "id": "stand", "text": "站一会儿再走", "feedback": "同班同学从队伍里朝你挥手。报名一年只有一次，在十月。", "effect": { "attrs": { "mood": -5 } } },
+        { "id": "mark", "text": "把明年十月圈起来", "feedback": "你在日历上画了一个圈，这次写得很大。", "effect": { "attrs": { "mood": -2, "study": 1 } } }
       ]
     },
     {
       "id": "civil_exam",
       "type": "fixed",
       "category": "考公",
-      "title": "国考考场",
-      "text": "考场门口人很多，你攥紧了准考证。",
+      "title": "国考前一晚",
+      "text": "明天笔试，准考证放在桌上。今晚只够做两件事。",
+      "needs": { "flag": "guokao" },
+      "elseEvent": "civil_missed",
+      "frame": "checklist",
+      "checklist": {
+        "title": "国考前一晚 · 只够做两件",
+        "pick": 2,
+        "items": [
+          { "id": "errors", "text": "过一遍错题", "note": "风小一点", "effect": { "flag": ["exam_prep_errors"], "attrs": { "study": 1 } } },
+          { "id": "focus", "text": "背老师划的重点", "note": "起点往前", "effect": { "flag": ["exam_prep_focus"] } },
+          { "id": "sleep", "text": "十一点前睡觉", "note": "不犯困", "effect": { "flag": ["exam_prep_sleep"], "attrs": { "mood": 2 } } }
+        ]
+      },
       "options": [
-        { "id": "start", "text": "顶风进去", "effect": { "minigame": "headwind_civil_exam" } }
+        { "id": "start", "text": "走进考场", "effect": { "minigame": "headwind_civil_exam" } }
+      ]
+    },
+    {
+      "id": "civil_missed",
+      "type": "fixed",
+      "category": "考公",
+      "title": "十一月底，国考那天",
+      "text": "考点门口人很多。十月报名只开了十天，你没点开过网页。",
+      "options": [
+        { "id": "stand", "text": "看着他们进场", "feedback": "门关上了。省考还在后面，多数省份一月前后报名。", "effect": { "attrs": { "mood": -4 } } },
+        { "id": "province", "text": "去查省考公告", "feedback": "多数省份一月前后报名、三月笔试。还有一次机会。", "effect": { "attrs": { "mood": -1, "study": 1 } } }
       ]
     },
     {
@@ -111,8 +166,21 @@
       "category": "求职",
       "title": "秋招面试",
       "text": "面试间不大，桌上放着一杯没动过的水，面试官抬头看你。",
+      "needs": { "any": [{ "flag": "early_batch" }, { "flag": "autumn_applied" }] },
+      "elseEvent": "autumn_missed",
       "options": [
         { "id": "start", "text": "坐下来", "effect": { "minigame": "interview" } }
+      ]
+    },
+    {
+      "id": "autumn_missed",
+      "type": "fixed",
+      "category": "求职",
+      "title": "十一月，秋招收尾",
+      "text": "同学在等面试通知，你的邮箱是空的。九月和十月，你一份简历也没投。",
+      "options": [
+        { "id": "spring", "text": "改简历，等春招", "feedback": "春招三月开始，岗位少一些，但还有。", "effect": { "attrs": { "mood": -2, "exp": 1 } } },
+        { "id": "later", "text": "先不想了", "feedback": "你合上电脑。春招三月开始，这次别走过去。", "effect": { "attrs": { "mood": -4 } } }
       ]
     },
     {
@@ -162,15 +230,26 @@
       "id": "cet_exam",
       "type": "fixed",
       "category": "学习",
-      "title": "四六级",
-      "text": "耳机里全是电流声。",
-      "frame": "checklist",
-      "checklist": { "title": "考试清单", "items": [{ "text": "试音", "done": true }, { "text": "准考证号", "done": true }, { "text": "听力" }, { "text": "阅读" }], "remaining": "答题卡还有一半空着。" },
-      "key": { "replay": "四六级听不懂时怎么办", "ifNot": "先做能拿分的题，听力之后再逐套精听" },
+      "title": "四级考前一周",
+      "text": "六月，离四级只剩一周，只够练两样。",
+      "needs": { "flag": "opt_cet4_taken" },
+      "elseEvent": "cet_missed",
+      "key": { "replay": "四级考前一周先练什么", "ifNot": "先练听力和阅读，两样加起来占 70%" },
       "options": [
-        { "id": "push", "text": "硬着头皮听", "feedback": "听懂了一半，剩下的靠猜。", "effect": { "attrs": { "study": 3, "mood": -2 } } },
-        { "id": "reading", "text": "先做阅读", "feedback": "分数勉强够线，听力还是短板。", "effect": { "attrs": { "study": 2 } } },
-        { "id": "giveup", "text": "放弃这次", "feedback": "你提前交了卷，下次再来。", "effect": { "attrs": { "mood": 1, "study": -2 } } }
+        { "id": "push", "text": "练听力和阅读", "feedback": "听力、阅读各占 35%，大头拿住了。成绩出来，过了 425。", "effect": { "flag": ["cet4_pass"], "attrs": { "study": 3, "mood": -1 } } },
+        { "id": "reading", "text": "练作文和翻译", "feedback": "作文、翻译各占 15%，补不回听力丢的分。差一点到 425。", "effect": { "attrs": { "study": 1, "mood": -2 } } },
+        { "id": "giveup", "text": "不练了，直接去考", "feedback": "听力放到一半你就跟丢了。没到 425，六级还不能报。", "effect": { "attrs": { "mood": 1, "study": -2 } } }
+      ]
+    },
+    {
+      "id": "cet_missed",
+      "type": "fixed",
+      "category": "学习",
+      "title": "六月，四级考场外",
+      "text": "室友都进了考场，你在楼下等。三月报名那天，你从牌子前走过去了。",
+      "options": [
+        { "id": "wait", "text": "在楼下等他们出来", "feedback": "他们对着答案走出来。没有四级成绩，六级也报不了。", "effect": { "attrs": { "mood": -3 }, "rel": { "lin": 1 } } },
+        { "id": "note", "text": "记下九月再报", "feedback": "四六级一年报两次：三月和九月。你设了个提醒。", "effect": { "attrs": { "mood": -1, "exp": 1 } } }
       ]
     },
     {

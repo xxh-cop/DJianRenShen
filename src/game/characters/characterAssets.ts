@@ -4,6 +4,7 @@
  */
 import type Phaser from 'phaser';
 import manifestRaw from '../../../public/assets/characters/manifest.json';
+import { assetUrl } from '../../core/assetUrl';
 
 export interface CharacterManifest {
   version: number;
@@ -24,7 +25,7 @@ export interface CharacterManifest {
 
 export const characterManifest = manifestRaw as unknown as CharacterManifest;
 
-const BASE = '/assets/characters/';
+const BASE = assetUrl('characters/');
 const loaded = new Set<string>();
 const ANIM_RATE: Record<string, number> = {
   walk: 12, idle: 2, sit: 2, bike: 10, run: 14,

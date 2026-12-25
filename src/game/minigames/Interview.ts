@@ -1,14 +1,16 @@
 import Phaser from 'phaser';
 import { bus, BUS } from '../../bus';
-import type { InterviewAnswerPayload } from '../../bus';
+import type { InterviewAnswerPayload, InterviewBreathePayload } from '../../bus';
 import { apply } from '../../core/effects';
 import {
   answerInterview,
+  breathPercent,
+  breatheInterview,
   createInterview,
   currentRoundView,
   interviewOutcome,
 } from '../../core/interview';
-import type { InterviewOutcome, InterviewSession } from '../../core/interview';
+import type { InterviewBreathResult, InterviewOutcome, InterviewSession } from '../../core/interview';
 import type { MinigameResult } from '../../core/minigames';
 import { RNG } from '../../core/rng';
 import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
@@ -59,10 +61,12 @@ export class Interview extends Phaser.Scene {
     );
 
     bus.on(BUS.INTERVIEW_ANSWER, this.handleAnswer);
+    bus.on(BUS.INTERVIEW_BREATHE, this.handleBreathe);
     bus.on(BUS.INTERVIEW_DONE, this.handleDone);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       bus.off(BUS.INTERVIEW_ANSWER, this.handleAnswer);
+      bus.off(BUS.INTERVIEW_BREATHE, this.handleBreathe);
       bus.off(BUS.INTERVIEW_DONE, this.handleDone);
       this.fallback?.remove(false);
     });
@@ -80,14 +84,15 @@ export class Interview extends Phaser.Scene {
     });
   }
 
-  private emitRound(): void {
+  private emitRound(breath?: InterviewBreathResult): void {
     const { eventId, debug } = this.launchData;
     bus.emit(BUS.INTERVIEW_START, {
       eventId,
       debug,
       round: currentRoundView(this.session),
-      breathePerSecond: interviewData.config.breathePerSecond,
-      slipAt: interviewData.config.slipAt,
+      mood: this.launchData.state.attrs.mood,
+      breathPercent: breathPercent(this.launchData.state, interviewData),
+      ...(breath ? { breath } : {}),
     });
   }
 
@@ -100,7 +105,7 @@ export class Interview extends Phaser.Scene {
   private readonly handleAnswer = (payload: InterviewAnswerPayload): void => {
     if (this.done || this.outcome || this.session.finished) return;
     const before = this.session.roundIndex;
-    answerInterview(this.session, payload.optionId, payload.breatheMs, this.launchData.state, interviewData);
+    answerInterview(this.session, payload.optionId, this.launchData.state, interviewData);
     if (this.session.roundIndex === before) {
       // 选项不可用（例如界面与状态不同步）时重发本题，避免卡住
       this.emitRound();
@@ -112,6 +117,14 @@ export class Interview extends Phaser.Scene {
       return;
     }
     this.emitRound();
+  };
+
+  private readonly handleBreathe = (payload: InterviewBreathePayload): void => {
+    if (this.done || this.outcome || this.session.finished) return;
+    if (payload.eventId && payload.eventId !== this.launchData.eventId) return;
+    const result = breatheInterview(this.session, this.launchData.state, interviewData);
+    if (!result) return;
+    this.emitRound(result);
   };
 
   private readonly handleDone = (): void => {

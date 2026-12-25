@@ -175,7 +175,7 @@
       "options": [
         { "id": "answer", "text": "问问家里", "feedback": "你问起家里的事，妈妈一件件说给你听。", "effect": { "flag": ["parents_call_done"], "counter": { "parentsCall": 1 }, "attrs": { "mood": 2, "social": 2 } } },
         { "id": "future", "text": "聊聊未来", "feedback": "你说了毕业打算，爸妈没有反对。", "effect": { "flag": ["parents_call_done", "parents_future_talk"], "counter": { "parentsCall": 1 }, "attrs": { "mood": 1 } } },
-        { "id": "hangup", "text": "匆匆挂断", "feedback": "你说还要复习，挂断后在桌边坐了会儿。", "effect": { "attrs": { "mood": -1 } } }
+        { "id": "hangup", "text": "匆匆挂断", "feedback": "你说手上还有事，挂断后在桌边坐了会儿。", "effect": { "attrs": { "mood": -1 } } }
       ]
     },
     {

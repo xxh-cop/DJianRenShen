@@ -60,6 +60,87 @@
   letter-spacing: 0.05em;
 }
 
+/* 顶部小车票：学期和精力之间 */
+.hud-ticket {
+  position: relative;
+  padding: 2px 6px;
+  color: #2a2116;
+  background: #f3e9cf;
+  border: 1px solid #8a6248;
+  text-shadow: none;
+  line-height: 1;
+}
+
+.hud-ticket-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 12px;
+}
+
+.hud-ticket-label {
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+}
+
+.hud-ticket-marks {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+}
+
+.hud-ticket-mark {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 4px;
+  height: 12px;
+}
+
+.hud-ticket-mark.caught {
+  background: #2a2116;
+}
+
+.hud-ticket-mark.missed,
+.hud-ticket-mark.locked {
+  background: transparent;
+  border: 1px dashed #b06a4a;
+}
+
+.hud-ticket-mark.drop {
+  animation: ticket-drop 0.4s ease-out;
+}
+
+@keyframes ticket-drop {
+  from {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-ticket-mark.drop {
+    animation: none;
+  }
+}
+
+.hud-ticket-hint {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  margin-top: 2px;
+  font-size: 9px;
+  line-height: 1.2;
+  color: #f3e9cf;
+  white-space: nowrap;
+  text-shadow: 1px 1px 0 #000000;
+}
+
 .hud-bars {
   display: flex;
   gap: 6px;
@@ -207,26 +288,7 @@
   font-size: 14px;
 }
 
-/* C8-1：更多折叠 / 关于作品 / 首次提示 */
-.screen-btn.ghost {
-  background: transparent;
-  color: #b0b8c8;
-  border: 1px dashed #3a4560;
-  font-size: 13px;
-}
-.screen-btn.ghost:hover {
-  color: #ffd76a;
-  border-color: #ffd76a;
-  background: transparent;
-}
-.screen-more {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed #2a3347;
-}
+/* C8-1：关于作品 / 首次提示 */
 .about-panel {
   box-sizing: border-box;
   width: 460px;
@@ -337,7 +399,8 @@
   }
 }
 .screen.settings-open .screen-buttons,
-.screen.settings-open .screen-title-sub {
+.screen.settings-open .screen-title-sub,
+.screen.settings-open .screen-ticket {
   display: none;
 }
 .audio-unlock {
@@ -360,6 +423,7 @@
   animation: toast-in 0.3s ease-out;
   cursor: pointer;
   transition: all 0.3s ease;
+  pointer-events: auto;
 }
 
 /* B12：collapsed 状态 —— 右上角小图标，点击启用声音 */
@@ -469,7 +533,7 @@
 .ui-toast.show { opacity: 1; }
 .choice.selected {
   border-color: #ffd76a;
-  background: #35384a;
+  background: rgba(53, 56, 74, 0.97);
 }
 
 .dialog-body {
@@ -624,6 +688,7 @@
 .narrative-frame .choices {
   left: 12px;
   right: auto;
+  top: auto;
   bottom: 12px;
   width: 390px;
 }
@@ -713,6 +778,114 @@
   padding-top: 7px;
   color: #ffb3b3;
   border-top: 1px dashed #4a5264;
+}
+
+.narrative-panel.is-pick {
+  bottom: 12px;
+}
+
+.narrative-body--pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.todo-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.todo-pick-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 12px;
+  text-align: left;
+  color: #eef1f7;
+  background: #1c2333;
+  border: 1px solid #4a566e;
+  cursor: pointer;
+}
+
+.todo-pick-item:hover,
+.todo-pick-item:focus-visible {
+  border-color: #ffd76a;
+  outline: none;
+}
+
+.todo-pick-item.is-selected {
+  border-color: #ffd76a;
+  background: rgba(53, 56, 74, 0.97);
+}
+
+.todo-pick-box {
+  flex: none;
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1px solid #8a93a8;
+  color: #ffd76a;
+  font-size: 12px;
+}
+
+.todo-pick-item.is-selected .todo-pick-box {
+  border-color: #ffd76a;
+}
+
+.todo-pick-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.todo-pick-note {
+  flex: none;
+  font-size: 10px;
+  color: #9fb0cc;
+}
+
+.todo-done-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 8px;
+  box-sizing: border-box;
+  font-size: 12px;
+  color: #8fe08a;
+}
+
+.todo-done-row .todo-pick-note {
+  color: #8fe08a;
+  opacity: 0.75;
+}
+
+.todo-confirm {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 13px;
+  color: #10141e;
+  background: #ffd76a;
+  border: 1px solid #ffd76a;
+  cursor: pointer;
+}
+
+.todo-confirm:disabled {
+  color: #8a93a8;
+  background: #202838;
+  border-color: #3a4560;
+  cursor: default;
 }
 
 .wall-tag {
@@ -892,6 +1065,43 @@
   max-width: 440px;
 }
 
+/* 标题页：没印过的毕业车票（与“开始”按钮同宽） */
+.screen-ticket {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 332px;
+  max-width: 100%;
+  padding: 6px 10px 7px;
+  color: #2a2116;
+  background: #f3e9cf;
+  border: 1px solid #8a6248;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.screen-ticket-head {
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.screen-ticket-slots {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.screen-ticket-slot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 1px dashed #b06a4a;
+}
+
 /* B08/B09：按钮组在 flex 流里自然排，不再 absolute —— 不同视口下自动对齐不重叠 */
 .screen-buttons {
   position: static;
@@ -901,20 +1111,10 @@
   gap: 6px;
   width: 100%;
   max-width: 340px;
-  max-height: 55vh;
+  max-height: 240px;
   overflow-y: auto;
   padding: 2px 4px;
   box-sizing: border-box;
-}
-
-.screen-mode-hint {
-  max-width: 430px;
-  margin: -2px 0 2px;
-  font-size: 12px;
-  line-height: 1.35;
-  color: #b8c1d4;
-  text-align: center;
-  text-shadow: 1px 1px 0 #101420;
 }
 
 .setup-mode {
@@ -947,6 +1147,25 @@
 .screen-btn.wide {
   width: 100%;
   margin-top: 6px;
+}
+
+.screen-btn.title-start {
+  box-sizing: border-box;
+  width: 332px;
+  max-width: 100%;
+}
+
+.screen-pair {
+  display: flex;
+  gap: 6px;
+  width: 332px;
+  max-width: 100%;
+}
+
+.screen-pair .screen-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .setup-card {
@@ -1926,20 +2145,43 @@
   color: #ff7a7a;
 }
 
+.iv-breath-result {
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+.iv-breath-result.calm {
+  color: #8fe08a;
+}
+
+.iv-breath-result.panic {
+  color: #ff7a7a;
+}
+
 .iv-tension {
+  position: relative;
   height: 8px;
   margin-top: 4px;
-  overflow: hidden;
+  overflow: visible;
   background: #1b1b24;
   border: 1px solid #3a3a4a;
 }
 
 .iv-tension-fill {
   display: block;
-  width: 24%;
+  width: 0;
   height: 100%;
   background: #7cd992;
   transition: width 0.2s linear;
+}
+
+.iv-tension-line {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #ff5a5a;
+  transform: translateX(-1px);
 }
 
 .iv-tension-fill.mid {
@@ -1957,10 +2199,15 @@
   color: #ffd76a;
 }
 
-.iv-slip {
+.iv-tension-note {
+  height: 16px;
   margin: -2px 0 6px;
   font-size: 11px;
+  line-height: 16px;
   color: #ff7a7a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .iv-options {
@@ -1984,7 +2231,7 @@
   border: 2px solid #4a5268;
 }
 
-.iv-option:hover:not(.locked),
+.iv-option:hover:not(.locked):not(.blocked),
 .iv-option:focus-visible {
   background: #221d13;
   border-color: #ffd76a;
@@ -1996,6 +2243,18 @@
   cursor: not-allowed;
   background: #0f121b;
   border-style: dashed;
+}
+
+.iv-option.blocked {
+  color: #6b7488;
+  cursor: not-allowed;
+  background: #0f121b;
+  border: 2px dashed #b45a5a;
+}
+
+.iv-option.blocked .iv-idx {
+  color: #8a93a8;
+  border-color: #6a4a52;
 }
 
 .iv-idx {
@@ -2027,19 +2286,28 @@
   text-align: right;
 }
 
+.iv-blocked-hint {
+  flex: none;
+  max-width: 160px;
+  font-size: 10px;
+  color: #e07a6a;
+  text-align: right;
+}
+
 .iv-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
   margin-top: auto;
   padding-top: 8px;
 }
 
 .iv-breath {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 34px;
+  min-height: 40px;
   padding: 4px 12px;
   font-family: inherit;
   font-size: 11px;
@@ -2048,13 +2316,14 @@
   background: #161b28;
   border: 2px solid #4a5268;
   user-select: none;
-  touch-action: none;
+  touch-action: manipulation;
 }
 
-.iv-breath.holding {
-  color: #10131c;
-  background: #8fd6a0;
-  border-color: #8fd6a0;
+.iv-breath:disabled {
+  color: #6b7488;
+  cursor: not-allowed;
+  background: #0f121b;
+  border-color: #343b4d;
 }
 
 .iv-breath-key {
@@ -2068,13 +2337,22 @@
   border: 1px solid #ffd76a;
 }
 
-.iv-breath.holding .iv-breath-key {
-  color: #10131c;
-  border-color: #10131c;
+.iv-breath:disabled .iv-breath-key {
+  color: #6b7488;
+  border-color: #4a5268;
 }
 
-.iv-foot-note {
+.iv-breath-notes {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.iv-breath-note-line {
   font-size: 10px;
+  line-height: 1.3;
   color: #8a93a8;
 }
 
@@ -2474,3 +2752,158 @@
 .report-countdown-action { font-size: 11px; color: #cfd6e6; margin-top: 3px; line-height: 1.5; }
 .report-countdown-official { display: block; font-size: 10px; color: #6fa8ff; margin-top: 3px; text-decoration: none; }
 a.report-countdown-official:hover { text-decoration: underline; }
+
+/* ① 毕业车票 */
+.report-ticket-wrap { width: 100%; min-width: 0; }
+.report-ticket {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  color: #2a2116;
+  background: #f3e9cf;
+  border: 1px solid #8a6248;
+  overflow: hidden;
+}
+.report-ticket-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.report-ticket-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.report-ticket-school,
+.report-ticket-ending {
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 1.2;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.report-ticket-range {
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+.report-ticket-barcode {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: 50px;
+  overflow: hidden;
+}
+.report-ticket-mark {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 50px;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  animation: ticket-bar-in 0.28s ease-out both;
+}
+.report-ticket-mark.caught { background: #2a2116; }
+.report-ticket-mark.missed,
+.report-ticket-mark.locked {
+  background: transparent;
+  border: 1px dashed #b06a4a;
+}
+.report-ticket-mark.selected {
+  outline: 2px solid #b06a4a;
+  outline-offset: 2px;
+  z-index: 1;
+}
+.report-ticket-mark:focus-visible {
+  outline: 2px solid #b06a4a;
+  outline-offset: 2px;
+}
+@keyframes ticket-bar-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .report-ticket-mark { animation: none; }
+}
+.report-ticket-counts { font-size: 11px; line-height: 1.3; }
+.report-ticket-stub {
+  flex: 0 0 108px;
+  width: 108px;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px dashed #b06a4a;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+.report-ticket-name {
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.report-ticket-major { font-size: 10px; line-height: 1.3; }
+.report-ticket-code { font-size: 9px; line-height: 1.3; }
+
+.report-ticket-detail {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-left: 2px solid #b06a4a;
+  background: rgba(243, 233, 207, 0.07);
+  color: #dfe5f2;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.report-ticket-detail > div + div { margin-top: 2px; }
+.report-ticket-detail-title { font-size: 11px; color: #ffe9a8; }
+.report-ticket-detail-game { color: #dfe5f2; }
+.report-ticket-detail-real { color: #cfd6e6; }
+.report-ticket-link { color: #6fa8ff; text-decoration: underline; }
+
+.report-ticket-calendar {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #3a3a4a;
+  font-size: 10px;
+  line-height: 1.6;
+  color: #dfe5f2;
+}
+.report-ticket-question { color: #dfe5f2; }
+.report-ticket-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.report-ticket-chip {
+  font-family: inherit;
+  font-size: 10px;
+  color: #cfd6e6;
+  cursor: pointer;
+  padding: 2px 8px;
+  background: #161b28;
+  border: 1px solid #4a5268;
+  border-radius: 3px;
+}
+.report-ticket-chip.active {
+  color: #2a2116;
+  background: #f3e9cf;
+  border-color: #f3e9cf;
+}
+.report-ticket-dates { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; }
+.report-ticket-date { font-size: 10px; color: #ffe9a8; }
+.report-ticket-date.passed { color: #8a93a8; }
+.report-ticket-ics { margin-top: 8px; }
+.report-ticket-note { margin-top: 8px; font-size: 9px; color: #8a93a8; }

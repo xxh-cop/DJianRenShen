@@ -5,6 +5,8 @@
 import { computeAppearance } from './appearance';
 import type { AppearanceData } from './appearance';
 import { apply } from './effects';
+import { applyPicks, pickableItems } from './checklist';
+import { resolveAtTrigger } from './eventSwap';
 import { resolveEnding } from './endings';
 import type { EndingDef } from './endings';
 import { resolveRoommateOutcomes } from './roommates';
@@ -526,8 +528,9 @@ export function simulateRun(input: SimulationInput): SimulationResult {
         continue;
       }
       const item = action.item;
-      const event = eventsById.get(item.eventId);
-      if (!event) continue;
+      const rawEvent = eventsById.get(item.eventId);
+      if (!rawEvent) continue;
+      const event = resolveAtTrigger(rawEvent, state, eventsById);
 
       const option = chooseOption(input.bot, event, choiceRng);
       eventCount += 1;
@@ -551,6 +554,12 @@ export function simulateRun(input: SimulationInput): SimulationResult {
         choice: option.id,
       });
 
+      const pickLimit = event.checklist?.pick ?? 0;
+      if (pickLimit > 0) {
+        const pickIds = pickableItems(event, state).map((item) => item.id!);
+        choiceRng.shuffle(pickIds);
+        applyPicks(event, pickIds.slice(0, pickLimit), state);
+      }
       const changes = apply(option.effect ?? {}, state);
       const minigameChange = changes.find((change) => change.key === 'minigame');
       if (minigameChange && isMinigameId(String(minigameChange.value))) {

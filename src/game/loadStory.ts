@@ -46,7 +46,6 @@ import majorsRaw from '../data/majors.json';
 import resumesRaw from '../data/resumes.json';
 import scenesRaw from '../data/scenes.json';
 import sceneArtRaw from '../data/sceneArt.json';
-import timelineRaw from '../data/timeline.json';
 import timelineQuickRaw from '../data/timeline_quick.json';
 import traitsRaw from '../data/traits.json';
 
@@ -58,11 +57,7 @@ export interface SceneDef {
   color: string;
 }
 
-export const timelineData = timelineRaw as unknown as TimelineData;
-export const timelineQuickData = timelineQuickRaw as unknown as TimelineData;
-export function timelineForMode(mode: unknown): TimelineData {
-  return mode === 'quick' ? timelineQuickData : timelineData;
-}
+export const timelineData = timelineQuickRaw as unknown as TimelineData;
 export const eventPool = [
   ...(requiredEventsRaw as unknown as { events: GameEvent[] }).events,
   ...(eventsRaw as unknown as { events: GameEvent[] }).events,

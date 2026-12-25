@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import {
   answerInterview,
+  breatheInterview,
   createInterview,
   gradeFor,
   interviewOutcome,
@@ -49,7 +50,7 @@ const low = makeState({ study: 30, skill: 20, exp: 20, social: 20, mood: 50 });
 const high = makeState({ study: 80, skill: 80, exp: 80, social: 70, mood: 60 });
 
 function firstOpen(session: InterviewSession): string {
-  const option = session.options.find((item) => !item.locked);
+  const option = session.options.find((item) => !item.locked && !item.blocked);
   if (!option) throw new Error('没有可选项');
   return option.id;
 }
@@ -58,7 +59,7 @@ function firstOpen(session: InterviewSession): string {
 function advanceTo(session: InterviewSession, state: GameState, target: number): void {
   let guard = 0;
   while (session.roundIndex < target && !session.finished && guard < 10) {
-    answerInterview(session, firstOpen(session), 0, state, data);
+    answerInterview(session, firstOpen(session), state, data);
     guard += 1;
   }
 }
@@ -108,21 +109,130 @@ check(
   hasProject.ask !== noProject.ask,
 );
 
-// 深呼吸降低紧张值
-const baseState = makeState({ exp: 60 });
-const plain = createInterview(baseState, data, new RNG(21));
-const breathed = createInterview(baseState, data, new RNG(21));
-const badOption = plain.options[2];
-answerInterview(plain, badOption.id, 0, baseState, data);
-answerInterview(breathed, badOption.id, 3000, baseState, data);
-check('按住 D 深呼吸降低紧张值', breathed.tension < plain.tension);
+// 开场紧张值：做过实习更稳，心态低更慌
+const internStart = createInterview(makeState({ exp: 60, mood: 50 }, ['internship_done']), data, new RNG(7));
+const lowMoodStart = createInterview(makeState({ exp: 60, mood: 30 }), data, new RNG(7));
+check('做过实习开场低于 40', internStart.tension < 40);
+check('心态 30 开场高于 40', lowMoodStart.tension > 40);
+
+// 深呼吸：点一下用一次
+let calmSeeds = 0;
+let calmDeltaOk = true;
+let panicDeltaOk = true;
+for (let seed = 0; seed < 400; seed++) {
+  const state = makeState({ exp: 60, mood: 50 });
+  const session = createInterview(state, data, new RNG(seed));
+  session.tension = 70;
+  const result = breatheInterview(session, state, data);
+  if (!result) {
+    calmDeltaOk = false;
+    continue;
+  }
+  if (result.ok) {
+    calmSeeds += 1;
+    if (result.delta !== -20 || session.tension !== 50) calmDeltaOk = false;
+  } else if (result.delta !== 10 || session.tension !== 80) {
+    panicDeltaOk = false;
+  }
+}
+const calmRate = calmSeeds / 400;
+check('从 70 开始深呼吸，稳住一定减 20', calmDeltaOk && calmSeeds > 0);
+check('从 70 开始深呼吸，更慌一定加 10', panicDeltaOk && calmSeeds < 400);
+check('心态 50 时深呼吸成功率在 52%～68%', calmRate >= 0.52 && calmRate <= 0.68);
+
+const exhaustState = makeState({ exp: 60, mood: 50 });
+const exhaustSession = createInterview(exhaustState, data, new RNG(5));
+let usedBreaths = 0;
+while (breatheInterview(exhaustSession, exhaustState, data) !== null) usedBreaths += 1;
+check('深呼吸次数来自配置', usedBreaths === data.config.breath.times);
+const tensionBeforeExtra = exhaustSession.tension;
+check(
+  '次数用完再点返回 null 且紧张值不变',
+  breatheInterview(exhaustSession, exhaustState, data) === null &&
+    exhaustSession.tension === tensionBeforeExtra,
+);
+
+let floorOk = false;
+for (let seed = 0; seed < 100 && !floorOk; seed++) {
+  const state = makeState({ exp: 60, mood: 80 });
+  const session = createInterview(state, data, new RNG(seed));
+  session.tension = data.config.breath.floor + 5;
+  const result = breatheInterview(session, state, data);
+  if (result?.ok) {
+    floorOk = session.tension === data.config.breath.floor && result.delta === -5;
+  }
+}
+check('再怎么深呼吸也不会低于 floor', floorOk);
+
+// 红线：最高分回答被挡，降到线下立刻恢复
+const blockState = makeState({ exp: 60, mood: 50 });
+const blockSession = createInterview(blockState, data, new RNG(11));
+const worstOpen = blockSession.options
+  .filter((option) => !option.locked)
+  .reduce((a, b) => (b.score < a.score ? b : a));
+answerInterview(blockSession, worstOpen.id, blockState, data);
+const blockedOption = blockSession.options.find((option) => option.blocked);
+const maxScore = Math.max(...blockSession.options.map((option) => option.score));
+check(
+  '过了红线，最高分的回答是 blocked',
+  blockSession.tension >= data.config.blockAt && blockedOption?.score === maxScore,
+);
+const beforeBlockedAnswer = blockSession.roundIndex;
+answerInterview(blockSession, blockedOption?.id ?? '', blockState, data);
+check('选 blocked 回答不会进入下一题', blockSession.roundIndex === beforeBlockedAnswer);
+
+let restoredOk = false;
+for (let seed = 0; seed < 100 && !restoredOk; seed++) {
+  const state = makeState({ exp: 60, mood: 80 });
+  const session = createInterview(state, data, new RNG(seed));
+  const worst = session.options
+    .filter((option) => !option.locked)
+    .reduce((a, b) => (b.score < a.score ? b : a));
+  answerInterview(session, worst.id, state, data);
+  if (session.tension < data.config.blockAt) continue;
+  if (!session.options.some((option) => option.blocked)) continue;
+  const result = breatheInterview(session, state, data);
+  if (!result?.ok) continue;
+  if (session.tension < data.config.blockAt && !session.options.some((option) => option.blocked)) {
+    const best = session.options.reduce((a, b) => (b.score > a.score ? b : a));
+    const before = session.roundIndex;
+    answerInterview(session, best.id, state, data);
+    restoredOk = session.roundIndex === before + 1;
+  }
+}
+check('降到红线以下马上又能选最高分回答', restoredOk);
+
+// 能力强的人：不深呼吸平均分低于 A 线，会用深呼吸至少高 1.5 分
+let noBreathTotal = 0;
+let withBreathTotal = 0;
+for (let seed = 0; seed < 200; seed++) {
+  const state = makeState({ study: 80, skill: 80, exp: 80, social: 70, mood: 60 });
+  const session = createInterview(state, data, new RNG(seed));
+  let guard = 0;
+  while (!session.finished && guard < 10) {
+    const usable = session.options.filter((option) => !option.locked && !option.blocked);
+    if (usable.length === 0) break;
+    const best = usable.reduce((a, b) => (b.score > a.score ? b : a));
+    answerInterview(session, best.id, state, data);
+    guard += 1;
+  }
+  noBreathTotal += session.score;
+  withBreathTotal += simulateInterview(state, data, new RNG(seed), 'best').score;
+}
+const noBreathAvg = noBreathTotal / 200;
+const withBreathAvg = withBreathTotal / 200;
+check('能力很强的人不深呼吸平均分低于 A 线', noBreathAvg < data.config.grades.A.minScore);
+check('会用深呼吸平均至少高 1.5 分', withBreathAvg >= noBreathAvg + 1.5);
 
 // 高紧张值时「说错话」替换，同种子结果一致
 function tensionRun(seed: number): InterviewSession {
   const state = makeState({ exp: 60 });
   const session = createInterview(state, data, new RNG(seed));
   session.tension = 100;
-  answerInterview(session, firstOpen(session), 0, state, data);
+  const worst = session.options
+    .filter((option) => !option.locked)
+    .reduce((a, b) => (b.score < a.score ? b : a));
+  answerInterview(session, worst.id, state, data);
   return session;
 }
 let slipSeed = -1;
@@ -154,8 +264,10 @@ const worstState = makeState({ study: 80, skill: 80, exp: 80, social: 70 });
 const worst = createInterview(worstState, data, new RNG(41));
 let guard = 0;
 while (!worst.finished && guard < 10) {
-  const option = worst.options.filter((item) => !item.locked).reduce((a, b) => (b.score < a.score ? b : a));
-  answerInterview(worst, option.id, 0, worstState, data);
+  const option = worst.options
+    .filter((item) => !item.locked && !item.blocked)
+    .reduce((a, b) => (b.score < a.score ? b : a));
+  answerInterview(worst, option.id, worstState, data);
   guard += 1;
 }
 const worstOutcome = interviewOutcome(worst, data);

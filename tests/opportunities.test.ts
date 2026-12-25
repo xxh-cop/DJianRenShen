@@ -92,7 +92,7 @@ function baseState(overrides: Partial<GameState> = {}): GameState {
     assertEqual(opportunityStatus(cet6, s.distance, s), 'open_blocked');
   });
   test('前置条件满足 → open_ready', () => {
-    const s = baseState({ year: 2, term: 'autumn', distance: cet6.at + 30, flags: ['cet4'] });
+    const s = baseState({ year: 2, term: 'autumn', distance: cet6.at + 30, flags: ['cet4_pass'] });
     assertEqual(opportunityStatus(cet6, s.distance, s), 'open_ready');
   });
 

@@ -112,7 +112,7 @@
         },
         {
           "scene": "teaching_building",
-          "length": 700,
+          "length": 860,
           "fixed": [
             {
               "at": 300,
@@ -125,6 +125,22 @@
             {
               "at": 470,
               "event": "crush_ask"
+            },
+            {
+              "at": 810,
+              "event": "cs_env_hell"
+            },
+            {
+              "at": 810,
+              "event": "fin_excel"
+            },
+            {
+              "at": 810,
+              "event": "med_clinic_first"
+            },
+            {
+              "at": 810,
+              "event": "art_first_contest"
             }
           ],
           "slots": 0,
@@ -177,7 +193,12 @@
         {
           "scene": "canteen",
           "length": 340,
-          "fixed": [],
+          "fixed": [
+            {
+              "at": 70,
+              "event": "course_grabbing"
+            }
+          ],
           "slots": 0,
           "pool": [],
           "link": "walk"
@@ -193,18 +214,34 @@
       "scenes": [
         {
           "scene": "major_building",
-          "length": 820,
+          "length": 1180,
           "fixed": [
             {
               "at": 290,
+              "event": "cs_hackathon"
+            },
+            {
+              "at": 290,
+              "event": "fin_case_comp"
+            },
+            {
+              "at": 290,
+              "event": "med_pharma_rat"
+            },
+            {
+              "at": 290,
+              "event": "art_group_conflict"
+            },
+            {
+              "at": 610,
               "event": "choose_path"
             },
             {
-              "at": 620,
+              "at": 880,
               "event": "juan_phone"
             },
             {
-              "at": 790,
+              "at": 1150,
               "event": "crushB_show_failure"
             }
           ],
@@ -230,10 +267,6 @@
             {
               "at": 120,
               "event": "chen_turn_pro"
-            },
-            {
-              "at": 280,
-              "event": "first_prep_study"
             }
           ],
           "slots": 0,
@@ -253,10 +286,6 @@
             {
               "at": 120,
               "event": "chen_turn_pro"
-            },
-            {
-              "at": 280,
-              "event": "first_prep_study"
             }
           ],
           "slots": 0,
@@ -276,10 +305,6 @@
             {
               "at": 120,
               "event": "chen_turn_pro"
-            },
-            {
-              "at": 280,
-              "event": "first_internship_job"
             }
           ],
           "slots": 0,
@@ -325,10 +350,6 @@
           "length": 680,
           "fixed": [
             {
-              "at": 280,
-              "event": "summer_internship_fair"
-            },
-            {
               "at": 450,
               "event": "hr_six_seconds"
             },
@@ -337,8 +358,11 @@
               "event": "juan_subway_pale"
             }
           ],
-          "slots": 0,
-          "pool": [],
+          "slots": 1,
+          "pool": [
+            "city_fake_parttime",
+            "city_zero_interest"
+          ],
           "when": {
             "path": [
               "study",
@@ -414,8 +438,14 @@
       "scenes": [
         {
           "scene": "dorm",
-          "length": 330,
-          "fixed": [],
+          "length": 400,
+          "fixed": [
+            {
+              "at": 360,
+              "event": "parents_call_3"
+            }
+          ],
+          "allowWhen": true,
           "slots": 0,
           "pool": [],
           "link": "walk"

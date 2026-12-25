@@ -4,6 +4,7 @@
  */
 import { resolveAdvice } from './advice';
 import type { AdviceCard, AdviceCategory } from './advice';
+import type { RemindRule } from './reminders';
 import { decodePlayCode, encodePlayCode } from './playcode';
 import type { PlayCodeContext } from './playcode';
 import { resolveLocalized } from './text';
@@ -14,6 +15,8 @@ import { PATH_NAMES } from './endings';
 import forksData from '../data/forks.json' with { type: 'json' };
 import type { ForkResult, GameEvent, GameState, LocalizedText, RoommateResult } from './types';
 import type { FarewellCastResult } from './farewell';
+import { ticketStubs } from './ticket';
+import type { TicketStub } from './ticket';
 
 /* ------------------------------ C7：关键节点 & 资料来源 ------------------------------ */
 
@@ -33,6 +36,7 @@ export interface KeyNodeDef {
   tags: string[];          // 考研 / 就业 / 考公 / 保研 / 通用
   sourceCards: string[];
   verified: boolean;
+  remind?: RemindRule;
 }
 
 export interface SourceDef {
@@ -117,6 +121,8 @@ export interface ShareReport {
   seed: number;
   attrs: GameState['attrs'];
   money: number;
+  /** 毕业车票上的痕迹（按遇到顺序） */
+  stubs: TicketStub[];
 }
 
 /** T15：四个人的四条路 */
@@ -463,6 +469,7 @@ export function buildReport(input: BuildReportInput): ReportModel {
       seed: state.seed,
       attrs: { ...state.attrs },
       money: state.money,
+      stubs: ticketStubs(state),
     },
     playCode,
     durationSeconds: input.durationSeconds,

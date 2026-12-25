@@ -4,8 +4,8 @@
       "id": "c4",
       "order": 1,
       "stage": "大二上",
-      "title": "英语四级",
-      "when": "6 月 / 12 月",
+      "title": "英语四级报名",
+      "when": "每年 3 月、9 月报名，6 月、12 月考试（各校时间以学校通知为准）",
       "prepare": "CET-4 报名 + 刷真题",
       "official": {
         "name": "中国教育考试网",
@@ -17,14 +17,20 @@
       "sourceCards": [
         "edu_CET"
       ],
-      "verified": true
+      "verified": true,
+      "remind": {
+        "months": [
+          3,
+          9
+        ]
+      }
     },
     {
       "id": "six",
       "order": 2,
       "stage": "大二下",
-      "title": "英语六级",
-      "when": "6 月 / 12 月",
+      "title": "英语六级报名",
+      "when": "每年 3 月、9 月报名，6 月、12 月考试（各校时间以学校通知为准）",
       "prepare": "CET-6 报名 + 刷真题",
       "official": {
         "name": "中国教育考试网",
@@ -36,14 +42,20 @@
       "sourceCards": [
         "edu_CET"
       ],
-      "verified": true
+      "verified": true,
+      "remind": {
+        "months": [
+          3,
+          9
+        ]
+      }
     },
     {
       "id": "intern_summer",
       "order": 3,
-      "stage": "大二暑假",
+      "stage": "大三下",
       "title": "暑期实习",
-      "when": "大二/大三下学期投递；暑假 6—8 月实习（以企业公告为准）",
+      "when": "多数公司 3—5 月开放网申，6—8 月上岗（以企业公告为准）",
       "prepare": "简历 / 国家大学生就业服务平台投递 / 准备笔试题",
       "official": {
         "name": "国家大学生就业服务平台",
@@ -55,7 +67,13 @@
       "sourceCards": [
         "edu_intern"
       ],
-      "verified": true
+      "verified": true,
+      "remind": {
+        "months": [
+          3
+        ],
+        "grade": 3
+      }
     },
     {
       "id": "exchange",
@@ -95,7 +113,12 @@
         "edu_创新大赛",
         "edu_挑战杯"
       ],
-      "verified": true
+      "verified": true,
+      "remind": {
+        "months": [
+          8
+        ]
+      }
     },
     {
       "id": "baoyan",
@@ -115,7 +138,13 @@
       "sourceCards": [
         "edu_保研"
       ],
-      "verified": true
+      "verified": true,
+      "remind": {
+        "months": [
+          9
+        ],
+        "grade": 4
+      }
     },
     {
       "id": "i20",
@@ -135,7 +164,13 @@
         "edu_留学",
         "edu_UCAS"
       ],
-      "verified": true
+      "verified": true,
+      "remind": {
+        "months": [
+          9
+        ],
+        "grade": 4
+      }
     },
     {
       "id": "job_autumn",
@@ -154,14 +189,20 @@
       "sourceCards": [
         "edu_秋招"
       ],
-      "verified": true
+      "verified": true,
+      "remind": {
+        "months": [
+          9
+        ],
+        "grade": 4
+      }
     },
     {
       "id": "kaoyan",
       "order": 9,
-      "stage": "大四下",
-      "title": "考研",
-      "when": "大四 9 月下旬预报名、10 月正式报名；12 月下旬初试",
+      "stage": "大四上",
+      "title": "考研报名",
+      "when": "10 月网上报名（2026 年：预报名 10 月 9—12 日，报名 10 月 15—24 日），12 月下旬初试",
       "prepare": "关注目标院校官网招生简章；10 月研招网报名",
       "official": {
         "name": "中国研究生招生信息网",
@@ -174,14 +215,21 @@
       "sourceCards": [
         "edu_kaoyan"
       ],
-      "verified": true
+      "verified": true,
+      "remind": {
+        "months": [
+          10
+        ],
+        "grade": 4,
+        "again": true
+      }
     },
     {
       "id": "gwy",
       "order": 10,
-      "stage": "大四下",
-      "title": "国家公务员",
-      "when": "大四 10 月报名；11 月底笔试；次年 3-4 月面试",
+      "stage": "大四上",
+      "title": "国考报名",
+      "when": "10 月中下旬报名（2026 年：10 月 15—24 日），11 月底笔试（2026 年：11 月 29 日）",
       "prepare": "行测 / 申论，关注国考公告",
       "official": {
         "name": "国家公务员局",
@@ -193,7 +241,14 @@
       "sourceCards": [
         "edu_gwy"
       ],
-      "verified": true
+      "verified": true,
+      "remind": {
+        "months": [
+          10
+        ],
+        "grade": 4,
+        "again": true
+      }
     },
     {
       "id": "job_spring",
@@ -212,7 +267,13 @@
       "sourceCards": [
         "edu_春招"
       ],
-      "verified": true
+      "verified": true,
+      "remind": {
+        "months": [
+          3
+        ],
+        "grade": 4
+      }
     },
     {
       "id": "biyesheng",
@@ -254,6 +315,105 @@
         "edu_ACCA"
       ],
       "verified": true
+    },
+    {
+      "id": "camp",
+      "order": 14,
+      "stage": "大三下",
+      "title": "保研夏令营报名",
+      "when": "多数院校 5—6 月报名，6—7 月开营（各院校官网通知）",
+      "prepare": "收藏目标学院官网的通知页；备好成绩单、简历和推荐信",
+      "official": {
+        "name": "目标院校研究生院官网",
+        "domain": "yz.chsi.com.cn"
+      },
+      "tags": [
+        "保研"
+      ],
+      "sourceCards": [
+        "edu_夏令营"
+      ],
+      "verified": true,
+      "remind": {
+        "months": [
+          5
+        ],
+        "grade": 3
+      }
+    },
+    {
+      "id": "job_early",
+      "order": 15,
+      "stage": "大三暑假",
+      "title": "秋招提前批",
+      "when": "部分公司 6—8 月开放（以企业公告为准）",
+      "prepare": "六月前改好简历，把想去的公司校招页存进收藏夹",
+      "official": {
+        "name": "国家大学生就业服务平台",
+        "domain": "24365.ncss.cn"
+      },
+      "tags": [
+        "就业"
+      ],
+      "sourceCards": [
+        "edu_提前批"
+      ],
+      "verified": true,
+      "remind": {
+        "months": [
+          7
+        ],
+        "grade": 3
+      }
+    },
+    {
+      "id": "shengkao",
+      "order": 16,
+      "stage": "大四下",
+      "title": "省考报名",
+      "when": "看省份：江苏、浙江、广东、四川、上海、天津等 11 月初报名、12 月初笔试；联考省份多在 1 月前后报名、3 月笔试（以本省公告为准）",
+      "prepare": "存下本省人事考试网，大四十月起每周看一次",
+      "official": {
+        "name": "国家公务员局",
+        "domain": "www.scs.gov.cn"
+      },
+      "tags": [
+        "考公"
+      ],
+      "sourceCards": [
+        "edu_gwy"
+      ],
+      "verified": true,
+      "remind": {
+        "months": [
+          11,
+          1
+        ],
+        "grade": 4,
+        "again": true
+      }
+    },
+    {
+      "id": "scholarship",
+      "order": 17,
+      "stage": "大二上",
+      "title": "奖学金申请",
+      "when": "每学年评一次，国家奖学金 10 月 31 日前由学校上报结果，学院多在九月收材料（看学院通知）",
+      "prepare": "提前备好成绩单和获奖证明",
+      "official": {
+        "name": "学院学工办通知",
+        "domain": ""
+      },
+      "tags": [
+        "通用"
+      ],
+      "sourceCards": [],
+      "verified": true,
+      "remind": {
+        "months": [
+          9
+        ]
+      }
     }
   ]
 }

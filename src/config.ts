@@ -50,3 +50,6 @@ export const SAVE_KEY = 'dkey-life.save.v1';
 
 /** F2 招牌系统重做完成：生命周期 / 缓存键 / 目标过滤 / 像素字体渲染全部修复 */
 export const FEATURE_SIGNBOARDS = true;
+
+/** 开场三道题开关；关闭时代码与题库保留，仅不触发 */
+export const OPENING_QUIZ_ENABLED = false;

@@ -96,7 +96,7 @@ export class FarewellScene extends Phaser.Scene {
   /** 完整送别名单（含只发消息、不站台的人），报告后日谈要用 */
   private allFarewell: FarewellCastResult[] = [];
   private activeBubble: CastView | null = null;
-  private gameMode: GameMode = 'full';
+  private gameMode: GameMode = 'quick';
   private timing!: DurationTracker;
 
   private player!: Player;
@@ -338,7 +338,8 @@ export class FarewellScene extends Phaser.Scene {
       this.walkHint = undefined;
     }
 
-    // 提示文字："松开 D，回头看一眼" → 700ms 后变成"按 D 上车"
+    // 提示文字："松开 D，回头看一眼" → 700ms 后变成"按 D 上车"（触屏显示"按住右半屏上车"）
+    const isTouch = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
     this.doorHint = this.add
       .text(GAME_WIDTH / 2, 352, '松开 D，回头看一眼', {
         fontFamily: FONT,
@@ -357,7 +358,7 @@ export class FarewellScene extends Phaser.Scene {
       hold: DOOR_HINT_DELAY,
       onComplete: () => {
         if (this.phase !== 'doorReady' || !this.doorHint) return;
-        this.doorHint.setText('按 D 上车');
+        this.doorHint.setText(isTouch ? '按住右半屏上车' : '按 D 上车');
       },
     });
 

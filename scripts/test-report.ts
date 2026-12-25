@@ -387,15 +387,20 @@ console.log('\n=== 试玩码校验 ===');
  * ========================================================================== */
 console.log('\n=== C7 三屏报告 / .ics / 岔路标签 ===');
 
+const NOW = new Date('2026-12-24T12:00:00');
 const C7_KEY_NODES: KeyNodeDef[] = [
   { id: 'kaoyan', stage: '大四下', title: '考研', when: '大四 9-12 月', prepare: '复习真题',
-    official: { name: '研招网', domain: 'yz.chsi.com.cn' }, tags: ['考研'], sourceCards: ['edu_kaoyan'], verified: true },
+    official: { name: '研招网', domain: 'yz.chsi.com.cn' }, tags: ['考研'], sourceCards: ['edu_kaoyan'], verified: true,
+    remind: { months: [10], grade: 4, again: true } },
   { id: 'job', stage: '大四上', title: '秋招', when: '大四 7-10 月', prepare: '刷面经',
-    official: { name: '牛客网', domain: 'nowcoder.com' }, tags: ['就业'], sourceCards: ['edu_秋招'], verified: true },
+    official: { name: '牛客网', domain: 'nowcoder.com' }, tags: ['就业'], sourceCards: ['edu_秋招'], verified: true,
+    remind: { months: [9], grade: 4 } },
   { id: 'baoyan', stage: '大四上', title: '保研', when: '大四 9 月', prepare: '绩点+科研',
-    official: { name: '保研论坛', domain: 'baoyanforum.net' }, tags: ['保研'], sourceCards: ['edu_保研'], verified: true },
+    official: { name: '保研论坛', domain: 'baoyanforum.net' }, tags: ['保研'], sourceCards: ['edu_保研'], verified: true,
+    remind: { months: [9], grade: 4 } },
   { id: 'six', stage: '大二下', title: '英语六级', when: '6 月 / 12 月', prepare: '刷真题',
-    official: { name: '教育考试网', domain: 'cet.neea.edu.cn' }, tags: ['通用'], sourceCards: ['edu_CET'], verified: true },
+    official: { name: '教育考试网', domain: 'cet.neea.edu.cn' }, tags: ['通用'], sourceCards: ['edu_CET'], verified: true,
+    remind: { months: [3, 9] } },
 ];
 const C7_SOURCES: SourceDef[] = [
   { id: 'edu_kaoyan', name: '研招网', domain: 'yz.chsi.com.cn', url: 'https://yz.chsi.com.cn' },
@@ -437,15 +442,15 @@ assert(modelKaoyan.sources?.length === 4, `C7：资料来源 4 条（当前 ${mo
 assert(modelKaoyan.enrollYear === 2024, 'C7：enrollYear 写入 model');
 
 // .ics 内容格式（纯函数，不依赖 DOM）—— T15 RFC 5545
-const ics = generateICS({ enrollYear: 2024, nodes: C7_KEY_NODES });
+const ics = generateICS({ enrollYear: 2024, nodes: C7_KEY_NODES }, NOW);
 assert(ics.startsWith('BEGIN:VCALENDAR'), 'T15：.ics 以 BEGIN:VCALENDAR 开头');
 assert(ics.trimEnd().endsWith('END:VCALENDAR'), 'T15：.ics 以 END:VCALENDAR 结尾');
 assert(ics.includes('BEGIN:VEVENT'), 'T15：.ics 包含 VEVENT');
 assert(ics.includes('UID:'), 'T15：.ics 每个事件包含 UID');
 assert(ics.includes('DTSTAMP:'), 'T15：.ics 每个事件包含 DTSTAMP');
 assert(ics.includes('【提醒】'), 'T15：.ics 事件标题以【提醒】开头');
-assert(ics.includes('DTSTART;VALUE=DATE:20280201'), 'T15：全天事件用 DTSTART;VALUE=DATE（大四下 = 2028-02-01）');
-assert(ics.includes('DTEND;VALUE=DATE:20280202'), 'T15：全天事件带 DTEND（次日）');
+assert(ics.includes('DTSTART;VALUE=DATE:20271001'), 'T15：全天事件用 DTSTART;VALUE=DATE（2024 级考研报名 = 2027-10-01）');
+assert(ics.includes('DTEND;VALUE=DATE:20271002'), 'T15：全天事件带 DTEND（次日）');
 assert(ics.includes('以当年官方公告为准'), 'T15：描述里写"以当年官方公告为准"');
 assert(ics.includes('https://yz.chsi.com.cn'), 'T15：描述里写官方网址');
 
@@ -455,7 +460,7 @@ const withUnverified: KeyNodeDef[] = [
   { id: 'unverified_node', stage: '大二上', title: '未核实节点', when: '待定', prepare: '待定',
     official: { name: '未知', domain: '' }, tags: ['通用'], sourceCards: [], verified: false },
 ];
-const icsFiltered = generateICS({ enrollYear: 2024, nodes: withUnverified });
+const icsFiltered = generateICS({ enrollYear: 2024, nodes: withUnverified }, NOW);
 assert(icsFiltered.includes('考研'), 'T15：verified 节点被导出');
 assert(!icsFiltered.includes('未核实节点'), 'T15：verified=false 的节点不导出');
 
@@ -469,18 +474,19 @@ assert(icsLines.slice(1).some((l) => l.startsWith(' ')), 'T15：超长行有折�
 // 转义：逗号 / 分号 / 换行
 const escNode: KeyNodeDef[] = [
   { id: 'esc', stage: '大二上', title: '报名,审核;缴费', when: '3 月', prepare: '线上\n线下',
-    official: { name: '官方', domain: 'example.org' }, tags: ['通用'], sourceCards: [], verified: true },
+    official: { name: '官方', domain: 'example.org' }, tags: ['通用'], sourceCards: [], verified: true,
+    remind: { months: [3] } },
 ];
-const icsEsc = generateICS({ enrollYear: 2024, nodes: escNode });
+const icsEsc = generateICS({ enrollYear: 2024, nodes: escNode }, NOW);
 assert(icsEsc.includes('报名\\,审核\\;缴费'), 'T15：.ics TEXT 值转义逗号和分号');
 assert(icsEsc.includes('线上\\n线下'), 'T15：.ics TEXT 值换行转义为 \\n');
-assert(icsEsc.includes('SUMMARY:【提醒】留意报名\\,审核\\;缴费相关公告'), 'T15：SUMMARY 标题沿用【提醒】格式');
+assert(icsEsc.includes('SUMMARY:【提醒】报名\\,审核\\;缴费：这个月留意官方公告'), 'T15：SUMMARY 标题沿用【提醒】格式');
 
-// 日期格式：大二上 = 入学次年 9 月 → 20250901
-assert(icsEsc.includes('DTSTART;VALUE=DATE:20250901'), 'T15：大二上日期 = 入学年份+1 的 9 月 1 日');
+// 日期格式：3 月提醒 → 下一个 3 月 1 日
+assert(icsEsc.includes('DTSTART;VALUE=DATE:20270301'), 'T15：3 月提醒日期 = 下一个 3 月 1 日');
 
 // enrollYear 不填 → .ics 无事件
-const icsEmpty = generateICS({ enrollYear: undefined as any, nodes: C7_KEY_NODES });
+const icsEmpty = generateICS({ enrollYear: undefined as any, nodes: C7_KEY_NODES }, NOW);
 assert(!icsEmpty.includes('BEGIN:VEVENT'), 'T15：无 enrollYear → .ics 不含事件');
 
 console.log('\n=== T15：报告文本无内部 id ===');
@@ -571,23 +577,26 @@ console.log('\n=== T15：我的毕业倒计时 ===');
 {
   const nodes: KeyNodeDef[] = [
     { id: 'c4', stage: '大二上', title: '英语四级', when: '6 月 / 12 月', prepare: '报名 + 真题',
-      official: { name: '中国教育考试网', domain: 'cet.neea.edu.cn' }, tags: ['通用'], sourceCards: [], verified: true },
+      official: { name: '中国教育考试网', domain: 'cet.neea.edu.cn' }, tags: ['通用'], sourceCards: [], verified: true,
+      remind: { months: [3, 9] } },
     { id: 'six', stage: '大二下', title: '英语六级', when: '6 月 / 12 月', prepare: '报名 + 真题',
-      official: { name: '中国教育考试网', domain: 'cet.neea.edu.cn' }, tags: ['通用'], sourceCards: [], verified: true },
+      official: { name: '中国教育考试网', domain: 'cet.neea.edu.cn' }, tags: ['通用'], sourceCards: [], verified: true,
+      remind: { months: [3, 9] } },
     { id: 'kaoyan', stage: '大四下', title: '考研', when: '大四 9-12 月', prepare: '关注招生简章',
-      official: { name: '研招网', domain: 'yz.chsi.com.cn' }, tags: ['考研'], sourceCards: [], verified: true },
+      official: { name: '研招网', domain: 'yz.chsi.com.cn' }, tags: ['考研'], sourceCards: [], verified: true,
+      remind: { months: [10], grade: 4, again: true } },
     { id: 'unver', stage: '大二上', title: '未核实', when: '', prepare: '',
       official: { name: '', domain: '' }, tags: ['通用'], sourceCards: [], verified: false },
   ];
-  const year2 = buildCountdown({ stage: 'year2', route: 'all', nodes });
+  const year2 = buildCountdown({ stage: 'year2', route: 'all', nodes, today: NOW });
   assert(year2.length > 0, '倒计时：大二 → 接下来 12 个月有节点');
   assert(year2.every((it) => it.monthOffset >= 0 && it.monthOffset <= 12), '倒计时：只含 12 个月内的节点');
   assert(!year2.some((it) => it.id === 'unver'), '倒计时：只列 verified 的节点');
   assert(year2.every((it) => it.action.length > 0), '倒计时：每个节点附"现在就能做的一件事"');
 
-  const year4 = buildCountdown({ stage: 'year4', route: 'kaoyan', nodes });
+  const year4 = buildCountdown({ stage: 'year4', route: 'kaoyan', nodes, today: NOW });
   assert(year4.some((it) => it.id === 'kaoyan'), '倒计时：大四 · 考研 → 出现考研节点');
-  const year4Job = buildCountdown({ stage: 'year4', route: 'job', nodes });
+  const year4Job = buildCountdown({ stage: 'year4', route: 'job', nodes, today: NOW });
   assert(!year4Job.some((it) => it.id === 'kaoyan'), '倒计时：路线过滤生效（就业不含考研）');
 
   // verified 少于全部时的说明由 UI 渲染，数据层保证只给 verified

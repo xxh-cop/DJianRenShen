@@ -9,6 +9,9 @@
  *  - 只导出 verified=true 的节点。
  */
 
+import { nextDate } from './reminders';
+import type { RemindRule } from './reminders';
+
 export interface ICSNodeInput {
   id: string;
   stage: string;
@@ -17,6 +20,7 @@ export interface ICSNodeInput {
   prepare: string;
   official: { name: string; domain: string };
   verified?: boolean;
+  remind?: RemindRule;
 }
 
 export interface ICSInput {
@@ -34,20 +38,6 @@ export interface ICSEvent {
   /** 全天事件结束日期（不包含）YYYYMMDD */
   dtEnd: string;
 }
-
-/** stage → 相对入学年份的偏移 + 月份（大一上 = 入学当年 9 月） */
-const STAGE_DATE: Record<string, { yearOffset: number; month: number }> = {
-  '大一上': { yearOffset: 0, month: 9 },
-  '大一下': { yearOffset: 1, month: 2 },
-  '大二上': { yearOffset: 1, month: 9 },
-  '大二下': { yearOffset: 2, month: 2 },
-  '大二暑假': { yearOffset: 2, month: 7 },
-  '大三上': { yearOffset: 2, month: 9 },
-  '大三下': { yearOffset: 3, month: 2 },
-  '大三暑假': { yearOffset: 3, month: 7 },
-  '大四上': { yearOffset: 3, month: 9 },
-  '大四下': { yearOffset: 4, month: 2 },
-};
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -112,16 +102,15 @@ function dtStamp(now: Date): string {
 }
 
 /** 只取 verified=true 的节点，生成事件数组 */
-export function buildICSEvents(input: ICSInput): ICSEvent[] {
+export function buildICSEvents(input: ICSInput, today: Date = new Date()): ICSEvent[] {
   const { enrollYear, nodes } = input;
   if (!enrollYear || !Number.isFinite(enrollYear)) return [];
   const events: ICSEvent[] = [];
   for (const n of nodes) {
     if (n.verified !== true) continue;
-    const slot = STAGE_DATE[n.stage];
-    if (!slot) continue;
-    const year = enrollYear + slot.yearOffset;
-    const month = slot.month;
+    if (!n.remind) continue;
+    const next = nextDate(n.remind, enrollYear, today);
+    if (!next) continue;
     const domain = n.official?.domain?.trim() ?? '';
     const officialUrl = domain ? `https://${domain}` : '';
     const descriptionLines = [
@@ -132,11 +121,11 @@ export function buildICSEvents(input: ICSInput): ICSEvent[] {
     ];
     events.push({
       uid: `${enrollYear}-${n.id}@dkey-life`,
-      summary: `【提醒】留意${n.title}相关公告`,
+      summary: `【提醒】${n.title}：这个月留意官方公告`,
       description: descriptionLines.join('\n'),
       url: officialUrl || undefined,
-      dtStart: dateStamp(year, month, 1),
-      dtEnd: nextDayStamp(year, month, 1),
+      dtStart: dateStamp(next.year, next.month, 1),
+      dtEnd: nextDayStamp(next.year, next.month, 1),
     });
   }
   return events;
@@ -144,7 +133,7 @@ export function buildICSEvents(input: ICSInput): ICSEvent[] {
 
 /** 生成完整 .ics 文本（CRLF 换行 + 75 字节折行） */
 export function generateICS(input: ICSInput, now: Date = new Date()): string {
-  const events = buildICSEvents(input);
+  const events = buildICSEvents(input, now);
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',

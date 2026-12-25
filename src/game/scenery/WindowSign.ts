@@ -30,8 +30,8 @@ export class WindowSignView {
   private readonly badge: Phaser.GameObjects.Image;
   /** "↑ W" 提示气泡，主角头顶跟随 */
   private readonly prompt: Phaser.GameObjects.Text;
-  /** T10：学长考题提示（panel 上方小字） */
-  private readonly quizHint: Phaser.GameObjects.Text | null;
+  /** 牌子上方小字：现实里的月份（取 month 字段，没有就不显示） */
+  private readonly monthHint: Phaser.GameObjects.Text | null;
 
   /** 当前世界坐标（local distance in scene） */
   public worldX = 0;
@@ -94,19 +94,22 @@ export class WindowSignView {
       color: '#ff3b3b',
     }).setOrigin(0.5, 0.5).setDepth(2).setAlpha(0);
 
-    // T10：学长考题提示 —— panel 上方小字，sign.quizIds 存在时显示
-    const quizIds = (sign as any).quizIds as string[] | undefined;
-    this.quizHint = quizIds && quizIds.length > 0
-      ? scene.add.text(0, -40, '🎯 学长考题', {
-          fontFamily: '9px "Microsoft YaHei", sans-serif',
-          color: '#f5a623',
+    // 牌子上方小字：现实里的月份（取 month 字段，没有就不显示）
+    const month = (sign as { month?: string }).month;
+    this.monthHint = month
+      ? scene.add.text(0, -44, `现实里 ${month}`, {
+          fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+          fontSize: '10px',
+          color: '#ffd76a',
           fontStyle: 'bold',
+          stroke: '#2a1a0c',
+          strokeThickness: 2,
         }).setOrigin(0.5, 0.5).setDepth(1).setAlpha(0)
       : null;
 
     // 组装：panel 在最底 (0,0)，panel 往上提 12px（立柱顶端 + 面板），glow 在 panel 后面一圈
     const children = [this.glow, this.pole, this.panel, label, expired];
-    if (this.quizHint) children.push(this.quizHint);
+    if (this.monthHint) children.push(this.monthHint);
     this.container.add(children);
     // pole at x=0, y=0 (anchor bottom); panel at x=0, y=-24 (刚好叠 pole 顶)
     this.pole.setPosition(0, 32);
@@ -115,7 +118,7 @@ export class WindowSignView {
     expired.setPosition(0, -24);
     this.glow.setPosition(0, -24);
     this.badge.setPosition(0, -24);
-    this.quizHint?.setPosition(0, -44);
+    this.monthHint?.setPosition(0, -44);
 
     // 缓存 expired / label 引用，方便状态切换
     (this as any)._expired = expired;
@@ -159,7 +162,7 @@ export class WindowSignView {
       case 'upcoming':
         this.container.setVisible(false);
         this.prompt.setAlpha(0);
-        this.quizHint?.setAlpha(0);
+        this.monthHint?.setAlpha(0);
         break;
 
       case 'previewed':
@@ -169,7 +172,7 @@ export class WindowSignView {
         this.glow.setAlpha(0);
         this.prompt.setAlpha(0);
         expired.setAlpha(0);
-        this.quizHint?.setAlpha(0);
+        this.monthHint?.setAlpha(0);
         label.setText(`${signLabel(this.sign)} · 预告`);
         label.setColor('#888888');
         break;
@@ -180,7 +183,7 @@ export class WindowSignView {
         this.glow.setAlpha(0.45 + Math.sin(this.scene.time.now / 200) * 0.15); // 呼吸发光
         this.prompt.setAlpha(isPlayerReady ? 1 : 0);
         expired.setAlpha(0);
-        this.quizHint?.setAlpha(1);
+        this.monthHint?.setAlpha(1);
         label.setText(signLabel(this.sign));
         label.setColor('#2a1a0c');
         this.shakeOnce();
@@ -192,7 +195,7 @@ export class WindowSignView {
         this.glow.setAlpha(0);
         this.prompt.setAlpha(0);
         expired.setAlpha(0);
-        this.quizHint?.setAlpha(0);
+        this.monthHint?.setAlpha(0);
         label.setText(`🔒 ${signLabel(this.sign)}`);
         label.setColor('#993333');
         this.shakeOnce();
@@ -202,7 +205,7 @@ export class WindowSignView {
         this.container.setAlpha(SIGN_TAKEN_ALPHA);
         this.glow.setAlpha(0);
         this.prompt.setAlpha(0);
-        this.quizHint?.setAlpha(0);
+        this.monthHint?.setAlpha(0);
         // 淡出 + 上移
         if (this.container.y > 220) {
           this.scene.tweens.add({
@@ -222,7 +225,7 @@ export class WindowSignView {
         this.prompt.setAlpha(0);
         expired.setAlpha(1);
         label.setAlpha(0);
-        this.quizHint?.setAlpha(0);
+        this.monthHint?.setAlpha(0);
         break;
     }
   }
@@ -243,7 +246,7 @@ export class WindowSignView {
   destroy(): void {
     this.container.destroy();
     this.prompt.destroy();
-    this.quizHint?.destroy();
+    this.monthHint?.destroy();
   }
 }
 

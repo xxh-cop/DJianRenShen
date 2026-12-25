@@ -1,4 +1,5 @@
 import { bus, BUS } from '../bus';
+import { OPENING_QUIZ_ENABLED } from '../config';
 import { buildQuizExport, clearQuizRuns } from '../core/quiz';
 import { normalizeGameMode } from '../core/mode';
 import type { GameMode } from '../core/mode';
@@ -54,25 +55,42 @@ export class Screens {
   private nameInput!: HTMLInputElement;
   private trait: TraitDef = traitDefs[0];
   private seed = 0;
-  private gameMode: GameMode = 'full';
+  private gameMode: GameMode = 'quick';
 
   constructor(parent: HTMLElement) {
     this.titlePanel = document.createElement('div');
     this.titlePanel.className = 'screen hidden';
     this.titlePanel.innerHTML = `
       <div class="screen-title">D键人生</div>
-      <div class="screen-title-sub">按住 D，走完大学四年</div>
-      <div class="screen-buttons">
-        <button type="button" class="screen-btn primary" data-action="quick">开始（约 5 分钟）</button>
-        <div class="screen-mode-hint">精选四年片段，保留核心选择、名场面与 HR 小游戏</div>
-        <button type="button" class="screen-btn hidden" data-action="continue">继续最近存档</button>
-        <button type="button" class="screen-btn hidden" data-action="continue-quick">继续快速存档</button>
-        <button type="button" class="screen-btn ghost" data-action="toggle-more">更多 ▾</button>
+      <div class="screen-ticket" aria-hidden="true">
+        <div class="screen-ticket-head">江州大学 / 2022.09 → 2026.06 / ？</div>
+        <div class="screen-ticket-slots">
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+          <span class="screen-ticket-slot"></span>
+        </div>
       </div>
-      <div class="screen-more hidden" data-panel="more">
-        <button type="button" class="screen-btn" data-action="new">完整四年（旧版）</button>
-        <button type="button" class="screen-btn" data-action="settings">声音与手感</button>
-        <button type="button" class="screen-btn" data-action="about">关于作品</button>
+      <div class="screen-title-sub">四年，按住 D 就会过去。你停下来的每一次，都印在毕业车票上。</div>
+      <div class="screen-buttons">
+        <button type="button" class="screen-btn primary title-start" data-action="quick">开始（约 7 分钟）</button>
+        <div class="screen-pair">
+          <button type="button" class="screen-btn" data-action="settings">声音与手感</button>
+          <button type="button" class="screen-btn" data-action="about">关于作品</button>
+        </div>
+        <button type="button" class="screen-btn hidden" data-action="continue-quick">继续上次</button>
       </div>
       <div class="audio-panel hidden" data-panel="settings" role="dialog" aria-label="声音与手感设置">
         <div class="setup-title">声音与手感</div>
@@ -96,9 +114,9 @@ export class Screens {
         <div class="about-section" data-about="credits"></div>
         <div class="about-section" data-about="creationProcessUrl"></div>
         <div class="about-section">
-          <button type="button" class="screen-btn wide" data-action="export-quiz-data">导出试玩数据（JSON）</button>
-          <div class="about-hint">匿名、不上传。包含你本机最近 50 局的前测 / 复测得分。</div>
-          <button type="button" class="screen-btn" data-action="clear-quiz-data">清空本机存档</button>
+          <button type="button" class="screen-btn wide${OPENING_QUIZ_ENABLED ? '' : ' hidden'}" data-action="export-quiz-data">导出试玩数据（JSON）</button>
+          <div class="about-hint${OPENING_QUIZ_ENABLED ? '' : ' hidden'}">匿名、不上传。包含你本机最近 50 局的前测 / 复测得分。</div>
+          <button type="button" class="screen-btn${OPENING_QUIZ_ENABLED ? '' : ' hidden'}" data-action="clear-quiz-data">清空本机存档</button>
         </div>
         <button type="button" class="screen-btn primary wide" data-action="close-about">返回</button>
       </div>
@@ -107,36 +125,24 @@ export class Screens {
       // C8-3：同 Setup 页 —— 用 closest 向上找 [data-action] 祖先，兼容子元素点击
       const target = event.target as HTMLElement;
       const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
-      if (action === 'new') { void audio.unlock(); bus.emit(BUS.GAME_START, { mode: 'new', gameMode: 'full' }); }
       if (action === 'quick') {
-        void audio.unlock();
-        bus.emit(BUS.GAME_START, { mode: 'new', gameMode: 'quick' });
-        this.showFirstRunToast();
+        this.startQuick();
       }
-      if (action === 'continue') { void audio.unlock(); bus.emit(BUS.GAME_START, { mode: 'continue', gameMode: 'full' }); }
       if (action === 'continue-quick') { void audio.unlock(); bus.emit(BUS.GAME_START, { mode: 'continue', gameMode: 'quick' }); }
-      if (action === 'toggle-more') {
-        const more = this.titlePanel.querySelector('.screen-more') as HTMLElement;
-        more.classList.toggle('hidden');
-        const btn = this.titlePanel.querySelector('[data-action="toggle-more"]') as HTMLButtonElement;
-        btn.textContent = more.classList.contains('hidden') ? '更多 ▾' : '更多 ▴';
-      }
       if (action === 'settings') {
         this.refreshSettings(true);
         this.titlePanel.querySelector('.screen-buttons')?.classList.add('hidden');
         this.titlePanel.querySelector('.screen-title-sub')?.classList.add('hidden');
-        this.titlePanel.querySelector('.screen-more')?.classList.add('hidden');
+        this.titlePanel.querySelector('.screen-ticket')?.classList.add('hidden');
       }
       if (action === 'close-settings') {
         this.refreshSettings(false);
-        this.titlePanel.querySelector('.screen-buttons')?.classList.remove('hidden');
-        this.titlePanel.querySelector('.screen-title-sub')?.classList.remove('hidden');
       }
       if (action === 'about') {
         this.fillAboutPanel();
         this.titlePanel.querySelector('.screen-buttons')?.classList.add('hidden');
         this.titlePanel.querySelector('.screen-title-sub')?.classList.add('hidden');
-        this.titlePanel.querySelector('.screen-more')?.classList.add('hidden');
+        this.titlePanel.querySelector('.screen-ticket')?.classList.add('hidden');
         const panel = this.titlePanel.querySelector('[data-panel="about"]');
         panel?.classList.remove('hidden');
       }
@@ -145,6 +151,7 @@ export class Screens {
         panel?.classList.add('hidden');
         this.titlePanel.querySelector('.screen-buttons')?.classList.remove('hidden');
         this.titlePanel.querySelector('.screen-title-sub')?.classList.remove('hidden');
+        this.titlePanel.querySelector('.screen-ticket')?.classList.remove('hidden');
       }
       if (action === 'export-quiz-data') {
         this.exportQuizData();
@@ -165,6 +172,18 @@ export class Screens {
       }
       const setting = input.dataset.setting as 'muted' | 'vibration' | undefined;
       if (setting) audio.setSettings({ [setting]: input.checked });
+    });
+    window.addEventListener('keydown', (event) => {
+      if (event.repeat) return;
+      if (event.code !== 'KeyD' && event.key !== 'd' && event.key !== 'D') return;
+      if (this.titlePanel.classList.contains('hidden')) return;
+      const settingsPanel = this.titlePanel.querySelector('[data-panel="settings"]');
+      const aboutPanel = this.titlePanel.querySelector('[data-panel="about"]');
+      const settingsOpen = settingsPanel ? !settingsPanel.classList.contains('hidden') : false;
+      const aboutOpen = aboutPanel ? !aboutPanel.classList.contains('hidden') : false;
+      if (settingsOpen || aboutOpen) return;
+      event.preventDefault();
+      this.startQuick();
     });
 
     this.setupPanel = document.createElement('div');
@@ -194,10 +213,6 @@ export class Screens {
           </div>
         </div>
         <div class="setup-row">
-          <span class="setup-label">入学年</span>
-          <input class="enroll-input" type="number" maxlength="4" placeholder="可跳过，如 2024" />
-        </div>
-        <div class="setup-row">
           <span class="setup-label">名字</span>
           <input class="name-input" maxlength="8" />
           <button type="button" class="chip small" data-action="rename">随机</button>
@@ -217,15 +232,22 @@ export class Screens {
     parent.append(this.titlePanel, this.setupPanel);
   }
 
-  showTitle(hasSave: boolean, hasQuickSave = false): void {
+  showTitle(hasQuickSave = false): void {
     this.hideAll();
     this.refreshSettings(false);
-    this.titlePanel.querySelector('[data-action="continue"]')?.classList.toggle('hidden', !hasSave);
+    this.titlePanel.querySelector('[data-panel="about"]')?.classList.add('hidden');
     this.titlePanel.querySelector('[data-action="continue-quick"]')?.classList.toggle('hidden', !hasQuickSave);
+    this.titlePanel.querySelector('.screen-ticket')?.classList.remove('hidden');
     this.titlePanel.classList.remove('hidden');
 
     // B11：标题页操作提示 —— 触屏/键盘差异化显示，3 秒后淡出
     this.showInputHint();
+  }
+
+  private startQuick(): void {
+    void audio.unlock();
+    bus.emit(BUS.GAME_START, { mode: 'new', gameMode: 'quick' });
+    this.showFirstRunToast();
   }
 
   /** B11：显示一次性操作提示（键盘/触屏差异化），3 秒后淡出 */
@@ -240,7 +262,7 @@ export class Screens {
     const hint = document.createElement('div');
     hint.className = 'input-hint';
     hint.textContent = isTouch
-      ? '点击「5 分钟体验」开始'
+      ? '点击「开始」进入'
       : '按 D 开始 · 空格继续';
 
     document.getElementById('ui')?.appendChild(hint);
@@ -248,11 +270,11 @@ export class Screens {
     window.setTimeout(() => hint.remove(), 3300);
   }
 
-  showSetup(gameMode: unknown = 'full'): void {
+  showSetup(gameMode: unknown = 'quick'): void {
     this.hideAll();
     this.gameMode = normalizeGameMode(gameMode);
     const modeLabel = this.setupPanel.querySelector('.setup-mode');
-    if (modeLabel) modeLabel.textContent = this.gameMode === 'quick' ? '快速模式 · 约 5 分钟' : '完整模式 · 走完大学四年';
+    if (modeLabel) modeLabel.textContent = this.gameMode === 'quick' ? '大学四年 · 约 7 分钟' : '完整模式 · 走完大学四年';
     this.seed = Date.now() >>> 0;
     this.trait = drawTrait(traitDefs, this.seed);
     this.nameInput.value = new RNG(this.seed ^ 0x1f2e3d4c).pick(NAMES);
@@ -280,6 +302,7 @@ export class Screens {
     if (!show) {
       this.titlePanel.querySelector('.screen-buttons')?.classList.remove('hidden');
       this.titlePanel.querySelector('.screen-title-sub')?.classList.remove('hidden');
+      this.titlePanel.querySelector('.screen-ticket')?.classList.remove('hidden');
     }
     const settings = audio.getSettings();
     for (const input of this.titlePanel.querySelectorAll<HTMLInputElement>('[data-volume]')) {
@@ -342,9 +365,6 @@ export class Screens {
     if (action === 'confirm') {
       void audio.unlock();
       const name = this.nameInput.value.trim() || '无名同学';
-      const enrollInput = this.setupPanel.querySelector<HTMLInputElement>('.enroll-input');
-      const enrollRaw = enrollInput?.value?.trim();
-      const enrollYear = enrollRaw ? Number(enrollRaw) || undefined : undefined;
       bus.emit(BUS.SETUP_CONFIRM, {
         majorId: this.majorId,
         traitId: this.trait.id,
@@ -353,7 +373,6 @@ export class Screens {
         seed: this.seed,
         gameMode: this.gameMode,
         crushPref: this.crushPref, // C6-4
-        enrollYear, // C7：可跳过
       });
     }
   }

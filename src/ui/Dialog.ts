@@ -32,7 +32,7 @@ export class Dialog {
   /** true：最后一段打完自动进入下一步（事件正文）；false：等玩家点击（反馈） */
   private autoAdvance = false;
   private onDone: (() => void) | null = null;
-  private typeIntervalMs = MODE_CONFIG.full.typeIntervalMs;
+  private typeIntervalMs = MODE_CONFIG.quick.typeIntervalMs;
 
   // T3：InputGate 闸门 + 当前按下的键跟踪
   private readonly gate = new InputGate();

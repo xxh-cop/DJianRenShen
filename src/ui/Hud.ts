@@ -1,3 +1,4 @@
+import { ticketStubs } from '../core/ticket';
 import type { AttrKey, GameState, Term } from '../core/types';
 
 const ATTR_ORDER: { key: AttrKey; label: string }[] = [
@@ -20,8 +21,16 @@ const TERM_LABEL: Record<Term, string> = {
 export class Hud {
   private readonly root: HTMLDivElement;
   private readonly termEl: HTMLDivElement;
+  private readonly ticketEl: HTMLDivElement;
+  private readonly ticketMarksEl: HTMLDivElement;
+  private readonly ticketHintEl: HTMLDivElement;
   private readonly moneyEl: HTMLDivElement;
   private readonly energyEl: HTMLDivElement;
+  /** 上一帧车票条码的集合，用于判断哪一道是新落下的 */
+  private ticketKeys = new Set<string>();
+  private ticketKey = '';
+  private ticketHintShown = false;
+  private ticketHintTimer: number | undefined;
   private readonly bars = new Map<AttrKey, { fill: HTMLDivElement; value: HTMLSpanElement; box: HTMLDivElement }>();
 
   constructor(parent: HTMLElement) {
@@ -42,13 +51,29 @@ export class Hud {
     // N41：快速模式隐藏金钱栏（避免"月光族"等金钱类称号的土壤）
     this.moneyEl.style.display = '';
 
+    // 顶部小车票：学期和精力之间，每遇到一个机会多一道
+    this.ticketEl = document.createElement('div');
+    this.ticketEl.className = 'hud-ticket hidden';
+    const ticketRow = document.createElement('div');
+    ticketRow.className = 'hud-ticket-row';
+    const ticketLabel = document.createElement('span');
+    ticketLabel.className = 'hud-ticket-label';
+    ticketLabel.textContent = '车票';
+    this.ticketMarksEl = document.createElement('div');
+    this.ticketMarksEl.className = 'hud-ticket-marks';
+    ticketRow.append(ticketLabel, this.ticketMarksEl);
+    this.ticketHintEl = document.createElement('div');
+    this.ticketHintEl.className = 'hud-ticket-hint hidden';
+    this.ticketHintEl.textContent = '停下来的印一道，走过去的留空';
+    this.ticketEl.append(ticketRow, this.ticketHintEl);
+
     // T5：精力显示 ●●●
     this.energyEl = document.createElement('div');
     this.energyEl.className = 'hud-energy';
     this.energyEl.title = '本学精力：走进机会会消耗（不是按钮）';
     this.energyEl.textContent = '精力 ●●●';
 
-    top.append(this.termEl, this.moneyEl, this.energyEl);
+    top.append(this.termEl, this.ticketEl, this.moneyEl, this.energyEl);
 
     const bars = document.createElement('div');
     bars.className = 'hud-bars';
@@ -126,6 +151,58 @@ export class Hud {
     const dots = '●'.repeat(e) + '○'.repeat(Math.max(0, 3 - e));
     this.energyEl.textContent = `精力 ${dots}`;
     this.energyEl.style.opacity = e <= 1 ? '0.6' : '1';
+    this.updateTicket(state);
+  }
+
+  /** 毕业车票：按 flags 顺序画条码，新的一道从上方落下 */
+  private updateTicket(state: GameState): void {
+    const stubs = ticketStubs(state);
+    const key = stubs.map((stub) => `${stub.id}:${stub.status}`).join('|');
+    if (key === this.ticketKey) return;
+
+    const previousKeys = this.ticketKeys;
+    this.ticketKey = key;
+    this.ticketKeys = new Set(stubs.map((stub) => `${stub.id}:${stub.status}`));
+
+    if (stubs.length === 0) {
+      this.ticketMarksEl.innerHTML = '';
+      this.ticketEl.classList.add('hidden');
+      this.ticketHintShown = false;
+      this.hideTicketHint();
+      return;
+    }
+
+    this.ticketEl.classList.remove('hidden');
+    this.ticketMarksEl.innerHTML = '';
+    for (const stub of stubs) {
+      const mark = document.createElement('span');
+      mark.className = `hud-ticket-mark ${stub.status}`;
+      mark.dataset.id = stub.id;
+      if (!previousKeys.has(`${stub.id}:${stub.status}`)) mark.classList.add('drop');
+      this.ticketMarksEl.appendChild(mark);
+    }
+
+    if (previousKeys.size === 0 && !this.ticketHintShown) {
+      this.ticketHintShown = true;
+      this.showTicketHint();
+    }
+  }
+
+  private showTicketHint(): void {
+    this.hideTicketHint();
+    this.ticketHintEl.classList.remove('hidden');
+    this.ticketHintTimer = window.setTimeout(() => {
+      this.ticketHintEl.classList.add('hidden');
+      this.ticketHintTimer = undefined;
+    }, 5000);
+  }
+
+  private hideTicketHint(): void {
+    if (this.ticketHintTimer !== undefined) {
+      window.clearTimeout(this.ticketHintTimer);
+      this.ticketHintTimer = undefined;
+    }
+    this.ticketHintEl.classList.add('hidden');
   }
 
   setVisible(visible: boolean): void {

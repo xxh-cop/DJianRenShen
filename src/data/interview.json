@@ -1,9 +1,25 @@
 {
   "config": {
     "rounds": 4,
-    "tensionStart": 24,
-    "slipAt": 65,
-    "breathePerSecond": 9,
+    "tensionStart": 40,
+    "tensionPerRound": 18,
+    "startModifiers": [
+      { "if": { "flag": "internship_done" }, "add": -10 },
+      { "if": { "attr": "mood", "lte": 39 }, "add": 10 }
+    ],
+    "blockAt": 60,
+    "slipAt": 80,
+    "breath": {
+      "times": 3,
+      "calm": 20,
+      "panic": 10,
+      "floor": 30,
+      "chance": [
+        { "moodGte": 60, "percent": 80 },
+        { "moodGte": 40, "percent": 60 },
+        { "moodGte": 0, "percent": 40 }
+      ]
+    },
     "slip": {
       "label": "（脑子一空，把准备好的话全说乱了）",
       "score": 0,

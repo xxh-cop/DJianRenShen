@@ -16,7 +16,10 @@ export function installIntegerScaling(
   scaleManager?: ScaleRefresh | null,
 ): void {
   const resize = (): void => {
-    const layout = computeDisplayLayout(window.innerWidth, window.innerHeight);
+    const layout = computeDisplayLayout(
+      document.documentElement.clientWidth,
+      document.documentElement.clientHeight,
+    );
 
     canvas.style.width = `${layout.width}px`;
     canvas.style.height = `${layout.height}px`;
@@ -35,7 +38,13 @@ export function installIntegerScaling(
     window.requestAnimationFrame(() => scaleManager?.refresh());
   };
 
+  const scheduleResize = (): void => {
+    resize();
+    window.setTimeout(resize, 200);
+    window.setTimeout(resize, 600);
+  };
+
   resize();
-  window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', resize);
+  window.addEventListener('resize', scheduleResize);
+  window.addEventListener('orientationchange', scheduleResize);
 }

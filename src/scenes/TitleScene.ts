@@ -27,7 +27,6 @@ export class TitleScene extends Phaser.Scene {
 
     bus.emit(BUS.UI_SCREEN, {
       screen: 'title',
-      hasSave: Boolean(loadGame('full')),
       hasQuickSave: Boolean(loadGame('quick')),
     });
   }

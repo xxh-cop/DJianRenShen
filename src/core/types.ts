@@ -301,6 +301,10 @@ export interface GameEvent {
   when?: Condition;
   /** 前置条件（属性 / 关系 / 标记等） */
   require?: Condition;
+  /** 走到事件那一刻判断：不满足则改为触发 elseEvent */
+  needs?: Condition;
+  /** needs 不满足时改为触发的事件 id */
+  elseEvent?: string;
   /** 状态触发条件，优先级高于普通随机事件 */
   trigger?: Condition;
   /** 连锁：上一个触发的事件 id 等于此值时可优先出现 */
@@ -322,8 +326,20 @@ export interface GameEvent {
   chat?: Array<{ from: string; text: string }>;
   /** 来电界面：来电人、未接通提示、接通后的对白 */
   call?: { caller: string; summary?: string; lines: string[] };
-  /** 待办清单：已完成项会被划掉，remaining 用来表现划不完的部分 */
-  checklist?: { title?: string; items: Array<{ text: string; done?: boolean }>; remaining?: string };
+  /** 待办清单：已完成项会被划掉，remaining 用来表现划不完的部分；pick>0 时变成限选待办 */
+  checklist?: {
+    title?: string;
+    items: Array<{
+      text: string;
+      done?: boolean;
+      id?: string;
+      note?: string;
+      when?: Condition;
+      effect?: Effect;
+    }>;
+    remaining?: string;
+    pick?: number;
+  };
   /** 校园墙：匿名帖标题、正文与标签 */
   wall?: { author?: string; title: string; posts?: string[]; tag?: string };
   options: EventOption[];

@@ -7,6 +7,7 @@
  * 状态判定统一由 opportunityStatus() 做；所有路径（渲染、交互、结算）都调用这一个函数。
  */
 import opportunitiesData from '../data/opportunities.json';
+import type { OpportunityResumeLine } from './resume';
 import type { GameState, Condition, Change, Effect } from './types';
 import { check as checkCondition } from './conditions';
 import { apply } from './effects';
@@ -33,9 +34,15 @@ export interface Opportunity {
   takeText: string;
   missText: string;
   take?: { mode: string };
-  resumeLine?: { plain: string; strong?: string };
+  resumeLine?: OpportunityResumeLine;
   companion?: string;
   nodeId?: string;
+  /** 现实里的月份（路牌上方小字，如 "3 月"） */
+  month?: string;
+  /** 错过时，毕业车票上留下的那句话 */
+  missedLater?: string;
+  /** 这件事已经不需要了的条件（满足时不记错过） */
+  skipIf?: Condition;
   neverExpires?: boolean;
   /** T10：对应学长考题 quiz 的 id 数组，路牌显示「学长的考题 · 答案在这里」 */
   quizIds?: string[];
@@ -82,7 +89,7 @@ export function opportunitiesForYearTerm(year: number, term: string): Opportunit
   return allOpportunities().filter((o) => matchStage(o, year, term));
 }
 
-function allOpportunities(): Opportunity[] {
+export function allOpportunities(): Opportunity[] {
   return (opportunitiesData as any).opportunities as Opportunity[];
 }
 

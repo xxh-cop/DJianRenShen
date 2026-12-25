@@ -78,7 +78,7 @@ export const MINIGAME_DEFS: Record<MinigameId, MinigameDef> = {
   interview: {
     id: 'interview',
     title: '秋招面试',
-    instruction: '按住 D 深呼吸，点击选项回答',
+    instruction: '选一句回答；太紧张时点深呼吸，只有 3 次',
     durationMs: 30000,
     variant: 'interview',
   },
@@ -117,29 +117,61 @@ export interface HeadwindSpec {
   variant: 'final' | 'exam' | 'civil';
   durationMs: number;
   wind: number;
+  /** 起跑时的进度（背了重点会往前挪） */
+  startProgress: number;
   /** 完成所需的参考点击频率（次/秒，含犯困补偿） */
   requiredTapsPerSecond: number;
   sleepyWindows: Array<{ startMs: number; endMs: number }>;
 }
 
+interface HeadwindPrepFlags {
+  errors: boolean;
+  focus: boolean;
+  sleep: boolean;
+}
+
+/** 昨晚的选择：期末用 final_prep_*，考研和国考用 exam_prep_* */
+function headwindPrepFlags(state: GameState, variant: MinigameVariant): HeadwindPrepFlags {
+  if (variant === 'final') {
+    return {
+      errors: state.flags.includes('final_prep_errors'),
+      focus: state.flags.includes('final_prep_focus'),
+      sleep: state.flags.includes('final_prep_sleep'),
+    };
+  }
+  return {
+    errors: state.flags.includes('exam_prep_errors'),
+    focus: state.flags.includes('exam_prep_focus'),
+    sleep: state.flags.includes('exam_prep_sleep'),
+  };
+}
+
+/** 起跑进度：背了重点 +15，否则保持默认起点 */
+export function headwindStartProgress(state: GameState, variant: MinigameVariant = 'final'): number {
+  const prep = headwindPrepFlags(state, variant);
+  return HEADWIND.startProgress + (prep.focus ? 15 : 0);
+}
+
 /** 学业与备考计数共同决定风阻；exercise 只缩短犯困窗口，不直接降低风力；
- *  互助小组 study_group 同时减 wind 和减犯困（T13 步骤 3）。 */
+ *  互助小组 study_group 同时减 wind 和减犯困（T13 步骤 3）；
+ *  过了错题风阻 -3，可以和互助小组叠加。 */
 export function headwindWind(state: GameState, variant: MinigameVariant = 'final'): number {
   const study = state.attrs.study;
   const stayUp = state.counters.stayUp ?? 0;
   const exercise = state.counters.exercise ?? 0;
   // T13 步骤 3：期末互助小组 → 风阻 -1.5
   const coop = state.flags.includes('opt_study_group_taken') ? 1.5 : 0;
+  const prepErrors = headwindPrepFlags(state, variant).errors ? 3 : 0;
   if (variant === 'exam') {
     const prep = state.counters.examPrep ?? 0;
     return clamp(
-      Math.round(17 - study * 0.07 + stayUp * 0.9 - prep * 1.5 - coop),
+      Math.round(17 - study * 0.07 + stayUp * 0.9 - prep * 1.5 - coop - prepErrors),
       6,
       21,
     );
   }
   return clamp(
-    Math.round(15.5 - study * 0.075 + stayUp * 1.6 - Math.min(exercise, 5) * 0.25 - coop),
+    Math.round(15.5 - study * 0.075 + stayUp * 1.6 - Math.min(exercise, 5) * 0.25 - coop - prepErrors),
     HEADWIND.minWind,
     HEADWIND.maxWind,
   );
@@ -156,7 +188,7 @@ export function headwindTargetTapsPerSecond(
 ): number {
   const wind = headwindWind(state, variant);
   const duration = variant === 'exam' ? 12 : 10;
-  const remaining = HEADWIND.distance - HEADWIND.startProgress;
+  const remaining = HEADWIND.distance - headwindStartProgress(state, variant);
   const base = (remaining / duration + wind) / HEADWIND.tapImpulse;
   // 犯困会吞掉一部分点击时间；按犯困总时长补偿，最多 +0.65 次/秒。
   const sleepySeconds = headwindSleepyCount(state, variant) * 0.6 * (state.counters.exercise >= 3 ? 0.5 : 1);
@@ -166,11 +198,23 @@ export function headwindTargetTapsPerSecond(
 
 export function headwindSleepyCount(state: GameState, variant: MinigameVariant = 'final'): number {
   const stayUp = state.counters.stayUp ?? 0;
-  if (stayUp < HEADWIND.stayUpThreshold) return 0;
+  const prep = headwindPrepFlags(state, variant);
+  // 选过（任意一项）但没选睡觉：多 2 次犯困；三个标记都没有（旧存档）不加。
+  const prepPenalty = (prep.errors || prep.focus || prep.sleep) && !prep.sleep ? 2 : 0;
+  if (stayUp < HEADWIND.stayUpThreshold) return prepPenalty;
   // civil 考场压力最大，犯困次数 +1；exam（考研）次之；final 期末最少
   const vBoost = variant === 'civil' ? 1 : variant === 'exam' ? 0 : 0;
   const base = stayUp >= 6 ? (variant === 'final' ? 3 : 4) : variant === 'final' ? 2 : 3;
-  return Math.max(1, base + vBoost - (state.counters.exercise >= HEADWIND.fitExercise ? 1 : 0));
+  return Math.max(1, base + vBoost - (state.counters.exercise >= HEADWIND.fitExercise ? 1 : 0)) + prepPenalty;
+}
+
+/** 考场里展示的一行小字：昨晚的选择起了什么作用 */
+export function headwindPrepSummary(state: GameState, variant: MinigameVariant = 'final'): string {
+  const prep = headwindPrepFlags(state, variant);
+  const wind = prep.errors ? '昨晚：过了错题，风小了' : '昨晚：错题没看，风大';
+  const focus = prep.focus ? '背了重点，起点靠前' : '重点没背，起点靠后';
+  const sleep = prep.sleep ? '睡够了，不犯困' : '没睡够，会犯困';
+  return `${wind}；${focus}；${sleep}`;
 }
 
 /** 用传入 RNG 生成犯困窗口；core 模拟与画面共用同一序列，保证可复现。 */
@@ -200,6 +244,7 @@ export function createHeadwindSpec(
     variant,
     durationMs,
     wind: headwindWind(state, variant),
+    startProgress: headwindStartProgress(state, variant),
     requiredTapsPerSecond: headwindTargetTapsPerSecond(state, variant),
     sleepyWindows: windows,
   };
@@ -219,9 +264,10 @@ export interface HeadwindRunState {
   status: 'running' | 'pass' | 'fail';
 }
 
-export function createHeadwindRun(): HeadwindRunState {
+export function createHeadwindRun(start: number | HeadwindSpec = HEADWIND.startProgress): HeadwindRunState {
+  const startProgress = typeof start === 'number' ? start : start.startProgress;
   return {
-    progress: HEADWIND.startProgress,
+    progress: startProgress,
     elapsedMs: 0,
     taps: 0,
     validTaps: 0,
@@ -486,6 +532,6 @@ export function simulateMinigame(
       : 'final';
   const passRate = headwindPassChance(state, variant, discipline);
   const pass = rng.next() < passRate;
-  const progress = pass ? HEADWIND.distance : Math.round(HEADWIND.startProgress + 12);
+  const progress = pass ? HEADWIND.distance : Math.round(headwindStartProgress(state, variant) + 12);
   return headwindResult(pass, variant, progress);
 }

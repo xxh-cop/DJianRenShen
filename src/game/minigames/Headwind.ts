@@ -5,6 +5,7 @@ import {
   advanceHeadwind,
   createHeadwindRun,
   createHeadwindSpec,
+  headwindPrepSummary,
   headwindResult,
   isHeadwindSleepyAt,
   tapHeadwind,
@@ -83,13 +84,13 @@ export class Headwind extends MinigameScene {
   }
 
   protected startGame(): void {
-    this.run = createHeadwindRun();
     this.ended = false;
     this.spec = createHeadwindSpec(
       this.launchData.state,
       this.variant,
       new RNG((this.launchData.state.seed ^ 0x48454144) >>> 0),
     );
+    this.run = createHeadwindRun(this.spec);
 
     // === T13 步骤 1：三种考场布置 ===
     const isCivil = this.variant === 'civil';
@@ -222,6 +223,17 @@ export class Headwind extends MinigameScene {
           fontFamily: FONT,
           fontSize: '12px',
           color: '#dce6f5',
+          stroke: '#0b0d14',
+          strokeThickness: 2,
+        })
+        .setOrigin(0.5),
+    );
+    this.hudLayer.add(
+      this.add
+        .text(GAME_WIDTH / 2, 78, headwindPrepSummary(this.launchData.state, this.variant), {
+          fontFamily: FONT,
+          fontSize: '10px',
+          color: '#ffd76a',
           stroke: '#0b0d14',
           strokeThickness: 2,
         })

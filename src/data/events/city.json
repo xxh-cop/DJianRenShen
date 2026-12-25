@@ -483,7 +483,8 @@
         ],
         "scene": [
           "shopping_street",
-          "convenience_store"
+          "convenience_store",
+          "job_fair"
         ]
       },
       "weight": 7,
@@ -533,7 +534,7 @@
       "type": "random",
       "category": "防坑",
       "title": "0 利息分期",
-      "text": "广告写着「0 利息分期」，小字里有一行服务费。",
+      "text": "培训班的广告写着「0 利息分期」，小字里有一行服务费。",
       "when": {
         "year": [
           1,
@@ -545,7 +546,8 @@
           "shopping_street",
           "convenience_store",
           "study_room",
-          "rental"
+          "rental",
+          "job_fair"
         ]
       },
       "weight": 6,

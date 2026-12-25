@@ -15,13 +15,16 @@ import { crushAfterstory, crushName } from '../core/farewell';
 import { buildReport, reportPlayCodeForDuration } from '../core/report';
 import { pickQuiz, gradeQuiz, saveQuizRun } from '../core/quiz';
 import { generateICS } from '../core/ics';
-import { buildCountdown, COUNTDOWN_ROUTES, COUNTDOWN_STAGES } from '../core/countdown';
+import { buildCountdown, COUNTDOWN_ROUTES, COUNTDOWN_STAGES, gradeOf } from '../core/countdown';
 import type { CountdownRoute, CountdownStage } from '../core/countdown';
+import { enrollYearOf, nextDate } from '../core/reminders';
+import type { YearMonth } from '../core/reminders';
+import type { TicketStub } from '../core/ticket';
 import { getResumeCard } from '../core/resume';
 import { DurationTracker, emptyDurationSummary } from '../core/duration';
 import { normalizeGameMode } from '../core/mode';
 import { publishRunRecord } from '../core/runRecord';
-import type { ReportModel } from '../core/report';
+import type { KeyNodeDef, ReportModel } from '../core/report';
 import { unlockAtlas } from '../game/atlas';
 import { audio } from '../game/Audio';
 import {
@@ -62,6 +65,16 @@ interface Section {
   render: () => void;
 }
 
+/** 车票上的阶段：大一下 / 大二上 ……（year / term 可能是数组，取第一个） */
+function ticketStageLabel(stage: TicketStub['opportunity']['stage']): string {
+  const yearRaw = Array.isArray(stage.year) ? stage.year[0] : stage.year;
+  const termRaw = Array.isArray(stage.term) ? stage.term[0] : stage.term;
+  const year = yearRaw ?? 1;
+  const cn = ['一', '二', '三', '四'][year - 1] ?? String(year);
+  const half = termRaw === 'autumn' ? '上' : '下';
+  return `大${cn}${half}`;
+}
+
 export class Report {
   private readonly layer: HTMLDivElement;
   private readonly scroll: HTMLDivElement;
@@ -70,7 +83,6 @@ export class Report {
   private readonly nextBtn: HTMLButtonElement;
   private readonly allBtn: HTMLButtonElement;
   private readonly restartBtn: HTMLButtonElement;
-  private readonly fullFromQuickBtn: HTMLButtonElement;
   private timing: DurationTracker | null = null;
   private latestPayload: GameEndedPayload | null = null;
   private reportInput: Parameters<typeof buildReport>[0] | null = null;
@@ -133,7 +145,7 @@ export class Report {
 
     this.restartBtn = document.createElement('button');
     this.restartBtn.type = 'button';
-    this.restartBtn.className = 'report-btn hidden';
+    this.restartBtn.className = 'report-btn primary hidden';
     this.restartBtn.textContent = '再走一次';
     this.restartBtn.addEventListener('click', () => {
       const mode = this.timing?.mode ?? normalizeGameMode(this.latestPayload?.gameMode);
@@ -141,19 +153,10 @@ export class Report {
       bus.emit(BUS.GAME_RESTART_MODE, { gameMode: mode });
     });
 
-    this.fullFromQuickBtn = document.createElement('button');
-    this.fullFromQuickBtn.type = 'button';
-    this.fullFromQuickBtn.className = 'report-btn primary hidden';
-    this.fullFromQuickBtn.textContent = '想看完整四年？开始完整模式';
-    this.fullFromQuickBtn.addEventListener('click', () => {
-      this.finishTiming();
-      bus.emit(BUS.QUICK_TO_FULL, {});
-    });
-
     document.addEventListener('visibilitychange', this.onVisibility);
     window.addEventListener('blur', this.onBlur);
     window.addEventListener('focus', this.onFocus);
-    foot.append(this.nextBtn, this.allBtn, this.restartBtn, this.fullFromQuickBtn);
+    foot.append(this.nextBtn, this.allBtn, this.restartBtn);
     this.layer.append(top, this.scroll, foot);
     parent.appendChild(this.layer);
   }
@@ -215,7 +218,6 @@ export class Report {
     this.revealed = 0;
     this.nextBtn.classList.remove('hidden');
     this.allBtn.classList.toggle('hidden', mode === 'quick');
-    this.fullFromQuickBtn.classList.add('hidden');
     this.layer.classList.remove('hidden');
     this.scroll.scrollTop = 0;
     if (mode === 'quick') {
@@ -268,16 +270,17 @@ export class Report {
 
   /**
    * T15：单列竖排，按 story-v2 第十节的板块顺序。
-   * ① 你的去向 ② 四个人的四条路 ③ 你的简历 ④ 学长的考题复测
-   * ⑤ 心动对象 ⑥ 下一步建议 ⑦ 我的毕业倒计时 ⑧ 导出与分享
+   * ① 毕业车票 ② 你的去向 ③ 四个人的四条路 ④ 你的简历 ⑤ 学长的考题复测
+   * ⑥ 心动对象 ⑦ 下一步建议 ⑧ 我的毕业倒计时 ⑨ 导出与分享
    */
   private buildSections(model: ReportModel): Section[] {
-    const numerals = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
+    const numerals = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨'];
     const sections: Section[] = [];
     const add = (title: string, render: () => HTMLElement): void => {
       const mark = numerals[sections.length] ?? '';
       sections.push(this.section(`${mark} ${title}`, render));
     };
+    add('毕业车票', () => this.renderTicket(model));
     add('你的去向', () => this.renderEnding(model));
     add('四个人的四条路', () => this.renderFourPaths(model));
     add('你的简历', () => this.renderResume());
@@ -359,10 +362,238 @@ export class Report {
     this.nextBtn.classList.add('hidden');
     this.allBtn.classList.add('hidden');
     this.restartBtn.classList.remove('hidden');
-    this.fullFromQuickBtn.classList.toggle('hidden', !this.model?.quick);
   }
 
   /* ------------------------------ 各段内容 ------------------------------ */
+
+  /** D：毕业车票 —— 每遇到一个机会印一道，点一道看详情，再按年级存进日历 */
+  private renderTicket(model: ReportModel): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'report-ticket-wrap';
+    const stubs = model.share.stubs;
+
+    const ticket = document.createElement('div');
+    ticket.className = 'report-ticket';
+
+    const main = document.createElement('div');
+    main.className = 'report-ticket-main';
+
+    const header = document.createElement('div');
+    header.className = 'report-ticket-header';
+    const school = document.createElement('span');
+    school.className = 'report-ticket-school';
+    school.textContent = '江州大学';
+    const range = document.createElement('span');
+    range.className = 'report-ticket-range';
+    range.textContent = '2022.09 → 2026.06';
+    const endingName = document.createElement('span');
+    endingName.className = 'report-ticket-ending';
+    endingName.textContent = model.ending.name;
+    header.append(school, range, endingName);
+
+    const barcode = document.createElement('div');
+    barcode.className = 'report-ticket-barcode';
+
+    const counts = document.createElement('div');
+    counts.className = 'report-ticket-counts';
+    const caughtCount = stubs.filter((stub) => stub.status === 'caught').length;
+    counts.textContent = `停下来 ${caughtCount} 次 · 走过去 ${stubs.length - caughtCount} 次`;
+
+    main.append(header, barcode, counts);
+
+    const stubCol = document.createElement('div');
+    stubCol.className = 'report-ticket-stub';
+    const nameEl = document.createElement('div');
+    nameEl.className = 'report-ticket-name';
+    nameEl.textContent = this.latestPayload?.state.name ?? '';
+    const majorEl = document.createElement('div');
+    majorEl.className = 'report-ticket-major';
+    majorEl.textContent = model.majorName;
+    const codeEl = document.createElement('div');
+    codeEl.className = 'report-ticket-code';
+    codeEl.textContent = `人生编号 NO.${model.share.seed.toString(36).toUpperCase()}`;
+    stubCol.append(nameEl, majorEl, codeEl);
+
+    ticket.append(main, stubCol);
+
+    const detail = document.createElement('div');
+    detail.className = 'report-ticket-detail hidden';
+    const buttons: HTMLButtonElement[] = [];
+
+    const selectStub = (index: number): void => {
+      buttons.forEach((button, buttonIndex) => button.classList.toggle('selected', buttonIndex === index));
+      detail.replaceChildren();
+      const stub = stubs[index];
+      if (!stub) {
+        detail.classList.add('hidden');
+        return;
+      }
+      detail.classList.remove('hidden');
+      const opp = stub.opportunity;
+
+      const title = document.createElement('div');
+      title.className = 'report-ticket-detail-title';
+      const statusText = stub.status === 'caught'
+        ? '赶上了'
+        : stub.status === 'missed'
+          ? '走过去了'
+          : '那时还不够条件';
+      title.textContent = `${ticketStageLabel(opp.stage)} · ${opp.name} · ${statusText}`;
+      detail.appendChild(title);
+
+      const inGame = document.createElement('div');
+      inGame.className = 'report-ticket-detail-game';
+      if (stub.status === 'caught') {
+        inGame.textContent = `游戏里：${opp.takeText}`;
+      } else if (stub.status === 'missed') {
+        inGame.textContent = `游戏里：${opp.missedLater ?? opp.missText ?? ''}`;
+      } else {
+        inGame.textContent = opp.lockedText ?? '';
+      }
+      detail.appendChild(inGame);
+
+      if (opp.nodeId) {
+        const node = keyNodes.find((item) => item.id === opp.nodeId);
+        if (node) {
+          const real = document.createElement('div');
+          real.className = 'report-ticket-detail-real';
+          real.append(document.createTextNode(`现实里：${node.when}`));
+          const domain = node.official?.domain?.trim() ?? '';
+          if (domain) {
+            const link = document.createElement('a');
+            link.className = 'report-ticket-link';
+            link.href = `https://${domain}`;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = node.official?.name || domain;
+            real.append(document.createTextNode(' '), link);
+          }
+          detail.appendChild(real);
+        }
+      }
+    };
+
+    stubs.forEach((stub, index) => {
+      const mark = document.createElement('button');
+      mark.type = 'button';
+      mark.className = `report-ticket-mark ${stub.status}`;
+      mark.style.animationDelay = `${index * 80}ms`;
+      mark.setAttribute('aria-label', `${ticketStageLabel(stub.opportunity.stage)} ${stub.opportunity.name}`);
+      mark.addEventListener('click', () => selectStub(index));
+      barcode.appendChild(mark);
+      buttons.push(mark);
+    });
+
+    const defaultIndex = stubs.findIndex(
+      (stub) => stub.status !== 'caught' && Boolean(stub.opportunity.nodeId),
+    );
+    if (defaultIndex >= 0) selectStub(defaultIndex);
+
+    wrap.append(ticket, detail, this.renderTicketCalendar(stubs));
+    return wrap;
+  }
+
+  private renderTicketCalendar(stubs: TicketStub[]): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'report-ticket-calendar';
+
+    // 没赶上的机会对应节点去重；没有时改用这一局所有节点
+    const collectNodes = (onlyMissed: boolean): KeyNodeDef[] => {
+      const ids: string[] = [];
+      const seen = new Set<string>();
+      for (const stub of stubs) {
+        const id = stub.opportunity.nodeId;
+        if (!id || seen.has(id)) continue;
+        if (onlyMissed && stub.status === 'caught') continue;
+        seen.add(id);
+        ids.push(id);
+      }
+      return ids
+        .map((id) => keyNodes.find((node) => node.id === id))
+        .filter((node): node is KeyNodeDef => Boolean(node));
+    };
+
+    const missedNodes = collectNodes(true);
+    const nodes = missedNodes.length > 0 ? missedNodes : collectNodes(false);
+    const question = document.createElement('div');
+    question.className = 'report-ticket-question';
+    question.textContent = missedNodes.length > 0
+      ? `走过去的这些里，有 ${missedNodes.length} 件现实里有报名时间。你现在读几年级？`
+      : '这一局的报名都赶上了。现实里的时间也存一份？你现在读几年级？';
+
+    const chips = document.createElement('div');
+    chips.className = 'report-ticket-chips';
+    const list = document.createElement('div');
+    list.className = 'report-ticket-dates';
+
+    const today = new Date();
+    let enrollYear = 0;
+    let datedItems: { node: KeyNodeDef; date: YearMonth }[] = [];
+
+    const icsBtn = document.createElement('button');
+    icsBtn.type = 'button';
+    icsBtn.className = 'report-btn report-btn-secondary report-ticket-ics hidden';
+    icsBtn.textContent = '加进我的日历（.ics）';
+    icsBtn.addEventListener('click', () => {
+      if (datedItems.length === 0) return;
+      const ics = generateICS(
+        { enrollYear, nodes: datedItems.map((item) => item.node) },
+        today,
+      );
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '毕业车票_提醒.ics';
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    const chipEls: HTMLButtonElement[] = [];
+    for (const st of COUNTDOWN_STAGES) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'report-ticket-chip';
+      chip.textContent = st.label;
+      chip.addEventListener('click', () => {
+        chipEls.forEach((el) => el.classList.toggle('active', el === chip));
+        list.replaceChildren();
+        icsBtn.classList.add('hidden');
+        enrollYear = enrollYearOf(gradeOf(st.id), today);
+        const dated: { node: KeyNodeDef; date: YearMonth }[] = [];
+        const passed: KeyNodeDef[] = [];
+        for (const node of nodes) {
+          const next = node.remind ? nextDate(node.remind, enrollYear, today) : null;
+          if (next) dated.push({ node, date: next });
+          else passed.push(node);
+        }
+        dated.sort((a, b) => a.date.year - b.date.year || a.date.month - b.date.month);
+        datedItems = dated;
+        for (const item of dated) {
+          const row = document.createElement('div');
+          row.className = 'report-ticket-date';
+          row.textContent = `${item.date.year} 年 ${item.date.month} 月　${item.node.title}`;
+          list.appendChild(row);
+        }
+        for (const node of passed) {
+          const row = document.createElement('div');
+          row.className = 'report-ticket-date passed';
+          row.textContent = `你这一届已经过了　${node.title}`;
+          list.appendChild(row);
+        }
+        if (dated.length > 0) icsBtn.classList.remove('hidden');
+      });
+      chips.appendChild(chip);
+      chipEls.push(chip);
+    }
+
+    const note = document.createElement('div');
+    note.className = 'report-ticket-note';
+    note.textContent = '具体日期以当年官方公告为准。';
+
+    wrap.append(question, chips, list, icsBtn, note);
+    return wrap;
+  }
 
   private renderEnding(model: ReportModel): HTMLElement {
     const wrap = document.createElement('div');
@@ -721,33 +952,6 @@ export class Report {
     });
     codeRow.append(code, copy);
     wrap.appendChild(codeRow);
-
-    // T15：导出 .ics 日历（只导出 verified=true 的节点）
-    const verifiedNodes = keyNodes.filter((n) => n.verified);
-    if (verifiedNodes.length > 0) {
-      const icsBtn = document.createElement('button');
-      icsBtn.type = 'button';
-      icsBtn.className = 'report-btn report-btn-secondary';
-      icsBtn.textContent = '导出日历（.ics）';
-      icsBtn.addEventListener('click', () => {
-        // 入学年份缺省时，按倒计时里选的当前年级反推
-        const stageOffset: Record<CountdownStage, number> = { pre: 0, year1: 0, year2: 1, year3: 2, year4: 3 };
-        const enrollYear = model.enrollYear ?? (new Date().getFullYear() - stageOffset[this.countdownStage]);
-        const ics = generateICS({ enrollYear, nodes: verifiedNodes });
-        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `毕业倒计时_${enrollYear}.ics`;
-        a.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      });
-      wrap.appendChild(icsBtn);
-      const note = document.createElement('div');
-      note.className = 'report-muted';
-      note.textContent = '日历只包含已核实的节点；具体时间以当年官方公告为准。';
-      wrap.appendChild(note);
-    }
 
     return wrap;
   }

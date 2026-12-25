@@ -22,7 +22,7 @@ import { percentile } from '../src/core/stats';
 import type { TimelineData } from '../src/core/timeline';
 import type { RoommateData } from '../src/core/types';
 import type { GameMode } from '../src/core/mode';
-import { eventPool, timelineData, timelineQuickData } from '../src/game/loadStory';
+import { eventPool, timelineData } from '../src/game/loadStory';
 import { computeWalkGaps } from '../src/core/walkGap';
 import { parseSimulateArgs, simulationCsvName, simulationJsonName } from './simulateArgs';
 
@@ -383,7 +383,7 @@ function checkTargets(summaries: Record<BotKind, BotSummary>, mode: GameMode) {
 const args = parseSimulateArgs(process.argv.slice(2));
 
 for (const mode of args.modes) {
-const modeTimeline: TimelineData = mode === 'quick' ? timelineQuickData : timelineData;
+const modeTimeline: TimelineData = mode === 'quick' ? timelineData : timeline;
 const summaries = {} as Record<BotKind, BotSummary>;
 const allRuns: SimulationResult[] = [];
 

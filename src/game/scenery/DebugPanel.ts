@@ -10,7 +10,7 @@
 import Phaser from 'phaser';
 import { resolveTimeline, sceneStart } from '../../core/timeline';
 import type { Change, GameState } from '../../core/types';
-import { timelineForMode } from '../loadStory';
+import { timelineData } from '../loadStory';
 
 export interface DebugPanelHost {
   /** state 对象引用，内部字段变化自动可见 */
@@ -175,7 +175,7 @@ export class DebugPanel {
     if (!import.meta.env.DEV) return;
     const host = this.host;
     host.setGameMode('quick');
-    host.setTimeline(resolveTimeline(timelineForMode('quick'), host.state));
+    host.setTimeline(resolveTimeline(timelineData, host.state));
     const segments = (host.timeline() as any).segments as any[];
     const segmentIndex = segments.findIndex((s: any) => s.year === 4 && s.term === 'summer');
     const segment = segments[segmentIndex];

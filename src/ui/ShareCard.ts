@@ -3,15 +3,6 @@
  * 界面层用 <img src=dataURL> 展示，手机和微信里都能长按保存。
  */
 import type { ShareReport } from '../core/report';
-import { majorDefs } from '../game/loadStory';
-
-const ATTR_KEYS = [
-  { key: 'study', label: '学业' },
-  { key: 'skill', label: '能力' },
-  { key: 'exp', label: '经历' },
-  { key: 'social', label: '人脉' },
-  { key: 'mood', label: '心态' },
-] as const;
 
 const WIDTH = 340;
 const HEIGHT = 430;
@@ -69,11 +60,55 @@ export class ShareCard {
     ending.style.cssText =
       'margin-top:4px;font-size:12px;color:#cfd6e6;text-align:center;';
 
-    const radar = document.createElement('canvas');
-    radar.width = 600;
-    radar.height = 360;
-    radar.style.cssText = 'display:block;width:300px;height:180px;margin:8px auto 0;';
-    this.drawRadar(radar, share);
+    // 毕业车票：米色一块，用到站的实线 / 走过去的虚线替换原来的五维雷达图
+    const ticket = document.createElement('div');
+    ticket.style.cssText = [
+      'margin-top:8px',
+      'height:156px',
+      'box-sizing:border-box',
+      'padding:10px 12px',
+      'background:#f3e9cf',
+      'color:#2a2116',
+      'display:flex',
+      'flex-direction:column',
+      'justify-content:space-between',
+      'overflow:hidden',
+    ].join(';');
+
+    const ticketHead = document.createElement('div');
+    ticketHead.textContent = `江州大学 / 2022.09 → 2026.06 / ${share.endingName}`;
+    ticketHead.style.cssText =
+      'font-size:11px;font-weight:bold;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+
+    const barcode = document.createElement('div');
+    barcode.style.cssText = 'display:flex;align-items:stretch;gap:2px;height:62px;overflow:hidden;';
+    for (const stub of share.stubs) {
+      const bar = document.createElement('div');
+      bar.style.cssText = [
+        'flex:0 0 auto',
+        'width:6px',
+        'height:62px',
+        'box-sizing:border-box',
+        stub.status === 'caught'
+          ? 'background:#2a2116'
+          : 'border:1px dashed #b06a4a;background:transparent',
+      ].join(';');
+      barcode.appendChild(bar);
+    }
+
+    const caughtCount = share.stubs.filter((stub) => stub.status === 'caught').length;
+    const missedStubs = share.stubs.filter((stub) => stub.status !== 'caught');
+    const stats = document.createElement('div');
+    let statsText = `停下来 ${caughtCount} 次 · 走过去 ${missedStubs.length} 次`;
+    if (missedStubs.length > 0) {
+      const names = missedStubs.slice(0, 3).map((stub) => stub.opportunity.name).join('、');
+      statsText += `　走过去的：${names}`;
+    }
+    stats.textContent = statsText;
+    stats.style.cssText =
+      'font-size:9px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+
+    ticket.append(ticketHead, barcode, stats);
 
     const quote = document.createElement('div');
     quote.textContent = `「${share.quote}」`;
@@ -87,81 +122,10 @@ export class ShareCard {
     const seed = document.createElement('span');
     seed.textContent = `人生编号 NO.${share.seed.toString(36).toUpperCase()}`;
     const mark = document.createElement('span');
-    mark.textContent = '按住 D，走完大学四年';
+    mark.textContent = '游戏里错过一次，现实里别再错过';
     foot.append(seed, mark);
 
-    card.append(kicker, title, ending, radar, quote, foot);
+    card.append(kicker, title, ending, ticket, quote, foot);
     return card;
-  }
-
-  /** 五维雷达图：网格 + 数据多边形 + 轴标签 */
-  private drawRadar(canvas: HTMLCanvasElement, share: ShareReport): void {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.scale(2, 2);
-
-    const cx = 150;
-    const cy = 86;
-    const radius = 52;
-    const step = (Math.PI * 2) / ATTR_KEYS.length;
-    const angle = (index: number) => -Math.PI / 2 + index * step;
-    const point = (index: number, value: number) => ({
-      x: cx + Math.cos(angle(index)) * radius * value,
-      y: cy + Math.sin(angle(index)) * radius * value,
-    });
-
-    // 背景网格
-    ctx.strokeStyle = '#2a3245';
-    ctx.lineWidth = 1;
-    for (const ratio of [0.25, 0.5, 0.75, 1]) {
-      ctx.beginPath();
-      for (let i = 0; i < ATTR_KEYS.length; i++) {
-        const p = point(i, ratio);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.closePath();
-      ctx.stroke();
-    }
-    for (let i = 0; i < ATTR_KEYS.length; i++) {
-      const p = point(i, 1);
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-    }
-
-    // 数据多边形
-    ctx.beginPath();
-    ATTR_KEYS.forEach((item, index) => {
-      const value = Math.max(0.05, Math.min(1, (share.attrs[item.key] ?? 0) / 100));
-      const p = point(index, value);
-      if (index === 0) ctx.moveTo(p.x, p.y);
-      else ctx.lineTo(p.x, p.y);
-    });
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(255, 215, 106, 0.28)';
-    ctx.fill();
-    ctx.strokeStyle = '#ffd76a';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 轴标签与数值
-    ctx.font = '10px "Microsoft YaHei", "PingFang SC", sans-serif';
-    ATTR_KEYS.forEach((item, index) => {
-      const p = point(index, 1.24);
-      ctx.fillStyle = '#cfd6e6';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(item.label, p.x, p.y - 6);
-      ctx.fillStyle = '#ffd76a';
-      ctx.fillText(String(share.attrs[item.key] ?? 0), p.x, p.y + 7);
-    });
-
-    // 专业名放雷达图底部
-    const major = majorDefs.find((item) => item.name === share.majorName);
-    ctx.fillStyle = '#8a93a8';
-    ctx.textAlign = 'center';
-    ctx.fillText(major ? major.desc : '', cx, cy + radius + 30);
   }
 }

@@ -128,8 +128,17 @@ interface RawInterviewData {
   config: {
     rounds: number;
     tensionStart: number;
+    tensionPerRound: number;
+    startModifiers: Array<{ if: Condition; add: number }>;
+    blockAt: number;
     slipAt: number;
-    breathePerSecond: number;
+    breath: {
+      times: number;
+      calm: number;
+      panic: number;
+      floor: number;
+      chance: Array<{ moodGte: number; percent: number }>;
+    };
     slip: { label: string; score: number; tension: number; tip: string };
     grades: Record<string, { minScore: number; flag: string; title: string; feedback: string; advice: string }>;
   };
@@ -383,8 +392,8 @@ function textLength(value: LocalizedText | undefined): { max: number; text: stri
   return { max: Math.max(0, ...lengths), text: first };
 }
 
-if (requiredEvents.length !== 20) {
-  errors.push(`必经事件应为 20 个，当前 ${requiredEvents.length} 个（T6 加了 civil_exam 国考考场）`);
+if (requiredEvents.length !== 24) {
+  errors.push(`必经事件应为 24 个，当前 ${requiredEvents.length} 个（T6 加了 civil_exam 国考考场；补了四个未报名考场事件）`);
 }
 if (campusEvents.length < 15 || campusEvents.length > 20) {
   errors.push(`校内共享事件应保留 15～20 个，当前 ${campusEvents.length} 个`);
@@ -841,8 +850,35 @@ if (interviewConfig.tensionStart < 0 || interviewConfig.tensionStart > 100) {
 if (interviewConfig.slipAt <= interviewConfig.tensionStart || interviewConfig.slipAt > 100) {
   errors.push('面试说错话阈值应高于初始紧张值且不超过 100');
 }
-if (interviewConfig.breathePerSecond <= 0) {
-  errors.push('面试深呼吸每秒降低值必须大于 0');
+if (interviewConfig.tensionPerRound <= 0) {
+  errors.push('面试每轮紧张值增量必须大于 0');
+}
+if (!(interviewConfig.tensionStart < interviewConfig.blockAt && interviewConfig.blockAt < interviewConfig.slipAt)) {
+  errors.push('面试紧张值阈值应满足 tensionStart < blockAt < slipAt');
+}
+if (
+  interviewConfig.tensionStart + interviewConfig.tensionPerRound * (interviewConfig.rounds - 1) <
+  interviewConfig.blockAt
+) {
+  errors.push('面试紧张值增长到不了红线（blockAt），红线形同虚设');
+}
+const breath = interviewConfig.breath;
+if (breath.times < 1 || breath.times > 5) {
+  errors.push(`面试深呼吸次数应在 1～5 之间，当前 ${breath.times}`);
+}
+if (breath.calm <= 0 || breath.panic <= 0) {
+  errors.push('面试深呼吸 calm 和 panic 都必须大于 0');
+}
+if (breath.floor <= 0 || breath.floor >= interviewConfig.tensionStart) {
+  errors.push('面试深呼吸 floor 必须大于 0 且小于 tensionStart');
+}
+for (const chance of breath.chance) {
+  if (!(chance.percent > 0 && chance.percent < 100)) {
+    errors.push(`面试深呼吸概率应在 0 和 100 之间（不含两头），当前 ${chance.percent}`);
+  }
+}
+if (breath.chance[breath.chance.length - 1]?.moodGte !== 0) {
+  errors.push('面试深呼吸概率最后一档的 moodGte 必须是 0');
 }
 for (const grade of ['A', 'B', 'C']) {
   const def = interviewConfig.grades[grade];

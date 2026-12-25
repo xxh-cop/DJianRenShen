@@ -28,6 +28,7 @@ import {
   tryTakeOpportunity,
 } from '../core/opportunities';
 import type { Opportunity } from '../core/opportunities';
+import { recordMiss } from '../core/ticket';
 import { ForkRoad } from '../game/scenery/ForkRoad';
 import { WindowSignView, type OpportunityViewStatus } from '../game/scenery/WindowSign';
 import type {
@@ -39,6 +40,7 @@ import type {
 import {
   GAME_HEIGHT,
   GAME_WIDTH,
+  OPENING_QUIZ_ENABLED,
   PLAYER_SCREEN_X,
   WALK_ACCELERATION,
   WALK_DECELERATION,
@@ -56,6 +58,8 @@ import type { PlayerReturnState } from '../core/stageShot';
 import { computeAppearance } from '../core/appearance';
 import type { Appearance } from '../core/appearance';
 import { apply } from '../core/effects';
+import { applyPicks } from '../core/checklist';
+import { resolveAtTrigger } from '../core/eventSwap';
 import { isMinigameId, minigameDef } from '../core/minigames';
 import { RNG } from '../core/rng';
 import { defaultTimeForYear, resolveSceneArt, sceneLocalDistance, seasonFromTimeline } from '../core/scenery';
@@ -81,7 +85,7 @@ import {
   majorDefs,
   sceneDefs,
   sceneArtData,
-  timelineForMode,
+  timelineData,
   traitDefs,
 } from '../game/loadStory';
 import { Spawner } from '../game/Spawner';
@@ -133,8 +137,8 @@ export class RoadScene extends Phaser.Scene {
   private elapsed = 0;
 
   private state!: GameState;
-  private timeline: TimelineData = timelineForMode('full');
-  private gameMode: GameMode = 'full';
+  private timeline: TimelineData = timelineData;
+  private gameMode: GameMode = 'quick';
   private timing!: DurationTracker;
   private bootData: { setup?: SetupConfirmPayload; save?: SaveData } = {};
   private eventsById = new Map<string, GameEvent>();
@@ -332,7 +336,7 @@ export class RoadScene extends Phaser.Scene {
         save.timing ?? emptyDurationSummary(this.gameMode, this.elapsed),
       );
       this.timing.start();
-      this.timeline = resolveTimeline(timelineForMode(this.gameMode), this.state);
+      this.timeline = resolveTimeline(timelineData, this.state);
       this.enterScene(save.segmentIndex, save.sceneIndex);
       this.applyRestoreFilter();
     } else if (this.bootData.setup) {
@@ -354,14 +358,14 @@ export class RoadScene extends Phaser.Scene {
       // 二周目检测：之前通过任意结局 → 标记 newGamePlus
       this.state.newGamePlus = getCleared() !== null;
       setupOpeningStory(this.state);
-      this.timeline = resolveTimeline(timelineForMode(this.gameMode), this.state);
+      this.timeline = resolveTimeline(timelineData, this.state);
       this.enterScene(0, 0);
     } else {
       // 直接进入场景时的兜底
       this.state = createState('computer', '', '', '', Date.now() >>> 0);
       this.state.newGamePlus = getCleared() !== null;
       setupOpeningStory(this.state);
-      this.timeline = resolveTimeline(timelineForMode(this.gameMode), this.state);
+      this.timeline = resolveTimeline(timelineData, this.state);
       this.enterScene(0, 0);
     }
 
@@ -512,7 +516,7 @@ export class RoadScene extends Phaser.Scene {
         this.distance = this.sceneEnd;
         // 跨学期时按最新标记重新解析分支场景（例如秋招面试是否拿到 HR 通过）
         if (next.segmentIndex !== this.segmentIndex) {
-          this.timeline = resolveTimeline(timelineForMode(this.gameMode), this.state);
+          this.timeline = resolveTimeline(timelineData, this.state);
         }
         this.enterScene(next.segmentIndex, next.sceneIndex);
         // 站台 → walking 过渡：createPlayerReturn 让 playerX 从站台末端（~448）
@@ -993,6 +997,15 @@ export class RoadScene extends Phaser.Scene {
 
   /** C3/T5：为当前场景重建路牌列表（进场景时调用） */
   private initWindowSigns(scene: { scene: string; length: number; fixed: { at: number; event: string }[]; slots: number }): void {
+    const isQuick = this.gameMode === 'quick';
+    let recordedNew = false;
+    // 离开上一场景时把没处理的牌子全部补记：有些牌子的截止点在场景终点之后，
+    // 玩家离开时还没过期，不补记就会从车票上消失。
+    if (isQuick) {
+      for (const w of this.windowSigns) {
+        if (recordMiss(w.sign as unknown as Opportunity, this.state)) recordedNew = true;
+      }
+    }
     for (const w of this.windowSigns) w.view.destroy();
     this.windowSigns = [];
 
@@ -1040,6 +1053,7 @@ export class RoadScene extends Phaser.Scene {
         // 新系统：走过 deadline 算 missed（neverExpires 除外）
         const dl = opportunityDeadline(sign as Opportunity);
         if (dl !== null && localDistance >= dl) {
+          if (recordMiss(sign as Opportunity, this.state)) recordedNew = true;
           w.view.status = 'missed';
         }
       } else {
@@ -1049,6 +1063,8 @@ export class RoadScene extends Phaser.Scene {
         }
       }
     }
+
+    if (recordedNew) this.emitStateChanged([]);
   }
 
   /** C3/T5：每帧更新路牌状态（update 里紧跟 updateMarkers 之后调用） */
@@ -1084,6 +1100,10 @@ export class RoadScene extends Phaser.Scene {
           // T5：自动算错过（neverExpires 不会到这里）
           // 从 open_blocked 变成 missed 时显示锁定原因，而不是通用的报名截止
           const opp = sign as Opportunity;
+          if (recordMiss(opp, this.state)) {
+            // 车票新多一道，立刻刷新顶部
+            this.emitStateChanged([]);
+          }
           const missedText = prevSt === 'open_blocked'
             ? (w.view.lockedText || opp.lockedText || `${sign.name} · 已截止`)
             : (opp.missText || `${sign.name} · 已截止`);
@@ -1287,11 +1307,12 @@ export class RoadScene extends Phaser.Scene {
   private triggerEvent(index: number): void {
     const item = this.scheduled[index];
     if (!item) return;
-    const event = this.eventsById.get(item.eventId);
-    if (!event) return;
+    const rawEvent = this.eventsById.get(item.eventId);
+    if (!rawEvent) return;
+    const event = resolveAtTrigger(rawEvent, this.state, this.eventsById);
 
     // T10：序章 intro_train_station 之前先弹 Quiz 前测（只在首次、未做过时触发）
-    if (event.id === INTRO_EVENT_ID && this.state.quizSeed === undefined) {
+    if (OPENING_QUIZ_ENABLED && event.id === INTRO_EVENT_ID && this.state.quizSeed === undefined) {
       this.state.quizSeed = (this.state.seed ^ 0x12345678) >>> 0;
       this.quizPrePending = true;
       this.waiting = true; // 暂停自动前进，等 Quiz 完成
@@ -1333,10 +1354,14 @@ export class RoadScene extends Phaser.Scene {
       choice: option.id,
     });
 
-    const changes = option.effect ? apply(option.effect, this.state) : [];
+    const pickChanges = applyPicks(event, payload.picks ?? [], this.state);
+    const changes = [
+      ...pickChanges,
+      ...(option.effect ? apply(option.effect, this.state) : []),
+    ];
     if (option.effect?.path) {
       // 选完方向后，重新解析带 path 条件的分支场景
-      this.timeline = resolveTimeline(timelineForMode(this.gameMode), this.state);
+      this.timeline = resolveTimeline(timelineData, this.state);
     }
 
     const minigameId = option.effect?.minigame ?? changes.find((change) => change.key === 'minigame')?.value;

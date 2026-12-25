@@ -7,13 +7,12 @@
       "subtitle": "导师把你的名字写进了论文致谢。",
       "priority": 1,
       "path": "study",
-      "text": "夏令营回来后，导师主动联系你，说实验室名额留了一个。你把这个消息先告诉了阿卷，阿卷回了一串表情包。",
-      "threeYears": "你在实验室待到很晚，导师把你的名字写进了论文致谢。你还记得大三那个夏天，投出去的第一份夏令营申请。",
-      "deciderNode": "你赶上了大三下的夏令营，又走完了预推免",
+      "text": "预推免过后，导师给你打了电话，说实验室名额留了一个。你把这个消息先告诉了阿卷，阿卷回了一串表情包。",
+      "threeYears": "你在实验室待到很晚，导师把你的名字写进了论文致谢。你还记得那年九月，推免系统开的第一天。",
+      "deciderNode": "你赶上了九月的预推免",
       "condition": {
         "all": [
           { "flag": "path_study" },
-          { "flag": "camp" },
           { "flag": "baoyan_ready" },
           { "attr": "study", "gte": 45 }
         ]
@@ -21,9 +20,7 @@
       "quickCondition": {
         "all": [
           { "flag": "path_study" },
-          { "flag": "camp" },
-          { "flag": "baoyan_ready" },
-          { "attr": "study", "gte": 35 }
+          { "flag": "baoyan_ready" }
         ]
       }
     },
@@ -65,6 +62,24 @@
       "threeYears": "你决定再考一年。这一次，你在计划表里给自己留了休息日。",
       "deciderNode": "这次没上，但你知道自己差在哪",
       "condition": { "flag": "path_study" }
+    },
+    {
+      "id": "study_late",
+      "name": "晚一年出发",
+      "title": "晚一年出发",
+      "subtitle": "十二月那天，你没有准考证。",
+      "priority": 4,
+      "path": "study",
+      "text": "考研报名在十月，你走过去了。第二年十月，你提前一周就把报名网页存进了收藏夹。",
+      "threeYears": "你在另一座城市读研，比同届晚了一年。有学弟来问，你第一句话总是「先看报名时间」。",
+      "deciderNode": "十月的考研报名，你从牌子前走过去了",
+      "condition": {
+        "all": [
+          { "flag": "path_study" },
+          { "not": { "flag": "kaoyan" } },
+          { "not": { "flag": "baoyan_ready" } }
+        ]
+      }
     },
     {
       "id": "ideal_offer",
@@ -113,7 +128,7 @@
       "quickCondition": {
         "all": [
           { "flag": "path_job" },
-          { "any": [{ "flag": "early_batch" }, { "flag": "autumn_applied" }, { "flag": "interview_A" }, { "flag": "interview_B" }] }
+          { "any": [{ "flag": "interview_A" }, { "flag": "interview_B" }] }
         ]
       }
     },
@@ -121,17 +136,23 @@
       "id": "spring_patch",
       "name": "春招补录",
       "title": "春招补录",
-      "subtitle": "你把那年错过的提前批，写进了给学弟学妹的建议里。",
+      "subtitle": "你把走过去的报名时间，写进了给学弟学妹的建议里。",
       "priority": 15,
       "path": "job",
-      "text": "秋招没赶上，春天补录拿到了 offer。你把那年错过的提前批，写进了给学弟学妹的建议里。",
-      "threeYears": "秋招没赶上，春天补录拿到了 offer。你把那年错过的提前批，写进了给学弟学妹的建议里。",
-      "deciderNode": "你错过了提前批，春招补上了",
+      "text": "秋招没等到 offer，春天补录补上了。你把那年走过去的报名时间，写进了给学弟学妹的建议里。",
+      "threeYears": "秋招没等到 offer，春天补录补上了。你把那年走过去的报名时间，写进了给学弟学妹的建议里。",
+      "deciderNode": "秋招没成，春招补上了",
       "condition": {
         "all": [
           { "flag": "path_job" },
           { "flag": "spring_applied" },
           { "not": { "any": [{ "flag": "early_batch" }, { "flag": "autumn_applied" }] } }
+        ]
+      },
+      "quickCondition": {
+        "all": [
+          { "flag": "path_job" },
+          { "flag": "spring_applied" }
         ]
       }
     },
@@ -142,7 +163,7 @@
       "subtitle": "政审、体检、公示，一步一步走下去。",
       "priority": 21,
       "path": "civil",
-      "text": "国考出分那天，你比自己预估的多了 12 分。政审、体检、公示，一步一步走下去。阿卷说以后也要考来看你。",
+      "text": "出分那天，你比自己预估的多了 12 分。政审、体检、公示，一步一步走下去。阿卷说以后也要考来看你。",
       "threeYears": "你坐在窗口后面帮人办事，偶尔会想起考场门口的那阵风。",
       "deciderNode": "你报上了国考或省考，也顶住了笔试",
       "condition": {
@@ -155,8 +176,30 @@
       "quickCondition": {
         "all": [
           { "flag": "path_civil" },
-          { "any": [{ "flag": "guokao" }, { "flag": "shengkao" }] },
-          { "flag": "civil_exam_pass" }
+          {
+            "any": [
+              { "all": [{ "flag": "guokao" }, { "flag": "civil_exam_pass" }] },
+              { "all": [{ "flag": "shengkao" }, { "attr": "study", "gte": 40 }] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "civil_late",
+      "name": "晚一年进考场",
+      "title": "晚一年进考场",
+      "subtitle": "国考和省考，你都没有报上名。",
+      "priority": 24,
+      "path": "civil",
+      "text": "国考十月报名，省考一月前后报名，两次你都走过去了。你先找了份工作，把下一年的公告时间写在了墙上。",
+      "threeYears": "第二年你坐进了考场。出来的时候，你先给阿卷发了一条：「这次报上了。」",
+      "deciderNode": "国考和省考的报名，你都走过去了",
+      "condition": {
+        "all": [
+          { "flag": "path_civil" },
+          { "not": { "flag": "guokao" } },
+          { "not": { "flag": "shengkao" } }
         ]
       }
     },

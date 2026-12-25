@@ -7,6 +7,8 @@ import type { ChoiceItem, ChoiceOptions } from './Choices';
  * 只负责呈现与收集选项，不修改 GameState；选择仍由 bus 交回 RoadScene。
  * 视觉是通用的「校园消息 / 公告」样式，不仿冒任何真实 App。
  */
+type ChecklistItem = NonNullable<GameEvent['checklist']>['items'][number];
+
 export class NarrativeFrame {
   private readonly root: HTMLDivElement;
   private readonly panel: HTMLDivElement;
@@ -17,7 +19,7 @@ export class NarrativeFrame {
   private readonly choices: Choices;
   private timer: number | null = null;
   private event: GameEvent | null = null;
-  private onPick: ((optionId: string, skipFeedback?: boolean) => void) | null = null;
+  private onPick: ((optionId: string, skipFeedback?: boolean, picks?: string[]) => void) | null = null;
   private messages: Array<{ from: string; text: string }> = [];
   private shown = 0;
   private contextEl: HTMLParagraphElement | null = null;
@@ -26,6 +28,12 @@ export class NarrativeFrame {
   private choiceItems: ChoiceItem[] = [];
   private choiceOptions: ChoiceOptions = {};
   private messagesReady = false;
+  private checklistItems: ChecklistItem[] = [];
+  private pickMode = false;
+  private pickLimit = 0;
+  private selectedPicks: string[] = [];
+  private pickConfirm: HTMLButtonElement | null = null;
+  private pickKeyHandler: ((event: KeyboardEvent) => void) | null = null;
   private resolveText: (text: LocalizedText) => string;
 
   constructor(parent: HTMLElement, resolveText: (text: LocalizedText) => string) {
@@ -64,18 +72,25 @@ export class NarrativeFrame {
   show(
     event: GameEvent,
     items: ChoiceItem[],
-    onPick: (optionId: string, skipFeedback?: boolean) => void,
+    onPick: (optionId: string, skipFeedback?: boolean, picks?: string[]) => void,
     options: ChoiceOptions = {},
+    checklistItems?: ChecklistItem[],
   ): void {
     this.hide();
     this.event = event;
     this.onPick = onPick;
     this.callRevealed = false;
     this.pendingCallOption = '';
+    this.checklistItems = checklistItems ?? event.checklist?.items ?? [];
+    this.pickLimit = event.checklist?.pick ?? 0;
+    this.pickMode = event.frame === 'checklist' && this.pickLimit > 0;
+    this.selectedPicks = [];
     this.root.classList.remove('hidden');
-    this.root.dataset.options = String(items.length);
+    this.root.dataset.options = String(this.pickMode ? 0 : items.length);
     this.panel.dataset.frame = event.frame ?? 'groupchat';
+    this.panel.classList.toggle('is-pick', this.pickMode);
     this.skipButton.classList.toggle('hidden', !event.skippable);
+    this.hintEl.classList.toggle('hidden', event.frame !== 'groupchat');
     this.messagesReady = event.frame !== 'groupchat';
     if (event.frame !== 'wall') this.renderContext(event);
 
@@ -86,7 +101,10 @@ export class NarrativeFrame {
 
     this.choiceItems = items;
     this.choiceOptions = options;
-    if (event.frame !== 'groupchat' || this.messagesReady) this.showChoices();
+    if (this.pickMode) {
+      this.choices.hide();
+      this.installPickKeys();
+    } else if (event.frame !== 'groupchat' || this.messagesReady) this.showChoices();
     else this.choices.hide();
   }
 
@@ -96,6 +114,7 @@ export class NarrativeFrame {
 
   hide(): void {
     this.clearTimer();
+    this.removePickKeys();
     this.root.classList.add('hidden');
     this.body.className = 'narrative-body';
     this.body.replaceChildren();
@@ -110,6 +129,12 @@ export class NarrativeFrame {
     this.choiceItems = [];
     this.choiceOptions = {};
     this.messagesReady = false;
+    this.checklistItems = [];
+    this.pickMode = false;
+    this.pickLimit = 0;
+    this.selectedPicks = [];
+    this.pickConfirm = null;
+    this.panel.classList.remove('is-pick');
     this.skipButton.classList.add('hidden');
     this.choices.hide();
   }
@@ -196,9 +221,13 @@ export class NarrativeFrame {
     const checklist = event.checklist;
     this.titleEl.textContent = checklist?.title ?? '最近要做的事';
     this.body.classList.add('narrative-body--checklist');
+    if (this.pickMode) {
+      this.renderPickChecklist();
+      return;
+    }
     const list = document.createElement('div');
     list.className = 'todo-list';
-    for (const item of checklist?.items ?? []) {
+    for (const item of this.checklistItems) {
       const row = document.createElement('div');
       row.className = 'todo-item' + (item.done ? ' is-done' : '');
       const box = document.createElement('span');
@@ -214,6 +243,127 @@ export class NarrativeFrame {
     remaining.textContent = checklist?.remaining ?? '还有几件没做完。';
     list.appendChild(remaining);
     this.body.appendChild(list);
+  }
+
+  private renderPickChecklist(): void {
+    this.body.classList.add('narrative-body--pick');
+    const list = document.createElement('div');
+    list.className = 'todo-pick-list';
+    for (const item of this.checklistItems) {
+      if (item.done) {
+        const row = document.createElement('div');
+        row.className = 'todo-done-row';
+        const text = document.createElement('span');
+        text.className = 'todo-pick-text';
+        text.textContent = this.resolveText(item.text);
+        row.appendChild(text);
+        if (item.note) {
+          const note = document.createElement('span');
+          note.className = 'todo-pick-note';
+          note.textContent = this.resolveText(item.note);
+          row.appendChild(note);
+        }
+        list.appendChild(row);
+        continue;
+      }
+      if (!item.id) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'todo-pick-item';
+      button.dataset.pickId = item.id;
+      const box = document.createElement('span');
+      box.className = 'todo-pick-box';
+      const text = document.createElement('span');
+      text.className = 'todo-pick-text';
+      text.textContent = this.resolveText(item.text);
+      button.append(box, text);
+      if (item.note) {
+        const note = document.createElement('span');
+        note.className = 'todo-pick-note';
+        note.textContent = this.resolveText(item.note);
+        button.appendChild(note);
+      }
+      button.addEventListener('click', () => this.togglePick(item.id!));
+      list.appendChild(button);
+    }
+    this.body.appendChild(list);
+
+    const confirm = document.createElement('button');
+    confirm.type = 'button';
+    confirm.className = 'todo-confirm';
+    confirm.addEventListener('click', () => {
+      if (this.selectedPicks.length >= this.pickLimit) this.confirmPick();
+    });
+    this.pickConfirm = confirm;
+    this.body.appendChild(confirm);
+    this.updatePickUi();
+  }
+
+  private togglePick(id: string): void {
+    if (!this.pickMode) return;
+    const index = this.selectedPicks.indexOf(id);
+    if (index >= 0) {
+      this.selectedPicks.splice(index, 1);
+    } else {
+      if (this.selectedPicks.length >= this.pickLimit) this.selectedPicks.shift();
+      this.selectedPicks.push(id);
+    }
+    this.updatePickUi();
+  }
+
+  private updatePickUi(): void {
+    const remaining = this.pickLimit - this.selectedPicks.length;
+    this.body.querySelectorAll<HTMLButtonElement>('.todo-pick-item').forEach((button) => {
+      const id = button.dataset.pickId ?? '';
+      const selected = this.selectedPicks.includes(id);
+      button.classList.toggle('is-selected', selected);
+      const box = button.querySelector('.todo-pick-box');
+      if (box) box.textContent = selected ? '✓' : '';
+    });
+    if (this.pickConfirm) {
+      this.pickConfirm.disabled = remaining > 0;
+      this.pickConfirm.textContent = remaining > 0
+        ? `还能选 ${remaining} 件`
+        : `就这 ${this.pickLimit} 件，走进考场`;
+    }
+  }
+
+  private confirmPick(): void {
+    if (!this.pickMode || this.selectedPicks.length < this.pickLimit) return;
+    const optionId = this.choiceItems[0]?.id ?? this.event?.options[0]?.id;
+    if (!optionId) return;
+    const picks = [...this.selectedPicks];
+    const callback = this.onPick;
+    this.hide();
+    callback?.(optionId, false, picks);
+  }
+
+  private installPickKeys(): void {
+    this.removePickKeys();
+    this.pickKeyHandler = (event: KeyboardEvent) => {
+      if (!this.pickMode || event.repeat) return;
+      if (event.key === '1' || event.key === '2' || event.key === '3') {
+        const index = Number(event.key) - 1;
+        const item = this.checklistItems.filter((entry) => Boolean(entry.id) && !entry.done)[index];
+        if (!item?.id) return;
+        event.preventDefault();
+        this.togglePick(item.id);
+        return;
+      }
+      if (event.key === 'Enter') {
+        if (this.selectedPicks.length >= this.pickLimit) {
+          event.preventDefault();
+          this.confirmPick();
+        }
+      }
+    };
+    window.addEventListener('keydown', this.pickKeyHandler);
+  }
+
+  private removePickKeys(): void {
+    if (!this.pickKeyHandler) return;
+    window.removeEventListener('keydown', this.pickKeyHandler);
+    this.pickKeyHandler = null;
   }
 
   private renderWall(event: GameEvent): void {

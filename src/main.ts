@@ -114,7 +114,7 @@ function switchScene(key: string, data?: object): void {
 }
 
 bus.on(BUS.GAME_START, ({ mode, gameMode }) => {
-  const selectedMode = gameMode ?? 'full';
+  const selectedMode = gameMode ?? 'quick';
   if (mode === 'continue') {
     const save = loadGame(selectedMode);
     if (save) {
@@ -127,12 +127,11 @@ bus.on(BUS.GAME_START, ({ mode, gameMode }) => {
 });
 
 bus.on(BUS.SETUP_CONFIRM, (payload) => {
-  clearSave(payload.gameMode ?? 'full');
+  clearSave(payload.gameMode ?? 'quick');
   switchScene('RoadScene', { setup: payload });
 });
 
 bus.on(BUS.GAME_RESTART, () => {
-  clearSave('full');
   clearSave('quick');
   switchScene('TitleScene');
 });
@@ -140,12 +139,6 @@ bus.on(BUS.GAME_RESTART, () => {
 bus.on(BUS.GAME_RESTART_MODE, ({ gameMode }) => {
   clearSave(gameMode);
   switchScene('TitleScene');
-});
-
-/** 快速报告：保留另一模式存档，只清快速进度并进入完整开局。 */
-bus.on(BUS.QUICK_TO_FULL, () => {
-  clearSave('quick');
-  switchScene('SetupScene', { gameMode: 'full' });
 });
 
 game.events.once(Phaser.Core.Events.READY, () => {

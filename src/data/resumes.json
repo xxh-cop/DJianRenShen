@@ -144,7 +144,7 @@
         "time": "大三上",
         "title": "校级学科竞赛 · 二等奖",
         "bullets": ["负责方案设计与答辩，从 60 支队伍里进了决赛"],
-        "require": { "attr": "study", "gte": 70 }
+        "require": { "flag": "opt_comp_team_taken" }
       },
       {
         "id": "entry_project",
@@ -153,8 +153,91 @@
         "title": "校园二手交易工具 · 独立开发",
         "bullets": ["从 0 写到能用，校内 300 多人试过", "自己画原型、写代码、做客服"],
         "require": {
-          "any": [{ "flag": "project_done" }, { "attr": "skill", "gte": 65 }]
+          "all": [
+            { "major": "computer" },
+            { "any": [{ "flag": "project_done" }, { "attr": "skill", "gte": 65 }] }
+          ]
         }
+      },
+      {
+        "id": "entry_project_finance",
+        "section": "项目经历",
+        "time": "大二下",
+        "title": "校园消费调研 · 数据分析",
+        "bullets": [
+          "回收 312 份有效问卷，整理成 20 页分析报告",
+          "自己设计问卷、清洗数据、搭表格模型"
+        ],
+        "require": {
+          "all": [
+            { "major": "finance" },
+            { "any": [{ "flag": "project_done" }, { "attr": "skill", "gte": 65 }] }
+          ]
+        }
+      },
+      {
+        "id": "entry_project_medicine",
+        "section": "项目经历",
+        "time": "大二下",
+        "title": "社区健康宣教 · 血压筛查",
+        "bullets": [
+          "两个周末为 160 位居民测血压、建随访表",
+          "负责问诊记录和数据核对"
+        ],
+        "require": {
+          "all": [
+            { "major": "medicine" },
+            { "any": [{ "flag": "project_done" }, { "attr": "skill", "gte": 65 }] }
+          ]
+        }
+      },
+      {
+        "id": "entry_project_art",
+        "section": "项目经历",
+        "time": "大二下",
+        "title": "校园文创设计 · 从草图到成品",
+        "bullets": [
+          "做了 6 款，校内卖出 200 多件",
+          "自己画图、打样、管售后"
+        ],
+        "require": {
+          "all": [
+            { "major": "art" },
+            { "any": [{ "flag": "project_done" }, { "attr": "skill", "gte": 65 }] }
+          ]
+        }
+      },
+      {
+        "id": "entry_major_computer",
+        "section": "项目经历",
+        "time": "大二下",
+        "title": "校园黑客松 · 完成现场演示",
+        "bullets": ["和队友在限时内做出能跑通的版本，现场讲完演示"],
+        "require": { "flag": "cs_hackathon" }
+      },
+      {
+        "id": "entry_major_finance",
+        "section": "项目经历",
+        "time": "大二下",
+        "title": "商业案例大赛 · 完成现场路演",
+        "bullets": ["和队友分工讲解，在评委面前讲完整套方案"],
+        "require": { "flag": "fin_case_done" }
+      },
+      {
+        "id": "entry_major_medicine",
+        "section": "项目经历",
+        "time": "大一下",
+        "title": "门诊见习 · 问诊记录与病历书写",
+        "bullets": ["按顺序完成问诊记录，带教老师当场批改"],
+        "require": { "flag": "med_clinic_shadow" }
+      },
+      {
+        "id": "entry_major_art",
+        "section": "项目经历",
+        "time": "大二下",
+        "title": "品牌设计小组项目 · 完成定稿",
+        "bullets": ["和组员比较不同风格，定下统一的视觉方向"],
+        "require": { "flag": "art_group_done" }
       },
       {
         "id": "entry_club_leader",
@@ -173,14 +256,6 @@
         "require": {
           "all": [{ "flag": "joined_club" }, { "flag": "club_leader", "present": false }]
         }
-      },
-      {
-        "id": "entry_certificate",
-        "section": "技能证书",
-        "time": "大二上",
-        "title": "英语六级（CET-6）",
-        "bullets": ["能读英文文档，写邮件不费劲"],
-        "require": { "all": [{ "event": "cet_exam" }, { "attr": "study", "gte": 55 }] }
       }
     ]
   }

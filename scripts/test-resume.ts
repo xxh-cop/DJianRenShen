@@ -48,7 +48,7 @@ function strongState() {
   state.term = 'spring';
   state.path = 'job';
   Object.assign(state.attrs, { study: 75, skill: 75, exp: 70, social: 60, mood: 60 });
-  state.flags.push('internship_done', 'project_done', 'joined_club', 'club_leader');
+  state.flags.push('internship_done', 'project_done', 'joined_club', 'club_leader', 'opt_comp_team_taken');
   state.seenEvents.push('first_internship', 'cet_exam', 'campus_group_project');
   return state;
 }

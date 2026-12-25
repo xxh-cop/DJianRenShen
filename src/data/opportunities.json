@@ -4,6 +4,8 @@
   "opportunities": [
     {
       "id": "club_fair",
+      "month": "9 月",
+      "missedLater": "大二换届那天，竞选名单上没有你。",
       "effects": {
         "attrs": {
           "social": 4,
@@ -34,6 +36,7 @@
     },
     {
       "id": "study_group",
+      "missedLater": "期末前一晚，你一个人对答案。",
       "effects": {
         "attrs": {
           "study": 4
@@ -55,6 +58,9 @@
     },
     {
       "id": "cet4",
+      "month": "3 月",
+      "nodeId": "c4",
+      "missedLater": "六月考试那天，你在楼下等室友。",
       "effects": {
         "attrs": {
           "study": 3
@@ -77,12 +83,15 @@
         "q_cet_times"
       ],
       "resumeLine": {
-        "plain": "英语：CET-4",
-        "strong": "英语：CET-4 580 分"
+        "plain": "英语：CET-4 已通过",
+        "require": {
+          "flag": "cet4_pass"
+        }
       }
     },
     {
       "id": "comp_team",
+      "missedLater": "简历上，竞赛那一栏是空的。",
       "effects": {
         "attrs": {
           "skill": 5,
@@ -105,6 +114,7 @@
     },
     {
       "id": "senior_dinner",
+      "missedLater": "学长说的门道，你后来才自己摸到。",
       "effects": {
         "attrs": {
           "social": 3,
@@ -135,6 +145,9 @@
     },
     {
       "id": "cet6",
+      "month": "9 月",
+      "nodeId": "six",
+      "missedLater": "简历上英语那行，只写到四级。",
       "effects": {
         "attrs": {
           "study": 4
@@ -151,9 +164,9 @@
       "kind": "exam",
       "cost": 1,
       "requires": {
-        "flag": "cet4"
+        "flag": "cet4_pass"
       },
-      "lockedText": "需要：先过四级",
+      "lockedText": "需要：四级先过 425",
       "takeText": "报名",
       "missText": "网页关了。",
       "neverExpires": false,
@@ -162,11 +175,16 @@
       ],
       "resumeLine": {
         "plain": "英语：CET-6",
-        "strong": "CET-6 560 分，能读英文文档写邮件"
+        "strong": "CET-6 560 分，能读英文文档写邮件",
+        "strongIf": {
+          "attr": "study",
+          "gte": 65
+        }
       }
     },
     {
       "id": "club_officer",
+      "missedLater": "社团合影里，你站在最后一排。",
       "effects": {
         "attrs": {
           "social": 5
@@ -199,6 +217,7 @@
     },
     {
       "id": "course_project",
+      "missedLater": "HR 问有没有作品，你想了半天。",
       "effects": {
         "attrs": {
           "skill": 6
@@ -214,7 +233,7 @@
       "span": 100,
       "kind": "competition",
       "cost": 2,
-      "takeText": "把作业改到能上线",
+      "takeText": "把作业改到能拿出手",
       "missText": "这门课结课了。",
       "unlocks": [
         "project_done"
@@ -222,11 +241,14 @@
       "neverExpires": false,
       "resumeLine": {
         "plain": "课程项目作品",
-        "strong": "项目：为班级做的课表提醒工具，30 位同学在用"
+        "strong": "课程项目：4 人小组从选题做到答辩，30 位同学用过成果"
       }
     },
     {
       "id": "scholarship",
+      "month": "9 月",
+      "nodeId": "scholarship",
+      "missedLater": "简历上少了一行奖学金。",
       "effects": {
         "attrs": {
           "study": 4
@@ -255,11 +277,16 @@
       "neverExpires": false,
       "resumeLine": {
         "plain": "校级奖学金",
-        "strong": "GPA 3.8/4.0，专业前 10%，国家奖学金"
+        "strong": "专业前 10%，国家奖学金",
+        "strongIf": {
+          "attr": "study",
+          "gte": 70
+        }
       }
     },
     {
       "id": "career_talk",
+      "missedLater": "选方向那天，你是凭感觉点的。",
       "effects": {
         "attrs": {
           "exp": 2
@@ -316,6 +343,7 @@
     },
     {
       "id": "research_assist",
+      "missedLater": "夏令营要看科研经历，你没有。",
       "effects": {
         "attrs": {
           "study": 6
@@ -347,6 +375,9 @@
     },
     {
       "id": "summer_camp",
+      "month": "5 月",
+      "nodeId": "camp",
+      "missedLater": "那年夏天，营员名单里没有你。",
       "effects": {
         "attrs": {
           "study": 5
@@ -403,6 +434,9 @@
     },
     {
       "id": "pre_recommend",
+      "month": "9 月",
+      "nodeId": "baoyan",
+      "missedLater": "你回去准备十二月的考研。",
       "effects": {
         "attrs": {
           "study": 3
@@ -433,7 +467,7 @@
       },
       "lockedText": "需要：夏令营或科研",
       "takeText": "填系统",
-      "missText": "夏令营系统关了。",
+      "missText": "推免系统关了。",
       "unlocks": [
         "baoyan_ready"
       ],
@@ -445,6 +479,12 @@
     },
     {
       "id": "kaoyan_signup",
+      "month": "10 月",
+      "nodeId": "kaoyan",
+      "missedLater": "十二月，考点门口，你没有准考证。",
+      "skipIf": {
+        "flag": "opt_pre_recommend_taken"
+      },
       "effects": {
         "attrs": {
           "study": 3
@@ -481,6 +521,7 @@
     },
     {
       "id": "resume_clinic",
+      "missedLater": "简历上的错别字，是 HR 先看见的。",
       "effects": {
         "attrs": {
           "exp": 3
@@ -508,6 +549,9 @@
     },
     {
       "id": "intern_apply",
+      "month": "3 月",
+      "nodeId": "intern_summer",
+      "missedLater": "那个暑假，你没有收到面试通知。",
       "effects": {
         "attrs": {
           "exp": 2
@@ -538,13 +582,16 @@
     },
     {
       "id": "internship",
+      "month": "6 月",
+      "nodeId": "intern_summer",
+      "missedLater": "提前批要看实习，你没有。",
       "effects": {
         "attrs": {
           "exp": 6,
           "skill": 4
         }
       },
-      "name": "第一份实习",
+      "name": "暑期实习",
       "stage": {
         "year": 3,
         "term": "spring"
@@ -560,7 +607,7 @@
       "requires": {
         "flag": "intern_applied"
       },
-      "lockedText": "需要：先网申",
+      "lockedText": "需要：春天先投网申",
       "takeText": "去面试、拿 offer",
       "missText": "岗位被抢了。",
       "unlocks": [
@@ -570,6 +617,9 @@
     },
     {
       "id": "early_batch",
+      "month": "7 月",
+      "nodeId": "job_early",
+      "missedLater": "你只能和所有人一起挤正式批。",
       "effects": {
         "attrs": {
           "exp": 3
@@ -591,7 +641,7 @@
       "requires": {
         "flag": "internship_done"
       },
-      "lockedText": "需要：先有实习",
+      "lockedText": "提前批先看实习：还缺一份暑期实习",
       "unlocks": [
         "early_batch"
       ],
@@ -603,11 +653,14 @@
       ],
       "resumeLine": {
         "plain": "投递秋招提前批",
-        "strong": "提前批进面，HR 聊了 40 分钟，拿到口头 offer"
+        "strong": "提前批进面，HR 聊了 40 分钟"
       }
     },
     {
       "id": "autumn_recruit",
+      "month": "9 月",
+      "nodeId": "job_autumn",
+      "missedLater": "九月和十月，正式批你一份简历也没投。",
       "effects": {
         "attrs": {
           "exp": 3
@@ -642,6 +695,19 @@
     },
     {
       "id": "spring_recruit",
+      "month": "3 月",
+      "nodeId": "job_spring",
+      "missedLater": "三月的双选会散场了，你没有去。",
+      "skipIf": {
+        "any": [
+          {
+            "flag": "interview_A"
+          },
+          {
+            "flag": "interview_B"
+          }
+        ]
+      },
       "effects": {
         "attrs": {
           "exp": 2
@@ -676,6 +742,7 @@
     },
     {
       "id": "civil_mock",
+      "missedLater": "你一直不知道自己行测能做多少分。",
       "effects": {
         "attrs": {
           "study": 4
@@ -707,6 +774,7 @@
     },
     {
       "id": "civil_camp",
+      "missedLater": "暑假过完，申论还没写过一篇。",
       "effects": {
         "attrs": {
           "study": 4
@@ -738,6 +806,7 @@
     },
     {
       "id": "xuandiao_talk",
+      "missedLater": "你后来才知道，学校也在选调名单里。",
       "effects": {
         "attrs": {
           "exp": 3
@@ -769,6 +838,9 @@
     },
     {
       "id": "guokao_signup",
+      "month": "10 月",
+      "nodeId": "gwy",
+      "missedLater": "十一月底，你看着别人进考场。",
       "effects": {
         "attrs": {
           "study": 3
@@ -803,6 +875,9 @@
     },
     {
       "id": "shengkao",
+      "month": "1 月",
+      "nodeId": "shengkao",
+      "missedLater": "三月笔试那天，你在宿舍打包行李。",
       "effects": {
         "attrs": {
           "study": 3
@@ -831,6 +906,7 @@
     },
     {
       "id": "portfolio",
+      "missedLater": "大赛和工作室都要看作品，你拿不出来。",
       "effects": {
         "attrs": {
           "skill": 6
@@ -859,6 +935,9 @@
     },
     {
       "id": "innovation_contest",
+      "month": "8 月",
+      "nodeId": "ia",
+      "missedLater": "你的作品，只有室友见过。",
       "effects": {
         "attrs": {
           "skill": 5
@@ -901,6 +980,7 @@
     },
     {
       "id": "studio_offer",
+      "missedLater": "你接着一个人接散单。",
       "effects": {
         "attrs": {
           "exp": 4

@@ -35,6 +35,10 @@ export interface OpportunityResumeLine {
   plain: string;
   /** 带数字/结果的版本（走进机会时做了"有结果"的选择） */
   strong?: string;
+  /** 不满足就不写这一行 */
+  require?: Condition;
+  /** 不满足就用 plain */
+  strongIf?: Condition;
 }
 
 /** 从机会生成的动态简历条目 */
@@ -165,9 +169,11 @@ export function dynamicEntriesFromOpportunities(
     const takenFlag = `opt_${o.id}_taken`;
     if (!state.flags.includes(takenFlag)) continue;
     if (!o.resumeLine) continue;
+    if (o.resumeLine.require && !check(o.resumeLine.require, state)) continue;
 
     const section = KIND_SECTION_MAP[o.kind] ?? '其他经历';
-    const useStrong = Boolean(o.resumeLine.strong);
+    const useStrong = Boolean(o.resumeLine.strong) &&
+      (!o.resumeLine.strongIf || check(o.resumeLine.strongIf, state));
     const text = useStrong ? o.resumeLine.strong! : o.resumeLine.plain;
 
     result.push({

@@ -4,6 +4,7 @@
  */
 import { apply } from './effects';
 import { check } from './conditions';
+import { resolveAtTrigger } from './eventSwap';
 import { createBaseState, cloneState, applyModifier } from './state';
 import type { TimelineData, TimelineSceneData } from './timeline';
 import type { Condition, Effect, GameEvent, GameState } from './types';
@@ -234,10 +235,11 @@ function reachable(
           [world], segment.year, segment.term, scene.scene, opportunities, keys,
         );
         for (const fixed of fixedToProcess) {
-          const event = eventById.get(fixed.event);
-          if (!event) continue;
+          const rawEvent = eventById.get(fixed.event);
+          if (!rawEvent) continue;
           const branched: GameState[] = [];
           for (const state of current) {
+            const event = resolveAtTrigger(rawEvent, state, eventById);
             // 与 scheduler 一致：固定事件也要过 when / require；不满足时事件跳过，世界继续
             const skipped = Boolean(
               (event.when && !scene.allowWhen && !check(event.when, state, alwaysPossibleRng)) ||
@@ -276,8 +278,9 @@ function reachable(
           add(state);
           if ((scene.slots ?? 0) === 0) continue;
           for (const poolId of scene.pool ?? []) {
-            const event = eventById.get(poolId);
-            if (!event) continue;
+            const rawEvent = eventById.get(poolId);
+            if (!rawEvent) continue;
+            const event = resolveAtTrigger(rawEvent, state, eventById);
             if (event.when && !scene.allowWhen && !check(event.when, state, alwaysPossibleRng)) continue;
             if (event.require && !check(event.require, state, alwaysPossibleRng)) continue;
             for (const option of event.options) {
@@ -306,8 +309,9 @@ function reachable(
     world.sceneId = target.scene.scene;
     if (target.scene.when && !check(target.scene.when, world, alwaysPossibleRng)) continue;
     sceneReachable = true;
-    if (targetEvent?.when && !target.scene.allowWhen && !check(targetEvent.when, world, alwaysPossibleRng)) continue;
-    if (targetEvent?.require && !check(targetEvent.require, world, alwaysPossibleRng)) continue;
+    const resolvedTarget = targetEvent ? resolveAtTrigger(targetEvent, world, eventById) : undefined;
+    if (resolvedTarget?.when && !target.scene.allowWhen && !check(resolvedTarget.when, world, alwaysPossibleRng)) continue;
+    if (resolvedTarget?.require && !check(resolvedTarget.require, world, alwaysPossibleRng)) continue;
     eventReachable = true;
     break;
   }
@@ -321,12 +325,34 @@ export function validateQuickTimeline(
   const errors: string[] = [];
   const eventById = new Map(options.events.map((event) => [event.id, event]));
   const opportunities = options.opportunities ?? defaultOpportunities;
+  for (const event of options.events) {
+    const hasNeeds = event.needs !== undefined;
+    const hasElse = typeof event.elseEvent === 'string' && event.elseEvent.length > 0;
+    if (hasNeeds !== hasElse) {
+      errors.push(`事件 ${event.id} 的 needs 和 elseEvent 必须成对出现`);
+    }
+    if (hasElse && !eventById.has(event.elseEvent!)) {
+      errors.push(`事件 ${event.id} 的 elseEvent 不存在：${event.elseEvent}`);
+    }
+  }
   // 只收集真正出现在快速时间轴里的事件条件，避免无关事件把投影键撑爆（世界数爆炸）
   const usedEventIds = new Set<string>();
   for (const segment of timeline.segments) {
     for (const scene of segment.scenes) {
       for (const fixed of scene.fixed) usedEventIds.add(fixed.event);
       for (const poolEvent of scene.pool ?? []) usedEventIds.add(poolEvent);
+    }
+  }
+  // elseEvent 也是会被真正触发的事件，同样纳入 usedEventIds
+  let addedElseEvent = true;
+  while (addedElseEvent) {
+    addedElseEvent = false;
+    for (const id of [...usedEventIds]) {
+      const elseEventId = eventById.get(id)?.elseEvent;
+      if (elseEventId && !usedEventIds.has(elseEventId)) {
+        usedEventIds.add(elseEventId);
+        addedElseEvent = true;
+      }
     }
   }
   const usedEvents = options.events.filter((event) => usedEventIds.has(event.id));
@@ -359,6 +385,7 @@ export function validateQuickTimeline(
     if (targetEvent) {
       collectKeys(targetEvent.require, keys);
       collectKeys(targetEvent.when, keys);
+      collectKeys(targetEvent.needs, keys);
     }
     let changed = true;
     while (changed) {
@@ -368,6 +395,7 @@ export function validateQuickTimeline(
         if ((e.options ?? []).some((opt) => effectTouches(opt.effect, keys))) {
           collectKeys(e.require, keys);
           collectKeys(e.when, keys);
+          collectKeys(e.needs, keys);
         }
       }
       for (const o of opportunities) {
