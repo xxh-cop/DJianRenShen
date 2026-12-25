@@ -1,13 +1,14 @@
 import type Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { DEPTH_OVERLAY, GAME_HEIGHT, GAME_WIDTH } from '../config';
 
-export type TransitionKind = 'semester' | 'scene' | 'train' | 'subway';
+export type TransitionKind = 'semester' | 'scene' | 'train' | 'subway' | 'year';
 
 const KIND_DURATION: Record<TransitionKind, number> = {
   semester: 900,
   scene: 250,
   train: 1600,
   subway: 1600,
+  year: 4200,
 };
 
 /**
@@ -32,11 +33,12 @@ export class Transition {
 
     this.active = true;
     this.onDone = onDone;
-    this.container = this.scene.add.container(0, 0).setDepth(50);
+    this.container = this.scene.add.container(0, 0).setDepth(DEPTH_OVERLAY);
 
     if (kind === 'semester') this.buildSemester(label);
     else if (kind === 'train') this.buildTrain(label, '况且况且……');
     else if (kind === 'subway') this.buildTrain(label, '下一站，开往……');
+    else if (kind === 'year') this.buildYear();
     else this.buildScene(label);
 
     const blocker = this.scene.add
@@ -99,6 +101,11 @@ export class Transition {
     this.tweens.push(
       this.scene.tweens.add({ targets: [title, sub], alpha: 1, duration: 260, delay: 120 }),
     );
+  }
+
+  private buildYear(): void {
+    if (!this.container) return;
+    this.container.add(this.scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x0b0d14, 0.94).setOrigin(0));
   }
 
   private buildScene(label: string): void {

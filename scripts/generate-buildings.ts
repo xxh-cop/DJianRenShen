@@ -820,7 +820,7 @@ interface GroundPalette {
 
 const GROUND_PALETTES: Record<string, GroundPalette> = {
   campus_sidewalk: {
-    walkBase: '#b8b19e', walkAccent: '#3a3344',
+    walkBase: '#b8b19e', walkAccent: '#958c76',
     backGrass: '#5d8a48', backBase: '#a89d80',
     frontGrass: '#2d5a34', frontBase: '#a89d80',
   },
@@ -891,7 +891,8 @@ function drawCampusSidewalk(c: PixelCanvas, tileH: number, pal: GroundPalette): 
     const brickAlpha = Math.round(220 + 35 * tNorm);
     const accentAlpha = Math.round(160 + 90 * tNorm);
     for (let bx = -offsetX % brickW; bx < 128; bx += brickW) {
-      c.rect(Math.max(0, bx), ry, brickW - 1, brickH, hex(pal.walkBase, brickAlpha));
+      const left = Math.max(0, bx);
+      c.rect(left, ry, bx + brickW - 1 - left, brickH, hex(pal.walkBase, brickAlpha));
       // 砖右 1px 暗竖缝（避免连续横线）
       c.pixel(bx + brickW - 2, ry, hex(pal.walkAccent, Math.round(accentAlpha * 0.4)));
       c.pixel(bx, ry + brickH - 1, hex(pal.walkAccent, Math.round(accentAlpha * 0.6)));
@@ -1056,11 +1057,11 @@ function groundOverlayLeaves(tileH = 54): PixelCanvas {
 // === 主入口：生成所有三带 + overlay ===
 const GROUND_SPECS = [
   // 场景 walk key、配套 back key、配套 front key、名称
-  { walk: 'ground_walk_campus_paving', back: 'ground_back_campus_path', front: 'ground_front_campus_path', name: 'campus_paving', gen: () => groundWalkTile('campus') },
-  { walk: 'ground_walk_track_rubber', back: 'ground_back_track', front: 'ground_front_track', name: 'track_rubber', gen: () => groundWalkTile('track') },
+  { walk: 'ground_walk_campus_paving', back: 'ground_back_campus_path', front: 'ground_front_campus_path', name: 'campus_paving', gen: () => groundWalkTile('campus_paving') },
+  { walk: 'ground_walk_track_rubber', back: 'ground_back_track', front: 'ground_front_track', name: 'track_rubber', gen: () => groundWalkTile('track_rubber') },
   { walk: 'ground_walk_station_tile', back: 'ground_back_station', front: 'ground_front_station', name: 'station_tile', gen: () => groundWalkTile('station') },
   { walk: 'ground_walk_city_sidewalk', back: 'ground_back_city_roadside', front: 'ground_front_city_curb', name: 'city_sidewalk', gen: () => groundWalkTile('city') },
-  { walk: 'ground_walk_old_street_stone', back: 'ground_back_old_stone', front: 'ground_front_old_kerb', name: 'old_street_stone', gen: () => groundWalkTile('old') },
+  { walk: 'ground_walk_old_street_stone', back: 'ground_back_old_stone', front: 'ground_front_old_kerb', name: 'old_street_stone', gen: () => groundWalkTile('old_stone') },
   // 保留旧 key 的兼容映射（resolveGroundConfig 用的 GROUND_COMPANION 还没配新 key，这里一起产）
   { walk: 'ground_campus_path', back: 'ground_back_campus_path', front: 'ground_front_campus_path', name: 'campus_path', gen: () => groundWalkTile('campus') },
   { walk: 'ground_city_road', back: 'ground_back_city_roadside', front: 'ground_front_city_curb', name: 'city_road', gen: () => groundWalkTile('city') },
@@ -1068,7 +1069,7 @@ const GROUND_SPECS = [
   { walk: 'ground_station', back: 'ground_back_station', front: 'ground_front_station', name: 'station', gen: () => groundWalkTile('station') },
   { walk: 'ground_grass', back: 'ground_back_grass', front: 'ground_front_grass', name: 'grass', gen: () => groundWalkTile('grass') },
   { walk: 'ground_snow', back: 'ground_back_snow', front: 'ground_front_snow', name: 'snow', gen: () => groundWalkTile('snow') },
-  { walk: 'ground_leaves', back: 'ground_back_leaves', front: 'ground_front_leaves', name: 'leaves', gen: () => groundWalkTile('leaves') },
+  { walk: 'ground_leaves', back: 'ground_back_leaves', front: 'ground_front_leaves', name: 'leaves', gen: () => groundWalkTile('campus_paving') },
 ];
 
 for (const spec of GROUND_SPECS) {

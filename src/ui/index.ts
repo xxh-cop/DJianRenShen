@@ -16,6 +16,8 @@ import { Quiz } from './Quiz';
 import type { Report as ReportInstance } from './Report';
 import { Screens } from './Screens';
 import { Toast } from './Toast';
+import { YearTicket } from './YearTicket';
+import { GameMenu } from './GameMenu';
 
 const LABELS: Record<string, string> = {
   study: '学业',
@@ -41,7 +43,8 @@ function summarize(changes: Change[]): string {
 
 /** 挂载界面层并接好 bus 流程 */
 export function mountUi(root: HTMLElement): void {
-  const hud = new Hud(root);
+  let gameMenu: GameMenu | null = null;
+  const hud = new Hud(root, () => gameMenu?.open());
   const toast = new Toast(root, hud);
   const uiToast = document.createElement('div');
   uiToast.className = 'ui-toast';
@@ -49,6 +52,12 @@ export function mountUi(root: HTMLElement): void {
   let uiToastTimer: number | undefined;
   bus.on('ui:toast', (payload) => {
     if (uiToastTimer !== undefined) window.clearTimeout(uiToastTimer);
+    if (payload.text.trim() === '') {
+      uiToast.classList.remove('show');
+      uiToast.textContent = '';
+      uiToastTimer = undefined;
+      return;
+    }
     uiToast.textContent = payload.text;
     uiToast.classList.add('show');
     uiToastTimer = window.setTimeout(() => {
@@ -56,9 +65,15 @@ export function mountUi(root: HTMLElement): void {
       uiToastTimer = undefined;
     }, payload.duration ?? 1600);
   });
+  const yearTicket = new YearTicket(root);
+  bus.on(BUS.YEAR_TICKET, (payload) => {
+    if (payload) yearTicket.show(payload.yearLabel, payload.nextLabel, payload.stubs);
+    else yearTicket.hide();
+  });
   const dialog = new Dialog(root);
   const choices = new Choices(root);
   const narrative = new NarrativeFrame(root, (text) => textOf(text));
+  gameMenu = new GameMenu(root, () => hud.visible && !narrative.visible);
   const screens = new Screens(root);
   // T17：结局报告（含分享卡/html2canvas）按需动态加载，减小首屏主包
   let report: ReportInstance | null = null;
@@ -150,7 +165,7 @@ export function mountUi(root: HTMLElement): void {
   });
 
   bus.on(BUS.SCENE_START, (payload) => {
-    hud.setTerm(payload.year, payload.term);
+    hud.setTerm(payload.year, payload.term, payload.name);
   });
 
   bus.on(BUS.MINIGAME_START, () => {

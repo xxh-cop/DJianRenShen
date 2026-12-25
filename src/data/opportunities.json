@@ -174,7 +174,7 @@
         "q_cet_times"
       ],
       "resumeLine": {
-        "plain": "英语：CET-6",
+        "plain": "英语：CET-6 已通过",
         "strong": "CET-6 560 分，能读英文文档写邮件",
         "strongIf": {
           "attr": "study",

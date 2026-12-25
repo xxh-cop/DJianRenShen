@@ -32,8 +32,11 @@ export class Hud {
   private ticketHintShown = false;
   private ticketHintTimer: number | undefined;
   private readonly bars = new Map<AttrKey, { fill: HTMLDivElement; value: HTMLSpanElement; box: HTMLDivElement }>();
+  /** 序章特殊 HUD：保留原学期文字以便条件解除后恢复 */
+  private normalTermText = '大一 · 上';
+  private introActive = false;
 
-  constructor(parent: HTMLElement) {
+  constructor(parent: HTMLElement, onMenu: () => void = () => {}) {
     const root = document.createElement('div');
     root.className = 'hud';
     this.root = root;
@@ -64,7 +67,7 @@ export class Hud {
     ticketRow.append(ticketLabel, this.ticketMarksEl);
     this.ticketHintEl = document.createElement('div');
     this.ticketHintEl.className = 'hud-ticket-hint hidden';
-    this.ticketHintEl.textContent = '停下来的印一道，走过去的留空';
+    this.ticketHintEl.textContent = '停下来印一道，走过去留空';
     this.ticketEl.append(ticketRow, this.ticketHintEl);
 
     // T5：精力显示 ●●●
@@ -73,7 +76,13 @@ export class Hud {
     this.energyEl.title = '本学精力：走进机会会消耗（不是按钮）';
     this.energyEl.textContent = '精力 ●●●';
 
-    top.append(this.termEl, this.ticketEl, this.moneyEl, this.energyEl);
+    const menuBtn = document.createElement('button');
+    menuBtn.type = 'button';
+    menuBtn.className = 'hud-menu';
+    menuBtn.textContent = '菜单';
+    menuBtn.addEventListener('click', () => onMenu());
+
+    top.append(this.termEl, this.ticketEl, this.moneyEl, this.energyEl, menuBtn);
 
     const bars = document.createElement('div');
     bars.className = 'hud-bars';
@@ -107,9 +116,21 @@ export class Hud {
     parent.appendChild(root);
   }
 
-  setTerm(year: number, term: Term): void {
+  setTerm(year: number, term: Term, place = ''): void {
     const yearText = YEAR_LABEL[year - 1] ?? `大${year}`;
-    this.termEl.textContent = `${yearText} · ${TERM_LABEL[term] ?? ''}`;
+    this.normalTermText = `${yearText} · ${TERM_LABEL[term] ?? ''}${place ? `　${place}` : ''}`;
+    if (!this.introActive) this.termEl.textContent = this.normalTermText;
+  }
+
+  /** 序章（大一·江州站·非二周目·未看过序章）只显示毕业日期，隐藏属性条和精力。 */
+  private applyIntroHud(state: GameState): void {
+    const introActive = state.year === 1
+      && state.sceneId === 'train_station'
+      && !state.newGamePlus
+      && !state.flags.includes('intro_seen');
+    this.introActive = introActive;
+    this.root.classList.toggle('hud-intro', introActive);
+    this.termEl.textContent = introActive ? '2026 年 6 月 · 毕业那天' : this.normalTermText;
   }
 
   /** N41：快速模式不显示金钱栏（避免金钱类称号出现） */
@@ -120,6 +141,7 @@ export class Hud {
   private readonly shownValues = new Map<AttrKey, number>();
 
   update(state: GameState): void {
+    this.applyIntroHud(state);
     for (const [key, item] of this.bars) {
       const value = state.attrs[key];
       const previous = this.shownValues.get(key);
@@ -182,7 +204,8 @@ export class Hud {
       this.ticketMarksEl.appendChild(mark);
     }
 
-    if (previousKeys.size === 0 && !this.ticketHintShown) {
+    if (stubs.length > 3) this.hideTicketHint();
+    if (previousKeys.size === 0 && !this.ticketHintShown && stubs.length <= 3) {
       this.ticketHintShown = true;
       this.showTicketHint();
     }
@@ -207,6 +230,10 @@ export class Hud {
 
   setVisible(visible: boolean): void {
     this.root.classList.toggle('hidden', !visible);
+  }
+
+  get visible(): boolean {
+    return !this.root.classList.contains('hidden');
   }
 
   /** 供 Toast 定位飘字：返回属性条或金钱元素 */

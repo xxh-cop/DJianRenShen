@@ -108,8 +108,8 @@ export const GROUND_COMPANION: Record<string, GroundConfig> = {
 
 /** 季节 → 行走带覆盖层（冬雪 / 秋叶）；undefined 表示无覆盖。 */
 const GROUND_OVERLAY_MAP: Partial<Record<ScenerySeason, string>> = {
-  winter: 'ground_snow_overlay',
-  autumn: 'ground_leaves_overlay',
+  winter: 'ground_overlay_snow',
+  autumn: 'ground_overlay_leaves',
 };
 
 /** 旧 foreground 资产 → 新 band：canopy（顶部遮挡）或 curb_silhouette（前带剪影）或 foreground_old（兼容）。 */
@@ -126,6 +126,13 @@ export function resolveGroundConfig(field: GroundField): GroundConfig {
       walk: field,
       back: `ground_back_${field.replace('ground_', '')}`,
       front: `ground_front_${field.replace('ground_', '')}`,
+    };
+  }
+  if ('bands' in field) {
+    return {
+      walk: field.bands.walk.frame,
+      back: field.bands.back.frame,
+      front: field.bands.front.frame,
     };
   }
   return field;
@@ -569,8 +576,12 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
   }
 
   // ground 解析：兼容 string 写法，统一成 GroundConfig 对象；然后返回三带结构。
-  const groundCfg = resolveGroundConfig(config.ground);
+  const rawGround = config.ground;
+  const bandsGround = typeof rawGround !== 'string' && 'bands' in rawGround ? rawGround : null;
+  const groundCfg = resolveGroundConfig(rawGround);
   const seasonalOverlay = season in GROUND_OVERLAY_MAP ? GROUND_OVERLAY_MAP[season] : undefined;
+  const bandFrame = (band: 'back' | 'walk' | 'front', key: string): string =>
+    bandsGround ? bandsGround.bands[band].frame : seasonalGroundFrame(key, season, options.seasonalMap);
   return {
     sceneId: config.id,
     seed,
@@ -582,38 +593,47 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
     groups,
     ground: {
       // 主底纹 key（兼容旧代码读 `.key`）。
-      key: groundCfg.walk,
-      frame: seasonalGroundFrame(groundCfg.walk, season, options.seasonalMap),
+      key: bandsGround ? bandsGround.key : groundCfg.walk,
+      frame: bandFrame('walk', groundCfg.walk),
       y: SCENERY_GROUND_Y,
       // 三条带：back / walk / front。
       bands: {
         back: {
-          key: groundCfg.back,
-          frame: seasonalGroundFrame(groundCfg.back, season, options.seasonalMap),
+          key: bandsGround ? bandsGround.bands.back.frame : groundCfg.back,
+          frame: bandFrame('back', groundCfg.back),
           y: SCENERY_GROUND_BACK_TOP,
           height: SCENERY_GROUND_BACK_BOTTOM - SCENERY_GROUND_BACK_TOP,
         },
         walk: {
-          key: groundCfg.walk,
-          frame: seasonalGroundFrame(groundCfg.walk, season, options.seasonalMap),
+          key: bandsGround ? bandsGround.bands.walk.frame : groundCfg.walk,
+          frame: bandFrame('walk', groundCfg.walk),
           y: SCENERY_GROUND_WALK_TOP,
           height: SCENERY_GROUND_WALK_BOTTOM - SCENERY_GROUND_WALK_TOP,
         },
         front: {
-          key: groundCfg.front,
-          frame: seasonalGroundFrame(groundCfg.front, season, options.seasonalMap),
+          key: bandsGround ? bandsGround.bands.front.frame : groundCfg.front,
+          frame: bandFrame('front', groundCfg.front),
           y: SCENERY_GROUND_FRONT_TOP,
           height: SCENERY_GROUND_FRONT_BOTTOM - SCENERY_GROUND_FRONT_TOP,
         },
       },
-      overlay: seasonalOverlay
-        ? {
-            key: seasonalOverlay,
-            frame: seasonalGroundFrame(seasonalOverlay, season, options.seasonalMap),
-            y: SCENERY_GROUND_WALK_TOP,
-            height: SCENERY_GROUND_WALK_BOTTOM - SCENERY_GROUND_WALK_TOP,
-          }
-        : undefined,
+      overlay: bandsGround
+        ? bandsGround.overlay
+          ? {
+              key: bandsGround.overlay.frame,
+              frame: bandsGround.overlay.frame,
+              y: bandsGround.overlay.y,
+              height: bandsGround.overlay.height,
+            }
+          : undefined
+        : seasonalOverlay
+          ? {
+              key: seasonalOverlay,
+              frame: seasonalGroundFrame(seasonalOverlay, season, options.seasonalMap),
+              y: SCENERY_GROUND_WALK_TOP,
+              height: SCENERY_GROUND_WALK_BOTTOM - SCENERY_GROUND_WALK_TOP,
+            }
+          : undefined,
     },
     skyline: { style: config.skyline.style, seed: skylineSeed },
     time,

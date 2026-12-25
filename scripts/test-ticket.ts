@@ -15,7 +15,7 @@ import {
 import { RNG } from '../src/core/rng';
 import { enrollYearOf, nextDate } from '../src/core/reminders';
 import { allOpportunities } from '../src/core/opportunities';
-import { recordMiss, ticketStubs } from '../src/core/ticket';
+import { recordMiss, stubsOfYear, ticketStubs } from '../src/core/ticket';
 import { createBaseState } from '../src/core/state';
 import { keyNodes } from '../src/game/loadStory';
 import type { GameEvent } from '../src/core/types';
@@ -262,6 +262,26 @@ function opportunity(id: string) {
   recordMiss(opportunity('club_fair'), state);
   const ids = ticketStubs(state).map((stub) => stub.id).join(',');
   check('条码顺序等于遇到的顺序', ids === 'cet4,study_group,club_fair');
+}
+{
+  const state = freshState([
+    'opt_cet4_taken',
+    'opt_cet6_missed',
+    'opt_club_fair_locked',
+    'opt_study_group_taken',
+  ]);
+  const all = ticketStubs(state);
+  const year1 = stubsOfYear(state, 1);
+  const year2 = stubsOfYear(state, 2);
+  check(
+    '只列这一年的机会，顺序和状态不变',
+    year1.map((stub) => `${stub.id}:${stub.status}`).join(',') === 'cet4:caught,club_fair:locked,study_group:caught' &&
+      year2.map((stub) => `${stub.id}:${stub.status}`).join(',') === 'cet6:missed' &&
+      year1.every((stub) => {
+        const matched = all.find((item) => item.id === stub.id);
+        return matched?.status === stub.status;
+      }),
+  );
 }
 {
   const missing = allOpportunities().filter(

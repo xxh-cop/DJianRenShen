@@ -453,6 +453,13 @@ assert(ics.includes('DTSTART;VALUE=DATE:20271001'), 'T15：全天事件用 DTSTA
 assert(ics.includes('DTEND;VALUE=DATE:20271002'), 'T15：全天事件带 DTEND（次日）');
 assert(ics.includes('以当年官方公告为准'), 'T15：描述里写"以当年官方公告为准"');
 assert(ics.includes('https://yz.chsi.com.cn'), 'T15：描述里写官方网址');
+const veventCount = (ics.match(/BEGIN:VEVENT/g) ?? []).length;
+const valarmCount = (ics.match(/BEGIN:VALARM/g) ?? []).length;
+assert(
+  veventCount > 0 && valarmCount === veventCount,
+  `T15：VALARM 数量等于 VEVENT 数量（${valarmCount} / ${veventCount}）`,
+);
+assert(ics.includes('TRIGGER:PT9H'), 'T15：提醒在当天早上 9 点触发（TRIGGER:PT9H）');
 
 // 只导出 verified 节点
 const withUnverified: KeyNodeDef[] = [

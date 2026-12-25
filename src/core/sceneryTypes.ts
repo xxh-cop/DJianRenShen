@@ -471,5 +471,11 @@ export interface GroundConfig {
   front: string;
   overlay?: string;
 }
-/** 运行时兼容：SceneArtConfig.ground 接受 string（旧写法，自动映射）或 GroundConfig（新写法）。 */
-export type GroundField = string | GroundConfig;
+/** 地面 bands 写法：直接指定三条带的 frame / y / height，以及可选覆盖层。 */
+export interface GroundBandsConfig {
+  key: string;
+  bands: Record<'back' | 'walk' | 'front', { frame: string; y: number; height: number }>;
+  overlay?: { frame: string; y: number; height: number };
+}
+/** 运行时兼容：SceneArtConfig.ground 接受 string（旧写法，自动映射）、GroundConfig 或 GroundBandsConfig。 */
+export type GroundField = string | GroundConfig | GroundBandsConfig;

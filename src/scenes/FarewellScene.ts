@@ -181,8 +181,10 @@ export class FarewellScene extends Phaser.Scene {
     this.walkHint = this.add
       .text(GAME_WIDTH / 2, 350, '按住 D 走向列车 · 空格跳过', {
         fontFamily: FONT,
-        fontSize: '10px',
-        color: '#8a93a8',
+        fontSize: '12px',
+        color: '#ffd76a',
+        stroke: '#101420',
+        strokeThickness: 3,
       })
       .setOrigin(0.5)
       .setDepth(8);

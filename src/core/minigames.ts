@@ -208,13 +208,28 @@ export function headwindSleepyCount(state: GameState, variant: MinigameVariant =
   return Math.max(1, base + vBoost - (state.counters.exercise >= HEADWIND.fitExercise ? 1 : 0)) + prepPenalty;
 }
 
-/** 考场里展示的一行小字：昨晚的选择起了什么作用 */
-export function headwindPrepSummary(state: GameState, variant: MinigameVariant = 'final'): string {
+export interface HeadwindPrepLine {
+  ok: boolean;
+  text: string;
+}
+
+/** 考场说明页展示的三条“昨晚”提示：每条带 ✓ / ✗ 与说明。 */
+export function headwindPrepLines(state: GameState, variant: MinigameVariant = 'final'): HeadwindPrepLine[] {
   const prep = headwindPrepFlags(state, variant);
-  const wind = prep.errors ? '昨晚：过了错题，风小了' : '昨晚：错题没看，风大';
-  const focus = prep.focus ? '背了重点，起点靠前' : '重点没背，起点靠后';
-  const sleep = prep.sleep ? '睡够了，不犯困' : '没睡够，会犯困';
-  return `${wind}；${focus}；${sleep}`;
+  return [
+    {
+      ok: prep.errors,
+      text: prep.errors ? '过了错题：风小了' : '错题没看：风大',
+    },
+    {
+      ok: prep.focus,
+      text: prep.focus ? '背了重点：起点靠前' : '重点没背：起点靠后',
+    },
+    {
+      ok: prep.sleep,
+      text: prep.sleep ? '睡够了：不犯困' : '没睡够：会犯困',
+    },
+  ];
 }
 
 /** 用传入 RNG 生成犯困窗口；core 模拟与画面共用同一序列，保证可复现。 */

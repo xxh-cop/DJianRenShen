@@ -150,6 +150,11 @@ export function generateICS(input: ICSInput, now: Date = new Date()): string {
     lines.push(`SUMMARY:${escapeICSText(ev.summary)}`);
     lines.push(`DESCRIPTION:${escapeICSText(ev.description)}`);
     if (ev.url) lines.push(`URL:${ev.url}`);
+    lines.push('BEGIN:VALARM');
+    lines.push('ACTION:DISPLAY');
+    lines.push(`DESCRIPTION:${escapeICSText(ev.summary)}`);
+    lines.push('TRIGGER:PT9H');
+    lines.push('END:VALARM');
     lines.push('END:VEVENT');
   }
   lines.push('END:VCALENDAR');

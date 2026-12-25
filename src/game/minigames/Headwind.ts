@@ -5,13 +5,17 @@ import {
   advanceHeadwind,
   createHeadwindRun,
   createHeadwindSpec,
-  headwindPrepSummary,
+  headwindPrepLines,
   headwindResult,
   isHeadwindSleepyAt,
   tapHeadwind,
 } from '../../core/minigames';
-import type { HeadwindRunState, HeadwindSpec } from '../../core/minigames';
+import type { HeadwindPrepLine, HeadwindRunState, HeadwindSpec } from '../../core/minigames';
 import { RNG } from '../../core/rng';
+import { computeAppearance } from '../../core/appearance';
+import { resolveSceneArt } from '../../core/scenery';
+import { appearanceData, sceneArtData } from '../loadStory';
+import { Scenery } from '../scenery/Scenery';
 import { MinigameScene } from './MinigameScene';
 import { audio } from '../Audio';
 import type { MinigameLaunchData } from './MinigameScene';
@@ -22,7 +26,7 @@ import { preloadCharacters } from '../characters/characterAssets';
 const FONT = '"Microsoft YaHei", "PingFang SC", sans-serif';
 const START_X = 104;
 const FINISH_X = 536;
-const TRACK_Y = 276;
+const TRACK_Y = 310;
 
 /**
  * 期末 / 考场逆风：每次新按下的 D 或右半屏提供一次前冲，
@@ -60,10 +64,12 @@ export class Headwind extends MinigameScene {
 
   /** T13：风的强度（spec.wind 转粒子 emission rate + 速度） */
   private windStrength = 0;
-  /** T13：HUD 层（depth=40），不受任何视觉特效影响 */
+  /** T13：HUD 层，不受任何视觉特效影响 */
   private hudLayer!: Phaser.GameObjects.Container;
   /** T13：cursors "›" */
   private cursors: Phaser.GameObjects.Text[] = [];
+  /** 背景场景：期末教学楼 / 考研国考考场大厅 */
+  private scenery: Scenery | null = null;
 
   constructor() {
     super('Headwind');
@@ -83,8 +89,18 @@ export class Headwind extends MinigameScene {
     else this.variant = 'final';
   }
 
+  protected instructionNotes(): HeadwindPrepLine[] {
+    return headwindPrepLines(this.launchData.state, this.variant);
+  }
+
   protected startGame(): void {
     this.ended = false;
+    this.cursors = [];
+    this.paceSamples = [];
+    this.sampleAt = 0;
+    this.sleepyVisible = false;
+    this.scenery?.destroy();
+    this.scenery = null;
     this.spec = createHeadwindSpec(
       this.launchData.state,
       this.variant,
@@ -92,76 +108,50 @@ export class Headwind extends MinigameScene {
     );
     this.run = createHeadwindRun(this.spec);
 
-    // === T13 步骤 1：三种考场布置 ===
+    // === 背景：现成 Scenery（winter / snow，去掉 foreground 与 ambient） ===
     const isCivil = this.variant === 'civil';
     const isExam = this.variant === 'exam';
+    const bgSceneId = this.variant === 'final' ? 'teaching_building' : 'exam_hall';
+    const baseSceneArt = sceneArtData.scenes[bgSceneId];
+    if (baseSceneArt) {
+      const resolved = resolveSceneArt(baseSceneArt, { season: 'winter', vistas: sceneArtData.vistas });
+      this.scenery = new Scenery(this, {
+        config: { ...resolved, foreground: [], ambient: [] },
+        length: 800,
+        seed: this.launchData.state.seed,
+        year: this.launchData.state.year,
+        season: 'winter',
+        weather: 'snow',
+      });
+      this.scenery.update(0);
+    }
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scenery?.destroy();
+      this.scenery = null;
+    });
 
-    const bgColor = isCivil ? 0x2a1f2a : isExam ? 0x1b2030 : 0x263448;
-    const floorColor = isCivil ? 0x3d2a2a : isExam ? 0x2f3547 : 0x4b5a6e;
-    const doorColor = isCivil ? 0x8c2a2a : isExam ? 0x6d4b3d : 0x40566e;
-    const doorLabel = isCivil ? '国考考场' : isExam ? '考研考场' : '教学楼';
+    const gateColor = isCivil ? 0x8c2a2a : isExam ? 0x6d4b3d : 0x40566e;
+    const gateLabel = isCivil ? '国考考场' : isExam ? '考研考场' : '期末考场';
     const titleLabel = isCivil ? '国考考场逆风 · 14 秒' : isExam ? '考研考场逆风 · 12 秒' : '期末逆风 · 10 秒';
 
-    // 背景：走廊/教室墙壁
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, bgColor).setOrigin(0);
-
-    // 天花板与墙面交界线（不同 variant 不同细节）
-    this.add.rectangle(0, 200, GAME_WIDTH, 3, 0x3f4a5e, 0.55).setOrigin(0);
-    // 地板
-    this.add.rectangle(0, 236, GAME_WIDTH, 124, floorColor).setOrigin(0);
-    this.add.rectangle(0, 236, GAME_WIDTH, 5, 0xffffff, 0.35).setOrigin(0);
-    // 地板格子线（地砖）
-    for (let x = 0; x < GAME_WIDTH; x += 44) {
-      this.add.rectangle(x, 240, 1, 120, 0x1a1f2a, 0.25).setOrigin(0);
-    }
-
-    // 墙上元素：窗户 / 海报 / 时钟（按 variant）
-    if (isCivil) {
-      // 国考：墙上有严肃的红色横幅 + 时钟
-      this.add.rectangle(60, 72, 120, 40, 0x8c2a2a).setOrigin(0);
-      this.add.rectangle(60, 72, 120, 3, 0xffd76a).setOrigin(0);
-      this.add
-        .text(120, 92, '严肃考风考纪', {
-          fontFamily: FONT,
-          fontSize: '11px',
-          color: '#ffd76a',
-        })
-        .setOrigin(0.5);
-      this.add.rectangle(440, 60, 40, 40, 0xe2e8f5).setOrigin(0).setStrokeStyle(2, 0x8c2a2a);
-      this.add.text(460, 80, '9:00', { fontFamily: FONT, fontSize: '12px', color: '#252533' }).setOrigin(0.5);
-    } else if (isExam) {
-      // 考研：墙上有励志标语 + 倒计时海报
-      this.add
-        .text(GAME_WIDTH / 2, 90, '还有 ×× 天', {
-          fontFamily: FONT,
-          fontSize: '20px',
-          color: '#ffd76a',
-          letterSpacing: 2,
-        })
-        .setOrigin(0.5);
-      this.add.rectangle(40, 60, 100, 70, 0x3a4a62, 0.6).setOrigin(0).setStrokeStyle(1, 0x8fa4c4);
-      this.add.text(90, 82, '沉住气', { fontFamily: FONT, fontSize: '12px', color: '#dce6f5' }).setOrigin(0.5);
-      this.add.text(90, 102, '别慌张', { fontFamily: FONT, fontSize: '12px', color: '#dce6f5' }).setOrigin(0.5);
-    } else {
-      // 期末：墙上有大窗户（图书馆感觉）+ 同学背影占位
-      for (let i = 0; i < 4; i++) {
-        const wx = 40 + i * 150;
-        this.add.rectangle(wx, 70, 90, 90, 0x6d7a94).setOrigin(0);
-        this.add.rectangle(wx, 70, 90, 4, 0x8fa4c4).setOrigin(0);
-        this.add.rectangle(wx, 113, 90, 4, 0x8fa4c4).setOrigin(0);
-        this.add.rectangle(wx + 43, 70, 4, 90, 0x8fa4c4).setOrigin(0);
-      }
-    }
-
-    // 终点门：国考=红门+国旗、考研=木门、期末=教学楼大门
-    this.add.rectangle(FINISH_X + 34, 206, 72, 110, doorColor).setOrigin(0);
-    this.add.rectangle(FINISH_X + 56, 252, 28, 64, 0x1b2436).setOrigin(0);
-    if (isCivil) {
-      this.add.rectangle(FINISH_X + 50, 200, 16, 10, 0xcc2a2a).setOrigin(0);
-      this.add.rectangle(FINISH_X + 49, 200, 2, 16, 0x888888).setOrigin(0);
-    }
+    // 终点：考场大门
+    const gateLeft = 520;
+    const gateRight = 632;
+    const gateCenter = (gateLeft + gateRight) / 2;
+    const gateTop = 198;
+    const gateBottom = TRACK_Y + 16;
+    this.add.rectangle(gateLeft, 182, gateRight - gateLeft, 16, gateColor).setOrigin(0);
+    this.add.rectangle(gateLeft, gateTop, 14, gateBottom - gateTop, gateColor).setOrigin(0);
+    this.add.rectangle(gateRight - 14, gateTop, 14, gateBottom - gateTop, gateColor).setOrigin(0);
     this.add
-      .text(FINISH_X + 70, 186, doorLabel, {
+      .rectangle(gateLeft + 14, gateTop, gateRight - gateLeft - 28, gateBottom - gateTop, 0x1b2436)
+      .setOrigin(0);
+    this.add.rectangle(gateCenter, gateTop, 2, gateBottom - gateTop, 0x0e1422).setOrigin(0.5, 0);
+    this.add.rectangle(gateCenter - 20, gateTop + 46, 16, 34, 0x2c3a52).setOrigin(0).setStrokeStyle(1, 0x647896);
+    this.add.rectangle(gateCenter + 4, gateTop + 46, 16, 34, 0x2c3a52).setOrigin(0).setStrokeStyle(1, 0x647896);
+    this.add.rectangle(gateCenter, 172, 100, 24, 0x101826).setOrigin(0.5).setStrokeStyle(1, 0xffd76a);
+    this.add
+      .text(gateCenter, 172, gateLabel, {
         fontFamily: FONT,
         fontSize: '13px',
         color: '#ffd76a',
@@ -171,39 +161,41 @@ export class Headwind extends MinigameScene {
     // === T13 步骤 1：正式 Player sprite 替换矩形拼成的人物 ===
     // Player 构造函数签名：Player(scene, feetX, feetY)
     this.player = new Player(this, START_X, TRACK_Y + 16);
+    this.player.apply(computeAppearance(this.launchData.state, appearanceData));
 
-    // === T13 步骤 1+2：粒子风（emitter 白色斜向碎片） ===
+    // 风：横向细线粒子铺满画面，向左移动
     this.windStrength = this.spec.wind;
-    if (!this.textures.exists('__white')) {
+    if (!this.textures.exists('__wind_line')) {
       const gfx = this.make.graphics({ x: 0, y: 0 }, false);
       gfx.fillStyle(0xffffff, 1);
-      gfx.fillRect(0, 0, 8, 8);
-      gfx.generateTexture('__white', 8, 8);
+      gfx.fillRect(0, 0, 22, 2);
+      gfx.generateTexture('__wind_line', 22, 2);
       gfx.destroy();
     }
-    this.add.particles(0, 0, '__white', {
-      x: { min: GAME_WIDTH - 40, max: GAME_WIDTH + 40 },
-      y: { min: 60, max: 230 },
-      speed: { min: -120 - this.windStrength * 8, max: -60 - this.windStrength * 6 },
-      angle: { min: 160, max: 200 },
-      scale: { start: 1, end: 0.2 },
-      lifespan: 1400,
-      quantity: Math.round(1.5 + this.windStrength * 0.25),
+    const windEmitter = this.add.particles(0, 0, '__wind_line', {
+      x: { min: -20, max: GAME_WIDTH + 40 },
+      y: { min: 150, max: 340 },
+      speedX: { min: -(300 + this.windStrength * 8), max: -(200 + this.windStrength * 8) },
+      lifespan: 2600,
+      scale: { start: 1, end: 0.85 },
+      alpha: { start: 0.55, end: 0.1 },
+      frequency: 40,
+      quantity: Math.max(2, Math.round(2 + this.windStrength * 0.25)),
       tint: 0xe4ecff,
-      alpha: 0.55,
       emitting: true,
     });
+    windEmitter.setDepth(900);
 
     // === T13 步骤 2：眼皮黑边 + 暗角 ===
     // 上下两个黑色 rectangle，犯困时 height 从 0 合拢到 GAME_HEIGHT * 0.38
-    this.eyelidTop = this.add.rectangle(0, 0, GAME_WIDTH, 0, 0x000000, 0.92).setOrigin(0).setDepth(38);
-    this.eyelidBottom = this.add.rectangle(0, GAME_HEIGHT, GAME_WIDTH, 0, 0x000000, 0.92).setOrigin(0, 1).setDepth(38);
+    this.eyelidTop = this.add.rectangle(0, 0, GAME_WIDTH, 0, 0x000000, 0.92).setOrigin(0).setDepth(1038);
+    this.eyelidBottom = this.add.rectangle(0, GAME_HEIGHT, GAME_WIDTH, 0, 0x000000, 0.92).setOrigin(0, 1).setDepth(1038);
     // 暗角：Graphics 画一个 circle + cut circle 倒 mask（外圈黑 alpha 0.55，内圈透明）
-    this.vignette = this.add.graphics().setDepth(37);
+    this.vignette = this.add.graphics().setDepth(1037);
     this.drawVignette(0);
 
-    // === T13 步骤 2：HUD 独立层（depth=40） → 任何时候清晰可读 ===
-    this.hudLayer = this.add.container(0, 0).setDepth(40);
+    // === T13 步骤 2：HUD 独立层 → 任何时候清晰可读 ===
+    this.hudLayer = this.add.container(0, 0).setDepth(1040);
 
     // 标题
     this.hudLayer.add(
@@ -228,18 +220,6 @@ export class Headwind extends MinigameScene {
         })
         .setOrigin(0.5),
     );
-    this.hudLayer.add(
-      this.add
-        .text(GAME_WIDTH / 2, 78, headwindPrepSummary(this.launchData.state, this.variant), {
-          fontFamily: FONT,
-          fontSize: '10px',
-          color: '#ffd76a',
-          stroke: '#0b0d14',
-          strokeThickness: 2,
-        })
-        .setOrigin(0.5),
-    );
-
     // 进度条（边框黑色 stroke + 内部 fill）
     const barBg = this.add.rectangle(GAME_WIDTH / 2, 96, 460, 16, 0x0b0d14).setStrokeStyle(2, 0x8fa4c4);
     this.progressFill = this.add.rectangle(GAME_WIDTH / 2 - 228, 96, 0, 10, 0x7ad0ff).setOrigin(0, 0.5);

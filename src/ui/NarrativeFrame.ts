@@ -112,6 +112,10 @@ export class NarrativeFrame {
     this.choices.show(this.choiceItems, (id) => this.handleChoice(id), this.choiceOptions);
   }
 
+  get visible(): boolean {
+    return !this.root.classList.contains('hidden');
+  }
+
   hide(): void {
     this.clearTimer();
     this.removePickKeys();

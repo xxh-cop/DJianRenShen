@@ -75,8 +75,13 @@ export abstract class MinigameScene extends Phaser.Scene {
     });
   }
 
-  /** 子类在这里创建玩法画面；2 秒说明结束后调用 */
+  /** 子类在这里创建玩法画面；说明页结束后调用 */
   protected abstract startGame(): void;
+
+  /** 说明页附加的“昨晚”提示；默认没有。有内容时说明页停留 3 秒。 */
+  protected instructionNotes(): Array<{ ok: boolean; text: string }> {
+    return [];
+  }
 
   protected isRightPointerDown(): boolean {
     const pointer = this.input.activePointer;
@@ -96,26 +101,29 @@ export abstract class MinigameScene extends Phaser.Scene {
   }
 
   private showInstruction(text: string, onStart: () => void): void {
-    const layer = this.add.container(0, 0).setDepth(50);
+    const notes = this.instructionNotes();
+    const hasNotes = notes.length > 0;
+    const stayMs = hasNotes ? 3000 : MINIGAME_INSTRUCTION_MS;
+    const layer = this.add.container(0, 0).setDepth(1050);
     layer.add(this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x0b0d14, 0.92).setOrigin(0));
 
     const def = minigameDef(this.launchData.id);
     const title = this.add
-      .text(GAME_WIDTH / 2, 122, def.title, {
+      .text(GAME_WIDTH / 2, hasNotes ? 78 : 122, def.title, {
         fontFamily: PIXEL_FONT,
         fontSize: '28px',
         color: '#ffd76a',
       })
       .setOrigin(0.5);
     const hint = this.add
-      .text(GAME_WIDTH / 2, 176, text, {
+      .text(GAME_WIDTH / 2, hasNotes ? 122 : 176, text, {
         fontFamily: PIXEL_FONT,
         fontSize: '22px',
         color: '#ffffff',
       })
       .setOrigin(0.5);
     const sub = this.add
-      .text(GAME_WIDTH / 2, 220, '2 秒后开始', {
+      .text(GAME_WIDTH / 2, hasNotes ? 282 : 220, `${Math.round(stayMs / 1000)} 秒后开始`, {
         fontFamily: PIXEL_FONT,
         fontSize: '12px',
         color: '#9fb0cc',
@@ -123,6 +131,28 @@ export abstract class MinigameScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     layer.add([title, hint, sub]);
+    if (hasNotes) {
+      layer.add(
+        this.add
+          .text(GAME_WIDTH / 2, 160, '昨晚', {
+            fontFamily: PIXEL_FONT,
+            fontSize: '14px',
+            color: '#9fb0cc',
+          })
+          .setOrigin(0.5),
+      );
+      notes.forEach((note, index) => {
+        layer.add(
+          this.add
+            .text(GAME_WIDTH / 2, 189 + index * 27, `${note.ok ? '✓' : '✗'} ${note.text}`, {
+              fontFamily: PIXEL_FONT,
+              fontSize: '16px',
+              color: note.ok ? '#8fe08a' : '#ffb27a',
+            })
+            .setOrigin(0.5),
+        );
+      });
+    }
     hint.setScale(0.9);
     this.tweens.add({
       targets: hint,
@@ -133,7 +163,7 @@ export abstract class MinigameScene extends Phaser.Scene {
       ease: 'Quad.easeInOut',
     });
 
-    this.time.delayedCall(MINIGAME_INSTRUCTION_MS, () => {
+    this.time.delayedCall(stayMs, () => {
       this.tweens.killTweensOf(hint);
       layer.destroy(true);
       onStart();
@@ -141,7 +171,7 @@ export abstract class MinigameScene extends Phaser.Scene {
   }
 
   private showResult(result: MinigameResult, changes: Change[]): void {
-    const layer = this.add.container(0, 0).setDepth(60);
+    const layer = this.add.container(0, 0).setDepth(1060);
     layer.add(this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x0b0d14, 0.9).setOrigin(0));
 
     const good = result.outcome === 'good' || result.outcome === 'pass';

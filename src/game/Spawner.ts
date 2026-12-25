@@ -4,7 +4,7 @@
  * 路人气泡继续由 bubbles.json 选词，但挂在具体 NPC 头上并跟随移动。
  */
 import Phaser from 'phaser';
-import { PLAYER_SCREEN_X } from '../config';
+import { DEPTH_STREET_TEXT, PLAYER_SCREEN_X } from '../config';
 import { pickInner, pickPasserby } from '../core/bubbles';
 import { RNG } from '../core/rng';
 import {
@@ -336,7 +336,7 @@ export class Spawner {
       })
       .setOrigin(0.5, 0.5)
       .setAlpha(0)
-      .setDepth(7);
+      .setDepth(DEPTH_STREET_TEXT);
     this.activeInner = text;
     this.scene.tweens.add({ targets: text, alpha: 1, duration: 200 });
     this.scene.tweens.add({

@@ -64,3 +64,12 @@ export function ticketStubs(state: GameState): TicketStub[] {
   }
   return stubs;
 }
+
+/** 只留下指定学年（stage.year 为数组时取第一个）的车票痕迹，顺序和状态不变。 */
+export function stubsOfYear(state: GameState, year: number): TicketStub[] {
+  return ticketStubs(state).filter((stub) => {
+    const raw = stub.opportunity.stage.year;
+    const stubYear = Array.isArray(raw) ? raw[0] : raw;
+    return stubYear === year;
+  });
+}

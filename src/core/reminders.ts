@@ -47,7 +47,7 @@ export function nextDate(rule: RemindRule, enrollYear: number, today: Date): Yea
         while (compareMonth(year, month, todayYear, todayMonth) < 0) year += 1;
       }
     } else {
-      year = enrollYear;
+      year = enrollYear + (month < 9 ? 1 : 0);
       while (compareMonth(year, month, todayYear, todayMonth) < 0) year += 1;
     }
 

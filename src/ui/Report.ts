@@ -15,8 +15,8 @@ import { crushAfterstory, crushName } from '../core/farewell';
 import { buildReport, reportPlayCodeForDuration } from '../core/report';
 import { pickQuiz, gradeQuiz, saveQuizRun } from '../core/quiz';
 import { generateICS } from '../core/ics';
-import { buildCountdown, COUNTDOWN_ROUTES, COUNTDOWN_STAGES, gradeOf } from '../core/countdown';
-import type { CountdownRoute, CountdownStage } from '../core/countdown';
+import { COUNTDOWN_STAGES, gradeOf } from '../core/countdown';
+import type { CountdownStage } from '../core/countdown';
 import { enrollYearOf, nextDate } from '../core/reminders';
 import type { YearMonth } from '../core/reminders';
 import type { TicketStub } from '../core/ticket';
@@ -42,6 +42,7 @@ import {
 } from '../game/loadStory';
 import opportunitiesRaw from '../data/opportunities.json' with { type: 'json' };
 import { ShareCard } from './ShareCard';
+import { createCountdown } from './Countdown';
 
 const CATEGORY_LABEL: Record<AdviceCategory, string> = {
   major: '专业',
@@ -111,6 +112,8 @@ export class Report {
   private sections: Section[] = [];
   private revealed = 0;
   private model: ReportModel | null = null;
+  private early = false;
+  private quickMode = false;
 
   constructor(parent: HTMLElement) {
     this.layer = document.createElement('div');
@@ -148,6 +151,11 @@ export class Report {
     this.restartBtn.className = 'report-btn primary hidden';
     this.restartBtn.textContent = '再走一次';
     this.restartBtn.addEventListener('click', () => {
+      if (this.early) {
+        this.finishTiming();
+        bus.emit(BUS.GAME_LEAVE, { to: 'title' });
+        return;
+      }
       const mode = this.timing?.mode ?? normalizeGameMode(this.latestPayload?.gameMode);
       this.finishTiming();
       bus.emit(BUS.GAME_RESTART_MODE, { gameMode: mode });
@@ -163,6 +171,8 @@ export class Report {
 
   show(payload: GameEndedPayload): void {
     const mode = normalizeGameMode(payload.gameMode ?? payload.state.mode);
+    this.early = payload.early === true;
+    this.quickMode = mode === 'quick';
     this.timing = DurationTracker.fromSummary(
       payload.timing ?? emptyDurationSummary(mode, payload.durationSeconds ?? 0),
     );
@@ -206,12 +216,21 @@ export class Report {
     const model = buildReport(input);
     this.model = model;
     this.latestPayload = payload;
-    unlockAtlas(payload.ending.id, model.titles.map((title) => title.name));
+    if (!this.early) {
+      unlockAtlas(payload.ending.id, model.titles.map((title) => title.name));
+    }
 
-    this.titleEl.textContent = model.mainTitle;
-    const minutes = Math.max(1, Math.round(model.durationSeconds / 60));
-    this.metaEl.textContent =
-      `${model.ending.name} · 人生编号 NO.${model.share.seed.toString(36).toUpperCase()} · ${minutes} 分钟`;
+    if (this.early) {
+      this.titleEl.textContent = '你提前下车了';
+      const cn = ['一', '二', '三', '四'][payload.state.year - 1] ?? String(payload.state.year);
+      this.metaEl.textContent = `走到大${cn} · 后面的机会还没遇到 · 从标题页可以接着走`;
+    } else {
+      this.titleEl.textContent = model.mainTitle;
+      const minutes = Math.max(1, Math.round(model.durationSeconds / 60));
+      this.metaEl.textContent =
+        `${model.ending.name} · 人生编号 NO.${model.share.seed.toString(36).toUpperCase()} · ${minutes} 分钟`;
+    }
+    this.restartBtn.textContent = this.early ? '回到标题' : '再走一次';
 
     this.scroll.replaceChildren();
     this.sections = this.buildSections(model);
@@ -244,26 +263,28 @@ export class Report {
       : this.model.playCode;
     if (this.codeEl) this.codeEl.textContent = finalPlayCode;
     this.model.playCode = finalPlayCode;
-    publishRunRecord({
-      mode: summary.mode,
-      playCode: finalPlayCode,
-      endingId: this.model.ending.id,
-      titleId: this.model.titles[0]?.id,
-      seed: this.model.share.seed,
-      major: payload?.state.major ?? '',
-      durationSeconds: summary.totalSeconds,
-      timing: summary,
-      history: (payload?.state.history ?? []).map((entry) => ({
-        year: entry.year,
-        term: entry.term,
-        scene: entry.scene,
-        event: entry.event,
-        choice: entry.choice,
-      })),
-      vistaIds: Object.keys(summary.vistas),
-      minigameIds: Object.keys(summary.minigames),
-      updatedAt: new Date().toISOString(),
-    });
+    if (!this.early) {
+      publishRunRecord({
+        mode: summary.mode,
+        playCode: finalPlayCode,
+        endingId: this.model.ending.id,
+        titleId: this.model.titles[0]?.id,
+        seed: this.model.share.seed,
+        major: payload?.state.major ?? '',
+        durationSeconds: summary.totalSeconds,
+        timing: summary,
+        history: (payload?.state.history ?? []).map((entry) => ({
+          year: entry.year,
+          term: entry.term,
+          scene: entry.scene,
+          event: entry.event,
+          choice: entry.choice,
+        })),
+        vistaIds: Object.keys(summary.vistas),
+        minigameIds: Object.keys(summary.minigames),
+        updatedAt: new Date().toISOString(),
+      });
+    }
     console.log(`[duration] ${JSON.stringify(summary)}`);
     this.timing = null;
   }
@@ -280,6 +301,11 @@ export class Report {
       const mark = numerals[sections.length] ?? '';
       sections.push(this.section(`${mark} ${title}`, render));
     };
+    if (this.early) {
+      add('到现在为止的车票', () => this.renderTicket(model));
+      add('我的毕业倒计时', () => this.renderCountdown());
+      return sections;
+    }
     add('毕业车票', () => this.renderTicket(model));
     add('你的去向', () => this.renderEnding(model));
     add('四个人的四条路', () => this.renderFourPaths(model));
@@ -303,6 +329,7 @@ export class Report {
     const skip = document.createElement('button');
     skip.type = 'button';
     skip.className = 'report-skip';
+    if (this.quickMode) skip.classList.add('hidden');
     skip.textContent = '跳过这段';
     skip.addEventListener('click', () => {
       root.classList.add('skipped');
@@ -388,11 +415,19 @@ export class Report {
     range.textContent = '2022.09 → 2026.06';
     const endingName = document.createElement('span');
     endingName.className = 'report-ticket-ending';
-    endingName.textContent = model.ending.name;
+    endingName.textContent = this.early ? '还在路上' : model.ending.name;
     header.append(school, range, endingName);
 
     const barcode = document.createElement('div');
     barcode.className = 'report-ticket-barcode';
+    const yearLabels = ['大一', '大二', '大三', '大四'];
+    const stubsByYear: Array<Array<{ stub: TicketStub; index: number }>> = [[], [], [], []];
+    stubs.forEach((stub, index) => {
+      const rawYear = stub.opportunity.stage.year;
+      const yearRaw = Array.isArray(rawYear) ? rawYear[0] : rawYear;
+      const year = Math.min(4, Math.max(1, yearRaw ?? 1));
+      stubsByYear[year - 1]!.push({ stub, index });
+    });
 
     const counts = document.createElement('div');
     counts.className = 'report-ticket-counts';
@@ -473,15 +508,27 @@ export class Report {
       }
     };
 
-    stubs.forEach((stub, index) => {
-      const mark = document.createElement('button');
-      mark.type = 'button';
-      mark.className = `report-ticket-mark ${stub.status}`;
-      mark.style.animationDelay = `${index * 80}ms`;
-      mark.setAttribute('aria-label', `${ticketStageLabel(stub.opportunity.stage)} ${stub.opportunity.name}`);
-      mark.addEventListener('click', () => selectStub(index));
-      barcode.appendChild(mark);
-      buttons.push(mark);
+    stubsByYear.forEach((items, yearIndex) => {
+      const group = document.createElement('div');
+      group.className = 'report-ticket-year';
+      group.style.flexGrow = String(items.length);
+      const groupBars = document.createElement('div');
+      groupBars.className = 'report-ticket-year-bars';
+      for (const { stub, index } of items) {
+        const mark = document.createElement('button');
+        mark.type = 'button';
+        mark.className = `report-ticket-mark ${stub.status}`;
+        mark.style.animationDelay = `${index * 80}ms`;
+        mark.setAttribute('aria-label', `${ticketStageLabel(stub.opportunity.stage)} ${stub.opportunity.name}`);
+        mark.addEventListener('click', () => selectStub(index));
+        groupBars.appendChild(mark);
+        buttons[index] = mark;
+      }
+      const yearLabel = document.createElement('div');
+      yearLabel.className = 'report-ticket-year-label';
+      yearLabel.textContent = yearLabels[yearIndex] ?? '';
+      group.append(groupBars, yearLabel);
+      barcode.appendChild(group);
     });
 
     const defaultIndex = stubs.findIndex(
@@ -513,13 +560,19 @@ export class Report {
         .filter((node): node is KeyNodeDef => Boolean(node));
     };
 
+    const walkedStubs = stubs.filter((stub) => stub.status !== 'caught');
     const missedNodes = collectNodes(true);
+    const datedMissedNodes = missedNodes.filter((node) => Boolean(node.remind));
     const nodes = missedNodes.length > 0 ? missedNodes : collectNodes(false);
     const question = document.createElement('div');
     question.className = 'report-ticket-question';
-    question.textContent = missedNodes.length > 0
-      ? `走过去的这些里，有 ${missedNodes.length} 件现实里有报名时间。你现在读几年级？`
-      : '这一局的报名都赶上了。现实里的时间也存一份？你现在读几年级？';
+    if (walkedStubs.length === 0) {
+      question.textContent = '这一局都赶上了。现实里的时间也存一份？你现在读几年级？';
+    } else if (datedMissedNodes.length > 0) {
+      question.textContent = `走过去的这些里，有 ${datedMissedNodes.length} 件现实里有报名时间。你现在读几年级？`;
+    } else {
+      question.textContent = '走过去的这些没有固定报名时间。赶上的那些，现实里几月报名？你现在读几年级？';
+    }
 
     const chips = document.createElement('div');
     chips.className = 'report-ticket-chips';
@@ -559,6 +612,8 @@ export class Report {
         chipEls.forEach((el) => el.classList.toggle('active', el === chip));
         list.replaceChildren();
         icsBtn.classList.add('hidden');
+        this.countdownStage = st.id;
+        this.countdownStageSync?.(st.id);
         enrollYear = enrollYearOf(gradeOf(st.id), today);
         const dated: { node: KeyNodeDef; date: YearMonth }[] = [];
         const passed: KeyNodeDef[] = [];
@@ -633,11 +688,11 @@ export class Report {
 
     wrap.append(titleCard, kicker, text, attrs);
 
-    // T15：决定性节点
+    // T15：关键一步
     if (model.deciderNode) {
       const decider = document.createElement('div');
       decider.className = 'report-decider';
-      decider.textContent = `决定性节点：${model.deciderNode}`;
+      decider.textContent = `关键一步：${model.deciderNode}`;
       wrap.appendChild(decider);
     }
     return wrap;
@@ -754,118 +809,13 @@ export class Report {
   /* -------------------- T15：⑦ 我的毕业倒计时 -------------------- */
 
   private countdownStage: CountdownStage = 'year2';
-  private countdownRoute: CountdownRoute = 'all';
+  /** 车票里选了年级后，同步已渲染的“毕业倒计时” */
+  private countdownStageSync: ((stage: CountdownStage) => void) | null = null;
 
   private renderCountdown(): HTMLElement {
-    const wrap = document.createElement('div');
-    wrap.className = 'report-countdown';
-
-    const intro = document.createElement('div');
-    intro.className = 'report-muted';
-    intro.textContent = '选一选你现在在哪一年、想走哪条路，看看接下来 12 个月要赶的节点（只列已核实的）。';
-    wrap.appendChild(intro);
-
-    // N20：已核实的少于全部时，显示已核实的部分并附一句说明
-    const verifiedCount = keyNodes.filter((n) => n.verified).length;
-    if (verifiedCount < keyNodes.length) {
-      const note = document.createElement('div');
-      note.className = 'report-muted';
-      note.textContent = `关键节点共 ${keyNodes.length} 条，已核实 ${verifiedCount} 条；先列出已核实的部分，其余核实后陆续补上。`;
-      wrap.appendChild(note);
-    }
-
-    const stageRow = document.createElement('div');
-    stageRow.className = 'report-countdown-chips';
-    const routeRow = document.createElement('div');
-    routeRow.className = 'report-countdown-chips';
-
-    const list = document.createElement('div');
-    list.className = 'report-countdown-list';
-
-    const renderList = (): void => {
-      list.replaceChildren();
-      const items = buildCountdown({
-        stage: this.countdownStage,
-        route: this.countdownRoute,
-        nodes: keyNodes,
-      });
-      if (items.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'report-muted';
-        empty.textContent = '接下来 12 个月暂时没有已核实的节点，先把眼前的事做好。';
-        list.appendChild(empty);
-        return;
-      }
-      for (const it of items) {
-        const row = document.createElement('div');
-        row.className = 'report-countdown-item';
-
-        const when = document.createElement('div');
-        when.className = 'report-countdown-when';
-        when.textContent = it.monthLabel;
-
-        const title = document.createElement('div');
-        title.className = 'report-countdown-title';
-        title.textContent = it.title;
-
-        const action = document.createElement('div');
-        action.className = 'report-countdown-action';
-        action.textContent = `现在就能做的一件事：${it.action}`;
-
-        row.append(when, title, action);
-
-        if (it.officialUrl) {
-          const a = document.createElement('a');
-          a.className = 'report-countdown-official';
-          a.href = it.officialUrl;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          a.textContent = `官方入口：${it.officialName || it.officialUrl}`;
-          row.appendChild(a);
-        } else if (it.officialName) {
-          const span = document.createElement('div');
-          span.className = 'report-countdown-official';
-          span.textContent = `官方入口：${it.officialName}`;
-          row.appendChild(span);
-        }
-
-        list.appendChild(row);
-      }
-    };
-
-    for (const st of COUNTDOWN_STAGES) {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'report-countdown-chip';
-      if (st.id === this.countdownStage) chip.classList.add('active');
-      chip.textContent = st.label;
-      chip.addEventListener('click', () => {
-        this.countdownStage = st.id;
-        stageRow.querySelectorAll('.report-countdown-chip').forEach((c) => c.classList.remove('active'));
-        chip.classList.add('active');
-        renderList();
-      });
-      stageRow.appendChild(chip);
-    }
-
-    for (const rt of COUNTDOWN_ROUTES) {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'report-countdown-chip';
-      if (rt.id === this.countdownRoute) chip.classList.add('active');
-      chip.textContent = rt.label;
-      chip.addEventListener('click', () => {
-        this.countdownRoute = rt.id;
-        routeRow.querySelectorAll('.report-countdown-chip').forEach((c) => c.classList.remove('active'));
-        chip.classList.add('active');
-        renderList();
-      });
-      routeRow.appendChild(chip);
-    }
-
-    wrap.append(stageRow, routeRow, list);
-    renderList();
-    return wrap;
+    const countdown = createCountdown(this.countdownStage);
+    this.countdownStageSync = countdown.setStage;
+    return countdown.el;
   }
 
   private renderAdvice(model: ReportModel): HTMLElement {

@@ -131,6 +131,10 @@ bus.on(BUS.SETUP_CONFIRM, (payload) => {
   switchScene('RoadScene', { setup: payload });
 });
 
+bus.on(BUS.GAME_LEAVE, ({ to }) => {
+  if (to === 'title') switchScene('TitleScene');
+});
+
 bus.on(BUS.GAME_RESTART, () => {
   clearSave('quick');
   switchScene('TitleScene');

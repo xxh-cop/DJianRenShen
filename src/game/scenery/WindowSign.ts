@@ -99,9 +99,10 @@ export class WindowSignView {
     this.monthHint = month
       ? scene.add.text(0, -44, `现实里 ${month}`, {
           fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
-          fontSize: '10px',
+          fontSize: '11px',
           color: '#ffd76a',
           fontStyle: 'bold',
+          backgroundColor: '#2a1a0c',
           stroke: '#2a1a0c',
           strokeThickness: 2,
         }).setOrigin(0.5, 0.5).setDepth(1).setAlpha(0)
@@ -138,7 +139,7 @@ export class WindowSignView {
       this.container.setVisible(onScreen);
     } else {
       this.container.y = 284;  // 后带位置，立柱底端
-      this.prompt.setPosition(screenX, 242); // 气泡始终停在牌子正上方
+      this.prompt.setPosition(screenX, this.monthHint ? 229 : 242); // 气泡始终停在牌子正上方
       // 视口裁剪
       this.container.setVisible(onScreen && this.status !== 'upcoming');
     }

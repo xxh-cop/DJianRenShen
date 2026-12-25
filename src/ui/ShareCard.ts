@@ -43,6 +43,8 @@ export class ShareCard {
       'color:#ffffff',
       'font-family:"Microsoft YaHei","PingFang SC",sans-serif',
       'user-select:none',
+      'display:flex',
+      'flex-direction:column',
     ].join(';');
 
     const kicker = document.createElement('div');
@@ -64,7 +66,7 @@ export class ShareCard {
     const ticket = document.createElement('div');
     ticket.style.cssText = [
       'margin-top:8px',
-      'height:156px',
+      'height:148px',
       'box-sizing:border-box',
       'padding:10px 12px',
       'background:#f3e9cf',
@@ -81,34 +83,77 @@ export class ShareCard {
       'font-size:11px;font-weight:bold;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
 
     const barcode = document.createElement('div');
-    barcode.style.cssText = 'display:flex;align-items:stretch;gap:2px;height:62px;overflow:hidden;';
+    barcode.style.cssText =
+      'display:flex;align-items:stretch;gap:2px;width:100%;height:72px;overflow:hidden;';
     for (const stub of share.stubs) {
       const bar = document.createElement('div');
-      bar.style.cssText = [
-        'flex:0 0 auto',
-        'width:6px',
-        'height:62px',
-        'box-sizing:border-box',
-        stub.status === 'caught'
-          ? 'background:#2a2116'
-          : 'border:1px dashed #b06a4a;background:transparent',
-      ].join(';');
+      if (stub.status === 'caught') {
+        bar.style.cssText = [
+          'flex:1 1 0',
+          'min-width:0',
+          'height:72px',
+          'box-sizing:border-box',
+          'display:flex',
+          'gap:1px',
+          'background:#f3e9cf',
+        ].join(';');
+        for (const weight of ['2', '5', '1']) {
+          const ink = document.createElement('div');
+          ink.style.cssText = `flex:${weight};background:#2a2116;`;
+          bar.appendChild(ink);
+        }
+      } else {
+        bar.style.cssText = [
+          'flex:1 1 0',
+          'min-width:0',
+          'height:72px',
+          'box-sizing:border-box',
+          'border:1px dashed #b06a4a',
+          'background:transparent',
+        ].join(';');
+      }
       barcode.appendChild(bar);
     }
 
     const caughtCount = share.stubs.filter((stub) => stub.status === 'caught').length;
     const missedStubs = share.stubs.filter((stub) => stub.status !== 'caught');
     const stats = document.createElement('div');
-    let statsText = `停下来 ${caughtCount} 次 · 走过去 ${missedStubs.length} 次`;
-    if (missedStubs.length > 0) {
-      const names = missedStubs.slice(0, 3).map((stub) => stub.opportunity.name).join('、');
-      statsText += `　走过去的：${names}`;
-    }
-    stats.textContent = statsText;
+    stats.textContent = `停下来 ${caughtCount} 次 · 走过去 ${missedStubs.length} 次`;
     stats.style.cssText =
       'font-size:9px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
 
     ticket.append(ticketHead, barcode, stats);
+
+    const realBlock = document.createElement('div');
+    realBlock.style.cssText = [
+      'margin-top:8px',
+      'padding:7px 10px',
+      'box-sizing:border-box',
+      'border:1px solid #2a3245',
+      'background:#141a2a',
+    ].join(';');
+    const realTitle = document.createElement('div');
+    realTitle.textContent = missedStubs.length > 0
+      ? '走过去的，现实里在这几个月'
+      : '这一局都赶上了，现实里也记一下';
+    realTitle.style.cssText = 'font-size:10px;color:#ffd76a;margin-bottom:4px;';
+    realBlock.appendChild(realTitle);
+    const realStubs = missedStubs.length > 0 ? missedStubs : share.stubs;
+    for (const stub of realStubs.slice(0, 3)) {
+      const row = document.createElement('div');
+      row.style.cssText =
+        'display:flex;justify-content:space-between;gap:8px;font-size:9px;line-height:1.5;color:#cfd6e6;';
+      const name = document.createElement('span');
+      name.textContent = stub.opportunity.name;
+      name.style.cssText = 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+      const month = document.createElement('span');
+      month.textContent = stub.opportunity.month
+        ? `每年 ${stub.opportunity.month}`
+        : '看学院通知';
+      month.style.cssText = 'flex:0 0 auto;color:#9fb0cc;white-space:nowrap;';
+      row.append(name, month);
+      realBlock.appendChild(row);
+    }
 
     const quote = document.createElement('div');
     quote.textContent = `「${share.quote}」`;
@@ -117,7 +162,7 @@ export class ShareCard {
 
     const foot = document.createElement('div');
     foot.style.cssText =
-      'margin-top:12px;padding-top:8px;border-top:1px solid #2a3245;' +
+      'margin-top:auto;padding-top:8px;border-top:1px solid #2a3245;' +
       'display:flex;align-items:center;justify-content:space-between;font-size:9px;color:#8a93a8;';
     const seed = document.createElement('span');
     seed.textContent = `人生编号 NO.${share.seed.toString(36).toUpperCase()}`;
@@ -125,7 +170,7 @@ export class ShareCard {
     mark.textContent = '游戏里错过一次，现实里别再错过';
     foot.append(seed, mark);
 
-    card.append(kicker, title, ending, ticket, quote, foot);
+    card.append(kicker, title, ending, ticket, realBlock, quote, foot);
     return card;
   }
 }

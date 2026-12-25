@@ -190,6 +190,23 @@ check('美术好坏对照图存在且非空', existsSync(biblePath) && decodePng
       art.scenes[id].buildings.flatMap((building) => (Array.isArray(building.style) ? building.style : [building.style])),
     ).size >= 2),
   );
+  const groundManifest = JSON.parse(
+    readFileSync(new URL('../public/assets/scenery/manifest.json', import.meta.url), 'utf8'),
+  ) as { frames: Record<string, unknown> };
+  check(
+    '每个场景每个季节都有地面贴图',
+    ids.every((id) => seasons.every((season) => {
+      const resolved = resolveSceneArt(art.scenes[id], { season });
+      const layout = buildSceneLayout({ config: resolved, length: 1000, seed: 20261205, year: 1, season });
+      const frames = [
+        layout.ground.bands.back.frame,
+        layout.ground.bands.walk.frame,
+        layout.ground.bands.front.frame,
+        ...(layout.ground.overlay ? [layout.ground.overlay.frame] : []),
+      ];
+      return frames.every((frame) => Boolean(groundManifest.frames[frame]));
+    })),
+  );
 }
 
 const roundTrip: SceneLayout = JSON.parse(JSON.stringify(a)) as SceneLayout;

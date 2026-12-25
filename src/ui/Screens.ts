@@ -5,6 +5,7 @@ import { normalizeGameMode } from '../core/mode';
 import type { GameMode } from '../core/mode';
 import { RNG } from '../core/rng';
 import { drawTrait } from '../core/setup';
+import { createCountdown } from './Countdown';
 import type { TraitDef } from '../core/setup';
 import type { AttrKey, MajorKey } from '../core/types';
 import { majorDefs, traitDefs } from '../game/loadStory';
@@ -31,17 +32,21 @@ export const ATTR_SEMANTICS: Record<AttrKey, string[]> = {
   mood: ['累', '烦', '郁闷', '开心', '难过', '心态', 'emo', '躺平', '振奋', '焦虑', '孤独', '放松', '畅快', '治愈', '暖', '舒服', '安稳', '踏实', '平静', '沮丧', '失落', '失望', '疲惫', '累了', '消沉', '低落'],
 };
 
-function effectText(def: { attrs?: Partial<Record<AttrKey, number>>; money?: number }): string {
-  const parts: string[] = [];
+function effectEntries(def: { attrs?: Partial<Record<AttrKey, number>> }): Array<{ text: string; positive: boolean }> {
+  const entries: Array<{ text: string; positive: boolean }> = [];
   for (const key of ATTR_KEYS) {
     const delta = def.attrs?.[key];
     if (typeof delta !== 'number' || delta === 0) continue;
-    parts.push(`${ATTR_LABEL[key]} ${delta > 0 ? '+' : '−'}${Math.abs(delta)}`);
+    entries.push({
+      text: `${ATTR_LABEL[key]} ${delta > 0 ? '+' : '−'}${Math.abs(delta)}`,
+      positive: delta > 0,
+    });
   }
-  if (typeof def.money === 'number' && def.money !== 0) {
-    parts.push(`金钱 ${def.money > 0 ? '+' : '−'}${Math.abs(def.money)}`);
-  }
-  return parts.join(' · ');
+  return entries;
+}
+
+function effectText(def: { attrs?: Partial<Record<AttrKey, number>> }): string {
+  return effectEntries(def).map((entry) => entry.text).join(' · ');
 }
 
 /** 标题 / 设置两个 HTML 页面；结局报告由 Report 负责 */
@@ -90,7 +95,8 @@ export class Screens {
           <button type="button" class="screen-btn" data-action="settings">声音与手感</button>
           <button type="button" class="screen-btn" data-action="about">关于作品</button>
         </div>
-        <button type="button" class="screen-btn hidden" data-action="continue-quick">继续上次</button>
+        <button type="button" class="screen-btn title-start hidden" data-action="continue-quick">继续上次</button>
+        <button type="button" class="screen-btn title-dates" data-action="dates">先不玩，查我接下来要赶的报名</button>
       </div>
       <div class="audio-panel hidden" data-panel="settings" role="dialog" aria-label="声音与手感设置">
         <div class="setup-title">声音与手感</div>
@@ -120,11 +126,21 @@ export class Screens {
         </div>
         <button type="button" class="screen-btn primary wide" data-action="close-about">返回</button>
       </div>
+      <div class="about-panel hidden" data-panel="dates" role="dialog" aria-label="接下来要赶的报名">
+        <div class="setup-title">接下来要赶的报名</div>
+        <div data-countdown-mount></div>
+        <button type="button" class="screen-btn primary wide" data-action="close-dates">返回</button>
+      </div>
     `;
+    const datesMount = this.titlePanel.querySelector('[data-countdown-mount]') as HTMLElement;
+    datesMount.appendChild(createCountdown('year1').el);
     this.titlePanel.addEventListener('click', (event) => {
       // C8-3：同 Setup 页 —— 用 closest 向上找 [data-action] 祖先，兼容子元素点击
       const target = event.target as HTMLElement;
       const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
+      if (target.closest('button')) {
+        document.querySelectorAll('.input-hint').forEach((el) => el.remove());
+      }
       if (action === 'quick') {
         this.startQuick();
       }
@@ -149,6 +165,18 @@ export class Screens {
       if (action === 'close-about') {
         const panel = this.titlePanel.querySelector('[data-panel="about"]');
         panel?.classList.add('hidden');
+        this.titlePanel.querySelector('.screen-buttons')?.classList.remove('hidden');
+        this.titlePanel.querySelector('.screen-title-sub')?.classList.remove('hidden');
+        this.titlePanel.querySelector('.screen-ticket')?.classList.remove('hidden');
+      }
+      if (action === 'dates') {
+        this.titlePanel.querySelector('.screen-buttons')?.classList.add('hidden');
+        this.titlePanel.querySelector('.screen-title-sub')?.classList.add('hidden');
+        this.titlePanel.querySelector('.screen-ticket')?.classList.add('hidden');
+        this.titlePanel.querySelector('[data-panel="dates"]')?.classList.remove('hidden');
+      }
+      if (action === 'close-dates') {
+        this.titlePanel.querySelector('[data-panel="dates"]')?.classList.add('hidden');
         this.titlePanel.querySelector('.screen-buttons')?.classList.remove('hidden');
         this.titlePanel.querySelector('.screen-title-sub')?.classList.remove('hidden');
         this.titlePanel.querySelector('.screen-ticket')?.classList.remove('hidden');
@@ -179,9 +207,11 @@ export class Screens {
       if (this.titlePanel.classList.contains('hidden')) return;
       const settingsPanel = this.titlePanel.querySelector('[data-panel="settings"]');
       const aboutPanel = this.titlePanel.querySelector('[data-panel="about"]');
+      const datesPanel = this.titlePanel.querySelector('[data-panel="dates"]');
       const settingsOpen = settingsPanel ? !settingsPanel.classList.contains('hidden') : false;
       const aboutOpen = aboutPanel ? !aboutPanel.classList.contains('hidden') : false;
-      if (settingsOpen || aboutOpen) return;
+      const datesOpen = datesPanel ? !datesPanel.classList.contains('hidden') : false;
+      if (settingsOpen || aboutOpen || datesOpen) return;
       event.preventDefault();
       this.startQuick();
     });
@@ -192,36 +222,38 @@ export class Screens {
       <div class="setup-card">
         <div class="setup-title">开学前</div>
         <div class="setup-scroll">
-        <div class="setup-mode"></div>
-        <div class="setup-row">
-          <span class="setup-label">专业</span>
-          <div class="chip-group" data-group="major"></div>
-        </div>
-        <div class="setup-row">
-          <span class="setup-label">角色</span>
-          <div class="chip-group" data-group="gender">
-            <button type="button" class="chip" data-gender="male">男生</button>
-            <button type="button" class="chip" data-gender="female">女生</button>
+          <div class="setup-people">
+            <div class="setup-mode"></div>
+            <div class="setup-row">
+              <span class="setup-label">专业</span>
+              <div class="chip-group" data-group="major"></div>
+            </div>
+            <div class="setup-row">
+              <span class="setup-label">角色</span>
+              <div class="chip-group" data-group="gender">
+                <button type="button" class="chip" data-gender="male">男生</button>
+                <button type="button" class="chip" data-gender="female">女生</button>
+              </div>
+            </div>
+            <div class="setup-row">
+              <span class="setup-label">心动线</span>
+              <div class="chip-group" data-group="crush">
+                <button type="button" class="chip" data-crush="off">不开启</button>
+                <button type="button" class="chip" data-crush="female">女生</button>
+                <button type="button" class="chip" data-crush="male">男生</button>
+              </div>
+            </div>
+            <div class="setup-row">
+              <span class="setup-label">名字</span>
+              <input class="name-input" maxlength="8" />
+              <button type="button" class="chip small" data-action="rename">随机</button>
+            </div>
           </div>
-        </div>
-        <div class="setup-row">
-          <span class="setup-label">心动线</span>
-          <div class="chip-group" data-group="crush">
-            <button type="button" class="chip" data-crush="off">不开启</button>
-            <button type="button" class="chip" data-crush="female">女生</button>
-            <button type="button" class="chip" data-crush="male">男生</button>
+          <div class="setup-trait">
+            <div class="trait-name"></div>
+            <div class="trait-desc"></div>
+            <div class="trait-effect"></div>
           </div>
-        </div>
-        <div class="setup-row">
-          <span class="setup-label">名字</span>
-          <input class="name-input" maxlength="8" />
-          <button type="button" class="chip small" data-action="rename">随机</button>
-        </div>
-        <div class="setup-trait">
-          <div class="trait-name"></div>
-          <div class="trait-desc"></div>
-          <div class="trait-effect"></div>
-        </div>
         </div>
         <button type="button" class="screen-btn primary wide" data-action="confirm">走进大学</button>
       </div>
@@ -236,6 +268,7 @@ export class Screens {
     this.hideAll();
     this.refreshSettings(false);
     this.titlePanel.querySelector('[data-panel="about"]')?.classList.add('hidden');
+    this.titlePanel.querySelector('[data-panel="dates"]')?.classList.add('hidden');
     this.titlePanel.querySelector('[data-action="continue-quick"]')?.classList.toggle('hidden', !hasQuickSave);
     this.titlePanel.querySelector('.screen-ticket')?.classList.remove('hidden');
     this.titlePanel.classList.remove('hidden');
@@ -284,7 +317,15 @@ export class Screens {
 
     (this.setupPanel.querySelector('.trait-name') as HTMLElement).textContent = `开局签：${this.trait.name}`;
     (this.setupPanel.querySelector('.trait-desc') as HTMLElement).textContent = this.trait.desc;
-    (this.setupPanel.querySelector('.trait-effect') as HTMLElement).textContent = effectText(this.trait);
+    const traitEffect = this.setupPanel.querySelector('.trait-effect') as HTMLElement;
+    traitEffect.replaceChildren();
+    effectEntries(this.trait).forEach((entry, index) => {
+      if (index > 0) traitEffect.appendChild(document.createTextNode(' · '));
+      const span = document.createElement('span');
+      span.textContent = entry.text;
+      span.style.color = entry.positive ? '#8fd6a0' : '#f0a58a';
+      traitEffect.appendChild(span);
+    });
 
     this.refreshChips();
     this.setupPanel.classList.remove('hidden');

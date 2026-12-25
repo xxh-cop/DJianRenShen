@@ -60,6 +60,27 @@
   letter-spacing: 0.05em;
 }
 
+.hud-menu {
+  position: relative;
+  pointer-events: auto;
+  margin-left: 4px;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #f2f5ff;
+  background: rgba(10, 10, 18, 0.72);
+  border: 1px solid #3a3a4a;
+  cursor: pointer;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+.hud-menu::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+
 /* 顶部小车票：学期和精力之间 */
 .hud-ticket {
   position: relative;
@@ -131,12 +152,16 @@
 
 .hud-ticket-hint {
   position: absolute;
-  left: 0;
-  top: 100%;
-  margin-top: 2px;
-  font-size: 9px;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
   line-height: 1.2;
   color: #f3e9cf;
+  background: rgba(10, 12, 20, 0.88);
+  border: 1px solid #3a3a4a;
   white-space: nowrap;
   text-shadow: 1px 1px 0 #000000;
 }
@@ -144,6 +169,12 @@
 .hud-bars {
   display: flex;
   gap: 6px;
+}
+
+/* 序章：只显示毕业日期，属性条和精力保持占位但不可见 */
+.hud.hud-intro .hud-bars,
+.hud.hud-intro .hud-energy {
+  visibility: hidden;
 }
 
 .hud-attr {
@@ -286,6 +317,33 @@
 }
 .audio-panel .screen-btn {
   font-size: 14px;
+}
+
+.game-menu-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 8, 14, 0.66);
+  pointer-events: auto;
+}
+
+.game-menu-panel {
+  margin: 0;
+}
+
+.game-menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.game-menu-actions .screen-btn {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* C8-1：关于作品 / 首次提示 */
@@ -448,12 +506,12 @@
 /* B11：标题页操作提示（键盘/触屏差异化，3 秒后淡出）*/
 .input-hint {
   position: fixed;
-  bottom: 14px;
+  bottom: 4px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
-  padding: 6px 14px;
-  font-size: 12px;
+  padding: 2px 10px;
+  font-size: 11px;
   color: #c8d0e4;
   background: rgba(10, 12, 20, 0.7);
   border: 1px solid #38405a;
@@ -512,25 +570,122 @@
 }
 .ui-toast {
   position: absolute;
-  top: 124px;
+  top: 100px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
-  padding: 8px 18px;
+  padding: 6px 14px;
   background: rgba(10, 12, 20, 0.92);
   border: 2px solid #ffd76a;
   color: #f2f5ff;
-  font-size: 22px;
-  line-height: 1.2;
+  font-size: 15px;
+  line-height: 1.3;
   text-align: center;
   width: max-content;
   max-width: 88%;
   white-space: normal;
+  text-wrap: balance;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.2s ease;
 }
 .ui-toast.show { opacity: 1; }
+.year-ticket {
+  position: absolute;
+  top: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 520px;
+  z-index: 32;
+  pointer-events: none;
+}
+.year-ticket-card {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 18px 12px 20px;
+  background: #f3e9cf;
+  border-left: 6px solid #b14a4a;
+  color: #2a2116;
+  text-shadow: none;
+}
+.year-ticket-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.year-ticket-title {
+  font-size: 18px;
+  font-weight: bold;
+  line-height: 1.3;
+}
+.year-ticket-counts {
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.year-ticket-stubs {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 8px;
+}
+.year-ticket-stub {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.year-ticket-mark {
+  box-sizing: border-box;
+  width: 26px;
+  height: 38px;
+  animation: year-ticket-mark 160ms ease-out both;
+}
+.year-ticket-mark.caught {
+  background: #2a2116;
+}
+.year-ticket-mark.missed,
+.year-ticket-mark.locked {
+  background: transparent;
+  border: 1px dashed #b06a4a;
+}
+@keyframes year-ticket-mark {
+  from { transform: scale(1.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .year-ticket-mark { animation: none; }
+}
+.year-ticket-name {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.25;
+  word-break: break-all;
+}
+.year-ticket-month {
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.2;
+  color: #b14a4a;
+  white-space: nowrap;
+}
+.year-ticket-sentence {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.year-ticket-next {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+  color: #f2f5ff;
+  text-shadow: 1px 1px 0 #000000;
+}
 .choice.selected {
   border-color: #ffd76a;
   background: rgba(53, 56, 74, 0.97);
@@ -1155,6 +1310,29 @@
   max-width: 100%;
 }
 
+.screen-btn.title-dates {
+  box-sizing: border-box;
+  width: 332px;
+  max-width: 100%;
+  min-width: 0;
+  height: 30px;
+  min-height: 0;
+  padding: 0 10px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: #ffd76a;
+  background: transparent;
+  border: 1px dashed #8a7a4a;
+}
+
+.screen-btn.title-dates:hover {
+  background: transparent;
+}
+
+.countdown-ics {
+  margin-top: 10px;
+}
+
 .screen-pair {
   display: flex;
   gap: 6px;
@@ -1184,11 +1362,18 @@
 }
 
 .setup-scroll {
-  /* B10：setup-card 内可滚动区域 */
+  /* 左边选人，右边开局签 */
   flex: 1 1 auto;
   min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 176px;
+  gap: 10px;
+  align-items: start;
   overflow-y: auto;
-  padding-right: 4px;
+}
+
+.setup-people {
+  min-width: 0;
 }
 
 .setup-card > .screen-btn.wide {
@@ -1259,8 +1444,9 @@
 }
 
 .setup-trait {
-  margin: 8px 0 4px;
+  margin: 0;
   padding: 8px 10px;
+  box-sizing: border-box;
   background: rgba(255, 215, 106, 0.06);
   border: 1px dashed #6b6236;
 }
@@ -2798,15 +2984,37 @@ a.report-countdown-official:hover { text-decoration: underline; }
 }
 .report-ticket-barcode {
   display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  height: 58px;
+}
+.report-ticket-year {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.report-ticket-year-bars {
+  display: flex;
   align-items: stretch;
-  gap: 4px;
-  height: 50px;
+  gap: 2px;
+  height: 44px;
+  min-width: 0;
+}
+.report-ticket-year-label {
+  margin-top: 2px;
+  font-size: 9px;
+  line-height: 12px;
+  text-align: center;
+  color: #6b4f3a;
+  white-space: nowrap;
   overflow: hidden;
 }
 .report-ticket-mark {
-  flex: 0 0 auto;
-  width: 9px;
-  height: 50px;
+  flex: 1 1 0;
+  min-width: 8px;
+  max-width: 34px;
+  height: 44px;
   padding: 0;
   margin: 0;
   box-sizing: border-box;
@@ -2815,7 +3023,17 @@ a.report-countdown-official:hover { text-decoration: underline; }
   cursor: pointer;
   animation: ticket-bar-in 0.28s ease-out both;
 }
-.report-ticket-mark.caught { background: #2a2116; }
+.report-ticket-mark.caught {
+  background: repeating-linear-gradient(
+    90deg,
+    #2a2116 0 2px,
+    transparent 2px 3px,
+    #2a2116 3px 7px,
+    transparent 7px 9px,
+    #2a2116 9px 10px,
+    transparent 10px 12px
+  );
+}
 .report-ticket-mark.missed,
 .report-ticket-mark.locked {
   background: transparent;
@@ -2823,12 +3041,12 @@ a.report-countdown-official:hover { text-decoration: underline; }
 }
 .report-ticket-mark.selected {
   outline: 2px solid #b06a4a;
-  outline-offset: 2px;
+  outline-offset: 1px;
   z-index: 1;
 }
 .report-ticket-mark:focus-visible {
   outline: 2px solid #b06a4a;
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 @keyframes ticket-bar-in {
   from { opacity: 0; transform: translateY(-10px); }

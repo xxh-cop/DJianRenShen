@@ -24,7 +24,7 @@ export interface TitleResult {
 }
 
 /** 条件里是否用到金钱（N41：快速模式不发放金钱类称号） */
-function usesMoney(cond: Condition | undefined): boolean {
+export function usesMoney(cond: Condition | undefined): boolean {
   if (!cond) return false;
   const c = cond as Record<string, any>;
   if ('money' in c) return true;

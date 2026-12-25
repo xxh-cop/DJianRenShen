@@ -467,7 +467,7 @@
             "height": 14
           },
           "walk": {
-            "frame": "ground_back_grass",
+            "frame": "ground_grass",
             "y": 292,
             "height": 54
           }
@@ -1292,7 +1292,7 @@
                 "height": 14
               },
               "walk": {
-                "frame": "ground_back_leaves",
+                "frame": "ground_leaves",
                 "y": 292,
                 "height": 54
               }
@@ -1376,7 +1376,7 @@
                 "height": 14
               },
               "walk": {
-                "frame": "ground_back_snow",
+                "frame": "ground_snow",
                 "y": 292,
                 "height": 54
               }
@@ -1793,7 +1793,7 @@
                 "height": 14
               },
               "walk": {
-                "frame": "ground_back_leaves",
+                "frame": "ground_leaves",
                 "y": 292,
                 "height": 54
               }
@@ -1877,7 +1877,7 @@
                 "height": 14
               },
               "walk": {
-                "frame": "ground_back_snow",
+                "frame": "ground_snow",
                 "y": 292,
                 "height": 54
               }
@@ -2863,7 +2863,7 @@
                 "height": 14
               },
               "walk": {
-                "frame": "ground_back_leaves",
+                "frame": "ground_leaves",
                 "y": 292,
                 "height": 54
               }
@@ -2947,7 +2947,7 @@
                 "height": 14
               },
               "walk": {
-                "frame": "ground_back_snow",
+                "frame": "ground_snow",
                 "y": 292,
                 "height": 54
               }
@@ -3351,7 +3351,7 @@
                 "height": 14
               },
               "walk": {
-                "frame": "ground_back_leaves",
+                "frame": "ground_leaves",
                 "y": 292,
                 "height": 54
               }
@@ -3435,7 +3435,7 @@
                 "height": 14
               },
               "walk": {
-                "frame": "ground_back_snow",
+                "frame": "ground_snow",
                 "y": 292,
                 "height": 54
               }
@@ -3841,7 +3841,7 @@
                 "height": 14
               },
               "walk": {
-                "frame": "ground_back_leaves",
+                "frame": "ground_leaves",
                 "y": 292,
                 "height": 54
               }
@@ -3925,7 +3925,7 @@
                 "height": 14
               },
               "walk": {
-                "frame": "ground_back_snow",
+                "frame": "ground_snow",
                 "y": 292,
                 "height": 54
               }

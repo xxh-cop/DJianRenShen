@@ -4,6 +4,7 @@ import type { GameMode } from './core/mode';
 import type { MinigameResult } from './core/minigames';
 import type { InterviewBreathResult, InterviewOutcome, InterviewRoundView } from './core/interview';
 import type { FictionalResume, OwnResume } from './core/resume';
+import type { TicketStub } from './core/ticket';
 import type {
   Change,
   GameEvent,
@@ -33,12 +34,15 @@ export const BUS = {
   INTERVIEW_DONE: 'interview:done',
   INTERVIEW_HIDE: 'interview:hide',
   SCENE_START: 'scene:start',
+  YEAR_TICKET: 'ui:year-ticket',
   STATE_CHANGED: 'state:changed',
   TIMELINE_END: 'timeline:end',
   UI_SCREEN: 'ui:screen',
   GAME_START: 'game:start',
   SETUP_CONFIRM: 'setup:confirm',
   GAME_ENDED: 'game:ended',
+  GAME_PAUSE: 'game:pause',
+  GAME_LEAVE: 'game:leave',
   GAME_RESTART: 'game:restart',
   /** 报告页重开：只清当前模式，保留另一模式的存档 */
   GAME_RESTART_MODE: 'game:restart-mode',
@@ -89,6 +93,8 @@ export interface GameEndedPayload {
   durationSeconds?: number;
   gameMode?: GameMode;
   timing?: import('./core/duration').DurationSummary;
+  /** 没走完就提前下车，不算结局 */
+  early?: boolean;
 }
 
 /** 事件开始：画面层停下，UI 层据此打开对话框 */
@@ -245,10 +251,14 @@ export interface GameEvents {
   'game:start': GameStartPayload;
   'setup:confirm': SetupConfirmPayload;
   'game:ended': GameEndedPayload;
+  'game:pause': { paused: boolean };
+  'game:leave': { to: 'title' | 'ticket' };
   'game:restart': Record<string, never>;
   'game:restart-mode': { gameMode: GameMode };
   /** C3 Phase 2：机会路牌首次出现时弹出短提示 */
   'ui:toast': { text: string; duration?: number };
+  /** 学年末检票：null 表示收起 */
+  'ui:year-ticket': { yearLabel: string; nextLabel: string; stubs: TicketStub[] } | null;
   /** T10：序章学长考题前测 / 复测 */
   'quiz:pre-test': QuizPreTestPayload;
   'quiz:pre-test-done': QuizTestDonePayload;

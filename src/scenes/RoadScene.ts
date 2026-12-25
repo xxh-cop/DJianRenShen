@@ -28,7 +28,7 @@ import {
   tryTakeOpportunity,
 } from '../core/opportunities';
 import type { Opportunity } from '../core/opportunities';
-import { recordMiss } from '../core/ticket';
+import { recordMiss, stubsOfYear } from '../core/ticket';
 import { ForkRoad } from '../game/scenery/ForkRoad';
 import { WindowSignView, type OpportunityViewStatus } from '../game/scenery/WindowSign';
 import type {
@@ -38,6 +38,7 @@ import type {
   SetupConfirmPayload,
 } from '../bus';
 import {
+  DEPTH_STREET_TEXT,
   GAME_HEIGHT,
   GAME_WIDTH,
   OPENING_QUIZ_ENABLED,
@@ -72,6 +73,7 @@ import { preloadCharacters } from '../game/characters/characterAssets';
 import { audio } from '../game/Audio';
 import { scheduleScene } from '../core/scheduler';
 import type { ScheduledEvent } from '../core/scheduler';
+import { resolveEnding } from '../core/endings';
 import { createSetupState } from '../core/setup';
 import { cloneState, createState } from '../core/state';
 import { nextSceneRef, resolveTimeline, sceneLink, sceneStart } from '../core/timeline';
@@ -81,6 +83,7 @@ import type { Change, GameEvent, GameState } from '../core/types';
 import {
   appearanceData,
   bubbleData,
+  endingDefs,
   eventPool,
   majorDefs,
   sceneDefs,
@@ -268,7 +271,7 @@ export class RoadScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setAlpha(0)
-      .setDepth(10);
+      .setDepth(DEPTH_STREET_TEXT);
 
     const keyboard = this.input.keyboard;
     if (!keyboard) {
@@ -317,6 +320,8 @@ export class RoadScene extends Phaser.Scene {
     bus.on(BUS.EVENT_CHOICE, this.handleChoice);
     bus.on(BUS.MINIGAME_END, this.handleMinigameEnd);
     bus.on(BUS.QUIZ_PRE_TEST_DONE, this.handleQuizPreDone);
+    bus.on(BUS.GAME_PAUSE, this.handleGamePause);
+    bus.on(BUS.GAME_LEAVE, this.handleGameLeave);
     document.addEventListener('visibilitychange', this.handleVisibility);
     window.addEventListener('blur', this.handleWindowBlur);
     window.addEventListener('focus', this.handleWindowFocus);
@@ -681,7 +686,7 @@ export class RoadScene extends Phaser.Scene {
     } else {
       this.stationStart = 0;
     }
-    this.player?.setLuggageVisible(this.introArrived && segmentIndex === 0 && sceneIndex <= 1);
+    this.player?.setLuggageVisible((atOpeningStation || this.introArrived) && segmentIndex === 0 && sceneIndex <= 1);
     // cutscene 型名场面：自动前进、隐藏主角、不出气泡。
     this.cutscene = scene.vistaKind === 'cutscene';
     this.player?.container.setVisible(!this.cutscene);
@@ -905,10 +910,6 @@ export class RoadScene extends Phaser.Scene {
     const link = sceneLink(this.timeline, this.segmentIndex, this.sceneIndex);
     // cutscene 型名场面自带过场（车窗视角等），不再叠加火车 / 学期过场。
     if (scene?.vistaKind === 'cutscene') return;
-    if (link === 'walk') {
-      // 同校步行不再用 250ms 路牌黑屏；过渡带由场景配置与路牌 / 行道树承接。
-      return;
-    }
     const onTransitionDone = () => {
       // transition 结束后显式归位 playerX —— transition 期间 walking 分支
       // guard 不动 playerX，让它保持 enterScene 前的值（避免 I4 跳变）。
@@ -916,6 +917,28 @@ export class RoadScene extends Phaser.Scene {
       this.player.container.x = PLAYER_SCREEN_X;
       this.transitionPending = false;
     };
+    if (segment.year !== prevYear) {
+      const stubs = stubsOfYear(this.state, prevYear);
+      if (stubs.length > 0) {
+        this.transitionPending = true;
+        bus.emit('ui:toast', { text: '' });
+        bus.emit(BUS.YEAR_TICKET, {
+          yearLabel: YEAR_LABEL[prevYear - 1] ?? `大${prevYear}`,
+          nextLabel: label,
+          stubs,
+        });
+        this.transition.play('year', label, () => {
+          bus.emit(BUS.YEAR_TICKET, null);
+          onTransitionDone();
+        });
+        return;
+      }
+    }
+    if (link === 'walk') {
+      // 同校步行不再用 250ms 路牌黑屏；过渡带由场景配置与路牌 / 行道树承接。
+      return;
+    }
+    bus.emit('ui:toast', { text: '' });
     if (link === 'subway') {
       this.transitionPending = true;
       this.transition.play('subway', label, onTransitionDone);
@@ -941,8 +964,8 @@ export class RoadScene extends Phaser.Scene {
       fontSize: '12px',
       color: '#ffd76a',
     }).setOrigin(0.5);
-    this.walkLinkSign = this.add.container(PLAYER_SCREEN_X + 150, 238, [background, label]).setDepth(6).setAlpha(0);
-    this.tweens.add({ targets: this.walkLinkSign, alpha: 1, duration: 220, yoyo: true, hold: 800 });
+    this.walkLinkSign = this.add.container(GAME_WIDTH / 2, 78, [background, label]).setDepth(DEPTH_STREET_TEXT).setAlpha(0);
+    this.tweens.add({ targets: this.walkLinkSign, alpha: 1, duration: 220 });
     // transitionLength 只是数据驱动的过渡带长度；路牌显示时长随其略变，不阻塞行走。
     this.time.delayedCall(Math.min(1500, transitionLength * 2), () => {
       this.tweens.add({ targets: this.walkLinkSign, alpha: 0, duration: 260, onComplete: () => this.walkLinkSign?.destroy(true) });
@@ -1069,6 +1092,7 @@ export class RoadScene extends Phaser.Scene {
 
   /** C3/T5：每帧更新路牌状态（update 里紧跟 updateMarkers 之后调用） */
   private updateWindowSigns(): void {
+    if (this.transition.isActive || this.transitionPending) return;
     if (this.windowSigns.length === 0) return;
     const localDistance = this.distance - this.sceneStartDistance;
     const isQuick = this.gameMode === 'quick';
@@ -1161,6 +1185,7 @@ export class RoadScene extends Phaser.Scene {
   /** C3/T5：按 W / 上方向键触发进入机会（只处理当前 open_ready 路牌） */
   private tryTakeWindowSign(): boolean {
     if (this.waiting || this.finished || this.timeFlipActive || this.playerReturn !== null) return false;
+    if (this.transition.isActive) return false;
     const localDistance = this.distance - this.sceneStartDistance;
     const isQuick = this.gameMode === 'quick';
 
@@ -1598,6 +1623,33 @@ export class RoadScene extends Phaser.Scene {
     }
   };
 
+  private readonly handleGamePause = (payload: { paused: boolean }): void => {
+    if (payload.paused) {
+      this.resetAllKeys();
+      this.timing.pause('inactive');
+      this.scene.pause();
+    } else {
+      if (this.scene.isPaused()) this.scene.resume();
+      if (!this.finished && !document.hidden) this.timing.setActive(true);
+    }
+  };
+
+  private readonly handleGameLeave = (payload: { to: 'title' | 'ticket' }): void => {
+    if (payload.to !== 'ticket' || this.finished) return;
+    this.finished = true;
+    this.resetAllKeys();
+    this.state.distance = this.distance;
+    const ending = resolveEnding(this.state, endingDefs, this.gameMode);
+    bus.emit(BUS.GAME_ENDED, {
+      ending,
+      state: cloneState(this.state),
+      durationSeconds: this.timing.totalSeconds,
+      gameMode: this.gameMode,
+      timing: this.timing.snapshot(),
+      early: true,
+    });
+  };
+
   private readonly handleWindowBlur = (): void => {
     if (!document.hidden) {
       this.timing.setActive(false, 'inactive');
@@ -1647,6 +1699,8 @@ export class RoadScene extends Phaser.Scene {
     bus.off(BUS.EVENT_CHOICE, this.handleChoice);
     bus.off(BUS.MINIGAME_END, this.handleMinigameEnd);
     bus.off(BUS.QUIZ_PRE_TEST_DONE, this.handleQuizPreDone);
+    bus.off(BUS.GAME_PAUSE, this.handleGamePause);
+    bus.off(BUS.GAME_LEAVE, this.handleGameLeave);
     this.timing.pause('inactive');
   }
 

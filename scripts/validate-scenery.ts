@@ -158,15 +158,22 @@ export function validateScenery(input: ArtValidationInput): string[] {
     if (!config.landmark?.key) errors.push(`场景 ${id} 缺少地标`);
     else checkAsset(id, config.landmark.key);
     if (!config.ground) errors.push(`场景 ${id} 缺少 ground`);
-    else {
+    else if (typeof config.ground === 'string') {
       // B31：ground 可以是字符串（resolveGroundConfig 自动派生成三带）或对象。
       // checkAsset 只能查 frame key，所以先 resolve 再逐个查 walk/back/front。
-      const gc = typeof config.ground === 'string'
-        ? (GROUND_COMPANION[config.ground] ?? { walk: config.ground })
-        : config.ground;
+      const gc = GROUND_COMPANION[config.ground] ?? { walk: config.ground };
       if (gc.walk) checkAsset(id, gc.walk);
       if (gc.back) checkAsset(id, gc.back);
       if (gc.front) checkAsset(id, gc.front);
+    } else if ('bands' in config.ground) {
+      if (config.ground.bands.back) checkAsset(id, config.ground.bands.back.frame);
+      if (config.ground.bands.walk) checkAsset(id, config.ground.bands.walk.frame);
+      if (config.ground.bands.front) checkAsset(id, config.ground.bands.front.frame);
+      if (config.ground.overlay) checkAsset(id, config.ground.overlay.frame);
+    } else {
+      if (config.ground.walk) checkAsset(id, config.ground.walk);
+      if (config.ground.back) checkAsset(id, config.ground.back);
+      if (config.ground.front) checkAsset(id, config.ground.front);
     }
     if (!Array.isArray(config.buildings) || config.buildings.length === 0) errors.push(`场景 ${id} 缺少建筑配置`);
     if (!Array.isArray(config.props)) errors.push(`场景 ${id} 缺少 props`);

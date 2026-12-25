@@ -8,6 +8,7 @@ import type {
   InterviewBreathePayload,
   InterviewStartPayload,
 } from '../bus';
+import { audio } from '../game/Audio';
 
 export interface InterviewHandlers {
   onAnswer: (answer: InterviewAnswerPayload) => void;
@@ -107,6 +108,7 @@ export class Interview {
     const { round, breath, mood, breathPercent } = payload;
     const high = round.tension >= round.blockAt;
     const startTension = this.hasRendered ? this.lastTension : round.tension;
+    if (high && startTension < round.blockAt) audio.playSfx('interview_tension');
     this.lastTension = round.tension;
     this.hasRendered = true;
 

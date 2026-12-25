@@ -3,6 +3,7 @@
  * 同一类别最多 2 张，总数 3～5 张。纯逻辑，不依赖 Phaser / DOM。
  */
 import { check } from './conditions';
+import { usesMoney } from './titles';
 import type { Condition, GameState } from './types';
 
 export const ADVICE_CATEGORIES = [
@@ -46,7 +47,9 @@ export function resolveAdvice(
   limit = MAX_CARDS,
 ): AdviceCard[] {
   const sorted = [...cards].sort((a, b) => priorityOf(a) - priorityOf(b) || a.id.localeCompare(b.id));
-  const eligible = sorted.filter((card) => (card.condition ? check(card.condition, state) : true));
+  const quick = state.mode === 'quick';
+  const skipMoney = (card: AdviceCard): boolean => quick && usesMoney(card.condition);
+  const eligible = sorted.filter((card) => !skipMoney(card) && (card.condition ? check(card.condition, state) : true));
 
   const picked: AdviceCard[] = [];
   const categoryCount: Partial<Record<AdviceCategory, number>> = {};
@@ -80,6 +83,7 @@ export function resolveAdvice(
   if (picked.length < MIN_CARDS) {
     for (const card of sorted) {
       if (picked.length >= MIN_CARDS) break;
+      if (skipMoney(card)) continue;
       add(card);
     }
   }

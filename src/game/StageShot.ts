@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { DEPTH_OVERLAY, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { drawStation } from './stationView';
 import type { StationView } from './stationView';
 
@@ -18,6 +18,8 @@ export class StageShot {
   private skipLockedUntil = 0;
   private readonly timers: Phaser.Time.TimerEvent[] = [];
   private readonly tweens: Phaser.Tweens.Tween[] = [];
+  /** 列车进站动画：不随年份翻转结束而停止，只在 destroy() 里停。 */
+  private trainTween: Phaser.Tweens.Tween | null = null;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.view = this.drawView();
@@ -40,14 +42,12 @@ export class StageShot {
     // drawStation 里 body rect 左边缘=230，container.x=0 → body 左边缘在画面 230
     // 让 container.x=410 时 body 左边缘=410+230=640（正好在画面右边缘），看起来像从画面外开进
     this.view.train.x = 410;
-    this.tweens.push(
-      this.scene.tweens.add({
-        targets: this.view.train,
-        x: 0,
-        duration: 2200,
-        ease: 'Cubic.easeOut',
-      }),
-    );
+    this.trainTween = this.scene.tweens.add({
+      targets: this.view.train,
+      x: 0,
+      duration: 2200,
+      ease: 'Cubic.easeOut',
+    });
   }
 
   playTimeFlip(onDone: () => void): void {
@@ -56,11 +56,12 @@ export class StageShot {
     this.flipDone = onDone;
     this.skipLockedUntil = this.scene.time.now + 180;
 
-    const container = this.scene.add.container(0, 0).setDepth(60);
+    const container = this.scene.add.container(0, 0).setDepth(DEPTH_OVERLAY);
     this.flipContainer = container;
     const wash = this.scene.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xf2e6cf, 0)
-      .setOrigin(0);
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xf2e6cf)
+      .setOrigin(0)
+      .setAlpha(0);
     const ticket = this.scene.add.container(GAME_WIDTH / 2, GAME_HEIGHT / 2).setAlpha(0);
     ticket.add(this.scene.add.rectangle(0, 0, 252, 116, 0xf7f9ff).setStrokeStyle(2, 0x8a6248));
     ticket.add(
@@ -141,6 +142,8 @@ export class StageShot {
     this.timers.length = 0;
     for (const tween of this.tweens) tween.stop();
     this.tweens.length = 0;
+    this.trainTween?.stop();
+    this.trainTween = null;
     this.flipContainer?.destroy(true);
     this.flipContainer = null;
     this.view.root.destroy(true);

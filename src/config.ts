@@ -45,6 +45,10 @@ export const PARALLAX = {
 /** 画布背景色 */
 export const BACKGROUND_COLOR = '#0b0b12';
 
+// 街景树、人、牌子按 y 坐标设层级，最高到 1100 多，会盖住 UI 文字和过场层
+export const DEPTH_STREET_TEXT = 1500; // 地名牌、心里话、"时间不能倒流"
+export const DEPTH_OVERLAY = 2000; // 学期 / 列车过场、翻车票
+
 /** localStorage 存档键名（后续阶段使用） */
 export const SAVE_KEY = 'dkey-life.save.v1';
 
