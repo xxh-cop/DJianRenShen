@@ -34,7 +34,8 @@ export function createCharacterSprite(scene: Phaser.Scene, lookId: string, scale
   ensureCharacterAnimations(scene, lookId);
   const sprite = scene.add.sprite(0, 0, key, characterFrame(lookId, 'idle', 0))
     .setOrigin(0.5, 1)
-    .setScale(scale);
+    .setScale(scale)
+    .setVisible(scene.textures.exists(key));
   if (scene.anims.exists(animationKey(lookId, 'idle'))) sprite.play(animationKey(lookId, 'idle'));
   return sprite;
 }
@@ -112,7 +113,7 @@ export class NpcView {
     }
   }
 
-  play(animation: string): void {
+  play(animation: string, rate = 1): void {
     const lookId = String(this.container.getData('lookId'));
     const key = animationKey(lookId, animation);
     if (!this.scene.anims.exists(key)) return;
@@ -120,6 +121,7 @@ export class NpcView {
     if (this.sprite.anims.currentAnim?.key !== key || !this.sprite.anims.isPlaying) {
       this.sprite.play(key, true);
     }
+    this.sprite.anims.timeScale = rate;
   }
 
   setFacing(direction: 1 | -1): void {

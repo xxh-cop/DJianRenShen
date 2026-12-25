@@ -1,5 +1,6 @@
 import { ticketStubs } from '../core/ticket';
 import type { AttrKey, GameState, Term } from '../core/types';
+import { seenViews } from '../core/views';
 
 const ATTR_ORDER: { key: AttrKey; label: string }[] = [
   { key: 'study', label: '学业' },
@@ -28,6 +29,8 @@ export class Hud {
   private readonly energyEl: HTMLDivElement;
   /** 上一帧车票条码的集合，用于判断哪一道是新落下的 */
   private ticketKeys = new Set<string>();
+  /** 上一帧已看过的风景，用于判断哪一枚是新盖上的 */
+  private ticketViewKeys = new Set<string>();
   private ticketKey = '';
   private ticketHintShown = false;
   private ticketHintTimer: number | undefined;
@@ -73,7 +76,7 @@ export class Hud {
     // T5：精力显示 ●●●
     this.energyEl = document.createElement('div');
     this.energyEl.className = 'hud-energy';
-    this.energyEl.title = '本学精力：走进机会会消耗（不是按钮）';
+    this.energyEl.title = '本学期精力：走进机会会消耗（不是按钮）';
     this.energyEl.textContent = '精力 ●●●';
 
     const menuBtn = document.createElement('button');
@@ -82,7 +85,11 @@ export class Hud {
     menuBtn.textContent = '菜单';
     menuBtn.addEventListener('click', () => onMenu());
 
-    top.append(this.termEl, this.ticketEl, this.moneyEl, this.energyEl, menuBtn);
+    const right = document.createElement('div');
+    right.className = 'hud-right';
+    right.append(this.moneyEl, this.energyEl, menuBtn);
+
+    top.append(this.termEl, this.ticketEl, right);
 
     const bars = document.createElement('div');
     bars.className = 'hud-bars';
@@ -176,17 +183,22 @@ export class Hud {
     this.updateTicket(state);
   }
 
-  /** 毕业车票：按 flags 顺序画条码，新的一道从上方落下 */
+  /** 毕业车票：按 flags 顺序画条码，新的一道从上方落下；条码后面是看过的风景圆点 */
   private updateTicket(state: GameState): void {
     const stubs = ticketStubs(state);
-    const key = stubs.map((stub) => `${stub.id}:${stub.status}`).join('|');
+    const views = seenViews(state);
+    const stubKey = stubs.map((stub) => `${stub.id}:${stub.status}`).join('|');
+    const viewKey = views.map((view) => view.kind).join(',');
+    const key = `${stubKey}#${viewKey}`;
     if (key === this.ticketKey) return;
 
     const previousKeys = this.ticketKeys;
+    const previousViews = this.ticketViewKeys;
     this.ticketKey = key;
     this.ticketKeys = new Set(stubs.map((stub) => `${stub.id}:${stub.status}`));
+    this.ticketViewKeys = new Set(views.map((view) => view.kind));
 
-    if (stubs.length === 0) {
+    if (stubs.length === 0 && views.length === 0) {
       this.ticketMarksEl.innerHTML = '';
       this.ticketEl.classList.add('hidden');
       this.ticketHintShown = false;
@@ -203,9 +215,16 @@ export class Hud {
       if (!previousKeys.has(`${stub.id}:${stub.status}`)) mark.classList.add('drop');
       this.ticketMarksEl.appendChild(mark);
     }
+    for (const view of views) {
+      const dot = document.createElement('span');
+      dot.className = 'hud-ticket-view';
+      dot.style.background = view.color;
+      if (!previousViews.has(view.kind)) dot.classList.add('drop');
+      this.ticketMarksEl.appendChild(dot);
+    }
 
     if (stubs.length > 3) this.hideTicketHint();
-    if (previousKeys.size === 0 && !this.ticketHintShown && stubs.length <= 3) {
+    if (previousKeys.size === 0 && stubs.length > 0 && !this.ticketHintShown && stubs.length <= 3) {
       this.ticketHintShown = true;
       this.showTicketHint();
     }
@@ -230,6 +249,11 @@ export class Hud {
 
   setVisible(visible: boolean): void {
     this.root.classList.toggle('hidden', !visible);
+  }
+
+  /** 看风景时藏起属性条、金钱、精力和车票说明，只留学期、车票和菜单。 */
+  setViewMode(on: boolean): void {
+    this.root.classList.toggle('hud-view', on);
   }
 
   get visible(): boolean {

@@ -44,6 +44,10 @@ export interface TimelineSceneData {
   time?: SceneryTime;
   /** 场景级天气覆盖 */
   weather?: SceneryWeather;
+  /** 场景级季节覆盖（盖过这一学期的季节） */
+  season?: string;
+  /** 路上风景 id（data/views 的 ROAD_VIEWS.kind） */
+  view?: string;
 }
 
 /** 名场面里的一个时间轴条目 */

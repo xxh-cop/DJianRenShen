@@ -17,6 +17,7 @@ import type { ForkResult, GameEvent, GameState, LocalizedText, RoommateResult } 
 import type { FarewellCastResult } from './farewell';
 import { ticketStubs } from './ticket';
 import type { TicketStub } from './ticket';
+import { seenViews } from './views';
 
 /* ------------------------------ C7：关键节点 & 资料来源 ------------------------------ */
 
@@ -123,6 +124,8 @@ export interface ShareReport {
   money: number;
   /** 毕业车票上的痕迹（按遇到顺序） */
   stubs: TicketStub[];
+  /** 看过的风景（kind 列表） */
+  views: string[];
 }
 
 /** T15：四个人的四条路 */
@@ -470,6 +473,7 @@ export function buildReport(input: BuildReportInput): ReportModel {
       attrs: { ...state.attrs },
       money: state.money,
       stubs: ticketStubs(state),
+      views: seenViews(state).map((view) => view.kind),
     },
     playCode,
     durationSeconds: input.durationSeconds,

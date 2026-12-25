@@ -319,6 +319,8 @@ export interface LayoutInstance {
   kind: 'landmark' | 'building' | 'prop' | 'foreground' | 'skyline' | 'transition';
   /** 建筑楼层配置（供后续变体筛选 / 调试） */
   floors?: number;
+  /** 配置里写死了位置（at 锚点）的物件，摆放冲突时不移位 */
+  anchored?: boolean;
 }
 
 export interface GroundBandLayout {
@@ -387,8 +389,8 @@ export const LAYER_DEPTH: Record<SceneryLayer, number> = {
 export const PARALLAX_FACTORS: Record<SceneryLayer, number> = {
   sky: 0.02,
   skyline: 0.15,
-  buildings: 0.5,
-  props: 0.85,
+  buildings: 1,
+  props: 1,
   ground: 1,
   foreground: 1.25,
 };
@@ -397,12 +399,12 @@ export const PARALLAX_FACTORS: Record<SceneryLayer, number> = {
 export const BAND_PARALLAX: Record<SceneryBand, number> = {
   sky: 0.02,
   skyline: 0.15,
-  buildings: 0.5,
-  landmark: 0.5,
-  props_back: 0.88,
+  buildings: 1,
+  landmark: 1,
+  props_back: 1,
   props_walk: 1.0,
-  props_front: 1.05,
-  canopy: 0.95,
+  props_front: 1,
+  canopy: 1,
   ground_back: 1.0,
   ground_walk: 1.0,
   ground_front: 1.0,
@@ -412,12 +414,12 @@ export const BAND_PARALLAX: Record<SceneryBand, number> = {
 export const VISTA_BAND_PARALLAX: Record<SceneryBand, number> = {
   sky: 0.02,
   skyline: 0.11,
-  buildings: 0.42,
-  landmark: 0.42,
-  props_back: 0.83,
-  props_walk: 0.95,
+  buildings: 1,
+  landmark: 1,
+  props_back: 1,
+  props_walk: 1,
   props_front: 1.0,
-  canopy: 0.90,
+  canopy: 1,
   ground_back: 1.0,
   ground_walk: 1.0,
   ground_front: 1.0,
@@ -431,8 +433,8 @@ export const VISTA_BAND_PARALLAX: Record<SceneryBand, number> = {
 export const VISTA_PULLBACK_FACTORS: Record<SceneryLayer, number> = {
   sky: 0.02,
   skyline: 0.11,
-  buildings: 0.42,
-  props: 0.8,
+  buildings: 1,
+  props: 1,
   ground: 1,
   foreground: 1.12,
 };

@@ -40,7 +40,12 @@ export class YearTicket {
     parent.appendChild(this.root);
   }
 
-  show(yearLabel: string, nextLabel: string, stubs: TicketStub[]): void {
+  show(
+    yearLabel: string,
+    nextLabel: string,
+    stubs: TicketStub[],
+    view?: { short: string; color: string; seen: boolean },
+  ): void {
     this.titleEl.textContent = `${yearLabel} · 检票`;
 
     const caught = stubs.filter((stub) => stub.status === 'caught').length;
@@ -72,6 +77,17 @@ export class YearTicket {
 
       this.stubsEl.appendChild(column);
     });
+
+    if (view) {
+      const stamp = document.createElement('div');
+      stamp.className = `year-ticket-stamp ${view.seen ? 'seen' : 'unseen'}`;
+      stamp.textContent = view.short;
+      if (view.seen) {
+        stamp.style.background = view.color;
+        stamp.style.color = '#fff6e0';
+      }
+      this.stubsEl.appendChild(stamp);
+    }
 
     if (stubs.every((stub) => stub.status === 'caught')) {
       this.sentenceEl.textContent = '这一年，你都停下来了。';

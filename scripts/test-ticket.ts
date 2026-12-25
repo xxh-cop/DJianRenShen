@@ -18,6 +18,7 @@ import { allOpportunities } from '../src/core/opportunities';
 import { recordMiss, stubsOfYear, ticketStubs } from '../src/core/ticket';
 import { createBaseState } from '../src/core/state';
 import { keyNodes } from '../src/game/loadStory';
+import { recordView, seenViews } from '../src/core/views';
 import type { GameEvent } from '../src/core/types';
 
 interface RequiredEventsFile {
@@ -295,6 +296,18 @@ function opportunity(id: string) {
     (opportunityItem) => opportunityItem.nodeId && !nodeIds.has(opportunityItem.nodeId),
   );
   check('nodeId 都能在 keyNodes.json 里找到', bad.length === 0);
+}
+
+// ── 路上的风景 ──
+{
+  const state = freshState();
+  const first = recordView(state, 'fireworks');
+  const second = recordView(state, 'fireworks');
+  check(
+    '风景第一次记下，第二次不重复记',
+    first === true && second === false && state.flags.filter((flag) => flag === 'view_fireworks').length === 1,
+  );
+  check('看过的风景能取回来', seenViews(state).map((view) => view.kind).join(',') === 'fireworks');
 }
 
 console.log(failed === 0 ? '\n全部准考证测试通过' : `\n${failed} 个准考证测试失败`);

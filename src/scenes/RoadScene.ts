@@ -96,6 +96,9 @@ import { Player } from '../game/Player';
 import { preloadPlayer } from '../game/playerAssets';
 import { StageShot } from '../game/StageShot';
 import { Scenery } from '../game/scenery/Scenery';
+import { RoadViewLayer } from '../game/scenery/RoadViewLayer';
+import { recordView, ROAD_VIEWS, viewOf } from '../core/views';
+import type { RoadView } from '../core/views';
 import { pendingSceneryPages, preloadScenery } from '../game/scenery/assets';
 import { Transition } from '../game/Transition';
 import { DebugPanel } from '../game/scenery/DebugPanel';
@@ -209,6 +212,9 @@ export class RoadScene extends Phaser.Scene {
   private transitionPending = false;
   private scenery: Scenery | null = null;
   private sceneryYear = 0;
+  /** 路上风景渲染层（仅风景路段存在） */
+  private viewLayer: RoadViewLayer | null = null;
+  private activeView: RoadView | null = null;
   /** 新游戏序章：先以毕业站台开场，序章结束后切换为四年前的白天。 */
   private introFlashback = false;
   /** cutscene 型名场面：自动前进，不接受前进键，也不生成气泡。 */
@@ -241,6 +247,8 @@ export class RoadScene extends Phaser.Scene {
     this.playerReturn = null;
     this.timeFlipActive = false;
     this.cutscene = false;
+    this.viewLayer = null;
+    this.activeView = null;
     this.stepAccumulator = 0;
     this.elapsed = data?.save?.elapsed ?? 0;
     this.gameMode = normalizeGameMode(data?.save?.mode ?? data?.save?.state.mode ?? data?.setup?.gameMode);
@@ -542,7 +550,17 @@ export class RoadScene extends Phaser.Scene {
       }
     }
 
-    this.scenery?.update(sceneLocalDistance(this.distance, this.sceneStartDistance));
+    const localDistance = sceneLocalDistance(this.distance, this.sceneStartDistance);
+    this.scenery?.update(localDistance);
+    if (this.viewLayer) {
+      const forwardHeld = this.forwardKey.isDown || this.rightKey.isDown || this.rightHalfTouches.size > 0;
+      const still = !forwardHeld
+        && this.speed < 1
+        && !this.waiting
+        && !this.transition.isActive
+        && !this.transitionPending;
+      if (this.viewLayer.update(dt, localDistance, still)) this.completeView();
+    }
     let stationArrived = false;
     if (this.stationKind) {
       if (!this.playerReturn) {
@@ -579,8 +597,8 @@ export class RoadScene extends Phaser.Scene {
     this.updateMarkers();
     // C3 Phase 2：每帧更新路牌状态
     this.updateWindowSigns();
-    // cutscene 型名场面不出气泡；固定镜头站台不生成路人。
-    if (!this.cutscene && !this.stationKind) this.spawner?.update(delta);
+    // cutscene 型名场面不出气泡；固定镜头站台与风景路段不生成路人。
+    if (!this.cutscene && !this.stationKind && !this.viewLayer) this.spawner?.update(delta);
     this.updateCat(delta);
   }
 
@@ -702,10 +720,11 @@ export class RoadScene extends Phaser.Scene {
         if (queuedPages > 0 && !this.load.isLoading()) this.load.start();
       }
     }
-    this.mountScenery(scene.scene, scene.length, segment.year, segment.season, start, stationMode, segmentIndex, sceneIndex, openingTime);
+    this.mountScenery(scene.scene, scene.length, segment.year, scene.season ?? segment.season, start, stationMode, segmentIndex, sceneIndex, openingTime);
+    this.mountView(scene.view, scene.length);
     const link = sceneLink(this.timeline, segmentIndex, sceneIndex);
     const sceneDef = sceneDefs.find((item) => item.id === scene.scene);
-    if (link === 'walk' && sceneIndex > 0) this.showWalkLinkSign(sceneDef?.name ?? scene.scene, scene.transitionLength ?? 420);
+    if (!scene.view && link === 'walk' && sceneIndex > 0) this.showWalkLinkSign(sceneDef?.name ?? scene.scene, scene.transitionLength ?? 420);
 
     // 每个场景用固定派生的随机数，保证刷新继续时事件摆位一致
     const sceneSeed =
@@ -740,8 +759,8 @@ export class RoadScene extends Phaser.Scene {
     // C5 Phase 1：初始化岔路口（每场景重建，每场景最多 1 个 active）
     this.initForks(scene);
 
-    // 固定镜头站台是静态构图，不生成路人；其余场景按确定性布局生成。
-    this.spawner?.enterScene(start, stationMode ? undefined : this.spawnerContext());
+    // 固定镜头站台是静态构图，风景路段只要风景；其余场景按确定性布局生成。
+    this.spawner?.enterScene(start, stationMode || scene.view ? undefined : this.spawnerContext());
     this.saveProgress();
 
     const def = sceneDefs.find((item) => item.id === scene.scene);
@@ -842,7 +861,7 @@ export class RoadScene extends Phaser.Scene {
         scene.scene,
         scene.length,
         segment.year,
-        segment.season,
+        scene.season ?? segment.season,
         sceneStart(this.timeline, this.segmentIndex, this.sceneIndex),
         stationMode,
         this.segmentIndex,
@@ -859,13 +878,17 @@ export class RoadScene extends Phaser.Scene {
     if (!baseConfig) return;
     const sceneEntry = this.timeline.segments[segmentIndex]?.scenes[sceneIndex];
     const resolvedSeason = seasonFromTimeline(season);
+    const view = sceneEntry?.view ? viewOf(sceneEntry.view) : null;
     // 名场面 / 季节 / 条件变体（例如道心破碎灰调版）在这里统一解析。
-    const config = resolveSceneArt(baseConfig, {
+    const resolvedConfig = resolveSceneArt(baseConfig, {
       vista: sceneEntry?.vista,
       vistas: sceneArtData.vistas,
       season: resolvedSeason,
       state: this.state,
     });
+    const config = view
+      ? { ...resolvedConfig, ambient: [], foreground: [], ground: view.ground ?? resolvedConfig.ground }
+      : resolvedConfig;
     const nextRef = nextSceneRef(this.timeline, segmentIndex, sceneIndex);
     const nextScene = nextRef ? this.timeline.segments[nextRef.segmentIndex]?.scenes[nextRef.sceneIndex] : undefined;
     const nextLink = nextRef ? sceneLink(this.timeline, nextRef.segmentIndex, nextRef.sceneIndex) : undefined;
@@ -873,12 +896,18 @@ export class RoadScene extends Phaser.Scene {
     const nextConfig = nextBase
       ? resolveSceneArt(nextBase, { vista: nextScene?.vista, vistas: sceneArtData.vistas, season: resolvedSeason, state: this.state })
       : undefined;
+    const keepClear = [
+      ...opportunitiesForScene(this.state.year, this.state.term, sceneId).map((o) => o.at),
+      ...(sceneEntry?.fixed ?? []).map((item) => item.at),
+    ];
     this.scenery = new Scenery(this, {
       config,
       length,
       seed: this.state.seed,
       year,
       season,
+      keepClear,
+      onlyLayers: view ? view.keep : undefined,
       vista: sceneEntry?.vista,
       pullback: sceneEntry?.pullback ?? 0,
       // 时段优先级：时间轴条目 → 场景配置 → timeline 片段 → 学年默认。
@@ -897,6 +926,46 @@ export class RoadScene extends Phaser.Scene {
     this.scenery.update(sceneLocalDistance(this.distance, globalStart));
     this.sceneStartDistance = globalStart;
     this.scenery.setVisible(!hidden);
+  }
+
+  /** 路上风景：先销毁旧层；有风景就新建并发提示，没有就收起。 */
+  private mountView(kind: string | undefined, length: number): void {
+    this.viewLayer?.destroy();
+    this.viewLayer = null;
+    this.activeView = null;
+    const view = kind ? viewOf(kind) : null;
+    if (!view) {
+      bus.emit(BUS.UI_VIEW, null);
+      return;
+    }
+    const year = this.state.year;
+    const isTouch = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
+    this.viewLayer = new RoadViewLayer(this, view, {
+      length,
+      gender: this.state.gender,
+      year,
+      yearText: String(2022 + year),
+    });
+    this.activeView = view;
+    bus.emit(BUS.UI_VIEW, {
+      title: view.caption,
+      hint: isTouch ? '松开手，停一会儿' : '松开 D，停一会儿',
+    });
+  }
+
+  /** 风景看完（站定满 VIEW_STAY_SECONDS）：记 flag、音效、换成已看过的提示并保存。 */
+  private completeView(): void {
+    const view = this.activeView;
+    if (!view) return;
+    recordView(this.state, view.kind);
+    audio.playSfx('title_unlock');
+    bus.emit(BUS.UI_VIEW, {
+      title: view.seen,
+      hint: `车票上多了一枚章：${view.name}`,
+      seen: true,
+    });
+    this.emitStateChanged([]);
+    this.saveProgress();
   }
 
   /** 场景切换转场：学期日历 / 火车 / 路牌 */
@@ -922,10 +991,20 @@ export class RoadScene extends Phaser.Scene {
       if (stubs.length > 0) {
         this.transitionPending = true;
         bus.emit('ui:toast', { text: '' });
+        const yearView = ROAD_VIEWS.find((item) => item.year === prevYear);
         bus.emit(BUS.YEAR_TICKET, {
           yearLabel: YEAR_LABEL[prevYear - 1] ?? `大${prevYear}`,
           nextLabel: label,
           stubs,
+          ...(yearView
+            ? {
+                view: {
+                  short: yearView.short,
+                  color: yearView.color,
+                  seen: this.state.flags.includes(`view_${yearView.kind}`),
+                },
+              }
+            : {}),
         });
         this.transition.play('year', label, () => {
           bus.emit(BUS.YEAR_TICKET, null);
@@ -981,7 +1060,7 @@ export class RoadScene extends Phaser.Scene {
     for (const item of this.scheduled) {
       const event = this.eventsById.get(item.eventId);
       const color = event?.type === 'fixed' ? MARKER_FIXED_COLOR : MARKER_RANDOM_COLOR;
-      const view = this.add.container(0, PLAYER_FEET_Y).setDepth(4);
+      const view = this.add.container(0, PLAYER_FEET_Y).setDepth(641);
       // 做成路牌而不是色块，避免被误认成站着的角色
       const pole = this.add.rectangle(0, 0, 2, 32, 0x1b1b24).setOrigin(0.5, 1);
       const board = this.add.rectangle(0, -34, 20, 14, color).setStrokeStyle(1, 0x101018);
@@ -1686,6 +1765,10 @@ export class RoadScene extends Phaser.Scene {
     this.windowSigns = [];
     this.scenery?.destroy();
     this.scenery = null;
+    this.viewLayer?.destroy();
+    this.viewLayer = null;
+    this.activeView = null;
+    bus.emit(BUS.UI_VIEW, null);
     this.stageShot?.destroy();
     this.stageShot = null;
     this.walkLinkSign?.destroy(true);

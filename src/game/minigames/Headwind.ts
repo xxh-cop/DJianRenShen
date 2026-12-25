@@ -111,7 +111,7 @@ export class Headwind extends MinigameScene {
     // === 背景：现成 Scenery（winter / snow，去掉 foreground 与 ambient） ===
     const isCivil = this.variant === 'civil';
     const isExam = this.variant === 'exam';
-    const bgSceneId = this.variant === 'final' ? 'teaching_building' : 'exam_hall';
+    const bgSceneId = 'teaching_building';
     const baseSceneArt = sceneArtData.scenes[bgSceneId];
     if (baseSceneArt) {
       const resolved = resolveSceneArt(baseSceneArt, { season: 'winter', vistas: sceneArtData.vistas });
@@ -122,6 +122,7 @@ export class Headwind extends MinigameScene {
         year: this.launchData.state.year,
         season: 'winter',
         weather: 'snow',
+        keepClear: [353, 415],
       });
       this.scenery.update(0);
     }
@@ -134,33 +135,36 @@ export class Headwind extends MinigameScene {
     const gateLabel = isCivil ? '国考考场' : isExam ? '考研考场' : '期末考场';
     const titleLabel = isCivil ? '国考考场逆风 · 14 秒' : isExam ? '考研考场逆风 · 12 秒' : '期末逆风 · 10 秒';
 
-    // 终点：考场大门
+    // 终点：考场大门（门脚 y=326，深度 310 + 326 = 636）
     const gateLeft = 520;
     const gateRight = 632;
     const gateCenter = (gateLeft + gateRight) / 2;
     const gateTop = 198;
     const gateBottom = TRACK_Y + 16;
-    this.add.rectangle(gateLeft, 182, gateRight - gateLeft, 16, gateColor).setOrigin(0);
-    this.add.rectangle(gateLeft, gateTop, 14, gateBottom - gateTop, gateColor).setOrigin(0);
-    this.add.rectangle(gateRight - 14, gateTop, 14, gateBottom - gateTop, gateColor).setOrigin(0);
-    this.add
-      .rectangle(gateLeft + 14, gateTop, gateRight - gateLeft - 28, gateBottom - gateTop, 0x1b2436)
-      .setOrigin(0);
-    this.add.rectangle(gateCenter, gateTop, 2, gateBottom - gateTop, 0x0e1422).setOrigin(0.5, 0);
-    this.add.rectangle(gateCenter - 20, gateTop + 46, 16, 34, 0x2c3a52).setOrigin(0).setStrokeStyle(1, 0x647896);
-    this.add.rectangle(gateCenter + 4, gateTop + 46, 16, 34, 0x2c3a52).setOrigin(0).setStrokeStyle(1, 0x647896);
-    this.add.rectangle(gateCenter, 172, 100, 24, 0x101826).setOrigin(0.5).setStrokeStyle(1, 0xffd76a);
-    this.add
-      .text(gateCenter, 172, gateLabel, {
-        fontFamily: FONT,
-        fontSize: '13px',
-        color: '#ffd76a',
-      })
-      .setOrigin(0.5);
+    const gate = this.add.container(0, 0).setDepth(636);
+    gate.add([
+      this.add.rectangle(gateLeft, 182, gateRight - gateLeft, 16, gateColor).setOrigin(0),
+      this.add.rectangle(gateLeft, gateTop, 14, gateBottom - gateTop, gateColor).setOrigin(0),
+      this.add.rectangle(gateRight - 14, gateTop, 14, gateBottom - gateTop, gateColor).setOrigin(0),
+      this.add
+        .rectangle(gateLeft + 14, gateTop, gateRight - gateLeft - 28, gateBottom - gateTop, 0x1b2436)
+        .setOrigin(0),
+      this.add.rectangle(gateCenter, gateTop, 2, gateBottom - gateTop, 0x0e1422).setOrigin(0.5, 0),
+      this.add.rectangle(gateCenter - 20, gateTop + 46, 16, 34, 0x2c3a52).setOrigin(0).setStrokeStyle(1, 0x647896),
+      this.add.rectangle(gateCenter + 4, gateTop + 46, 16, 34, 0x2c3a52).setOrigin(0).setStrokeStyle(1, 0x647896),
+      this.add.rectangle(gateCenter, 172, 100, 24, 0x101826).setOrigin(0.5).setStrokeStyle(1, 0xffd76a),
+      this.add
+        .text(gateCenter, 172, gateLabel, {
+          fontFamily: FONT,
+          fontSize: '13px',
+          color: '#ffd76a',
+        })
+        .setOrigin(0.5),
+    ]);
 
     // === T13 步骤 1：正式 Player sprite 替换矩形拼成的人物 ===
     // Player 构造函数签名：Player(scene, feetX, feetY)
-    this.player = new Player(this, START_X, TRACK_Y + 16);
+    this.player = new Player(this, START_X, 330);
     this.player.apply(computeAppearance(this.launchData.state, appearanceData));
 
     // 风：横向细线粒子铺满画面，向左移动
@@ -251,14 +255,14 @@ export class Headwind extends MinigameScene {
       stroke: '#0b0d14',
       strokeThickness: 2,
     }).setOrigin(1, 0.5);
-    this.paceText = this.add.text(16, 154, '', {
+    this.paceText = this.add.text(16, 148, '', {
       fontFamily: FONT,
       fontSize: '11px',
       color: '#dce6f5',
       stroke: '#0b0d14',
       strokeThickness: 2,
     }).setOrigin(0, 0.5);
-    this.tapText = this.add.text(GAME_WIDTH - 16, 154, '', {
+    this.tapText = this.add.text(GAME_WIDTH - 16, 148, '', {
       fontFamily: FONT,
       fontSize: '11px',
       color: '#dce6f5',

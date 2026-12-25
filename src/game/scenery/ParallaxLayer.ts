@@ -205,6 +205,7 @@ export class ParallaxLayer {
     const frame = sceneryManifest.frames[item.frame] ?? sceneryManifest.frames[item.asset];
     if (!frame) return null;
     const atlas = atlasTextureKey(frame.atlas);
+    if (!this.scene.textures.exists(atlas)) return null;
     const directScene = DIRECT_BANDS.has(band);
     const poolKey = `main:${atlas}:${directScene ? 'direct' : 'container'}`;
     let pooled = this.poolFor(poolKey).pop();

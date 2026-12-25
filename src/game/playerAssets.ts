@@ -108,6 +108,9 @@ export function ensurePlayerFallback(scene: Phaser.Scene): void {
       context.imageSmoothingEnabled = false;
       drawFallbackLayer(context, layer as LayerName, variant);
       texture.refresh();
+      for (let frame = 0; frame < WALK_FRAMES + IDLE_FRAMES; frame++) {
+        texture.add(frame, 0, frame * PLAYER_FRAME_WIDTH, 0, PLAYER_FRAME_WIDTH, PLAYER_FRAME_HEIGHT);
+      }
       console.warn(`[player] 缺少贴图 ${key}，已使用占位像素小人`);
     }
   }

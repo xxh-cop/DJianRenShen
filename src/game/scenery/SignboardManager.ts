@@ -127,20 +127,9 @@ export class SignboardManager {
     // B06：自算屏幕坐标，相机不应二次偏移
     sprite.setScrollFactor(0);
 
-    // 夜晚：ADD 混合 + 暖色 tint + 半透明发光
-    if (isNight) {
-      sprite.setBlendMode(Phaser.BlendModes.ADD);
-      sprite.setTint(0xffe8a0);
-      sprite.setAlpha(0.72);
-    } else {
-      sprite.setBlendMode(Phaser.BlendModes.NORMAL);
-      sprite.setTint(0xffffff);
-      sprite.setAlpha(0.95);
-    }
-
     // 精确帧高：优先 manifest
     const frameH = this.lookupFrameH(landmark);
-    const baseY = landmark.y - frameH - 4;
+    const baseY = Math.max(landmark.y - frameH + 3, 86);
 
     this.entries.push({
       sprite,
@@ -231,12 +220,12 @@ export class SignboardManager {
     ctx.fillStyle = '#1a1a2e';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#ffd76a';
-    ctx.fillRect(4, 4, w - 8, 3);
-    ctx.fillRect(4, h - 7, w - 8, 3);
+    ctx.fillRect(4, 2, w - 8, 1);
+    ctx.fillRect(4, h - 3, w - 8, 1);
     ctx.fillStyle = '#1a1a2e';
     for (let x = 6; x < w - 8; x += 5) {
-      ctx.fillRect(x, 4, 1, 3);
-      ctx.fillRect(x, h - 7, 1, 3);
+      ctx.fillRect(x, 2, 1, 1);
+      ctx.fillRect(x, h - 3, 1, 1);
     }
     ctx.strokeStyle = '#ffd76a';
     ctx.lineWidth = 1;
@@ -246,7 +235,6 @@ export class SignboardManager {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffd76a';
     ctx.fillText(text, w / 2, h / 2 + 0.5);
-    ctx.fillText(text, w / 2 + 0.5, h / 2 + 0.5);
   }
 
   /**
@@ -262,6 +250,7 @@ export class SignboardManager {
       e.sprite.y = e.baseY;
       // 只渲染屏幕附近的（省 draw call）
       e.sprite.visible = this.visible && screenX > -220 && screenX < GAME_WIDTH + 220;
+      this.options.layer?.container.bringToTop(e.sprite);
     }
   }
 

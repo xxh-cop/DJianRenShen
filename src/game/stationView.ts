@@ -260,8 +260,8 @@ export function drawStation(
   const propBottom = 348;
   addProp('vending_machine', 52, propBottom);
   addProp('bench', 112, propBottom);
-  addProp('trash_can', 164, propBottom);
-  addProp('planter', 476, propBottom);
+  addProp('trash_can', 150, propBottom);
+  addProp('planter', 492, propBottom);
   addProp('bench', 548, propBottom);
   addProp('trash_can', 610, propBottom);
 

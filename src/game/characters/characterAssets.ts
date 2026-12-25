@@ -26,7 +26,6 @@ export interface CharacterManifest {
 export const characterManifest = manifestRaw as unknown as CharacterManifest;
 
 const BASE = assetUrl('characters/');
-const loaded = new Set<string>();
 const ANIM_RATE: Record<string, number> = {
   walk: 12, idle: 2, sit: 2, bike: 10, run: 14,
   cat_walk: 8, cat_sit: 2, cat_lie: 2, cat_rub: 5, cat_follow: 9,
@@ -40,16 +39,14 @@ function sheetKey(page: string): string {
 export function preloadCharacters(scene: Phaser.Scene): void {
   for (const page of [...characterManifest.npcs.pages, ...characterManifest.characters.pages]) {
     const key = sheetKey(page);
-    if (loaded.has(key) || scene.textures.exists(key)) continue;
-    loaded.add(key);
+    if (scene.textures.exists(key)) continue;
     scene.load.spritesheet(key, `${BASE}${page}`, {
       frameWidth: characterManifest.frameWidth,
       frameHeight: characterManifest.frameHeight,
     });
   }
   const catKey = 'characters-cat';
-  if (!loaded.has(catKey) && !scene.textures.exists(catKey)) {
-    loaded.add(catKey);
+  if (!scene.textures.exists(catKey)) {
     scene.load.spritesheet(catKey, `${BASE}cat.png`, {
       frameWidth: characterManifest.cat.frameWidth,
       frameHeight: characterManifest.cat.frameHeight,

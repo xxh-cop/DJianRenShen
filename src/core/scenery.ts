@@ -56,6 +56,10 @@ export interface LayoutOptions {
   vista?: string;
   /** manifest 的季节替代帧表；缺省时沿用内置的 tree_ / ground_ 规则 */
   seasonalMap?: Record<string, Partial<Record<ScenerySeason, string>>>;
+  /** 需要空出来的场景内 x 位置（机会牌 / 事件「！」牌） */
+  keepClear?: number[];
+  /** 有值时只保留 layer 在其中的物件（风景路段只留指定层） */
+  onlyLayers?: string[];
 }
 
 export interface ResolveSceneArtOptions {
@@ -338,23 +342,143 @@ function addRepeated(
     const x = clamp(relative, 0, 1) * length;
     const variant = nextVariant();
     emit(params, x, assetForVariant(variant), rng.int(Math.round(scale[0] * 100), Math.round(scale[1] * 100)) / 100, variant, params.y);
+    params.instances[params.instances.length - 1].anchored = true;
     usedAnchors.add(round(x));
   }
 
   if (rule.every === undefined) return;
-  const fallback = params.kind === 'building' ? 320 : 180;
-  let x = nextGap(rule.every, rng, fallback) * 0.55;
+  const isBuilding = params.kind === 'building';
+  const fallback = isBuilding ? 320 : 180;
+  let x = isBuilding ? -240 : nextGap(rule.every, rng, fallback) * 0.55;
   let guard = 0;
   while (x <= length + SCENERY_CHUNK_SIZE && guard < 1000) {
     if (!usedAnchors.has(round(x))) {
       const variant = nextVariant();
       const s = rng.int(Math.round(scale[0] * 100), Math.round(scale[1] * 100)) / 100;
-      const floors = params.kind === 'building' ? rng.int(2, 5) : undefined;
+      const floors = isBuilding ? rng.int(2, 5) : undefined;
       emit(params, x, assetForVariant(variant), s, variant, params.y, floors);
     }
-    x += nextGap(rule.every, rng, fallback);
+    const gap = nextGap(rule.every, rng, fallback);
+    x += isBuilding ? Math.max(116, gap * 0.5) : gap;
     guard += 1;
   }
+}
+
+/** 地标与楼之间的最小水平间距（px）：同速后避免两栋建筑叠在一起。 */
+const BUILDING_MIN_GAP = 112;
+
+/**
+ * 去掉离已保留建筑 / 地标过近的实例。
+ * 优先级：主地标 → 下一景地标 → 其他地标 → 楼；同优先级按原顺序。
+ */
+export function separateBuildings(instances: LayoutInstance[]): LayoutInstance[] {
+  const priority = (item: LayoutInstance): number => {
+    if (item.kind === 'building') return 3;
+    const prefix = item.id.slice(item.id.lastIndexOf(':') + 1);
+    if (prefix === 'landmark') return 0;
+    if (prefix === 'next_landmark') return 1;
+    return 2;
+  };
+  const candidates = instances.filter((item) => item.kind === 'landmark' || item.kind === 'building');
+  const order = new Map<LayoutInstance, number>();
+  candidates.forEach((item, index) => order.set(item, index));
+  const ranked = [...candidates].sort((a, b) => priority(a) - priority(b) || order.get(a)! - order.get(b)!);
+  const kept: { x: number; y: number }[] = [];
+  const removed = new Set<LayoutInstance>();
+  for (const item of ranked) {
+    const clash = kept.some((other) => Math.abs(other.x - item.x) < BUILDING_MIN_GAP && Math.abs(other.y - item.y) < BUILDING_MIN_GAP);
+    if (clash) {
+      removed.add(item);
+      continue;
+    }
+    kept.push({ x: item.x, y: item.y });
+  }
+  return removed.size === 0 ? instances : instances.filter((item) => !removed.has(item));
+}
+
+/** 各道具可见宽度（不含透明边）；未列出的按前缀或默认值。 */
+export const PROP_WIDTH: Record<string, number> = {
+  bench: 50,
+  trash_can: 26,
+  recycling_bin: 36,
+  planter: 44,
+  street_sign: 40,
+  bus_sign: 28,
+  traffic_light: 19,
+  vending_machine: 38,
+  notice_board: 42,
+  major_poster: 56,
+  map_board: 44,
+  shared_bike: 46,
+  bollard: 20,
+  booth: 90,
+  soccer_goal: 84,
+  railing: 62,
+  hedge: 60,
+  flowerbed: 58,
+  bike_rack: 60,
+  power_pole: 30,
+};
+
+function propWidth(asset: string): number {
+  const width = PROP_WIDTH[asset];
+  if (width !== undefined) return width;
+  if (asset.startsWith('tree_')) return 54;
+  if (asset.startsWith('lamp_')) return 23;
+  return 48;
+}
+
+/** 机会牌 / 「！」牌占用的半宽。 */
+const KEEP_CLEAR_HALF = 46;
+/** 道具间额外安全边距。 */
+const PROP_PADDING = 4;
+/** 挪位步长与最大偏移。 */
+const PROP_SHIFT_STEP = 8;
+const PROP_SHIFT_MAX = 80;
+
+/**
+ * 路边物件防重叠：让开 keepClear 和其他物件，冲突时先右后左每次挪 8px。
+ * anchored / transition 找不到空位时留在原位，其余物件没空位就不摆。
+ */
+export function spreadProps(instances: LayoutInstance[], keepClear: number[] = []): LayoutInstance[] {
+  const target = instances.filter(
+    (item) => item.layer === 'props' && item.y === SCENERY_PROP_Y && item.asset !== 'zebra_crossing',
+  );
+  if (target.length === 0) return instances;
+  const occupied = keepClear.map((x) => ({ left: x - KEEP_CLEAR_HALF, right: x + KEEP_CLEAR_HALF }));
+  const fixed = target.filter((item) => item.anchored || item.kind === 'transition');
+  const movable = target
+    .filter((item) => !item.anchored && item.kind !== 'transition')
+    .sort((a, b) => a.x - b.x);
+  const offsets = [0];
+  for (let d = PROP_SHIFT_STEP; d <= PROP_SHIFT_MAX; d += PROP_SHIFT_STEP) offsets.push(d, -d);
+  const overlaps = (left: number, right: number): boolean =>
+    occupied.some((zone) => left < zone.right && right > zone.left);
+  const dropped = new Set<LayoutInstance>();
+  for (const item of [...fixed, ...movable]) {
+    const half = (propWidth(item.asset) * item.scale) / 2 + PROP_PADDING;
+    let placedX: number | null = null;
+    for (const offset of offsets) {
+      const candidate = item.x + offset;
+      if (!overlaps(candidate - half, candidate + half)) {
+        placedX = candidate;
+        break;
+      }
+    }
+    if (placedX === null) {
+      if (!item.anchored && item.kind !== 'transition') {
+        dropped.add(item);
+        continue;
+      }
+      placedX = item.x;
+    }
+    if (placedX !== item.x) {
+      item.x = placedX;
+      item.chunk = Math.floor(placedX / SCENERY_CHUNK_SIZE);
+    }
+    occupied.push({ left: placedX - half, right: placedX + half });
+  }
+  return dropped.size === 0 ? instances : instances.filter((item) => !dropped.has(item));
 }
 
 export function buildSceneLayout(options: LayoutOptions): SceneLayout {
@@ -375,7 +499,7 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
         {
           instances, sceneId: config.id, length: safeLength, seed, season,
           layer: 'skyline', kind: 'skyline', band: 'skyline', factor: BAND_PARALLAX.skyline,
-          y: 218, prefix: 'skyline',
+          y: 278, prefix: 'skyline',
         },
         -skylineMargin + i * 220 + skyRng.int(-25, 25),
         `skyline_${config.skyline.style}`,
@@ -563,15 +687,20 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
     );
   }
 
+  const kept = options.onlyLayers
+    ? instances.filter((item) => options.onlyLayers!.includes(item.layer))
+    : instances;
+  const separated = separateBuildings(kept);
+  const spread = spreadProps(separated, options.keepClear);
   const groups: Record<number, LayoutInstance[]> = {};
   // manifest 提供季节替代帧时（非 tree_ 前缀的地被 / 道具），统一在实例上重算一次。
   if (options.seasonalMap) {
-    for (const instance of instances) {
+    for (const instance of spread) {
       instance.frame = seasonalFrame(instance.asset, season, options.seasonalMap);
     }
   }
-  instances.sort((a, b) => a.chunk - b.chunk || a.x - b.x || a.id.localeCompare(b.id));
-  for (const instance of instances) {
+  spread.sort((a, b) => a.chunk - b.chunk || a.x - b.x || a.id.localeCompare(b.id));
+  for (const instance of spread) {
     (groups[instance.chunk] ??= []).push(instance);
   }
 
@@ -589,7 +718,7 @@ export function buildSceneLayout(options: LayoutOptions): SceneLayout {
     length: safeLength,
     chunkSize: SCENERY_CHUNK_SIZE,
     chunks: Math.ceil((safeLength + margin * 2) / SCENERY_CHUNK_SIZE),
-    instances,
+    instances: spread,
     groups,
     ground: {
       // 主底纹 key（兼容旧代码读 `.key`）。

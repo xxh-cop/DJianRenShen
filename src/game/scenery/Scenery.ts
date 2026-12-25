@@ -48,6 +48,10 @@ export interface SceneryOptions {
   pullback?: number;
   /** manifest 的季节替代帧表 */
   seasonalMap?: Record<string, Partial<Record<ScenerySeason, string>>>;
+  /** 需要空出来的场景内 x 位置（机会牌 / 事件「！」牌） */
+  keepClear?: number[];
+  /** 有值时只保留 layer 在其中的物件 */
+  onlyLayers?: string[];
 }
 
 export interface SceneryStats {
@@ -133,6 +137,8 @@ export class Scenery {
       lookahead: options.lookahead,
       vista: options.vista,
       seasonalMap: options.seasonalMap,
+      keepClear: options.keepClear,
+      onlyLayers: options.onlyLayers,
     });
     this.chunkBuilder = new ChunkBuilder(this.layout);
     this.factors = parallaxFactorsFor(options.pullback ?? 0);

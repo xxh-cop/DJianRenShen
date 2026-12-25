@@ -3,6 +3,7 @@
  * 界面层用 <img src=dataURL> 展示，手机和微信里都能长按保存。
  */
 import type { ShareReport } from '../core/report';
+import { ROAD_VIEWS } from '../core/views';
 
 const WIDTH = 340;
 const HEIGHT = 430;
@@ -118,9 +119,36 @@ export class ShareCard {
     const caughtCount = share.stubs.filter((stub) => stub.status === 'caught').length;
     const missedStubs = share.stubs.filter((stub) => stub.status !== 'caught');
     const stats = document.createElement('div');
-    stats.textContent = `停下来 ${caughtCount} 次 · 走过去 ${missedStubs.length} 次`;
     stats.style.cssText =
-      'font-size:9px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+      'display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:9px;line-height:1.4;';
+    const statsText = document.createElement('span');
+    statsText.textContent = `停下来 ${caughtCount} 次 · 走过去 ${missedStubs.length} 次`;
+    statsText.style.cssText = 'min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+    const stamps = document.createElement('div');
+    stamps.style.cssText = 'display:flex;align-items:center;gap:4px;flex:0 0 auto;';
+    for (const view of ROAD_VIEWS) {
+      const seen = share.views.includes(view.kind);
+      const stamp = document.createElement('div');
+      stamp.textContent = view.short;
+      stamp.style.cssText = [
+        'width:30px',
+        'height:30px',
+        'box-sizing:border-box',
+        'border-radius:50%',
+        'display:flex',
+        'align-items:center',
+        'justify-content:center',
+        'font-size:10px',
+        'line-height:1',
+        'white-space:nowrap',
+        'transform:rotate(8deg)',
+        seen ? `background:${view.color}` : 'background:transparent',
+        `color:${seen ? '#fff6e0' : '#a08560'}`,
+        seen ? 'border:0' : 'border:1px dashed #b06a4a',
+      ].join(';');
+      stamps.appendChild(stamp);
+    }
+    stats.append(statsText, stamps);
 
     ticket.append(ticketHead, barcode, stats);
 

@@ -543,6 +543,44 @@ export class AudioManager {
     this.playSfx(`step_${surface}`);
   }
 
+  /**
+   * 风景烟花：现场合成一声远远的闷响。
+   * 0.9 秒白噪声，按 (1 - t)^3 衰减，低通从 420Hz 降到 90Hz；比光晚 0.12 秒；
+   * 音量跟音效滑块走，静音 / 未解锁时不响。
+   */
+  playBoom(strength = 1): void {
+    if (!this.unlocked || this.settings.muted) return;
+    const ctx = this.context;
+    if (!ctx || ctx.state !== 'running') return;
+    const delay = 0.12;
+    const duration = 0.9;
+    const start = ctx.currentTime + delay;
+    const frames = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, frames, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < frames; i++) data[i] = Math.random() * 2 - 1;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(420, start);
+    filter.frequency.exponentialRampToValueAtTime(90, start + duration);
+    const gain = ctx.createGain();
+    const peak = this.volume(this.settings.sfx, 0.55) * Math.max(0.15, Math.min(1.5, strength));
+    const points = 64;
+    const curve = new Float32Array(points);
+    for (let i = 0; i < points; i++) {
+      const t = i / (points - 1);
+      curve[i] = peak * Math.pow(1 - t, 3);
+    }
+    gain.gain.setValueCurveAtTime(curve, start, duration);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.start(start);
+    source.stop(start + duration + 0.02);
+  }
+
   vibrate(pattern: number | number[]): void {
     if (!this.settings.vibration || this.settings.muted) return;
     try { navigator.vibrate?.(pattern); } catch { /* 不支持时忽略 */ }

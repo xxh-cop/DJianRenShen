@@ -35,6 +35,7 @@ export const BUS = {
   INTERVIEW_HIDE: 'interview:hide',
   SCENE_START: 'scene:start',
   YEAR_TICKET: 'ui:year-ticket',
+  UI_VIEW: 'ui:view',
   STATE_CHANGED: 'state:changed',
   TIMELINE_END: 'timeline:end',
   UI_SCREEN: 'ui:screen',
@@ -221,6 +222,13 @@ export interface QuizTestDonePayload {
   record: import('./core/quiz').QuizRecord;
 }
 
+/** 路上风景：画面最下方一行提示；null 表示收起 */
+export interface ViewCaptionPayload {
+  title: string;
+  hint: string;
+  seen?: boolean;
+}
+
 /** 状态发生变化，HUD 更新、Toast 飘字 */
 export interface StateChangedPayload {
   changes: Change[];
@@ -258,7 +266,14 @@ export interface GameEvents {
   /** C3 Phase 2：机会路牌首次出现时弹出短提示 */
   'ui:toast': { text: string; duration?: number };
   /** 学年末检票：null 表示收起 */
-  'ui:year-ticket': { yearLabel: string; nextLabel: string; stubs: TicketStub[] } | null;
+  'ui:year-ticket': {
+    yearLabel: string;
+    nextLabel: string;
+    stubs: TicketStub[];
+    view?: { short: string; color: string; seen: boolean };
+  } | null;
+  /** 路上风景提示：null 表示收起 */
+  'ui:view': ViewCaptionPayload | null;
   /** T10：序章学长考题前测 / 复测 */
   'quiz:pre-test': QuizPreTestPayload;
   'quiz:pre-test-done': QuizTestDonePayload;

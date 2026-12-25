@@ -16,6 +16,7 @@ import { Quiz } from './Quiz';
 import type { Report as ReportInstance } from './Report';
 import { Screens } from './Screens';
 import { Toast } from './Toast';
+import { ViewCaption } from './ViewCaption';
 import { YearTicket } from './YearTicket';
 import { GameMenu } from './GameMenu';
 
@@ -67,8 +68,13 @@ export function mountUi(root: HTMLElement): void {
   });
   const yearTicket = new YearTicket(root);
   bus.on(BUS.YEAR_TICKET, (payload) => {
-    if (payload) yearTicket.show(payload.yearLabel, payload.nextLabel, payload.stubs);
+    if (payload) yearTicket.show(payload.yearLabel, payload.nextLabel, payload.stubs, payload.view);
     else yearTicket.hide();
+  });
+  const viewCaption = new ViewCaption(root);
+  bus.on(BUS.UI_VIEW, (payload) => {
+    viewCaption.show(payload);
+    hud.setViewMode(payload !== null);
   });
   const dialog = new Dialog(root);
   const choices = new Choices(root);

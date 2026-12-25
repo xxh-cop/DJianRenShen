@@ -108,7 +108,21 @@
           "pool": [],
           "time": "dusk",
           "link": "train",
-          "vista": "spring_home"
+          "vista": "spring_home",
+          "season": "winter"
+        },
+        {
+          "scene": "hometown",
+          "length": 420,
+          "fixed": [],
+          "slots": 0,
+          "pool": [],
+          "time": "night",
+          "link": "walk",
+          "view": "fireworks",
+          "speed": 0.8,
+          "season": "winter",
+          "weather": "clear"
         },
         {
           "scene": "teaching_building",
@@ -145,7 +159,7 @@
           ],
           "slots": 0,
           "pool": [],
-          "link": "walk"
+          "link": "train"
         },
         {
           "scene": "convenience_store",
@@ -212,6 +226,18 @@
       "season": "spring",
       "time": "day",
       "scenes": [
+        {
+          "scene": "playground",
+          "length": 420,
+          "fixed": [],
+          "slots": 0,
+          "pool": [],
+          "time": "day",
+          "link": "timeskip",
+          "view": "cherry",
+          "speed": 0.8,
+          "weather": "clear"
+        },
         {
           "scene": "major_building",
           "length": 1180,
@@ -335,6 +361,18 @@
           },
           "link": "timeskip",
           "transitionLength": 300
+        },
+        {
+          "scene": "library",
+          "length": 420,
+          "fixed": [],
+          "slots": 0,
+          "pool": [],
+          "time": "day",
+          "link": "walk",
+          "view": "ginkgo",
+          "speed": 0.8,
+          "weather": "clear"
         }
       ]
     },
@@ -596,6 +634,18 @@
           "pool": [],
           "link": "walk",
           "vista": "graduation_ceremony"
+        },
+        {
+          "scene": "playground",
+          "length": 420,
+          "fixed": [],
+          "slots": 0,
+          "pool": [],
+          "time": "night",
+          "link": "walk",
+          "view": "lights",
+          "speed": 0.8,
+          "weather": "clear"
         }
       ]
     }

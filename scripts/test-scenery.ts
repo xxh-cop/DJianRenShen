@@ -106,7 +106,7 @@ check('视差公式让物件在 distance≈worldX 经过角色', parallaxX('buil
   const pulled = parallaxFactorsFor(1);
   const half = parallaxFactorsFor(0.5);
   check('拉远系数在 mix=0 时等于基础系数', base.skyline === PARALLAX_FACTORS.skyline && base.buildings === PARALLAX_FACTORS.buildings);
-  check('拉远后远景更慢、地面与天空不变', pulled.skyline === VISTA_PULLBACK_FACTORS.skyline && pulled.skyline < base.skyline && pulled.buildings < base.buildings && pulled.props < base.props && pulled.ground === 1 && pulled.sky === base.sky);
+  check('拉远后远景更慢、地面与天空不变', pulled.skyline === VISTA_PULLBACK_FACTORS.skyline && pulled.skyline < base.skyline && pulled.buildings === 1 && pulled.props === 1 && pulled.ground === 1 && pulled.sky === base.sky);
   check('拉远系数随 mix 单调插值', half.skyline < base.skyline && half.skyline > pulled.skyline && parallaxFactorsFor(2).skyline === pulled.skyline);
   const pulledVisible = visibleChunks(a, 640, 640, 640, pulled);
   check('拉远后块查询范围按新系数扩展', pulledVisible.min <= visibleChunks(a, 640, 640, 640).min && pulledVisible.instances.length >= visibleChunks(a, 640, 640, 640).instances.length);

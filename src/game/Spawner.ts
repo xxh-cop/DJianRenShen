@@ -4,7 +4,7 @@
  * 路人气泡继续由 bubbles.json 选词，但挂在具体 NPC 头上并跟随移动。
  */
 import Phaser from 'phaser';
-import { DEPTH_STREET_TEXT, PLAYER_SCREEN_X } from '../config';
+import { DEPTH_STREET_TEXT, GAME_WIDTH, PLAYER_SCREEN_X } from '../config';
 import { pickInner, pickPasserby } from '../core/bubbles';
 import { RNG } from '../core/rng';
 import {
@@ -64,6 +64,8 @@ interface ActiveNpc {
   view: NpcView;
   /** 行为位移后的额外世界坐标偏移 */
   offset: number;
+  /** 往返行为（run）的当前朝向 */
+  direction: 1 | -1;
   phase: number;
   shown: boolean;
   /** 已应用的灰度状态；只有变化时才重新 tint。 */
@@ -87,6 +89,8 @@ export class Spawner {
   private randomLayout: NpcSpawn[] = [];
   private fixedLayout: NpcSpawn[] = [];
   private readonly wanted = new Map<string, NpcSpawn>();
+  /** 已经走出屏幕范围而被回收的 NPC，本次场景内不再重新生成。 */
+  private readonly leftNpcs = new Set<string>();
   private readonly visibleRandom: NpcSpawn[] = [];
   private sceneStart = 0;
   private activeInner: Phaser.GameObjects.Text | null = null;
@@ -104,6 +108,7 @@ export class Spawner {
   enterScene(start: number, context?: SpawnerSceneContext): void {
     this.clearNpcs();
     this.clearInner();
+    this.leftNpcs.clear();
     this.sceneStart = context?.sceneStart ?? start;
     if (context) {
       this.layout = buildNpcSpawns({
@@ -220,9 +225,13 @@ export class Spawner {
     }
 
     for (let i = this.npcs.length - 1; i >= 0; i--) {
-      if (!wanted.has(this.npcs[i].spawn.id)) this.releaseNpcAt(i);
+      const npc = this.npcs[i];
+      if (wanted.has(npc.spawn.id)) continue;
+      const screenX = npc.view.container.x;
+      if (screenX < -60 || screenX > GAME_WIDTH + 60) this.releaseNpcAt(i);
     }
     for (const spawn of wanted.values()) {
+      if (this.leftNpcs.has(spawn.id)) continue;
       let exists = false;
       for (let i = 0; i < this.npcs.length; i++) {
         if (this.npcs[i].spawn.id === spawn.id) { exists = true; break; }
@@ -231,7 +240,7 @@ export class Spawner {
       const view = this.acquireNpc(spawn);
       view.setGray(gray);
       const active: ActiveNpc = {
-        spawn, view, offset: 0, phase: this.rng.next() * Math.PI * 2, shown: false, gray,
+        spawn, view, offset: 0, direction: 1, phase: this.rng.next() * Math.PI * 2, shown: false, gray,
       };
       this.npcs.push(active);
       if (spawn.bubble) {
@@ -239,20 +248,25 @@ export class Spawner {
       }
     }
 
-    const moving = this.ctx.moving?.() ?? true;
     for (let i = this.npcs.length - 1; i >= 0; i--) {
       const npc = this.npcs[i];
       const behavior = npc.spawn.behavior;
-      const speed = this.behaviorSpeed(behavior, moving);
-      npc.offset += speed * dt;
+      const speed = this.behaviorSpeed(behavior);
+      npc.offset += speed * npc.direction * dt;
       if (behavior === 'run') {
         // 操场往返：在 ±90px 内折返。
-        if (Math.abs(npc.offset) > 90) npc.phase += Math.PI;
-        npc.offset = Math.max(-90, Math.min(90, npc.offset));
+        if (npc.offset > 90) {
+          npc.offset = 90;
+          npc.direction = -1;
+        } else if (npc.offset < -90) {
+          npc.offset = -90;
+          npc.direction = 1;
+        }
       }
       npc.view.worldX = npc.spawn.worldX + npc.offset;
       const alive = npc.view.updatePosition(localDistance, playerScreenX);
       if (!alive) {
+        this.leftNpcs.add(npc.spawn.id);
         this.releaseNpcAt(i);
         continue;
       }
@@ -260,7 +274,7 @@ export class Spawner {
         npc.gray = gray;
         npc.view.setGray(gray);
       }
-      this.applyBehavior(npc, dt);
+      this.applyBehavior(npc);
 
       if (!npc.shown && npc.view.container.x <= playerScreenX + 96 && npc.view.container.x >= playerScreenX - 170) {
         npc.shown = true;
@@ -269,27 +283,27 @@ export class Spawner {
   }
 
   /** 行为相对玩家的世界速度（px/s）；正数表示与玩家同向。 */
-  private behaviorSpeed(behavior: NpcBehavior, moving: boolean): number {
+  private behaviorSpeed(behavior: NpcBehavior): number {
     switch (behavior) {
       case 'walk_toward': return -46;
-      case 'walk_along': return moving ? 26 : 0;
+      case 'walk_along': return 40;
       case 'bike': return 150;
-      case 'drag_luggage': return -18;
-      case 'run': return moving ? 55 : 20;
+      case 'drag_luggage': return -30;
+      case 'run': return 70;
       default: return 0;
     }
   }
 
-  private applyBehavior(npc: ActiveNpc, dt: number): void {
+  private applyBehavior(npc: ActiveNpc): void {
     const behavior = npc.spawn.behavior;
     const view = npc.view;
     switch (behavior) {
       case 'walk_toward':
-        view.play('walk');
+        view.play('walk', 1.5);
         view.setFacing(-1);
         break;
       case 'walk_along':
-        view.play('walk');
+        view.play('walk', 1.3);
         view.setFacing(1);
         break;
       case 'bike':
@@ -301,9 +315,8 @@ export class Spawner {
         view.setFacing(-1);
         break;
       case 'run':
-        view.play('run');
-        view.setFacing(npc.offset >= 90 ? -1 : npc.offset <= -90 ? 1 : view.sprite.scaleX >= 0 ? 1 : -1);
-        npc.phase += dt * 1.6;
+        view.play('run', 2);
+        view.setFacing(npc.direction);
         break;
       case 'sit_read':
       case 'sit_phone':

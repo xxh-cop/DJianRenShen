@@ -20,6 +20,8 @@ import type { CountdownStage } from '../core/countdown';
 import { enrollYearOf, nextDate } from '../core/reminders';
 import type { YearMonth } from '../core/reminders';
 import type { TicketStub } from '../core/ticket';
+import { ROAD_VIEWS } from '../core/views';
+import type { RoadView } from '../core/views';
 import { getResumeCard } from '../core/resume';
 import { DurationTracker, emptyDurationSummary } from '../core/duration';
 import { normalizeGameMode } from '../core/mode';
@@ -432,7 +434,12 @@ export class Report {
     const counts = document.createElement('div');
     counts.className = 'report-ticket-counts';
     const caughtCount = stubs.filter((stub) => stub.status === 'caught').length;
-    counts.textContent = `停下来 ${caughtCount} 次 · 走过去 ${stubs.length - caughtCount} 次`;
+    const countsText = document.createElement('span');
+    countsText.className = 'report-ticket-count-text';
+    countsText.textContent = `停下来 ${caughtCount} 次 · 走过去 ${stubs.length - caughtCount} 次`;
+    const viewShelf = document.createElement('div');
+    viewShelf.className = 'report-ticket-views';
+    counts.append(countsText, viewShelf);
 
     main.append(header, barcode, counts);
 
@@ -454,8 +461,10 @@ export class Report {
     const detail = document.createElement('div');
     detail.className = 'report-ticket-detail hidden';
     const buttons: HTMLButtonElement[] = [];
+    const viewButtons: Array<{ button: HTMLButtonElement; view: RoadView }> = [];
 
     const selectStub = (index: number): void => {
+      viewButtons.forEach((item) => item.button.classList.remove('selected'));
       buttons.forEach((button, buttonIndex) => button.classList.toggle('selected', buttonIndex === index));
       detail.replaceChildren();
       const stub = stubs[index];
@@ -508,10 +517,45 @@ export class Report {
       }
     };
 
+    const selectView = (view: RoadView, seen: boolean): void => {
+      buttons.forEach((button) => button.classList.remove('selected'));
+      viewButtons.forEach((item) => item.button.classList.toggle('selected', item.view.kind === view.kind));
+      detail.replaceChildren();
+      detail.classList.remove('hidden');
+      const title = document.createElement('div');
+      title.className = 'report-ticket-detail-title';
+      title.textContent = `${yearLabels[view.year - 1] ?? ''} · ${view.name} · ${seen ? '停下来看了' : '走过去了'}`;
+      detail.appendChild(title);
+      const body = document.createElement('div');
+      body.className = 'report-ticket-detail-game';
+      body.textContent = seen
+        ? view.seen
+        : '你一直按着 D，没有停。再来一局，到那里可以松开手看一会儿。';
+      detail.appendChild(body);
+    };
+
+    const seenKinds = new Set(model.share.views);
+    const currentYear = this.latestPayload?.state.year ?? 4;
+    for (const view of ROAD_VIEWS) {
+      const seen = seenKinds.has(view.kind);
+      if (this.early && view.year >= currentYear && !seen) continue;
+      const stamp = document.createElement('button');
+      stamp.type = 'button';
+      stamp.className = `report-ticket-view ${seen ? 'seen' : 'unseen'}`;
+      stamp.textContent = view.short;
+      if (seen) stamp.style.background = view.color;
+      stamp.setAttribute('aria-label', `${yearLabels[view.year - 1] ?? ''} ${view.name}`);
+      stamp.addEventListener('click', () => selectView(view, seen));
+      viewShelf.appendChild(stamp);
+      viewButtons.push({ button: stamp, view });
+    }
+
     stubsByYear.forEach((items, yearIndex) => {
+      if (items.length === 0) return;
       const group = document.createElement('div');
       group.className = 'report-ticket-year';
       group.style.flexGrow = String(items.length);
+      group.style.maxWidth = `${items.length * 36 - 2}px`;
       const groupBars = document.createElement('div');
       groupBars.className = 'report-ticket-year-bars';
       for (const { stub, index } of items) {
@@ -530,6 +574,13 @@ export class Report {
       group.append(groupBars, yearLabel);
       barcode.appendChild(group);
     });
+    if (this.early) {
+      const rest = document.createElement('div');
+      rest.className = 'report-ticket-rest';
+      rest.style.cssText = 'flex: 1 1 0; height: 44px; border: 1px dashed #c9b48c; font-size: 11px; color: #8a6f4f; display: flex; align-items: center; justify-content: center;';
+      rest.textContent = '后面的还没印';
+      barcode.appendChild(rest);
+    }
 
     const defaultIndex = stubs.findIndex(
       (stub) => stub.status !== 'caught' && Boolean(stub.opportunity.nodeId),
